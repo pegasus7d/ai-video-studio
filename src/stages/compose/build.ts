@@ -68,9 +68,11 @@ export function buildTimeline(input: ComposeInput): Timeline {
     }
 
     const seed = (input.seed ?? 0) + beat.index;
+    // The move scales with how long the shot is on screen: narration decides
+    // that here, and a fixed push across a fifteen-second shot is invisible.
     const motion = edit?.from !== undefined && edit.to !== undefined
       ? { from: edit.from, to: edit.to }
-      : kenBurnsPair({ seed });
+      : kenBurnsPair({ seed, durationMs });
 
     shots.push({
       id: shotId,
