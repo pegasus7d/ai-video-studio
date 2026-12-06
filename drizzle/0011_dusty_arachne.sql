@@ -1,0 +1,1 @@
+ALTER TABLE `uploads` ADD `consumed_at` integer;

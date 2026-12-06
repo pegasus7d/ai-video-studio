@@ -27,6 +27,16 @@ export const uploads = sqliteTable("uploads", {
   /** image | audio | video. Not an enum column: a new kind must not need a migration. */
   kind: text("kind").notNull(),
   bytes: integer("bytes").notNull(),
+  /**
+   * When a message took these files. Null means still pending, and the composer
+   * shows exactly the pending ones — clearing them only in the browser was not
+   * enough, because a reload asked the server and got them straight back.
+   *
+   * A timestamp rather than a delete: the run that message started still needs the
+   * bytes, and "attached at 9:04, used at 9:06" is the record of what a video was
+   * made from.
+   */
+  consumedAt: integer("consumed_at", { mode: "timestamp_ms" }),
   path: text("path").notNull(),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 }, (t) => [primaryKey({ columns: [t.threadId, t.name] })]);

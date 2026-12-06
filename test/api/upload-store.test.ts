@@ -3,8 +3,9 @@ import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createDb, type Db } from "@core/db/client.ts";
+import { kindOf, safeName } from "@api/upload-kinds.ts";
 import {
-  copyUploadsInto, kindOf, removeUpload, safeName, saveUpload, uploadsFor,
+  copyUploadsInto, removeUpload, saveUpload, uploadsFor,
 } from "@api/upload-store.ts";
 
 /**

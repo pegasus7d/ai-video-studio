@@ -71,7 +71,8 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `messages` / `Message` | drizzle table | `src/core/db/chat-schema.ts` | — | defined |
 | `NewMessage` | interface | `src/core/thread-store.ts` | `messages` | defined |
 | `uploads` / `UploadRow` | drizzle table | `src/core/db/uploads-schema.ts` | — | defined |
-| `Upload` / `UploadKind` | interface + type | `src/api/upload-store.ts` | `uploads` | defined |
+| `Upload` | interface | `src/api/upload-store.ts` | `uploads` | defined |
+| `UploadKind` / `KINDS` | type + const | `src/api/upload-kinds.ts` | — | defined |
 | `Attachment` | interface | `ui/src/components/composer.tsx` | mirrors `Upload` | defined |
 | `UseUploads` | interface | `ui/src/lib/use-uploads.ts` | `Attachment` | defined |
 | `ThreadSummary` / `UseThread` | interface | `ui/src/lib/use-thread.ts` | mirrors `Thread` | defined |

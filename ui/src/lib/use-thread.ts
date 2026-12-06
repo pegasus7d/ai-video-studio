@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import type { Attachment } from "@/components/composer";
 import type { Reply, Turn } from "@/lib/chat-types";
 
 /**
@@ -71,10 +72,14 @@ export function useThread(): UseThread {
     void fetch(`/api/threads/${threadId}/messages`)
       .then((r) => r.json() as Promise<{ messages: Array<{ role: string; payload: unknown }> }>)
       .then((b) => {
-        const replayed: Turn[] = b.messages.map((m) =>
-          m.role === "you"
-            ? { role: "you", text: (m.payload as { text: string }).text }
-            : { role: "studio", reply: m.payload as Reply });
+        const replayed: Turn[] = b.messages.map((m) => {
+          if (m.role !== "you") return { role: "studio", reply: m.payload as Reply };
+          // Files were stored whole on the message, so replay shows the same chips.
+          const said = m.payload as { text: string; attachments?: Attachment[] };
+          return said.attachments === undefined || said.attachments.length === 0
+            ? { role: "you", text: said.text }
+            : { role: "you", text: said.text, attachments: said.attachments };
+        });
         setTurns(replayed);
         setPos(positionOf(replayed));
       })

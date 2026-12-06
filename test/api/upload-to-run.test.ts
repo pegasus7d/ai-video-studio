@@ -49,3 +49,45 @@ describe("copyUploadsInto", () => {
     expect(existsSync(join(fixture, "images"))).toBe(false);
   });
 });
+
+describe("only what this message carried", () => {
+  /**
+   * Attachments are consumed by the message that sends them, so a run takes the
+   * files that went with ITS request — not everything ever attached to the
+   * conversation. Otherwise a face attached for video one silently appears in
+   * video four, and nothing on screen would explain why.
+   */
+  test("copies only the named files", async () => {
+    const db = freshDb();
+    const dir = root();
+    const fixture = join(root(), "fixture");
+    await saveUpload(db, dir, "thr_1", "wanted.png", bytes("a"));
+    await saveUpload(db, dir, "thr_1", "older.png", bytes("b"));
+    expect(copyUploadsInto(db, dir, "thr_1", fixture, ["wanted.png"])).toBe(1);
+    expect(existsSync(join(fixture, "images", "wanted.png"))).toBe(true);
+    expect(existsSync(join(fixture, "images", "older.png"))).toBe(false);
+  });
+
+  test("an empty list copies nothing — it means this message carried none", () => {
+    const db = freshDb();
+    const fixture = join(root(), "fixture");
+    expect(copyUploadsInto(db, root(), "thr_1", fixture, [])).toBe(0);
+  });
+
+  test("no list at all still means everything, for callers that do not care", async () => {
+    const db = freshDb();
+    const dir = root();
+    const fixture = join(root(), "fixture");
+    await saveUpload(db, dir, "thr_1", "a.png", bytes("a"));
+    await saveUpload(db, dir, "thr_1", "b.png", bytes("b"));
+    expect(copyUploadsInto(db, dir, "thr_1", fixture)).toBe(2);
+  });
+
+  test("a name that was never attached is ignored, not an error", async () => {
+    const db = freshDb();
+    const dir = root();
+    const fixture = join(root(), "fixture");
+    await saveUpload(db, dir, "thr_1", "a.png", bytes("a"));
+    expect(copyUploadsInto(db, dir, "thr_1", fixture, ["a.png", "ghost.png"])).toBe(1);
+  });
+});

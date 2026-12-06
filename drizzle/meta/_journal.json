@@ -78,6 +78,13 @@
       "when": 1796583021747,
       "tag": "0010_smart_jack_murdock",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1796584894645,
+      "tag": "0011_dusty_arachne",
+      "breakpoints": true
     }
   ]
 }
