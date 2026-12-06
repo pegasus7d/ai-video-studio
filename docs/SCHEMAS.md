@@ -87,6 +87,7 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `AssStyle` / `CaptionMode` | type | `src/shared/ass.ts` | — | defined |
 | `Line` / `LineOptions` | interface | `src/shared/ass.ts` | `CaptionCue` | defined |
 | `CompositionOptions` | interface | `src/shared/composition.ts` | — | defined |
+| `Rect` | type | `src/shared/composition/transform.ts` | `KenBurnsRect` | defined |
 | `FixtureRequest` | interface | `src/api/fixture-dir.ts` | — | defined |
 | `RunView` / `StageView` / `LiveEvent` | interface | `src/api/live.ts` | `RunEvent` | defined |
 | `SpawnOptions` | interface | `src/api/supervise.ts` | — | defined |
