@@ -19,9 +19,12 @@ module.exports = {
     },
     {
       name: "only-registry-reads-generated",
-      comment: "The generated barrel has exactly one consumer (ADR 0003).",
+      comment:
+        "The barrel has exactly one runtime consumer (ADR 0003). registry-sync.test.ts " +
+        "is the other reader by design: the ADR names it as the test that turns a " +
+        "forgotten registration into a CI failure, which requires reading the barrel.",
       severity: "error",
-      from: { pathNot: "^src/core/registry\\.ts$" },
+      from: { pathNot: "^(src/core/registry\\.ts|test/core/registry-sync\\.test\\.ts)$" },
       to: { path: "^src/generated/" },
     },
     {
