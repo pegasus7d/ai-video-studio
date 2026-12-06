@@ -35,7 +35,7 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `ProviderMeta<K>` | zod + type | `src/core/provider.ts` | — | defined |
 | `Availability` | zod + type | `src/core/provider.ts` | — | defined |
 | `WorkUnit<T>` / `UnitResult<T>` | type | `src/core/provider.ts` | — | defined |
-| `Stage<K>` | interface | `src/core/stage.ts` | — | reserved |
+| `Stage<K>` | interface | `src/core/stage.ts` | — | defined |
 | `RunContext` | interface | `src/core/run-context.ts` | — | defined |
 | `Backend` | zod + type | `src/core/provider.ts` | — | defined |
 
@@ -88,6 +88,7 @@ IO but no provider.
 |---|---|---|
 | `script` | `src/stages/script/schema.ts` | reserved |
 | `beats` | `src/stages/beats/schema.ts` | reserved |
+| `Beat` | `src/stages/beats/split.ts` (type, not a stage IO shape) | defined |
 | `tts` | `src/stages/tts/schema.ts` | reserved |
 | `stt` | `src/stages/stt/schema.ts` | reserved |
 | `image` | `src/stages/image/schema.ts` | reserved |
