@@ -1,19 +1,12 @@
-import { spawn } from "node:child_process";
-import { openSync } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { Hono } from "hono";
 import { createDb } from "@core/db/client.ts";
 import { artifactsUsedBy, runById } from "@core/manifest.ts";
 import { editNodesFor, putEditNode } from "@core/edit-store.ts";
-import { foldLog } from "@core/edits.ts";
-import { Edits } from "@core/edits.ts";
 import { parseInstruction } from "@shared/edit-parse.ts";
+import { checkOp } from "@shared/edit-check.ts";
 import { hashJson } from "@core/hash.ts";
-import { pathToNode, shotFacts, type TimelineLike } from "@api/edit-graph.ts";
-import { argvForRedo } from "@api/render-command.ts";
-import { allStages } from "@core/registry.ts";
-import { topoSort } from "@pipeline/topo.ts";
+import { shotFacts, type TimelineLike } from "@api/edit-graph.ts";
 import * as live from "@api/live.ts";
 
 /**
@@ -70,10 +63,16 @@ export function editor(): Hono {
         : c.json({ error: "that run has no timeline yet" }, 409);
     }
 
-    const op = parseInstruction(instruction, shotFacts(timeline));
-    return op === undefined
-      ? c.json({ needsModel: true, instruction })
-      : c.json({ ops: [op], instruction, evidence: "deterministic" });
+    const facts = shotFacts(timeline);
+    const op = parseInstruction(instruction, facts);
+    if (op === undefined) return c.json({ needsModel: true, instruction });
+
+    // Refused here, not at compose time. Telling someone an edit worked and failing
+    // after they press Render is the worst order to discover this in.
+    const refusal = checkOp(op, facts);
+    return refusal === undefined
+      ? c.json({ ops: [op], instruction, evidence: "deterministic" })
+      : c.json({ refused: refusal, instruction }, 422);
   });
 
   /** The whole history for a run, for a UI to draw the tree. */
@@ -111,9 +110,17 @@ export function editor(): Hono {
     // One instruction can mean several edits. Deterministic parsing produces exactly
     // one; the model half will produce a set — "make it punchier" is not one op — so
     // the shape is a list from here down and the UI is built against it.
-    const op = parseInstruction(instruction, shotFacts(timeline));
+    const facts = shotFacts(timeline);
+    const op = parseInstruction(instruction, facts);
     const ops = op === undefined ? [] : [op];
     if (ops.length === 0) return c.json({ needsModel: true, instruction });
+
+    // Nothing unapplicable is ever written to the history: a node that cannot render
+    // is a branch nobody can stand on.
+    for (const each of ops) {
+      const refusal = checkOp(each, facts);
+      if (refusal !== undefined) return c.json({ refused: refusal, instruction }, 422);
+    }
 
     // Committed as a CHAIN sharing one instruction, so undo steps back through part
     // of an intent rather than all of it.
@@ -133,61 +140,4 @@ export function editor(): Hono {
   });
 
   return app;
-}
-
-/**
- * Submit a re-render of `fromRun` with `edits`.
- *
- * Job submission, not a resource create: a render is minutes, so this answers with an
- * id and the work is watched over SSE like any other run.
- */
-export async function submitEdit(
-  fromRun: string,
-  rawEdits: unknown,
-  atNode?: string,
-): Promise<{ status: number; body: Record<string, unknown> }> {
-  // A malformed payload is a client error whether or not the run exists, and checking
-  // it costs no database hit — so it is refused before anything is looked up.
-  if (atNode === undefined) {
-    const check = Edits.safeParse(rawEdits);
-    if (!check.success) {
-      return { status: 400, body: { error: check.error.issues[0]?.message ?? "invalid edits" } };
-    }
-  }
-  if (runById(db(), fromRun) === undefined) {
-    return { status: 404, body: { error: `no run ${fromRun}` } };
-  }
-
-  // Rendering is requested by NODE where possible: the server folds the path itself,
-  // so a client cannot submit a document that corresponds to no history, and the run
-  // row records which point of the graph produced the video.
-  let parsed;
-  if (atNode !== undefined) {
-    const rows = editNodesFor(db(), fromRun);
-    if (!rows.some((r) => r.id === atNode)) {
-      return { status: 404, body: { error: `no edit node ${atNode}` } };
-    }
-    parsed = Edits.safeParse(foldLog(pathToNode(rows, atNode)));
-  } else {
-    parsed = Edits.safeParse(rawEdits);
-  }
-  if (!parsed.success) {
-    return { status: 400, body: { error: parsed.error.issues[0]?.message ?? "invalid edits" } };
-  }
-
-  const runId = `run_${Date.now().toString(36)}`;
-  const workDir = resolve("runs", runId);
-  await mkdir(workDir, { recursive: true });
-  const editsPath = join(workDir, "edits.json");
-  await writeFile(editsPath, JSON.stringify(parsed.data));
-
-  live.begin(runId, topoSort(allStages()).map((s) => s.kind));
-  // stderr to a file, not /dev/null: a child that dies before writing its own
-  // run.log otherwise leaves no trace at all.
-  const child = spawn("bun", argvForRedo({ fromRun, runId, editsPath }), {
-    cwd: process.cwd(), detached: true,
-    stdio: ["ignore", "ignore", openSync(join(workDir, "spawn.err"), "a")],
-  });
-  child.unref();
-  return { status: 202, body: { runId } };
 }
