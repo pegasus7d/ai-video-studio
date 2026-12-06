@@ -26,6 +26,74 @@ export interface LineOptions {
   readonly maxWords?: number;
   /** A silence this long ends the line: a pause in speech is a pause in reading. */
   readonly maxGapMs?: number;
+  /**
+   * Longest line in CHARACTERS. Six short words read in a glance; six long ones
+   * do not, and the film check counts both.
+   */
+  readonly maxChars?: number;
+  /**
+   * Hold floors, HyperFrames': 0.4 s for two words or fewer, otherwise
+   * 0.75 × (0.5 s + 0.3 s a word). A line that cannot be held this long joins
+   * its neighbour instead of flashing.
+   */
+  readonly shortLineMs?: number;
+  readonly holdBaseMs?: number;
+  readonly holdPerWordMs?: number;
+  readonly holdFraction?: number;
+}
+
+/** What a line of this many words needs, to be read. */
+export function holdFloorMs(words: number, o: LineOptions = {}): number {
+  if (words <= 2) return o.shortLineMs ?? 400;
+  return Math.round((o.holdFraction ?? 0.75)
+    * ((o.holdBaseMs ?? 500) + (o.holdPerWordMs ?? 300) * words));
+}
+
+/**
+ * A line nobody can read is worse than no line.
+ *
+ * The film check over eight real films found 29 caption faults in 65, the
+ * largest category by far, and `caption_flash` was most of them: a line on
+ * screen for 1380 ms that needs 1500. The grouper split on words and pauses
+ * and never asked whether the result could be READ.
+ *
+ * So a line below its hold floor joins the line AFTER it, while the join stays
+ * inside the word and character caps. Forwards rather than backwards because
+ * the next line has not been read yet; merging into one already gone would put
+ * words on screen after they were spoken. The last line is left alone — nothing
+ * follows it, and its shortness is `last_line_short`, a different fault whose
+ * fix is to hold the final shot.
+ */
+function joinUnreadable(
+  lines: ReadonlyArray<CaptionLine>, endings: ReadonlyArray<"cap" | "break">,
+  maxWords: number, maxChars: number, opts: LineOptions,
+): CaptionLine[] {
+  const out: CaptionLine[] = [];
+  // Index into `endings` of the line currently at the end of `out`.
+  let lastIndex = -1;
+
+  for (const [i, line] of lines.entries()) {
+    const previous = out.at(-1);
+    // A line that ended at a pause or a full stop is finished. Joining it
+    // forwards would run a sentence into the next one.
+    const mayJoin = lastIndex >= 0 && endings[lastIndex] === "cap";
+    const words = previous === undefined ? [] : [...previous.words, ...line.words];
+    const fits = previous !== undefined
+      && words.length <= maxWords
+      && words.map((w) => w.text).join(" ").length <= maxChars;
+
+    // Does the line BEFORE this one still fall short? Then pull this one into it.
+    if (previous !== undefined && mayJoin && fits
+      && previous.endMs - previous.startMs < holdFloorMs(previous.words.length, opts)) {
+      out[out.length - 1] = { startMs: previous.startMs, endMs: line.endMs, words };
+      lastIndex = i;
+      continue;
+    }
+    out.push(line);
+    lastIndex = i;
+  }
+
+  return out;
 }
 
 /** A word that ends a sentence ends a line, pause or no pause. */
@@ -36,12 +104,24 @@ export function groupIntoLines(
 ): CaptionLine[] {
   const maxWords = opts.maxWords ?? 6;
   const maxGapMs = opts.maxGapMs ?? 400;
+  const maxChars = opts.maxChars ?? 42;
+
+  const chars = (words: ReadonlyArray<CaptionCue>): number =>
+    words.map((w) => w.text).join(" ").length;
 
   const lines: CaptionLine[] = [];
+  // Why each line ended. A line that ended because it ran out of room may be
+  // joined to the next; one that ended at a pause or a full stop may NOT —
+  // joining across a sentence boundary produces a line that reads wrong, which
+  // is a worse fault than the flash it would fix. Two tests caught this.
+  const endings: Array<"cap" | "break"> = [];
   let current: CaptionCue[] = [];
+  let ending: "cap" | "break" = "cap";
 
   const flush = (): void => {
     if (current.length === 0) return;
+    endings.push(ending);
+    ending = "cap";
     lines.push({
       startMs: current[0]?.startMs ?? 0,
       // The line holds until its LAST word ends, not until the next line starts:
@@ -55,11 +135,19 @@ export function groupIntoLines(
   for (const cue of cues) {
     const previous = current.at(-1);
     const gap = previous === undefined ? 0 : cue.startMs - previous.endMs;
-    if (previous !== undefined && (current.length >= maxWords || gap >= maxGapMs)) flush();
+    const wouldOverflow = current.length >= maxWords
+      || (current.length > 0 && chars([...current, cue]) > maxChars);
+    if (previous !== undefined && (wouldOverflow || gap >= maxGapMs)) {
+      ending = gap >= maxGapMs ? "break" : "cap";
+      flush();
+    }
     current.push(cue);
-    if (TERMINAL.test(cue.text)) flush();
+    if (TERMINAL.test(cue.text)) {
+      ending = "break";
+      flush();
+    }
   }
   flush();
 
-  return lines;
+  return joinUnreadable(lines, endings, maxWords, maxChars, opts);
 }

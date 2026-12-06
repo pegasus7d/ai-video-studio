@@ -104,8 +104,15 @@ describe("a move nobody can see", () => {
 
 describe("captions", () => {
   test("a line too brief to read is a flash", () => {
-    // craftAudit's floor: 0.75 × (500 + 300 × words).
-    const t = film({ captions: [{ text: "one two three four", startMs: 200, endMs: 700 }] });
+    // craftAudit's floor: 0.75 × (500 + 300 × words). The last line is exempt —
+    // its fix is `last_line_short` — so the fixture needs a line after it, and
+    // a full stop so the grouper does not simply join the two.
+    const t = film({
+      captions: [
+        { text: "one two three four.", startMs: 200, endMs: 700 },
+        { text: "five six seven eight", startMs: 900, endMs: 3400 },
+      ],
+    });
     expect(rules(t)).toContain("caption_flash");
   });
 

@@ -41,13 +41,23 @@ export function captions(seg: Segment): FilmFinding[] {
       ? c.shortLineMs
       : Math.round(c.holdFraction * (c.holdBaseMs + c.holdPerWordMs * words));
 
-    if (shown < floor) {
+    // The last line is exempt: nothing follows it to join, and its shortness
+    // is `last_line_short`, whose fix is to hold the final shot. Everything
+    // else is still worth reporting even though the grouper now merges what it
+    // can — a line that survives at the word or character cap means the
+    // NARRATION is faster than anyone can read, and that is fixable upstream.
+    const isLast = l === lines.at(-1);
+    if (shown < floor && !isLast) {
       out.push({
         rule: "caption_flash", level: "P2", atMs: l.startMs,
         measured: { shownMs: shown, words }, floor: { holdMs: floor },
         message: line(l.startMs, undefined,
           `"${l.words.map((w) => w.text).join(" ")}" is on screen ${shown}ms`,
-          `hold it ${floor}ms, or join it to the line beside it`),
+          words >= c.maxWords || chars >= c.maxChars
+            // Already a full line, so joining is not available: the speech
+            // itself is faster than the reading floor.
+            ? `needs ${floor}ms — the narration is too fast here, say less`
+            : `hold it ${floor}ms, or join it to the line beside it`),
       });
     }
     if (words > c.maxWords || chars > c.maxChars) {
