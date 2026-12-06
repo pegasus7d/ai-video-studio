@@ -1,0 +1,32 @@
+# The same film, drawn in a browser instead of composited by ffmpeg.
+#
+# Everything upstream is `hybrid-fast`: the difference is one line in `route`, which
+# is the renderer seam doing what ADR 0005 said it would. Nothing in src/core/ or
+# src/pipeline/ changed to make this profile possible.
+#
+# What it buys today: captions that appear word by word on the real Whisper
+# timings, rather than burned in by libass as a subtitle track. What it costs:
+# roughly a second of wall clock per second of video at 1080p, against ffmpeg's
+# near-realtime. Drop `scale` to 0.5 while iterating — screenshot cost is about
+# linear in pixels.
+id: fast-animated
+
+route:
+  script: [ollama/qwen, fixture]
+  beats:  [ollama/qwen-beats, naive]
+  tts:    [mlx/kokoro, mock/tts]
+  stt:    [mlx/whisper-small, mock/stt]
+  image:  [hybrid/photo-or-generate]
+  video:  [none]
+  render: [browser/hyperframes]
+
+providers:
+  hybrid/photo-or-generate:
+    dir: fixtures/spiderman/images
+    photoProvider: local/folder
+    generateProvider: mlx/flux2-klein
+    match: embedding
+    embedModel: nomic-embed-text
+    threshold: 0.62
+  mlx/flux2-klein: { steps: 4, genScale: 0.67 }
+  browser/hyperframes: { crf: 23, preset: veryfast, scale: 1 }

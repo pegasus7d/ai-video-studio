@@ -88,6 +88,10 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `Line` / `LineOptions` | interface | `src/shared/ass.ts` | `CaptionCue` | defined |
 | `CompositionOptions` | interface | `src/shared/composition.ts` | — | defined |
 | `Rect` | type | `src/shared/composition/transform.ts` | `KenBurnsRect` | defined |
+| `FrameSource` / `FrameSink` | interface | `src/shared/frame-loop.ts` | — | defined |
+| `FrameLoopOptions` | interface | `src/shared/frame-loop.ts` | `FrameSource` + `FrameSink` | defined |
+| `CompositionPage` / `OpenOptions` | interface | `src/shared/browser-page.ts` | `FrameSource` | defined |
+| `PipedProcess` | interface | `src/core/spawn-pipe.ts` | — | defined |
 | `FixtureRequest` | interface | `src/api/fixture-dir.ts` | — | defined |
 | `RunView` / `StageView` / `LiveEvent` | interface | `src/api/live.ts` | `RunEvent` | defined |
 | `SpawnOptions` | interface | `src/api/supervise.ts` | — | defined |

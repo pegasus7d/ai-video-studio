@@ -104,7 +104,7 @@ flowchart LR
   stt["<b>stt</b><br/>mlx/whisper-small<br/>mock/stt"]
   image["<b>image</b><br/>hybrid/photo-or-generate<br/>local/folder<br/>mlx/flux2-klein (heavy 6.5GB)<br/>mock/image"]
   compose["<b>compose</b><br/>pure stage"]
-  render["<b>render</b><br/>ffmpeg/kenburns<br/>mock/render"]
+  render["<b>render</b><br/>browser/hyperframes<br/>ffmpeg/kenburns<br/>mock/render"]
   script --> beats
   beats --> tts
   beats --> stt

@@ -65,8 +65,8 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
     // Visibility is on the timeline too, so a seek to any time fully determines
     // the frame — the property the whole frame-by-frame approach rests on.
     const show = `
-      timeline.set("#${s.id}", { autoAlpha: 1 }, ${start});
-      timeline.set("#${s.id}", { autoAlpha: 0 }, ${end});`;
+      timeline.set("#${s.id} img", { autoAlpha: 1 }, ${start});
+      timeline.set("#${s.id} img", { autoAlpha: 0 }, ${end});`;
     if (same(s.from, s.to)) {
       return `${show}
       timeline.set("#${s.id} img", { transform: "${kenBurnsTransform(s.from)}" }, ${start});`;
@@ -91,8 +91,15 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
     <style>
       body { margin: 0; background: #000; }
       #root { position: relative; width: ${width}px; height: ${height}px; overflow: hidden; }
-      .clip { position: absolute; inset: 0; overflow: hidden; visibility: hidden; }
-      .clip img { width: 100%; height: 100%; object-fit: cover; transform-origin: 0 0; }
+      /* Visibility lives on the CHILD, never on the clip (contract rule 5). The
+         first version hid the clip itself and showed the child — and a hidden
+         parent wins, so every caption was in the DOM, on the timeline, and
+         invisible in all 1124 frames. */
+      .clip { position: absolute; inset: 0; overflow: hidden; }
+      .clip img {
+        width: 100%; height: 100%; object-fit: cover; transform-origin: 0 0;
+        visibility: hidden;
+      }
       .cue { display: flex; align-items: flex-end; justify-content: center;
              padding-bottom: ${Math.round(height * 0.11)}px; }
       .cue span {

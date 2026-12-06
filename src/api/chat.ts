@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { join } from "node:path";
 import { createDb } from "@core/db/client.ts";
-import { artifactsUsedBy, runById } from "@core/manifest.ts";
+import { artifactsUsedBy } from "@core/manifest.ts";
 import { shotFacts, type TimelineLike } from "@api/edit-graph.ts";
 import { replyTo, type ChatContext } from "@api/chat-reply.ts";
 import { splitNotes } from "@shared/split-notes.ts";
@@ -9,10 +9,8 @@ import { spawnRun } from "@api/supervise.ts";
 import { submitEdit } from "@api/submit-edit.ts";
 import { editNodesFor, putEditNode } from "@core/edit-store.ts";
 import { consumeUploads } from "@api/upload-store.ts";
-import {
-  adoptRun, appendMessage, createThread, deleteThread, listThreads, messagesFor,
-  renameThread,
-} from "@core/thread-store.ts";
+import { appendMessage, listThreads, renameThread } from "@core/thread-store.ts";
+import { threads } from "@api/threads.ts";
 import { hashJson } from "@core/hash.ts";
 import { allStages } from "@core/registry.ts";
 import { topoSort } from "@pipeline/topo.ts";
@@ -46,53 +44,8 @@ function contextFor(runId: string | undefined, head: string | undefined): ChatCo
 
 export function chat(): Hono {
   const app = new Hono();
+  app.route("/", threads());
 
-  /**
-   * The rail. Conversations, newest first — not runs; one thread spans many.
-   *
-   * A run with no conversation is adopted into one first, so a render started from
-   * the CLI, or before threads existed, is still reachable. Otherwise the machine
-   * has made something the product cannot show.
-   */
-  app.get("/threads", (c) => {
-    const d = db();
-    for (const run of live.list()) {
-      adoptRun(d, run.runId, runById(d, run.runId)?.topic ?? "");
-    }
-    return c.json({ threads: listThreads(d) });
-  });
-
-  app.post("/threads", (c) => c.json({ id: createThread(db(), "") }, 201));
-
-  /** Rename. The machine's guess at a title is only a guess. */
-  app.patch("/threads/:id", async (c) => {
-    const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
-    const title = typeof body["title"] === "string" ? body["title"].trim() : "";
-    if (title === "") return c.json({ error: "a title is required" }, 400);
-    renameThread(db(), c.req.param("id"), title);
-    return c.json({ id: c.req.param("id"), title });
-  });
-
-  /**
-   * Delete. The conversation leaves the rail; the video it made does not leave
-   * the disk — `runs/` and the manifest are the record of what this machine did,
-   * and a chat app's delete button has never meant "destroy the output".
-   */
-  app.delete("/threads/:id", (c) => {
-    deleteThread(db(), c.req.param("id"));
-    return c.json({ deleted: c.req.param("id") });
-  });
-
-  /**
-   * Replay. Messages hold references, so what comes back is what was SAID; the
-   * cards rebuild the current state of whatever they point at.
-   */
-  app.get("/threads/:id/messages", (c) => {
-    const rows = messagesFor(db(), c.req.param("id"));
-    return c.json({
-      messages: rows.map((m) => ({ role: m.role, seq: m.seq, payload: JSON.parse(m.payload) as unknown })),
-    });
-  });
 
   app.post("/chat", async (c) => {
     const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
@@ -137,8 +90,14 @@ export function chat(): Hono {
     switch (reply.kind) {
       case "generate": {
         const id = `run_${Date.now().toString(36)}`;
+        // The words choose the renderer. `fast-animated` differs from `hybrid-fast`
+        // in one line of its route — the renderer seam doing what ADR 0005 said
+        // it would — and costs about a second of wall clock per second of video
+        // against ffmpeg's near-realtime.
+        const asked = typeof body["profile"] === "string" ? body["profile"] : undefined;
+        const profileId = asked ?? (reply.animated ? "fast-animated" : "hybrid-fast");
         spawnRun({
-          runId: id, profileId: String(body["profile"] ?? "hybrid-fast"),
+          runId: id, profileId,
           formatId: String(body["format"] ?? "long"),
           projectId: id, fixtureDir: "fixtures/demo",
           minutes: Number(body["minutes"] ?? 4),
