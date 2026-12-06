@@ -112,11 +112,10 @@ function, not a factory. Full anti-pattern list in `docs/07-conventions.md`.
 
 ## Further reading
 
-**Written:** `00-overview` product · `01-architecture` seams · `02-providers` the model
-seam, with a generated inventory · `06-build-order` · `07-conventions` splitting,
-anti-patterns and the rules behind them · `SCHEMAS.md` the name registry ·
-`experiments.md` what was tried, including what failed · `adr/`
-
-**Not yet written — Phase 1 deliverables, written against working code:** `03-pipeline` ·
-`04-config` · `05-extending` · `08-running` · `09-codegen`. Citations to these are
-forward references, not broken links.
+`00-overview` product · `01-architecture` seams · `02-providers` the model seam, with a
+generated inventory · `03-pipeline` how a run executes · `04-config` profiles and formats
+· `05-extending` what to run and where it goes · `06-build-order` what is next and what
+is deliberately absent · `07-conventions` splitting, anti-patterns and the rules behind
+them · `08-running` commands and what to reach for when something is wrong ·
+`09-codegen` the four generators · `SCHEMAS.md` the name registry · `experiments.md`
+what was tried, including what failed · `adr/` decisions already argued through
