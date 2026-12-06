@@ -173,12 +173,13 @@ years".
 | `image` | `local/folder` | fixture | — | no | 0.9 | 1.0.0 |
 | `image` | `mlx/flux2-klein` | mlx | 6.5 GB | **yes** | 0.85 | 1.3.0 |
 | `image` | `mock/image` | mock | — | no | 0.1 | 1.0.0 |
+| `music` | `ffmpeg/bed` | ffmpeg | — | no | 0.4 | 1.0.0 |
 | `compose` | *(pure stage — no provider)* | — | — | — | — | — |
 | `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 1.2.0 |
 | `render` | `ffmpeg/kenburns` | ffmpeg | 0.5 GB | no | 0.7 | 1.2.0 |
 | `render` | `mock/render` | mock | — | no | 0.1 | 1.0.0 |
 
-15 providers across 7 stages.
+16 providers across 8 stages.
 
 RAM is measured, not estimated — see `07-conventions.md`. `heavy` means at
 most one resident at a time, which the Governor enforces.

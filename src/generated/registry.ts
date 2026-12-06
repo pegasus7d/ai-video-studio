@@ -17,6 +17,7 @@ import beatsStage from "@stages/beats/stage.ts";
 import ttsStage from "@stages/tts/stage.ts";
 import sttStage from "@stages/stt/stage.ts";
 import imageStage from "@stages/image/stage.ts";
+import musicStage from "@stages/music/stage.ts";
 import composeStage from "@stages/compose/stage.ts";
 import renderStage from "@stages/render/stage.ts";
 
@@ -32,6 +33,7 @@ import imageHybridPhotoOrGenerate from "@providers/image/hybrid-photo-or-generat
 import imageLocalFolder from "@providers/image/local-folder.ts";
 import imageMlxFlux2Klein from "@providers/image/mlx-flux2-klein.ts";
 import imageMock from "@providers/image/mock.ts";
+import musicFfmpegBed from "@providers/music/ffmpeg-bed.ts";
 import renderBrowserHyperframes from "@providers/render/browser-hyperframes.ts";
 import renderFfmpegKenburns from "@providers/render/ffmpeg-kenburns.ts";
 import renderMock from "@providers/render/mock.ts";
@@ -42,6 +44,7 @@ export const STAGES: ReadonlyArray<Stage<StageKind>> = [
   ttsStage,
   sttStage,
   imageStage,
+  musicStage,
   composeStage,
   renderStage,
 ];
@@ -59,6 +62,7 @@ export const PROVIDERS = [
   imageLocalFolder,
   imageMlxFlux2Klein,
   imageMock,
+  musicFfmpegBed,
   renderBrowserHyperframes,
   renderFfmpegKenburns,
   renderMock,

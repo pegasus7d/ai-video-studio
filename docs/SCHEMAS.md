@@ -192,6 +192,7 @@ here so the next person finds the owner instead of writing a second one.
 | `Brief` | interface | `src/cli/apply-brief.ts` | — | defined |
 | `KenBurnsOptions` | interface | `src/shared/kenburns.ts` | `KenBurnsRect` | defined |
 | `RenderArgsOptions` | interface | `src/shared/ffmpeg.ts` | `Timeline` | defined |
+| `BedOptions` | interface | `src/shared/music-bed.ts` | `MusicIn` | defined |
 | `FfmpegBin` | interface | `src/shared/ffmpeg-bin.ts` | — | defined |
 | `EmbeddingMatch` / `ReuseOptions` | interface | `src/shared/image-match.ts` | `SuppliedImage` | defined |
 | `Split` | interface | `src/shared/split-notes.ts` | — | defined |
@@ -250,6 +251,7 @@ IO but no provider.
 | `stt` | `src/stages/stt/schema.ts` | reserved |
 | `image` | `src/stages/image/schema.ts` | reserved |
 | `compose` | `src/stages/compose/schema.ts` | reserved |
+| `music` | `src/stages/music/schema.ts` | defined |
 | `render` | `src/stages/render/schema.ts` | reserved |
 | `video` | `src/stages/video/schema.ts` | reserved |
 | `upscale` | `src/stages/upscale/schema.ts` | reserved |

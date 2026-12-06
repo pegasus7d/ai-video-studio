@@ -7,6 +7,7 @@ import { ComposeIn, ComposeOut } from "@stages/compose/schema.ts";
 import { buildTimeline } from "@stages/compose/build.ts";
 import { checkTimeline } from "@shared/film-check/timeline.ts";
 import { ImageOut } from "@stages/image/schema.ts";
+import { MusicOut } from "@stages/music/schema.ts";
 import { SttOut } from "@stages/stt/schema.ts";
 import { TtsOut } from "@stages/tts/schema.ts";
 
@@ -16,7 +17,7 @@ const indexOf = (unitId: string) => Number(unitId.split("-").at(-1));
 export default defineStage<"compose">({
   kind: "compose",
   pure: true,
-  upstream: ["beats", "tts", "stt", "image"],
+  upstream: ["beats", "tts", "stt", "image", "music"],
   io: { in: ComposeIn, out: ComposeOut },
 
   async plan(upstream, ctx) {
@@ -52,8 +53,18 @@ export default defineStage<"compose">({
       };
     });
 
+    // The bed, if a music provider made one. Optional on purpose: a profile
+    // that routes `music: [none]` produces a film exactly as it was before,
+    // and the ffmpeg path keeps working either way.
+    const bedArtifact = upstream.find((a) => a.stage === "music");
+    const bedOut = bedArtifact === undefined ? undefined : outOf(bedArtifact, MusicOut);
+    if (bedOut !== undefined) assets["bed"] = relative(ctx.artifactsDir, bedOut.audioPath);
+
     return [unit("compose-0000",
-      { canvas: ctx.request.canvas, beats, assets, edits: ctx.request.edits },
+      {
+        canvas: ctx.request.canvas, beats, assets, edits: ctx.request.edits,
+        ...(bedOut === undefined ? {} : { bed: { assetId: "bed", gainDb: bedOut.gainDb } }),
+      },
       ctx.seed)];
   },
 

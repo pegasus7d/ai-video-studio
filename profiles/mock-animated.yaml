@@ -10,6 +10,7 @@ route:
   stt:    [mock/stt]
   image:  [mock/image]
   video:  [none]
+  music: [none]
   render: [browser/hyperframes]
 
 providers:

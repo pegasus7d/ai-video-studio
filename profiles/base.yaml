@@ -12,6 +12,7 @@ route:
   image:  [mlx/flux2-klein]
   video:  [none]            # ADR 0014 — none is a legal terminal
   upscale: [none]
+  music: [ffmpeg/bed, none]
   render: [ffmpeg/kenburns]
 # `compose` is a pure stage with no provider (ADR 0005) and is absent by design.
 
