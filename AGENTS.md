@@ -123,3 +123,6 @@ them · `08-running` commands and what to reach for when something is wrong ·
 `09-codegen` the generators · `10-editing` changing a video without
 regenerating it · `11-chat` the surface it is all used through · `SCHEMAS.md` the name registry · `experiments.md`
 what was tried, including what failed · `adr/` decisions already argued through
+
+`ARCHITECTURE.md`, at the top level, is the end-to-end flow: a typed prompt to a rendered
+video, across the server, the detached child and the sidecars.

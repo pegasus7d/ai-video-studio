@@ -3,11 +3,13 @@ import { mkdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createDb } from "@core/db/client.ts";
 import { loadFormat, loadProfile } from "@core/config/load.ts";
-import { runPipeline, type RunEvent } from "@pipeline/run.ts";
+import { runPipeline } from "@pipeline/run.ts";
 import { makeRunLog } from "@cli/run-log.ts";
 import { diagnose, fetchWeights } from "@cli/doctor.ts";
 import { trace } from "@cli/trace.ts";
 import { redoCommand } from "@cli/redo-command.ts";
+import { withFixtureImages } from "@cli/fixture-assets.ts";
+import { report } from "@cli/report.ts";
 
 const USAGE = `avs run <fixtureDir> [options]
 avs doctor [--profile <id>] [--fetch]
@@ -109,6 +111,13 @@ async function main(argv: string[]): Promise<number> {
   // The fixture provider reads relative to cwd; make the fixture dir findable.
   profile.providers["fixture"] = { fixtureDir, ...profile.providers["fixture"] };
 
+  // Images attached to this run WIN over the profile's directory — see
+  // fixture-assets.ts. Announced, because silently swapping the image source would
+  // be impossible to explain from the log afterwards.
+  if (withFixtureImages(profile.providers, fixtureDir)) {
+    process.stdout.write(`using images from ${join(fixtureDir, "images")}\n`);
+  }
+
   // Durable state lives beside the artifacts, never under runs/ — that directory is
   // disposable, and losing the manifest with it would throw away every cache hit.
   await mkdir("artifacts", { recursive: true });
@@ -155,22 +164,6 @@ async function main(argv: string[]): Promise<number> {
     `\ndone in ${elapsed}s\n${out === undefined ? "(no render output)" : out}\nlog: ${logPath}\n`,
   );
   return 0;
-}
-
-function report(e: RunEvent): void {
-  if (e.kind === "stage:start") {
-    process.stdout.write(
-      `  ${e.stage.padEnd(8)} ${String(e.units).padStart(3)} to run, ${e.reused} reused  [${e.providerId}]\n`,
-    );
-  } else if (e.kind === "stage:skip") {
-    process.stdout.write(`  ${e.stage.padEnd(8)} skipped (${e.reason})\n`);
-  } else if (e.kind === "unit:error") {
-    process.stderr.write(`    ! ${e.unitId}: ${e.error}\n`);
-  } else if (e.kind === "stage:note") {
-    // A model loading a 4 GB checkpoint says so on stderr. Dropping that leaves a long
-    // render looking identical to a hung one, which is exactly how this was found.
-    process.stderr.write(`    · ${e.message}\n`);
-  }
 }
 
 function parseFlags(args: ReadonlyArray<string>): Record<string, string> {

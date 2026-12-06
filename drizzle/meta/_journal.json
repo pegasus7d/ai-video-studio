@@ -71,6 +71,13 @@
       "when": 1796581582505,
       "tag": "0009_bumpy_gamma_corps",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1796583021747,
+      "tag": "0010_smart_jack_murdock",
+      "breakpoints": true
     }
   ]
 }

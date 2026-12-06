@@ -5,6 +5,8 @@ import { join, resolve } from "node:path";
 import * as live from "@api/live.ts";
 import { applyLog } from "@api/run-log-parse.ts";
 import { writeFixtureSync } from "@api/fixture-dir.ts";
+import { copyUploadsInto } from "@api/upload-store.ts";
+import { createDb } from "@core/db/client.ts";
 
 /**
  * Run the pipeline as a CHILD PROCESS and follow its log.
@@ -27,6 +29,12 @@ export interface SpawnOptions {
   topic?: string;
   /** Reference notes for grounding; without them a local model invents history. */
   sources?: string;
+  /**
+   * The conversation whose attachments this run should use. Files are COPIED into
+   * the run's own fixture, so a finished run does not change meaning because
+   * someone detached a photograph afterwards.
+   */
+  threadId?: string;
 }
 
 /**
@@ -76,6 +84,14 @@ export function spawnRun(opts: SpawnOptions): void {
       topic: opts.topic,
       ...(opts.sources === undefined ? {} : { sources: opts.sources }),
     });
+    // Attached faces, music and clips travel with the run. The CLI then points the
+    // image providers at this directory, so an uploaded face beats the profile's
+    // default folder — which is the whole reason uploads exist.
+    if (opts.threadId !== undefined) {
+      copyUploadsInto(
+        createDb(join("artifacts", "manifest.db")), "uploads", opts.threadId, fixtureDir,
+      );
+    }
   }
   const child = spawn(
     "bun",

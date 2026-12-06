@@ -5,6 +5,7 @@ import { Composer } from "@/components/composer";
 import { Sidebar } from "@/components/sidebar";
 import { cn } from "@/lib/utils";
 import { useThread } from "@/lib/use-thread";
+import { useUploads } from "@/lib/use-uploads";
 import type { Reply, Turn } from "@/lib/chat-types";
 
 /**
@@ -26,6 +27,19 @@ export function ChatPage() {
   const thread = useThread();
   const { threadId, turns, runId, head, threads } = thread;
   const [busy, setBusy] = useState(false);
+  const uploads = useUploads(threadId, () => thread.start());
+
+  /**
+   * A refused file is said OUT LOUD in the conversation, not swallowed. The reason
+   * matters — "cannot use a pdf" is actionable, a file that silently never appears
+   * is not.
+   */
+  const attach = useCallback(async (files: File[]) => {
+    const refused = await uploads.attach(files);
+    for (const reason of refused) {
+      thread.record({ role: "studio", reply: { kind: "refused", reason } });
+    }
+  }, [uploads, thread]);
   const bottom = useRef<HTMLDivElement>(null);
 
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth" }); }, [turns]);
@@ -95,7 +109,14 @@ export function ChatPage() {
           </p>
 
           <div className="w-full max-w-2xl">
-            <Composer onSubmit={(t) => void send(t)} busy={busy} autoFocus />
+            <Composer
+              onSubmit={(t) => void send(t)}
+              busy={busy}
+              autoFocus
+              attachments={uploads.attachments}
+              onAttach={(f) => void attach(f)}
+              onDetach={uploads.detach}
+            />
           </div>
 
           <div className="mt-6 flex max-w-2xl flex-wrap justify-center gap-2">
@@ -127,7 +148,13 @@ export function ChatPage() {
           {/* Drops to the bottom once the conversation has started. */}
           <div className="sticky bottom-0 bg-gradient-to-t from-background via-background to-transparent px-6 pb-5 pt-8">
             <div className="mx-auto max-w-3xl">
-              <Composer onSubmit={(t) => void send(t)} busy={busy} />
+              <Composer
+                onSubmit={(t) => void send(t)}
+                busy={busy}
+                attachments={uploads.attachments}
+                onAttach={(f) => void attach(f)}
+                onDetach={uploads.detach}
+              />
               <p className="mt-2 text-center text-[11px] text-muted-foreground/70">
                 Renders take minutes and run on this machine. One at a time.
               </p>
