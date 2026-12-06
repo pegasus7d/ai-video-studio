@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="8" fill="#17131f"/>
+  <!-- A film frame with a play triangle: what this makes, in 32 pixels. -->
+  <rect x="6" y="8" width="20" height="16" rx="2.5" fill="none" stroke="#b98cf5" stroke-width="2"/>
+  <path d="M14 13.2 L20.2 16 L14 18.8 Z" fill="#b98cf5"/>
+</svg>

@@ -22,6 +22,7 @@ const app = createServer();
  * its own routing without the server needing to know any of it.
  */
 app.get("/assets/*", (c) => serveStatic(join("public", c.req.path)));
+app.get("/favicon.svg", () => serveStatic("public/favicon.svg"));
 app.get("*", () => serveStatic("public/index.html"));
 
 const TYPES: Record<string, string> = {

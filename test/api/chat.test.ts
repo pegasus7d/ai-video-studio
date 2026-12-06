@@ -104,3 +104,31 @@ describe("what it cannot do", () => {
     expect(replyTo("   ", ctx()).kind).toBe("ignored");
   });
 });
+
+describe("an edit with no video to edit", () => {
+  /**
+   * Typing "make shot 2 seven seconds" with no run answered "I can't do that yet —
+   * try 'make shot 2 seven seconds'". The hint repeated the instruction verbatim,
+   * because the router cannot route an edit without a run and the fallthrough blamed
+   * the model. Found by typing it into the page.
+   */
+  const noRun = ctx({ hasRun: false, shots: [] });
+
+  test("says there is no video yet, rather than blaming the model", () => {
+    const m = replyTo("make shot 2 seven seconds", noRun);
+    expect(m.kind).toBe("refused");
+  });
+
+  test("and tells them what to do instead", () => {
+    const m = replyTo("cut shot 4", noRun);
+    expect(m.kind === "refused" ? m.reason : "").toMatch(/make a video|no video/iu);
+  });
+
+  test("a genuinely vague instruction still needs the model, run or not", () => {
+    expect(replyTo("make it punchier", noRun).kind).toBe("needs-model");
+  });
+
+  test("with a run, an edit still stages normally", () => {
+    expect(replyTo("cut shot 1", ctx()).kind).toBe("staged");
+  });
+});

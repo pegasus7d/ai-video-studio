@@ -1,35 +1,36 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Sparkles } from "lucide-react";
+import { Clapperboard, Film, Pencil, Sparkles } from "lucide-react";
 import { ChatTurn } from "@/components/chat-turn";
-import { PromptBox } from "@/components/prompt-box";
-import type { Reply, Turn } from "@/lib/chat-types";
+import { Composer } from "@/components/composer";
+import { cn } from "@/lib/utils";
+import { useThread } from "@/lib/use-thread";
+import type { Reply } from "@/lib/chat-types";
 
 /**
  * The whole product, from one box.
  *
- * Everything is a turn in the stream — generating, editing, rendering, looking at
- * frames. The run card inside a turn subscribes to its run, so a message posted
- * fifteen minutes ago is still telling the truth now rather than showing what was
- * true when it was posted.
+ * Shaped like the chat apps people already use: an empty state centred on the
+ * screen with the composer in the middle, which drops to the bottom once the
+ * conversation starts. Nothing else is on the page, because everything this
+ * product does is reachable by typing.
  */
-const SUGGESTIONS = [
-  "make a video about the Antikythera mechanism",
-  "make shot 2 seven seconds",
-  "cut shot 4",
-  "show me the frames",
+const STARTERS = [
+  { icon: Film, label: "Make a video", text: "make a video about the Antikythera mechanism" },
+  { icon: Pencil, label: "Edit a shot", text: "make shot 2 seven seconds" },
+  { icon: Clapperboard, label: "Render it", text: "render it" },
+  { icon: Sparkles, label: "See the frames", text: "show me the frames" },
 ];
 
 export function ChatPage() {
-  const [turns, setTurns] = useState<Turn[]>([]);
+  const [thread, setThread, clearThread] = useThread();
+  const { turns, runId, head } = thread;
   const [busy, setBusy] = useState(false);
-  const [runId, setRunId] = useState<string>();
-  const [head, setHead] = useState<string>();
   const bottom = useRef<HTMLDivElement>(null);
 
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth" }); }, [turns]);
 
   const send = useCallback(async (text: string) => {
-    setTurns((t) => [...t, { role: "you", text }]);
+    setThread({ ...thread, turns: [...thread.turns, { role: "you", text }] });
     setBusy(true);
     try {
       const res = await fetch("/api/chat", {
@@ -42,53 +43,103 @@ export function ChatPage() {
         }),
       });
       const reply = await res.json() as Reply;
-      setTurns((t) => [...t, { role: "studio", reply }]);
-
-      // The thread stands somewhere: a new run, or a new head after an edit.
-      if (reply.kind === "run") { setRunId(reply.runId); setHead(undefined); }
-      if (reply.kind === "staged") setHead(reply.head);
-      if (reply.kind === "head") setHead(reply.head ?? undefined);
+      // Where the thread now stands. Only references are kept; the run card
+      // re-subscribes on reload and shows the current truth, not a snapshot.
+      setThread({
+        turns: [...thread.turns, { role: "you", text }, { role: "studio", reply }],
+        ...(reply.kind === "run" ? { runId: reply.runId } : runId === undefined ? {} : { runId }),
+        ...(reply.kind === "staged" ? { head: reply.head }
+          : reply.kind === "head" ? (reply.head === null ? {} : { head: reply.head })
+          : reply.kind === "run" ? {}
+          : head === undefined ? {} : { head }),
+      });
+    } catch {
+      setThread({
+        ...thread,
+        turns: [...thread.turns, { role: "you", text },
+          { role: "studio", reply: { kind: "refused", reason: "The studio did not answer. Is `bun run ui` still running?" } }],
+      });
     } finally {
       setBusy(false);
     }
-  }, [runId, head]);
+  }, [thread, runId, head, setThread]);
+
+  const empty = turns.length === 0;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col px-5">
-      <header className="py-6">
-        <h1 className="text-xl font-semibold tracking-tight">ai video studio</h1>
-        <p className="mono text-xs text-muted-foreground">
-          {runId === undefined ? "local · type what you want" : `${runId}${head === undefined ? "" : " · edited"}`}
-        </p>
+    <div className="flex min-h-screen flex-col">
+      <header className="flex items-center justify-between px-6 py-4">
+        <span className="text-sm font-semibold tracking-tight">ai video studio</span>
+        <nav className="flex items-center gap-4">
+          {runId !== undefined && (
+            <span className="mono text-[11px] text-muted-foreground">
+              {runId}{head === undefined ? "" : " · edited"}
+            </span>
+          )}
+          {turns.length > 0 && (
+            <button
+              onClick={clearThread}
+              className="text-xs text-muted-foreground hover:text-foreground"
+            >
+              New
+            </button>
+          )}
+          <a href="#/history" className="text-xs text-muted-foreground hover:text-foreground">
+            History
+          </a>
+        </nav>
       </header>
 
-      <div className="flex-1 space-y-3 pb-4">
-        {turns.length === 0 && (
-          <div className="py-10">
-            <p className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
-              <Sparkles className="h-3.5 w-3.5" /> Try one of these
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {SUGGESTIONS.map((s) => (
-                <button
-                  key={s}
-                  onClick={() => void send(s)}
-                  className="rounded-full border border-border bg-card px-3 py-1.5 text-xs
-                             text-muted-foreground hover:border-primary/50 hover:text-foreground"
-                >
-                  {s}
-                </button>
-              ))}
+      {empty ? (
+        // Centred on the screen until there is something to read.
+        <main className="flex flex-1 flex-col items-center justify-center px-6 pb-24">
+          <h1 className="mb-2 text-center text-[2rem] font-semibold tracking-tight">
+            What should we make?
+          </h1>
+          <p className="mb-9 text-center text-sm text-muted-foreground">
+            Narrated video, generated on this machine. No API keys, nothing leaves the laptop.
+          </p>
+
+          <div className="w-full max-w-2xl">
+            <Composer onSubmit={(t) => void send(t)} busy={busy} autoFocus />
+          </div>
+
+          <div className="mt-6 flex max-w-2xl flex-wrap justify-center gap-2">
+            {STARTERS.map(({ icon: Icon, label, text }) => (
+              <button
+                key={label}
+                onClick={() => void send(text)}
+                className={cn(
+                  "flex items-center gap-2 rounded-xl border border-border bg-card/60 px-3.5 py-2",
+                  "text-xs text-muted-foreground transition",
+                  "hover:border-primary/40 hover:bg-card hover:text-foreground",
+                )}
+              >
+                <Icon className="h-3.5 w-3.5" /> {label}
+              </button>
+            ))}
+          </div>
+        </main>
+      ) : (
+        <>
+          <main className="flex-1 px-6">
+            <div className="mx-auto flex max-w-3xl flex-col gap-5 py-4">
+              {turns.map((t, i) => <ChatTurn key={i} turn={t} />)}
+              <div ref={bottom} className="h-2" />
+            </div>
+          </main>
+
+          {/* Drops to the bottom once the conversation has started. */}
+          <div className="sticky bottom-0 bg-gradient-to-t from-background via-background to-transparent px-6 pb-5 pt-8">
+            <div className="mx-auto max-w-3xl">
+              <Composer onSubmit={(t) => void send(t)} busy={busy} />
+              <p className="mt-2 text-center text-[11px] text-muted-foreground/70">
+                Renders take minutes and run on this machine. One at a time.
+              </p>
             </div>
           </div>
-        )}
-        {turns.map((t, i) => <ChatTurn key={i} turn={t} />)}
-        <div ref={bottom} />
-      </div>
-
-      <div className="sticky bottom-0 bg-background/95 py-4 backdrop-blur">
-        <PromptBox onSubmit={(t) => void send(t)} busy={busy} />
-      </div>
-    </main>
+        </>
+      )}
+    </div>
   );
 }
