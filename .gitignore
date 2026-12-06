@@ -1,0 +1,31 @@
+# deps
+node_modules/
+remotion/node_modules/
+sidecars/.venv/
+__pycache__/
+
+# generated output — per-video workspaces and run artifacts
+projects/
+runs/
+artifacts/
+out/
+*.mp4
+*.m4a
+*.wav
+
+# local db
+*.db
+*.db-journal
+*.sqlite
+
+# model caches
+.cache/
+*.safetensors
+
+# os / editor
+.DS_Store
+.idea/
+*.log
+
+# NOTE: benchmarks/results/ is intentionally NOT ignored —
+# recorded baselines are the point of the benchmark suite.
