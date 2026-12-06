@@ -1,6 +1,8 @@
 import type { Db } from "@core/db/client.ts";
-import type { Artifact, StageRun } from "@core/db/schema.ts";
-import { artifactsUsedBy, byId, latestRun, listRun, stageRunsFor } from "@core/manifest.ts";
+import type { Artifact, LlmCall, StageRun } from "@core/db/schema.ts";
+import {
+  artifactsUsedBy, byId, latestRun, listRun, llmCallsFor, stageRunsFor,
+} from "@core/manifest.ts";
 
 /**
  * Reads the manifest back (ADR 0010: the trace IS the manifest, and `--json` is an
@@ -14,6 +16,10 @@ export interface TraceOptions {
   readonly unitId?: string;
   readonly failedOnly?: boolean;
   readonly json?: boolean;
+  /** Show the LLM exchanges instead of the artifacts. */
+  readonly llm?: boolean;
+  /** With --llm, print the full prompt and response rather than a preview. */
+  readonly full?: boolean;
 }
 
 export function trace(db: Db, opts: TraceOptions): { text: string; found: boolean } {
@@ -26,6 +32,14 @@ export function trace(db: Db, opts: TraceOptions): { text: string; found: boolea
   const used = artifactsUsedBy(db, runId);
   let rows: Array<Artifact & { reused?: boolean }> =
     used.length > 0 ? used : listRun(db, runId);
+
+  if (opts.llm === true) {
+    const calls = llmCallsFor(db, runId, opts.unitId).filter(
+      (c) => opts.stage === undefined || c.stage === opts.stage,
+    );
+    if (opts.json === true) return { text: `${JSON.stringify(calls, null, 2)}\n`, found: calls.length > 0 };
+    return { text: llmView(runId, calls, opts.full === true), found: calls.length > 0 };
+  }
   if (opts.stage !== undefined) rows = rows.filter((r) => r.stage === opts.stage);
   if (opts.unitId !== undefined) rows = rows.filter((r) => r.unitId === opts.unitId);
   if (opts.failedOnly === true) rows = rows.filter((r) => r.status === "error");
@@ -111,3 +125,37 @@ function detail(db: Db, rows: ReadonlyArray<Artifact & { reused?: boolean }>): s
   }
   return out.join("\n");
 }
+
+/**
+ * The LLM exchanges of a run, in order. Without this, "why did it name the wrong
+ * director" could only be answered by re-running and hoping it reproduced.
+ */
+function llmView(runId: string, calls: ReadonlyArray<LlmCall>, full: boolean): string {
+  if (calls.length === 0) return `run ${runId}: no LLM calls recorded\n`;
+
+  const out: string[] = [`run ${runId}: ${calls.length} LLM calls`, ""];
+  const totalMs = calls.reduce((t, c) => t + c.durationMs, 0);
+
+  for (const c of calls) {
+    out.push(
+      `[${String(c.seq).padStart(2)}] ${c.stage}/${c.unitId}  ${c.purpose}  ` +
+        `${c.model}  ${c.durationMs}ms`,
+    );
+    if (full) {
+      if (c.system !== null) out.push(`  SYSTEM:\n${indent(c.system)}`);
+      out.push(`  PROMPT:\n${indent(c.prompt)}`, `  RESPONSE:\n${indent(c.response)}`, "");
+    } else {
+      out.push(`     -> ${preview(c.prompt)}`, `     <- ${preview(c.response)}`, "");
+    }
+  }
+  out.push(`  ${totalMs} ms in ${calls.length} calls`);
+  if (!full) out.push("  full text: avs trace --llm --full");
+  return `${out.join("\n")}\n`;
+}
+
+const preview = (s: string) => {
+  const flat = s.replace(/\s+/gu, " ").trim();
+  return flat.length > 140 ? `${flat.slice(0, 140)}...` : flat;
+};
+
+const indent = (s: string) => s.split("\n").map((l) => `    ${l}`).join("\n");

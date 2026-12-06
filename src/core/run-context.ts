@@ -1,6 +1,17 @@
 import type { StageKind } from "@core/stage-kinds.ts";
 import type { Provider } from "@core/provider.ts";
 
+export interface LlmCallRecord {
+  readonly unitId: string;
+  /** Which step of the provider's loop: outline, section, critique, revise, ground. */
+  readonly purpose: string;
+  readonly model: string;
+  readonly system?: string;
+  readonly prompt: string;
+  readonly response: string;
+  readonly durationMs: number;
+}
+
 /** Passed to every provider and stage. The only way to reach a sibling provider. */
 export interface RunContext {
   readonly runId: string;
@@ -48,4 +59,11 @@ export interface RunContext {
 
   /** Structured progress for one unit. Not a log: anything durable belongs in a column (ADR 0010). */
   report(unitId: string, message: string): void;
+
+  /**
+   * Record an LLM exchange. A provider does not touch the database — the pipeline
+   * supplies this and fills in runId, stage and ordering. Without it, "why did it name
+   * the wrong director" can only be answered by re-running and hoping.
+   */
+  recordLlm(call: LlmCallRecord): void;
 }

@@ -18,7 +18,7 @@ const ctx = {
   artifactPath: () => "/tmp/avs-contract/x",
   seed: 0, signal: new AbortController().signal,
   request: { topic: "t", targetMinutes: 1, sources: "", canvas: { width: 16, height: 16, fps: 1 } },
-  providersFor, report: () => {},
+  providersFor, report: () => {}, recordLlm: () => {},
 } satisfies RunContext;
 
 test("the registry is not empty, or this suite proves nothing", () => {

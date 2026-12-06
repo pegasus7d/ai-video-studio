@@ -29,9 +29,17 @@ export interface ChatOptions {
   /** A JSON schema turns free text into a parseable answer. */
   readonly schema?: JsonSchema;
   readonly signal?: AbortSignal;
+  /** Called with the completed exchange, so the caller can record it. */
+  readonly onCall?: (call: {
+    purpose: string; model: string; system?: string;
+    prompt: string; response: string; durationMs: number;
+  }) => void;
+  /** Which step of the caller's loop this is; recorded for debugging. */
+  readonly purpose?: string;
 }
 
 export async function chat(opts: ChatOptions): Promise<string> {
+  const started = Date.now();
   const body: Record<string, unknown> = {
     model: opts.model,
     stream: false,
@@ -54,6 +62,12 @@ export async function chat(opts: ChatOptions): Promise<string> {
   const json = (await res.json()) as { message?: { content?: string } };
   const content = json.message?.content;
   if (content === undefined || content.trim() === "") throw new Error("ollama returned no content");
+
+  opts.onCall?.({
+    purpose: opts.purpose ?? "chat", model: opts.model,
+    ...(opts.system === undefined ? {} : { system: opts.system }),
+    prompt: opts.prompt, response: content, durationMs: Date.now() - started,
+  });
   return content;
 }
 

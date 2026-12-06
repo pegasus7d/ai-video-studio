@@ -76,6 +76,8 @@ export default defineProvider<"beats", { model: string; style: string; temperatu
           temperature: params.temperature,
           signal: ctx.signal,
           schema: BEATS_SCHEMA,
+          purpose: "beats",
+          onCall: (call) => ctx.recordLlm({ unitId: unit.unitId, ...call }),
           system:
             "You turn narration into shot descriptions for a documentary editor. " +
             "Each description says what is ON SCREEN — subject, setting, light, framing. " +

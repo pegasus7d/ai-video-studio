@@ -6,10 +6,17 @@ import { loadFormat, loadProfile } from "@core/config/load.ts";
 import { runPipeline, type RunEvent } from "@pipeline/run.ts";
 import { diagnose, fetchWeights } from "@cli/doctor.ts";
 import { trace } from "@cli/trace.ts";
+import { redoCommand } from "@cli/redo-command.ts";
 
 const USAGE = `avs run <fixtureDir> [options]
 avs doctor [--profile <id>] [--fetch]
 avs trace  [--run <id>] [--project <id>] [--stage <kind>] [--unit <id>] [--failed] [--json]
+           [--llm [--full]]   every LLM prompt and response, in order
+avs redo <stage> --from-run <id> [--set providers.<id>.<key>=<value> ...]
+
+  redo re-runs ONE stage against the frozen upstream of an earlier run, instead of
+  paying for a whole render to test a one-line change. Downstream stages follow,
+  because their inputs changed.
 
   --fetch          pre-download the weights the profile needs, so a first
                    render is a render and not a silent download
@@ -24,8 +31,13 @@ avs trace  [--run <id>] [--project <id>] [--stage <kind>] [--unit <id>] [--faile
 async function main(argv: string[]): Promise<number> {
   const [command, ...tail] = argv;
 
+  if (command === "redo") {
+    return redoCommand(tail, parseFlags, report);
+  }
+
   if (command === "trace") {
-    const flags = parseFlags(tail.filter((a) => a !== "--failed" && a !== "--json"));
+    const bare = ["--failed", "--json", "--llm", "--full"];
+    const flags = parseFlags(tail.filter((a) => !bare.includes(a)));
     const db = createDb(join("artifacts", "manifest.db"));
     const { text, found } = trace(db, {
       ...(flags["run"] === undefined ? {} : { runId: flags["run"] }),
@@ -34,6 +46,8 @@ async function main(argv: string[]): Promise<number> {
       ...(flags["unit"] === undefined ? {} : { unitId: flags["unit"] }),
       failedOnly: tail.includes("--failed"),
       json: tail.includes("--json"),
+      llm: tail.includes("--llm"),
+      full: tail.includes("--full"),
     });
     process.stdout.write(text);
     return found ? 0 : 1;

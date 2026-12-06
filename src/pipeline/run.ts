@@ -1,15 +1,15 @@
-import { join } from "node:path";
 import type { Db } from "@core/db/client.ts";
 import type { Artifact } from "@core/db/schema.ts";
 import {
-  find, isFresh, linkRunArtifact, outOf, putStageRun, type ArtifactIdentity,
+  find, isFresh, linkRunArtifact, outOf, putRun, putStageRun, type ArtifactIdentity,
 } from "@core/manifest.ts";
-import { assertRegistryIsSound, allStages, providersFor } from "@core/registry.ts";
+import { assertRegistryIsSound, allStages } from "@core/registry.ts";
 import type { RunContext } from "@core/run-context.ts";
 import type { StageIn, StageKind } from "@core/stage-kinds.ts";
 import type { WorkUnit } from "@core/provider.ts";
 import type { Format, Profile } from "@core/config/profile.schema.ts";
 import { topoSort } from "@pipeline/topo.ts";
+import { makeContext } from "@pipeline/context.ts";
 import { pathsFor, persist } from "@pipeline/persist.ts";
 import { resolveChain } from "@pipeline/resolve.ts";
 import { Governor } from "@core/governor.ts";
@@ -29,6 +29,13 @@ export interface RunOptions {
   readonly sources?: string;
   readonly signal?: AbortSignal;
   readonly onEvent?: (e: RunEvent) => void;
+  /**
+   * Stages to recompute even when the manifest says they are fresh. `avs redo` uses it
+   * to re-run one stage against frozen upstream instead of paying for a whole render.
+   */
+  readonly force?: ReadonlyArray<string>;
+  /** Recorded with the run so it can be replayed; defaults to the profile's own id. */
+  readonly profileId?: string;
 }
 
 export type RunEvent =
@@ -54,24 +61,19 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
   const failed: RunFailure[] = [];
 
   let current = "-";
-  const ctx: RunContext = {
-    runId: opts.runId,
-    projectId: opts.projectId,
-    formatId: opts.format.id,
-    workDir: opts.workDir,
-    artifactsDir: opts.artifactsDir,
-    // Replaced per stage below, once the provider is known.
-    artifactPath: (stage, unitId, inputHash, ext) =>
-      join(opts.artifactsDir, stage, `${unitId}-${inputHash.slice(0, 12)}.${ext}`),
-    seed: opts.seed,
-    signal: opts.signal ?? new AbortController().signal,
-    request: {
-      topic: opts.topic, targetMinutes: opts.targetMinutes,
-      sources: opts.sources ?? "", canvas: opts.format.canvas,
-    },
-    providersFor,
-    report: (unitId, message) => emit({ kind: "stage:note", stage: current, unitId, message }),
-  };
+  let currentProvider = "-";
+  const ctx = makeContext(opts, {
+    stage: () => current,
+    provider: () => currentProvider,
+    note: (stage, unitId, message) => emit({ kind: "stage:note", stage, unitId, message }),
+  });
+
+  putRun(opts.db, {
+    runId: opts.runId, projectId: opts.projectId,
+    profileId: opts.profileId ?? opts.profile.id, formatId: opts.format.id,
+    topic: opts.topic, sources: opts.sources ?? "",
+    targetMinutes: opts.targetMinutes, seed: opts.seed, startedAt: new Date(),
+  });
 
   for (const [seq, stage] of topoSort(allStages()).entries()) {
     current = stage.kind;
@@ -95,6 +97,7 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
       if (outstanding.length === 0) break;
       plannedCount = Math.max(plannedCount, outstanding.length + rows.length);
       lastProvider = runner.id;
+      currentProvider = runner.id;
       const stageCtx: RunContext = { ...ctx, ...pathsFor(opts, runner.id) };
 
       const available = await runner.isAvailable();
@@ -112,7 +115,10 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
 
       const pending: WorkUnit<StageIn<StageKind>>[] = [];
       for (const u of outstanding) {
-        const cached = isFresh(opts.db, identityOf(u)) ? find(opts.db, identityOf(u)) : undefined;
+        const forced = opts.force?.includes(stage.kind) === true;
+        const cached = !forced && isFresh(opts.db, identityOf(u))
+          ? find(opts.db, identityOf(u))
+          : undefined;
         if (cached === undefined) pending.push(u);
         else {
           rows.push(cached);
