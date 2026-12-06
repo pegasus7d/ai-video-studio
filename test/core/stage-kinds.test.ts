@@ -1,0 +1,39 @@
+import { describe, expect, test } from "bun:test";
+import type { StageIn, StageKind, StageOut } from "@core/stage-kinds.ts";
+
+// Importing a stage's schema is what registers its kind. These imports ARE the test:
+// `src/core/stage-kinds.ts` stays an empty interface and is never edited.
+import "@stages/script/schema.ts";
+import "@stages/beats/schema.ts";
+import "@stages/tts/schema.ts";
+import "@stages/stt/schema.ts";
+import "@stages/image/schema.ts";
+import "@stages/compose/schema.ts";
+import "@stages/render/schema.ts";
+import "@stages/video/schema.ts";
+import "@stages/upscale/schema.ts";
+
+type Expected =
+  | "script" | "beats" | "tts" | "stt" | "image"
+  | "compose" | "render" | "video" | "upscale";
+
+/** Compile-time equality. A missing augmentation makes `bun run typecheck` fail. */
+type Equals<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+const KINDS_MATCH: Equals<StageKind, Expected> = true;
+
+// Each kind resolves to its own IO types, which is what makes `route("tts")` typed.
+const TTS_IN_IS_TEXT: Equals<StageIn<"tts">, { text: string }> = true;
+const STT_OUT_HAS_WORDS: Equals<
+  StageOut<"stt">,
+  { words: { word: string; startMs: number; endMs: number }[] }
+> = true;
+
+describe("the open stage set", () => {
+  test("every stage augments StageKinds from its own file", () => {
+    expect(KINDS_MATCH).toBe(true);
+  });
+
+  test("each kind resolves to its own in/out types", () => {
+    expect(TTS_IN_IS_TEXT && STT_OUT_HAS_WORDS).toBe(true);
+  });
+});
