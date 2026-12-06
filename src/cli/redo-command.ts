@@ -1,10 +1,12 @@
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createDb } from "@core/db/client.ts";
 import { loadFormat, loadProfile } from "@core/config/load.ts";
 import { runById, stageRunsFor } from "@core/manifest.ts";
 import { runPipeline, type RunEvent } from "@pipeline/run.ts";
 import { applyOverrides } from "@cli/redo.ts";
+import { makeRunLog } from "@cli/run-log.ts";
+import { Edits } from "@core/edits.ts";
 
 /**
  * Re-run ONE stage against the frozen upstream of an earlier run.
@@ -20,7 +22,9 @@ export async function redoCommand(
 ): Promise<number> {
   const [stage, ...rest] = tail;
   if (stage === undefined) {
-    process.stderr.write("usage: avs redo <stage> --from-run <id> [--set k=v]\n");
+    process.stderr.write(
+      "usage: avs redo <stage> --from-run <id> [--run-id <id>] [--edits <path>] [--set k=v]\n",
+    );
     return 2;
   }
   const sets = rest.flatMap((a, i) => (a === "--set" ? [rest[i + 1] ?? ""] : []));
@@ -47,10 +51,31 @@ export async function redoCommand(
     );
     return 1;
   }
+  // Edits are read and validated BEFORE anything expensive starts. A malformed file
+  // should cost a message, not a render that fails at the compose stage.
+  let edits = Edits.parse({});
+  const editsPath = flags["edits"];
+  if (editsPath !== undefined) {
+    const raw = await readFile(editsPath, "utf8").catch(() => undefined);
+    if (raw === undefined) {
+      process.stderr.write(`cannot read edits file: ${editsPath}\n`);
+      return 2;
+    }
+    const parsed = Edits.safeParse(JSON.parse(raw) as unknown);
+    if (!parsed.success) {
+      process.stderr.write(`invalid edits in ${editsPath}: ${parsed.error.issues[0]?.message}\n`);
+      return 2;
+    }
+    edits = parsed.data;
+  }
+
   const profile = applyOverrides(await loadProfile(`profiles/${prior.profileId}.yaml`), sets);
-  const runId = `run_${Date.now().toString(36)}`;
+  // --run-id lets a supervisor name the run before the process starts, so it knows
+  // which runs/<id>/run.log to follow without racing this process for the answer.
+  const runId = flags["run-id"] ?? `run_${Date.now().toString(36)}`;
   const workDir = resolve("runs", runId);
   await mkdir(workDir, { recursive: true });
+  const log = makeRunLog(workDir);
 
   process.stdout.write(
     `avs redo ${stage}  from=${fromRun} profile=${prior.profileId} run=${runId}` +
@@ -64,9 +89,18 @@ export async function redoCommand(
     artifactsDir: resolve("artifacts", prior.projectId),
     seed: prior.seed, topic: prior.topic, sources: prior.sources,
     targetMinutes: prior.targetMinutes,
+    edits,
     force: [stage],
-    onEvent: report,
+    onEvent: (e) => { log.event(e); report(e); },
   });
+
+  const outputs = [...result.artifacts.values()]
+    .flat()
+    .map((a) => (a.out as { videoPath?: string } | null)?.videoPath)
+    .filter((v): v is string => v !== undefined);
+  log.end(result.failed.length > 0 ? "failed" : "done", outputs);
+  await log.flush();
+
   for (const f of result.failed) process.stderr.write(`  FAILED ${f.stage}/${f.unitId}: ${f.error}\n`);
   return result.failed.length === 0 ? 0 : 1;
 }

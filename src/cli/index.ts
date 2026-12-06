@@ -1,9 +1,10 @@
 #!/usr/bin/env bun
-import { appendFile, mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createDb } from "@core/db/client.ts";
 import { loadFormat, loadProfile } from "@core/config/load.ts";
 import { runPipeline, type RunEvent } from "@pipeline/run.ts";
+import { makeRunLog } from "@cli/run-log.ts";
 import { diagnose, fetchWeights } from "@cli/doctor.ts";
 import { trace } from "@cli/trace.ts";
 import { redoCommand } from "@cli/redo-command.ts";
@@ -118,14 +119,15 @@ async function main(argv: string[]): Promise<number> {
 
   // Every event goes to disk. A 40-minute render that dies at minute 39 should leave
   // more than one manifest row, and a model's own stderr is the first thing you want.
+  // Shared with `avs redo` so the two cannot drift: the supervisor follows both.
   const logPath = join(workDir, "run.log");
-  const log = (line: string) => void appendFile(logPath, `${line}\n`);
+  const log = makeRunLog(workDir);
 
   const result = await runPipeline({
     db, profile, format, projectId, runId, workDir, artifactsDir,
     seed: Number(flags["seed"] ?? 0),
     topic, sources, targetMinutes: Number(flags["minutes"] ?? 1),
-    onEvent: (e) => { log(`${new Date().toISOString()} ${JSON.stringify(e)}`); report(e); },
+    onEvent: (e) => { log.event(e); report(e); },
   });
 
   const elapsed = ((Date.now() - started) / 1000).toFixed(1);
@@ -137,11 +139,8 @@ async function main(argv: string[]): Promise<number> {
     .flat()
     .map((a) => (a.out as { videoPath?: string } | null)?.videoPath)
     .filter((v): v is string => v !== undefined);
-  log(`${new Date().toISOString()} ${JSON.stringify({
-    kind: "run:end",
-    status: result.failed.length > 0 ? "failed" : "done",
-    outputs,
-  })}`);
+  log.end(result.failed.length > 0 ? "failed" : "done", outputs);
+  await log.flush();
 
   if (result.failed.length > 0) {
     for (const f of result.failed) process.stderr.write(`  FAILED ${f.stage}/${f.unitId}: ${f.error}\n`);
