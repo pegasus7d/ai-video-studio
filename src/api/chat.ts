@@ -7,6 +7,9 @@ import { replyTo, type ChatContext } from "@api/chat-reply.ts";
 import { spawnRun } from "@api/supervise.ts";
 import { submitEdit } from "@api/submit-edit.ts";
 import { editNodesFor, putEditNode } from "@core/edit-store.ts";
+import {
+  appendMessage, createThread, listThreads, messagesFor, renameThread,
+} from "@core/thread-store.ts";
 import { hashJson } from "@core/hash.ts";
 import { allStages } from "@core/registry.ts";
 import { topoSort } from "@pipeline/topo.ts";
@@ -41,13 +44,43 @@ function contextFor(runId: string | undefined, head: string | undefined): ChatCo
 export function chat(): Hono {
   const app = new Hono();
 
+  /** The rail. Conversations, newest first — not runs; one thread spans many. */
+  app.get("/threads", (c) => c.json({ threads: listThreads(db()) }));
+
+  app.post("/threads", (c) => c.json({ id: createThread(db(), "") }, 201));
+
+  /**
+   * Replay. Messages hold references, so what comes back is what was SAID; the
+   * cards rebuild the current state of whatever they point at.
+   */
+  app.get("/threads/:id/messages", (c) => {
+    const rows = messagesFor(db(), c.req.param("id"));
+    return c.json({
+      messages: rows.map((m) => ({ role: m.role, seq: m.seq, payload: JSON.parse(m.payload) as unknown })),
+    });
+  });
+
   app.post("/chat", async (c) => {
     const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
     const text = typeof body["text"] === "string" ? body["text"] : "";
     const runId = typeof body["runId"] === "string" ? body["runId"] : undefined;
     const head = typeof body["head"] === "string" ? body["head"] : undefined;
 
+    const threadId = typeof body["threadId"] === "string" ? body["threadId"] : undefined;
     const reply = replyTo(text, contextFor(runId, head));
+
+    if (threadId !== undefined) {
+      appendMessage(db(), { threadId, role: "you", payload: JSON.stringify({ text }) });
+      // The first thing asked for is the best title anyone will write.
+      const existing = listThreads(db()).find((t) => t.id === threadId);
+      if (existing?.title === "") {
+        renameThread(db(), threadId, reply.kind === "generate" ? reply.topic : text.slice(0, 60));
+      }
+    }
+    const remember = (payload: unknown): void => {
+      if (threadId === undefined) return;
+      appendMessage(db(), { threadId, role: "studio", payload: JSON.stringify(payload) });
+    };
 
     switch (reply.kind) {
       case "generate": {
@@ -60,7 +93,9 @@ export function chat(): Hono {
           stages: topoSort(allStages()).map((s) => s.kind),
           topic: reply.topic,
         });
-        return c.json({ kind: "run", runId: id, topic: reply.topic }, 202);
+        const out = { kind: "run", runId: id, topic: reply.topic };
+        remember(out);
+        return c.json(out, 202);
       }
 
       case "staged": {
@@ -77,21 +112,28 @@ export function chat(): Hono {
           nodes.push({ id, op });
           parent = id;
         }
-        return c.json({ kind: "staged", nodes, head: parent, described: reply.described }, 201);
+        const out = { kind: "staged", nodes, head: parent, described: reply.described };
+        remember(out);
+        return c.json(out, 201);
       }
 
       case "render": {
         const { status, body: out } = await submitEdit(reply.fromRun, {}, reply.atNode);
-        return c.json({ kind: status === 202 ? "run" : "refused", ...out }, status as 200);
+        const msg = { kind: status === 202 ? "run" : "refused", ...out };
+        remember(msg);
+        return c.json(msg, status as 200);
       }
 
       case "undo": {
         const rows = editNodesFor(db(), runId ?? "");
         const current = rows.find((r) => r.id === head);
-        return c.json({ kind: "head", head: current?.parentId ?? null });
+        const out = { kind: "head", head: current?.parentId ?? null };
+        remember(out);
+        return c.json(out);
       }
 
       default:
+        remember(reply);
         return c.json(reply);
     }
   });

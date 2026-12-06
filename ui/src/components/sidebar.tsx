@@ -1,38 +1,25 @@
-import { useEffect, useState } from "react";
-import { Clapperboard, Clock, Loader2, PanelLeft, Plus } from "lucide-react";
+import { useState } from "react";
+import { Clock, MessageSquare, PanelLeft, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { RunView } from "@/lib/types";
+import type { ThreadSummary } from "@/lib/use-thread";
 
 /**
  * The left rail, in the shape people already know: new chat at the top, what you
  * have made below it, most recent first.
  *
- * It lists RUNS rather than conversations, because a run is what this product
- * actually persists — the manifest is the record (ADR 0010), and a conversation is
- * a view of one. When threads become a table the rail lists those instead and
- * nothing else here changes.
+ * It lists CONVERSATIONS, which is the unit a person works in: one spans a generate,
+ * several edits and several renders. Listing runs was the wrong grain — it showed
+ * the machine's unit of work rather than the person's.
  */
 export function Sidebar({
-  currentRunId, onNew, onPick,
+  threads, currentId, onNew, onPick,
 }: {
-  currentRunId?: string | undefined;
+  threads: ThreadSummary[];
+  currentId?: string | undefined;
   onNew: () => void;
-  onPick: (run: RunView) => void;
+  onPick: (id: string) => void;
 }) {
-  const [runs, setRuns] = useState<RunView[]>([]);
   const [open, setOpen] = useState(true);
-
-  useEffect(() => {
-    const load = (): void => {
-      void fetch("/api/runs")
-        .then((r) => r.json() as Promise<{ runs: RunView[] }>)
-        .then((b) => setRuns(b.runs))
-        .catch(() => undefined);
-    };
-    load();
-    const id = setInterval(load, 5000);
-    return () => clearInterval(id);
-  }, []);
 
   if (!open) {
     return (
@@ -77,24 +64,25 @@ export function Sidebar({
         <p className="px-2 py-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
           Recent
         </p>
-        {runs.length === 0 ? (
+        {threads.length === 0 ? (
           <p className="px-2 text-xs text-muted-foreground/70">Nothing yet.</p>
         ) : (
-          runs.map((run) => (
+          threads.map((t) => (
             <button
-              key={run.runId}
-              onClick={() => onPick(run)}
-              title={run.topic ?? run.runId}
+              key={t.id}
+              onClick={() => onPick(t.id)}
+              title={t.title === "" ? "New video" : t.title}
               className={cn(
                 "flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left transition",
-                run.runId === currentRunId ? "bg-muted" : "hover:bg-muted/60",
+                t.id === currentId ? "bg-muted" : "hover:bg-muted/60",
               )}
             >
-              {run.status === "running"
-                ? <Loader2 className="h-3 w-3 shrink-0 animate-spin text-primary" />
-                : <Clapperboard className="h-3 w-3 shrink-0 text-muted-foreground" />}
-              <span className="min-w-0 flex-1 truncate text-[13px]">
-                {run.topic ?? <span className="mono text-muted-foreground">{run.runId}</span>}
+              <MessageSquare className="h-3 w-3 shrink-0 text-muted-foreground" />
+              <span className={cn(
+                "min-w-0 flex-1 truncate text-[13px]",
+                t.title === "" && "text-muted-foreground",
+              )}>
+                {t.title === "" ? "New video" : t.title}
               </span>
             </button>
           ))

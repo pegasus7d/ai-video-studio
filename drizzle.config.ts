@@ -10,7 +10,11 @@ import { defineConfig } from "drizzle-kit";
  */
 export default defineConfig({
   dialect: "sqlite",
-  schema: ["./src/core/db/schema.ts", "./src/core/db/edits-schema.ts"],
+  schema: [
+    "./src/core/db/schema.ts",
+    "./src/core/db/edits-schema.ts",
+    "./src/core/db/chat-schema.ts",
+  ],
   out: "./drizzle",
   strict: true,
   verbose: true,
