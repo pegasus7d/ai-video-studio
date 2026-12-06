@@ -50,6 +50,22 @@ A policy provider that dispatches between renderers resolves them by id through
 
 ---
 
+## A provider that chooses between providers
+
+`hybrid/photo-or-generate` is the worked example: it decides per unit and delegates,
+resolving siblings through `ctx.providersFor()` and never importing one (ADR 0005).
+
+Two rules it has to respect, and so does yours:
+
+- Partition the batch ONCE and run each group as a single batch. Alternating providers
+  unit by unit would swap models per unit, which ADR 0004 forbids on a 16 GB machine.
+- Pass the sub-provider its own params. `hybrid` hands `local/folder` an explicit
+  `assign` map so the router's decision survives, rather than being re-derived.
+
+Watch the path conventions at that seam. `hybrid` built absolute paths while
+`local/folder` matched bare filenames; each was correct alone, and joining them produced
+`.../images/Users/.../images/punisher.jpg`. The standalone tests of both passed.
+
 ## Before you add a seam
 
 ADR 0011: a seam — interface plus registry plus config routing — exists where **two real

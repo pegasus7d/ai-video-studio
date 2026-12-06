@@ -115,6 +115,46 @@ Machine-enforced by `.dependency-cruiser.cjs`:
 
 ---
 
+## A provider need not generate
+
+The image stage is a seam, not a mandate to synthesise. `local/folder` uses photographs
+you supply, because a diffusion model cannot produce a specific person — asked for a
+named character it returns a generic figure. Use photographs where identity matters and
+generate where it does not.
+
+`mlx/flux2-klein` also takes `referenceDir`, which switches it to img2img: the supplied
+still carries the subject, the beat's shot description carries the treatment.
+
+## Policy providers
+
+`hybrid/photo-or-generate` chooses per beat and delegates. It resolves its siblings
+through `ctx.providersFor()` and never imports one (ADR 0005) — importing would
+hard-wire the choice the profile exists to make.
+
+It partitions the batch **once** and runs each group as a single batch, because ADR 0004
+forbids swapping models per unit.
+
+Two matching strategies:
+
+| `match` | How |
+|---|---|
+| `lexical` | filename against beat text; free, deterministic |
+| `embedding` | cosine similarity between the beat and each image's sidecar `.txt`, via `nomic-embed-text` |
+
+Embedding is the primary tier in the retrieval literature (Clips2Story, VideoRAG);
+lexical is the documented fallback. Measured on a real fixture: character beats score
+0.72–0.78 and route to photographs, a scene beat scores 0.52 and is generated.
+
+## Generated text is checked against its sources
+
+`shared/grounding.ts` reports proper nouns and figures that appear in narration but
+nowhere in the notes, then the provider makes one targeted revise pass. It is a smoke
+alarm, not a fact checker: it cannot see a wrong relation between two supported terms.
+
+Every LLM exchange is recorded — `avs trace --llm --full` shows the prompt and response
+for each step. That is how a revise pass was caught rewriting "Four years" as "Three
+years".
+
 ## Registered providers
 
 <!-- BEGIN GENERATED: bun run gen:docs -->

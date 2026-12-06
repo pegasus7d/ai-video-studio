@@ -102,7 +102,26 @@ it drives both what the image stage asks for and what the renderer encodes.
 but the provider records what it *produced*, not what was asked for, so do not be
 surprised when the manifest disagrees with the format.
 
-`formats/demo.yaml` is 960x540 so the demo renders in seconds rather than minutes.
+| Format | Canvas | For |
+|---|---|---|
+| `long` | 1920x1080 | the main output |
+| `short` | 1080x1920 | vertical, 9:16 |
+| `demo` | 960x540 | renders in seconds while iterating |
+
+Both `short` dimensions are multiples of 16, so neither ffmpeg nor FLUX rounds them.
+
+### `fit`: how an image meets a canvas of a different shape
+
+`ffmpeg/kenburns` takes `fit`, and the default is wrong for supplied photographs:
+
+| `fit` | Behaviour |
+|---|---|
+| `cover` | crops to fill — right for generated images already at canvas size |
+| `contain` | letterboxes |
+| `blur` | fits the image, fills the margins with a blurred enlargement of itself |
+
+`cover` plus a Ken Burns push beheaded a portrait on a 16:9 canvas. For supplied photos,
+and for anything vertical, use `blur`.
 
 ---
 

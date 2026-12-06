@@ -137,6 +137,24 @@ mlx_audio prints to stdout — so `_proto.py` captures the real stdout at import
 
 ---
 
+## Two components can each be right and still not meet
+
+`hybrid` built absolute paths; `local/folder` matched bare filenames. Each was correct
+in isolation and both had passing tests. Joined, they produced
+`.../images/Users/.../images/punisher.jpg` and every photo beat failed.
+
+A seam needs its convention stated and tested at the seam, not twice at the ends.
+
+## A pass that improves wording must not touch facts
+
+`critiqueAndRevise` rewrote "Four years" as "Three years" while the critique had only
+called the phrasing wordy. The grounding check missed it because it looked for numerals
+of three digits or more, and the quantity was a word.
+
+Any pass that rewrites text needs to be told, explicitly, that names, numbers, dates and
+places survive unchanged — and whatever checks it has to be able to see the thing it
+would most plausibly break.
+
 ## Mocks prove the plumbing, not the design
 
 Mock providers exist so CI runs without weights. They do not validate the design, and
