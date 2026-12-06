@@ -1,0 +1,118 @@
+# 01 — Architecture
+
+*Read this before changing anything in `src/core/` or `src/pipeline/`, or when you need to
+know where a new piece of code belongs.*
+
+## The one idea
+
+Three seams, each a plain data contract. `src/core/` owns all three and imports nothing
+from the rest of the tree. Everything else plugs in.
+
+| Seam | Contract | Who plugs in |
+|---|---|---|
+| Model | `Provider<K>` — batch in, async stream of per-unit results out | one file per model in `src/providers/<stage>/` |
+| Step | `Stage<K>` — `plan()` units, `reduce()` after | one dir per step in `src/stages/<kind>/` |
+| Renderer | `Timeline` IR (JSON) — renderer-agnostic edit decision list | render providers consume it |
+
+Plus two **data** seams: `profiles/*.yaml` (routing) and `formats/*.yaml` (output shape).
+
+## The open stage set
+
+Stages are not an enum — an enum would make "add a stage" a core edit. Instead
+`src/core/stage-kinds.ts` holds an intentionally empty interface that each stage augments
+from its own file:
+
+```ts
+export interface StageKinds {}                      // never edit this file
+export type StageKind = keyof StageKinds & string;
+```
+
+```ts
+// src/stages/tts/schema.ts
+declare module "@core/stage-kinds" {
+  interface StageKinds { tts: { in: z.infer<typeof TtsIn>; out: z.infer<typeof TtsOut> } }
+}
+```
+
+Core stays closed; the set of stages stays open; `route("tts")` is still fully typed.
+
+## Provider contract
+
+```ts
+export interface Provider<K extends StageKind, P> {
+  meta: ProviderMeta<K>;        // id, stage, backend, ramGB, heavy, costPerUnit, quality, version
+  params: ZodType<P>;           // validates this provider's block in the profile
+  isAvailable(): Promise<Availability>;
+  load?(ctx: RunContext): Promise<void>;
+  unload?(): Promise<void>;
+  run(units: ReadonlyArray<WorkUnit<StageIn<K>>>, params: P, ctx: RunContext)
+    : AsyncIterable<UnitResult<StageOut<K>>>;
+}
+```
+
+**`run()` takes the whole batch and yields per unit.** This is deliberate and load-bearing:
+it makes batch-by-model a property of the kernel rather than each provider's problem, and
+it gives crash-safe incremental persistence for free. A `kill -9` at image 117 of 180 loses
+image 117 and nothing else.
+
+## Governor — the 16 GB constraint, encoded
+
+One heavy model resident at a time. Light providers are admitted while
+`sum(resident.ramGB) + meta.ramGB <= totalGB - reserveGB` (reserve ~5 GB for macOS, Bun,
+ffmpeg, Chromium headroom).
+
+Consequences that are easy to get wrong:
+
+- **The pipeline batches by model, not by scene.** Transcribe everything → unload →
+  generate all images → unload. Per-scene iteration would swap models 180 times.
+- **Ollama is a daemon we do not own.** Its providers' `unload()` sends `keep_alive: 0`,
+  and the governor checks `/api/ps` before granting a heavy MLX lease.
+- **Thermal pacing.** `pmset -g therm` is polled; below a speed-limit threshold the
+  governor sleeps before granting the next lease. The machine is fanless; pacing beats
+  throttle-induced failure.
+
+## Manifest — cache, trace and resume are one thing
+
+There is no separate trace file. The `artifacts` table *is* the trace.
+
+```
+id  projectId  runId  stage  formatId  unitId  inputHash  providerId  providerVersion
+paramsHash  seed  status  paths  out  parents  durationMs  costUsd  error  createdAt
+```
+
+Freshness is Merkle-style: a unit's `parents` are upstream artifact ids, which are content
+hashes. Regenerate an image → its id changes → `compose`'s `inputHash` changes → `compose`
+and `render` go stale automatically. **No cascade bookkeeping exists, by design.**
+
+The rule that keeps this honest: *if it is not a column, it is not recorded.* Anything an
+agent needs to debug a unit must be in the table, because the resume logic reads the same
+rows — so the two cannot drift apart.
+
+## Timeline IR — the renderer seam
+
+`compose` is a pure stage (no provider) that emits `Timeline`: canvas, segments, shots with
+Ken Burns rects, word-level caption cues, audio tracks, and an asset map. Render providers
+consume it and know nothing about each other.
+
+This is what makes the renderer swappable by config. It was validated once already: moving
+from Remotion to HyperFrames cost one provider file plus the compositions
+(`adr/0012`). **If a future renderer swap needs more than that, the seam has leaked.**
+
+## Boundaries, machine-enforced
+
+Documentation is advisory; agents drift from it. `.dependency-cruiser.cjs` is binding:
+
+- `core/` may not import `stages|providers|pipeline|cli|shared|api|generated`
+- `pipeline/` may not import concrete stages or providers
+- a provider may import **only its own stage** (group-capture rule on the path)
+- a provider may not import a sibling provider — resolve by id via `ctx.providersFor()`
+- stages talk to each other through the manifest (data), never imports; type-only is allowed
+- only `core/registry.ts` reads `src/generated/`
+- nothing outside `core/` spawns a subprocess
+
+## Where things do NOT go
+
+- No `BaseProvider` / `AbstractStage`. Providers are object literals via `defineProvider`.
+- No DI container. Constructors take a `deps` object; the CLI wires it in one file.
+- No repository layer over Drizzle. `manifest.ts` is the one query module.
+- No `utils.ts` / `helpers.ts` / `types.ts`. Banned by lint.
