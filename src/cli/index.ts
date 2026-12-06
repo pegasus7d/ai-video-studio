@@ -112,11 +112,8 @@ async function main(argv: string[]): Promise<number> {
   profile.providers["fixture"] = { fixtureDir, ...profile.providers["fixture"] };
 
   // Images attached to this run WIN over the profile's directory — see
-  // fixture-assets.ts. Announced, because silently swapping the image source would
-  // be impossible to explain from the log afterwards.
-  if (withFixtureImages(profile.providers, fixtureDir)) {
-    process.stdout.write(`using images from ${join(fixtureDir, "images")}\n`);
-  }
+  // fixture-assets.ts. Recorded below, once the log exists.
+  const ownImages = withFixtureImages(profile.providers, fixtureDir);
 
   // Durable state lives beside the artifacts, never under runs/ — that directory is
   // disposable, and losing the manifest with it would throw away every cache hit.
@@ -131,6 +128,19 @@ async function main(argv: string[]): Promise<number> {
   // Shared with `avs redo` so the two cannot drift: the supervisor follows both.
   const logPath = join(workDir, "run.log");
   const log = makeRunLog(workDir);
+
+  // Into the LOG, not stdout: the supervisor spawns this child with stdout ignored,
+  // so anything written there is lost — and swapping the image source silently
+  // would be impossible to explain afterwards. The manifest records only a
+  // params_hash, so without this line nothing says WHICH images a run used.
+  if (ownImages) {
+    const note = {
+      kind: "stage:note" as const, stage: "image", unitId: "-",
+      message: `using the images attached to this run: ${join(fixtureDir, "images")}`,
+    };
+    log.event(note);
+    report(note);
+  }
 
   const result = await runPipeline({
     db, profile, format, projectId, runId, workDir, artifactsDir,
