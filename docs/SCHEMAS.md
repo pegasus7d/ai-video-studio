@@ -20,15 +20,17 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
    `.partial()`) from the owning schema and record the derivation in the Derived-from column.
 4. **Stage IO lives with its stage.** `src/stages/<kind>/schema.ts`, augmenting `StageKinds`
    from its own file. Never add a stage to a central enum — see `01-architecture.md`.
-5. Phase 1: `gen:docs` should own this table, the way `gen:registry` owns the barrel
-   (ADR 0003). Until then it is hand-maintained and therefore can rot — treat a mismatch
-   with the code as this file being wrong, never the code.
+5. **A gate enforces rule 2.** `bun run schemas:check` scans every exported
+   interface, type and Drizzle table under `src/` and `ui/src/` and fails if one is
+   not named here. It is part of `bun run check`.
 
-   It *did* rot: fourteen shapes were added across one session without being claimed,
-   including `ShotFacts`, which four modules now import. Rule 2 exists precisely to stop
-   two agents inventing the same thing, and nothing enforced it. Generating this table
-   from the exported names — the way `gen:docs` owns the provider inventory and
-   `gen:diagram` owns the picture — is the fix, and it is owed.
+   This is a CHECK rather than a generator, and the difference is the point: the
+   table records who OWNS a shape and what it DERIVES from, neither of which a
+   scanner can know. The scan finds the name; a person still writes the row.
+
+   It had already rotted when the gate went in — thirty-five shapes were unclaimed,
+   `ShotFacts` among them, which four modules import. Rule 2 existed and nothing
+   enforced it, which is the whole lesson.
 
 ## Core
 
@@ -109,6 +111,54 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | Thing | Where it lives instead | Why |
 |---|---|---|
 | a deleted thread | `threads.deleted_at`, a tombstone | A hard delete would erase the messages that tell `adoptRun` a run already has a conversation, and the rail would recreate it on the next poll. |
+
+## Pipeline and kernel
+
+The plan/lease/run/reduce loop and the things it hands around. None of these are
+persisted: they are the shapes of a run in memory.
+
+| Name | Kind | Owning file | Derived from | Status |
+|---|---|---|---|---|
+| `RunOptions` | interface | `src/pipeline/run.ts` | — | defined |
+| `RunResult` | interface | `src/pipeline/run.ts` | — | defined |
+| `RunFailure` | interface | `src/pipeline/run.ts` | — | defined |
+| `RunEvent` | union | `src/pipeline/run.ts` | — | defined |
+| `ContextInput` / `ContextHooks` | interface | `src/pipeline/context.ts` | `RunContext` | defined |
+| `PersistTarget` | interface | `src/pipeline/persist.ts` | `ArtifactIdentity` | defined |
+| `Runner` | interface | `src/pipeline/resolve.ts` | `Provider` | defined |
+| `GovernorOptions` / `LeaseHooks` | interface | `src/core/governor.ts` | — | defined |
+| `AnyProvider` | type | `src/generated/registry.ts` | `Provider` — generated, never hand-edited | defined |
+
+## Helpers
+
+`src/shared/**` and `src/core/sidecar.ts`. Option bags and small value types, listed
+here so the next person finds the owner instead of writing a second one.
+
+| Name | Kind | Owning file | Derived from | Status |
+|---|---|---|---|---|
+| `CommandOptions` / `CommandResult` | interface | `src/core/sidecar.ts` | — | defined |
+| `JsonlOptions` / `SidecarEvent` | interface + union | `src/core/sidecar.ts` | — | defined |
+| `ChatOptions` | interface | `src/shared/ollama.ts` | `JsonSchema` | defined |
+| `GroundingOptions` / `GroundedReviseOptions` | interface | `src/shared/grounding.ts` | — | defined |
+| `SectionPrompt` | interface | `src/shared/script-prompts.ts` | — | defined |
+| `KenBurnsOptions` | interface | `src/shared/kenburns.ts` | `KenBurnsRect` | defined |
+| `RenderArgsOptions` | interface | `src/shared/ffmpeg.ts` | `Timeline` | defined |
+| `FfmpegBin` | interface | `src/shared/ffmpeg-bin.ts` | — | defined |
+| `EmbeddingMatch` / `ReuseOptions` | interface | `src/shared/image-match.ts` | `SuppliedImage` | defined |
+| `Split` | interface | `src/shared/split-notes.ts` | — | defined |
+| `Rgb` | interface | `src/shared/png.ts` | — | defined |
+| `WavSpec` | interface | `src/shared/wav.ts` | — | defined |
+| `ComposeBeat` / `ComposeInput` | interface | `src/stages/compose/build.ts` | upstream artifacts | defined |
+
+## CLI and UI
+
+| Name | Kind | Owning file | Derived from | Status |
+|---|---|---|---|---|
+| `RunLog` | interface | `src/cli/run-log.ts` | `RunEvent` | defined |
+| `TraceOptions` | interface | `src/cli/trace.ts` | — | defined |
+| `StageStatus` | type | `src/api/live.ts` | — | defined |
+| `Frame` | interface | `ui/src/lib/use-frames.ts` | — | defined |
+| `EditGraphView` / `GraphNode` / `StageResult` | interface | `ui/src/lib/edit-types.ts` | mirrors `EditNode` | defined |
 
 ## Config (data seams)
 

@@ -55,7 +55,8 @@ sidecars/        Python CLIs for MLX models. Batch JSONL in, JSONL out.
 
 ## Before defining a schema or entity
 
-Check `docs/SCHEMAS.md` first and claim the name there. It is an index of every table,
+Check `docs/SCHEMAS.md` first and claim the name there — `bun run schemas:check`
+fails the build on an exported shape that is not in it. It is an index of every table,
 Zod schema, IR type and stage IO shape, with its owning file — so two agents cannot both
 invent `Shot`. It records names and owners only, never fields: the owning file is the
 truth, per ADR 0008.
