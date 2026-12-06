@@ -47,7 +47,13 @@ export function ChatPage() {
   const send = useCallback(async (text: string) => {
     // A thread exists before the first word, so every message has somewhere to live.
     const id = threadId ?? await thread.start();
-    thread.record({ role: "you", text });
+    // Consumed by this message: the chips move out of the composer and into the
+    // turn, because the composer is where PENDING things live and these are spent.
+    const carried = uploads.attachments;
+    thread.record(carried.length === 0
+      ? { role: "you", text }
+      : { role: "you", text, attachments: carried });
+    uploads.consume();
     setBusy(true);
     try {
       const res = await fetch("/api/chat", {
@@ -55,6 +61,7 @@ export function ChatPage() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           text, threadId: id,
+          ...(carried.length === 0 ? {} : { attachments: carried }),
           ...(runId === undefined ? {} : { runId }),
           ...(head === undefined ? {} : { head }),
         }),
@@ -73,7 +80,7 @@ export function ChatPage() {
     } finally {
       setBusy(false);
     }
-  }, [thread, threadId, runId, head]);
+  }, [thread, threadId, runId, head, uploads]);
 
   const empty = turns.length === 0;
 

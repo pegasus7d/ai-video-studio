@@ -1,4 +1,6 @@
-import { AlertCircle, Clapperboard, Film, Lightbulb, ListVideo, Undo2 } from "lucide-react";
+import {
+  AlertCircle, Clapperboard, Film, Image as ImageIcon, Lightbulb, ListVideo, Music, Undo2,
+} from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { FrameGrid } from "@/components/frame-grid";
 import { Hero } from "@/components/hero";
@@ -16,12 +18,29 @@ import type { Turn } from "@/lib/chat-types";
  */
 export function ChatTurn({ turn }: { turn: Turn }) {
   if (turn.role === "you") {
+    const files = turn.attachments ?? [];
     return (
-      <div className="flex justify-end">
+      <div className="flex flex-col items-end gap-1.5">
         <div className="max-w-[75%] rounded-[1.25rem] rounded-br-md bg-muted px-4 py-2.5
                         text-[15px] leading-relaxed">
           {turn.text}
         </div>
+        {files.length > 0 && (
+          <div data-message-files="" className="flex max-w-[75%] flex-wrap justify-end gap-1.5">
+            {files.map((f) => {
+              const Icon = f.kind === "audio" ? Music : f.kind === "video" ? Film : ImageIcon;
+              return (
+                <span
+                  key={f.name}
+                  className="flex items-center gap-1.5 rounded-lg border border-border
+                             bg-card/60 px-2 py-1 text-xs text-muted-foreground"
+                >
+                  <Icon className="h-3 w-3 shrink-0" /> {f.name}
+                </span>
+              );
+            })}
+          </div>
+        )}
       </div>
     );
   }

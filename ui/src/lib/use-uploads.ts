@@ -16,6 +16,12 @@ export interface UseUploads {
   attachments: Attachment[];
   attach: (files: File[]) => Promise<string[]>;
   detach: (name: string) => void;
+  /**
+   * The message took them. Clears the composer WITHOUT deleting anything: the run
+   * that message started still needs the bytes, and the `uploads` rows stay as the
+   * record of what was attached and when.
+   */
+  consume: () => void;
 }
 
 export function useUploads(
@@ -56,6 +62,8 @@ export function useUploads(
         return ["The studio did not answer. Is `bun run ui` still running?"];
       }
     },
+
+    consume: () => setAttachments([]),
 
     detach: (name) => {
       if (threadId === undefined) return;

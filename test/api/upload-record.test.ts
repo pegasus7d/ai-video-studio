@@ -3,7 +3,9 @@ import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createDb, type Db } from "@core/db/client.ts";
-import { removeUpload, saveUpload, uploadsFor } from "@api/upload-store.ts";
+import {
+  consumeUploads, pendingUploads, removeUpload, saveUpload, uploadsFor,
+} from "@api/upload-store.ts";
 
 /**
  * An attachment is an ENTITY, not a file that happens to be in a folder.
@@ -58,5 +60,54 @@ describe("the record, not just the file", () => {
     await saveUpload(db, dir, "thr_1", "face.png", bytes("x"));
     await saveUpload(db, dir, "thr_1", "face.png", bytes("xxxx"));
     expect(uploadsFor(db, "thr_1")).toEqual([{ name: "face.png", kind: "image", bytes: 4 }]);
+  });
+});
+
+describe("spent, not deleted", () => {
+  /**
+   * A message consumes the files it carried. The composer must then be empty —
+   * including after a reload, which is where the first attempt failed: the chips
+   * were cleared in the browser and the server handed them straight back.
+   *
+   * Consumed is a TIMESTAMP, not a delete. The run those files went to still needs
+   * the bytes, and "attached at 9:04, used by the message at 9:06" is the record of
+   * what a video was made from.
+   */
+  test("a fresh upload is pending", async () => {
+    const db = freshDb();
+    await saveUpload(db, root(), "thr_1", "face.png", bytes("a"));
+    expect(pendingUploads(db, "thr_1").map((u) => u.name)).toEqual(["face.png"]);
+  });
+
+  test("consuming it empties the composer but keeps the row", async () => {
+    const db = freshDb();
+    await saveUpload(db, root(), "thr_1", "face.png", bytes("a"));
+    consumeUploads(db, "thr_1", ["face.png"]);
+    expect(pendingUploads(db, "thr_1")).toEqual([]);
+    expect(uploadsFor(db, "thr_1")).toHaveLength(1);
+  });
+
+  test("consuming one leaves the other pending", async () => {
+    const db = freshDb();
+    const dir = root();
+    await saveUpload(db, dir, "thr_1", "sent.png", bytes("a"));
+    await saveUpload(db, dir, "thr_1", "still-here.png", bytes("b"));
+    consumeUploads(db, "thr_1", ["sent.png"]);
+    expect(pendingUploads(db, "thr_1").map((u) => u.name)).toEqual(["still-here.png"]);
+  });
+
+  test("re-attaching a consumed name makes it pending again", async () => {
+    // Picking the same photograph again means you want it again.
+    const db = freshDb();
+    const dir = root();
+    await saveUpload(db, dir, "thr_1", "face.png", bytes("a"));
+    consumeUploads(db, "thr_1", ["face.png"]);
+    await saveUpload(db, dir, "thr_1", "face.png", bytes("bb"));
+    expect(pendingUploads(db, "thr_1").map((u) => u.name)).toEqual(["face.png"]);
+  });
+
+  test("consuming a name that was never attached is not an error", () => {
+    const db = freshDb();
+    expect(() => consumeUploads(db, "thr_1", ["ghost.png"])).not.toThrow();
   });
 });

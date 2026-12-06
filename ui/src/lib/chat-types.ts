@@ -1,3 +1,4 @@
+import type { Attachment } from "@/components/composer";
 import type { EditOp } from "@/lib/edit-types";
 
 /** What the server answers. A message carries a reference, never a copy of state. */
@@ -12,7 +13,14 @@ export type Reply =
   | { kind: "refused"; reason: string }
   | { kind: "ignored" };
 
-/** One turn in the stream. `you` is what was typed; the rest is what came back. */
+/**
+ * One turn in the stream. `you` is what was typed; the rest is what came back.
+ *
+ * Files travel with the message that used them. They were left in the composer
+ * after sending, which reads as "still waiting to be attached" — and here it is
+ * worse than cosmetic: the files sent with a message are the images that run was
+ * made from, so the message is the only honest record of what produced the video.
+ */
 export type Turn =
-  | { role: "you"; text: string }
+  | { role: "you"; text: string; attachments?: ReadonlyArray<Attachment> }
   | { role: "studio"; reply: Reply };

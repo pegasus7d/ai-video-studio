@@ -1,7 +1,8 @@
 import { copyFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
-import { basename, extname, join, resolve } from "node:path";
-import { and, asc, eq } from "drizzle-orm";
+import { extname, join, resolve } from "node:path";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { KINDS, kindOf, safeId, safeName, type UploadKind } from "@api/upload-kinds.ts";
 import type { Db } from "@core/db/client.ts";
 import { uploads } from "@core/db/uploads-schema.ts";
 
@@ -24,66 +25,11 @@ import { uploads } from "@core/db/uploads-schema.ts";
  * the same rule `local/folder` follows when it copies images into the artifact
  * store — a finished run must not change meaning because someone tidied up.
  */
-export type UploadKind = "image" | "audio" | "video";
-
 export interface Upload {
   readonly name: string;
   readonly kind: UploadKind;
   readonly bytes: number;
 }
-
-/**
- * What the image stage can read, and what ffmpeg will take.
- *
- * The folder name is given rather than derived: `images` is plural because that is
- * where the image stage already looks (`fixtures/spiderman/images`), and `audio` is
- * not. A rule that appends an "s" produces `audios`, which is both wrong and the
- * kind of detail that only shows up as a file nothing reads.
- *
- * Video is accepted and stored, and nothing consumes it yet — supplied clips are a
- * stage that does not exist. That is deliberate: a file you cannot attach is a file
- * you cannot build against, and ADR 0014 rules out GENERATING video locally, not
- * using a clip someone already has.
- */
-const KINDS: Record<UploadKind, { dir: string; exts: ReadonlySet<string> }> = {
-  image: { dir: "images", exts: new Set([".png", ".jpg", ".jpeg", ".webp", ".avif"]) },
-  audio: { dir: "audio", exts: new Set([".wav", ".mp3", ".m4a", ".aac", ".flac", ".ogg"]) },
-  video: { dir: "video", exts: new Set([".mp4", ".mov", ".m4v", ".webm"]) },
-};
-
-const EVERY_KIND = Object.keys(KINDS) as UploadKind[];
-
-export function kindOf(name: string): UploadKind | undefined {
-  const ext = extname(name).toLowerCase();
-  return EVERY_KIND.find((kind) => KINDS[kind].exts.has(ext));
-}
-
-/**
- * A filename safe to write, with its WORDS intact.
- *
- * The stem is not cosmetic: the image stage matches a beat to a photograph by the
- * words in the filename, so `peter-parker.jpg` is the whole reason a beat about
- * Peter gets that face. Renaming an upload to a hash would silently delete the
- * feature, which is why this sanitises rather than replaces.
- */
-export function safeName(name: string): string {
-  const flat = name.replace(/^[./]+/u, "").replace(/[/\\]+/gu, "-");
-  const ext = extname(flat).toLowerCase();
-  const stem = basename(flat, extname(flat))
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/gu, "-")
-    .replace(/^-+|-+$/gu, "");
-  return `${stem === "" ? "file" : stem}${ext}`;
-}
-
-/**
- * A thread id is not a filename: `thr_mxc62a1h` keeps its underscore, which
- * `safeName` would turn into a hyphen and so point two ids at one directory.
- */
-const safeId = (id: string): string => {
-  const flat = id.toLowerCase().replace(/[^a-z0-9_-]+/gu, "-");
-  return flat === "" ? "unknown" : flat;
-};
 
 const dirFor = (root: string, threadId: string, kind: UploadKind): string =>
   join(resolve(root), safeId(threadId), KINDS[kind].dir);
@@ -114,6 +60,8 @@ export async function saveUpload(
     threadId, name: safe, kind, bytes: data.byteLength,
     path: join(safeId(threadId), KINDS[kind].dir, safe),
     createdAt: new Date(),
+    // Picking the same photograph again means you want it again, so the mark goes.
+    consumedAt: null,
   };
   db.insert(uploads).values(row)
     .onConflictDoUpdate({ target: [uploads.threadId, uploads.name], set: row }).run();
@@ -125,6 +73,29 @@ export function uploadsFor(db: Db, threadId: string): Upload[] {
   return db.select().from(uploads).where(eq(uploads.threadId, threadId))
     .orderBy(asc(uploads.createdAt), asc(uploads.name)).all()
     .map((r) => ({ name: r.name, kind: r.kind as UploadKind, bytes: r.bytes }));
+}
+
+/**
+ * The ones no message has taken yet — what the composer shows.
+ *
+ * Everything attached was the wrong list: after sending, a reload put the spent
+ * chips straight back, so they read as still waiting to go.
+ */
+export function pendingUploads(db: Db, threadId: string): Upload[] {
+  return db.select().from(uploads)
+    .where(and(eq(uploads.threadId, threadId), isNull(uploads.consumedAt)))
+    .orderBy(asc(uploads.createdAt), asc(uploads.name)).all()
+    .map((r) => ({ name: r.name, kind: r.kind as UploadKind, bytes: r.bytes }));
+}
+
+/** A message took these. Marks, never deletes. */
+export function consumeUploads(
+  db: Db, threadId: string, names: ReadonlyArray<string>, at: Date = new Date(),
+): void {
+  if (names.length === 0) return;
+  db.update(uploads).set({ consumedAt: at })
+    .where(and(eq(uploads.threadId, threadId), inArray(uploads.name, names.map(safeName))))
+    .run();
 }
 
 /** Where one upload lives, or undefined if nothing here could store it. */
@@ -150,12 +121,21 @@ export function removeUpload(db: Db, root: string, threadId: string, name: strin
  *
  * Driven by the ROWS, not by `readdir`: a run must take what was attached, not
  * whatever happens to be sitting in the folder.
+ *
+ * `only` names the files THIS message carried. Attachments are consumed by the
+ * message that sends them, so a run takes those and not everything ever attached
+ * to the conversation — otherwise a face attached for the first video turns up in
+ * the fourth with nothing on screen to explain it. Omitting `only` means all of
+ * them, for callers that have no message.
  */
 export function copyUploadsInto(
   db: Db, root: string, threadId: string, fixtureDir: string,
+  only?: ReadonlyArray<string>,
 ): number {
+  const wanted = only === undefined ? undefined : new Set(only.map(safeName));
   let copied = 0;
   for (const up of uploadsFor(db, threadId)) {
+    if (wanted !== undefined && !wanted.has(up.name)) continue;
     const from = pathOf(root, threadId, up.name);
     if (from === undefined || !existsSync(from)) continue;
     const to = join(fixtureDir, KINDS[up.kind].dir);

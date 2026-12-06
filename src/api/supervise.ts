@@ -35,6 +35,11 @@ export interface SpawnOptions {
    * someone detached a photograph afterwards.
    */
   threadId?: string;
+  /**
+   * The files the MESSAGE carried, by name. Attachments are consumed on send, so
+   * a run takes those rather than everything ever attached to the conversation.
+   */
+  attachments?: ReadonlyArray<string>;
 }
 
 /**
@@ -90,6 +95,7 @@ export function spawnRun(opts: SpawnOptions): void {
     if (opts.threadId !== undefined) {
       copyUploadsInto(
         createDb(join("artifacts", "manifest.db")), "uploads", opts.threadId, fixtureDir,
+        opts.attachments,
       );
     }
   }

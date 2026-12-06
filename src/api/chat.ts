@@ -8,6 +8,7 @@ import { splitNotes } from "@shared/split-notes.ts";
 import { spawnRun } from "@api/supervise.ts";
 import { submitEdit } from "@api/submit-edit.ts";
 import { editNodesFor, putEditNode } from "@core/edit-store.ts";
+import { consumeUploads } from "@api/upload-store.ts";
 import {
   adoptRun, appendMessage, createThread, deleteThread, listThreads, messagesFor,
   renameThread,
@@ -103,10 +104,25 @@ export function chat(): Hono {
     const head = typeof body["head"] === "string" ? body["head"] : undefined;
 
     const threadId = typeof body["threadId"] === "string" ? body["threadId"] : undefined;
+    // The files this message carried, as the UI knows them — name, kind and size.
+    // Stored whole on the message rather than as bare names, because replaying the
+    // conversation has to show the same chips without a second lookup, and the
+    // message is the only honest record of what a run was made from.
+    const attachments = Array.isArray(body["attachments"])
+      ? body["attachments"].filter(
+          (a): a is { name: string } => typeof (a as { name?: unknown })?.name === "string",
+        )
+      : [];
     const reply = replyTo(text, contextFor(runId, head));
 
     if (threadId !== undefined) {
-      appendMessage(db(), { threadId, role: "you", payload: JSON.stringify({ text: raw }) });
+      appendMessage(db(), {
+        threadId, role: "you",
+        payload: JSON.stringify(attachments.length === 0 ? { text: raw } : { text: raw, attachments }),
+      });
+      // Spent. The composer asks the server what is pending, so clearing the chips
+      // in the browser alone put them back on the next reload.
+      consumeUploads(db(), threadId, attachments.map((a) => a.name));
       // The first thing asked for is the best title anyone will write.
       const existing = listThreads(db()).find((t) => t.id === threadId);
       if (existing?.title === "") {
@@ -129,7 +145,9 @@ export function chat(): Hono {
           stages: topoSort(allStages()).map((s) => s.kind),
           topic: reply.topic,
           ...(sources === undefined ? {} : { sources }),
-          ...(threadId === undefined ? {} : { threadId }),
+          ...(threadId === undefined
+            ? {}
+            : { threadId, attachments: attachments.map((a) => a.name) }),
         });
         const out = { kind: "run", runId: id, topic: reply.topic };
         remember(out);

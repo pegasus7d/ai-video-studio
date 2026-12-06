@@ -2,8 +2,9 @@ import { existsSync } from "node:fs";
 import { extname, join } from "node:path";
 import { Hono } from "hono";
 import { createDb } from "@core/db/client.ts";
+import { safeName } from "@api/upload-kinds.ts";
 import {
-  pathOf, removeUpload, safeName, saveUpload, uploadsFor, type Upload,
+  pathOf, pendingUploads, removeUpload, saveUpload, type Upload,
 } from "@api/upload-store.ts";
 
 /**
@@ -37,8 +38,10 @@ export function uploads(root = "uploads", dbPath = join("artifacts", "manifest.d
   // Opened per request, like the chat routes: a long-lived handle in a server that
   // also spawns writers is how SQLITE_BUSY was found the first time.
   const db = (): ReturnType<typeof createDb> => createDb(dbPath);
+  // PENDING, not everything: the composer shows what has not been sent yet. A
+  // consumed file lives on in its message and in the run it made.
   app.get("/threads/:id/uploads", (c) =>
-    c.json({ uploads: uploadsFor(db(), c.req.param("id")) }));
+    c.json({ uploads: pendingUploads(db(), c.req.param("id")) }));
 
   app.post("/threads/:id/uploads", async (c) => {
     const threadId = c.req.param("id");
@@ -83,7 +86,7 @@ export function uploads(root = "uploads", dbPath = join("artifacts", "manifest.d
   app.delete("/threads/:id/uploads/:name", (c) => {
     const d = db();
     removeUpload(d, root, c.req.param("id"), c.req.param("name"));
-    return c.json({ uploads: uploadsFor(d, c.req.param("id")) });
+    return c.json({ uploads: pendingUploads(d, c.req.param("id")) });
   });
 
   return app;
