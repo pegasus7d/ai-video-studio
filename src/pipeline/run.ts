@@ -26,6 +26,7 @@ export interface RunOptions {
   readonly seed: number;
   readonly topic: string;
   readonly targetMinutes: number;
+  readonly sources?: string;
   readonly signal?: AbortSignal;
   readonly onEvent?: (e: RunEvent) => void;
 }
@@ -64,7 +65,10 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
       join(opts.artifactsDir, stage, `${unitId}-${inputHash.slice(0, 12)}.${ext}`),
     seed: opts.seed,
     signal: opts.signal ?? new AbortController().signal,
-    request: { topic: opts.topic, targetMinutes: opts.targetMinutes, canvas: opts.format.canvas },
+    request: {
+      topic: opts.topic, targetMinutes: opts.targetMinutes,
+      sources: opts.sources ?? "", canvas: opts.format.canvas,
+    },
     providersFor,
     report: (unitId, message) => emit({ kind: "stage:note", stage: current, unitId, message }),
   };

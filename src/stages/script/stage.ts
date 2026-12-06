@@ -8,7 +8,9 @@ export default defineStage<"script">({
   io: { in: ScriptIn, out: ScriptOut },
   async plan(_upstream, ctx) {
     return [unit("script-0000", {
-      topic: ctx.request.topic, targetMinutes: ctx.request.targetMinutes,
+      topic: ctx.request.topic,
+      targetMinutes: ctx.request.targetMinutes,
+      sources: ctx.request.sources,
     }, ctx.seed)];
   },
 });

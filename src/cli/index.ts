@@ -77,6 +77,8 @@ async function main(argv: string[]): Promise<number> {
   const profileId = flags["profile"] ?? "base";
   const formatId = flags["format"] ?? "demo";
   const topic = flags["topic"] ?? (await readIfPresent(join(fixtureDir, "topic.txt"))) ?? projectId;
+  // Optional reference material. Without it a local model invents history confidently.
+  const sources = (await readIfPresent(join(fixtureDir, "sources.md"))) ?? "";
 
   const profile = await loadProfile(`profiles/${profileId}.yaml`);
   const format = await loadFormat(`formats/${formatId}.yaml`);
@@ -106,7 +108,7 @@ async function main(argv: string[]): Promise<number> {
   const result = await runPipeline({
     db, profile, format, projectId, runId, workDir, artifactsDir,
     seed: Number(flags["seed"] ?? 0),
-    topic, targetMinutes: Number(flags["minutes"] ?? 1),
+    topic, sources, targetMinutes: Number(flags["minutes"] ?? 1),
     onEvent: (e) => { log(`${new Date().toISOString()} ${JSON.stringify(e)}`); report(e); },
   });
 
