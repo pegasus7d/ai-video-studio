@@ -1,0 +1,22 @@
+#!/bin/sh
+#
+# Green is the only definition of done — enforced, because saying it was not
+# enough. This repo has committed on a red check three times, each time by a
+# person who believed the change was too small to break anything, and twice by
+# the same `grep` pattern swallowing the failure in a one-line pipeline.
+#
+# `bun run check` is the whole gate: typecheck, lint, boundaries, conventions,
+# four generators, the entity registry, the agent packs, drizzle, 1000-odd
+# tests, and the UI's own suite. It takes about twenty seconds.
+#
+# To commit anyway — a WIP on a branch, nothing else — use `git commit --no-verify`
+# and say so in the message.
+set -e
+
+if ! command -v bun >/dev/null 2>&1; then
+  echo "pre-commit: bun is not on PATH; skipping the check." >&2
+  exit 0
+fi
+
+echo "pre-commit: bun run check"
+bun run check

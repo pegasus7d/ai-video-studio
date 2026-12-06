@@ -20,6 +20,12 @@ facts from `AGENTS.md`, so the two cannot drift apart.
   - A bug found by hand is a missing test. Add it before the fix.
 - **Run `bun run check` before claiming anything is done.** Green is the only definition.
   Do not report success on a red check, and do not narrow the check to make it pass.
+  - A pre-commit hook runs it (`bun run hooks:install` once per clone, or any time
+    `git config core.hooksPath` is unset). It exists because saying this was not
+    enough: this repo has committed on red three times, twice because a one-line
+    `bun run check | grep pass` reported the passing lines of a failing run.
+  - When reading the check's output through a pipeline, grep for the FAILURE —
+    `✖`, `error`, `fail` — not for the word "pass".
 - **Never hand-create files in `src/providers/` or `src/stages/`.** Use `bun run gen:provider`
   or `bun run gen:stage`. Hand-creation silently skips the registry entry, the test stub
   and — for a stage — the module augmentation, after which `route("<kind>")` quietly is
