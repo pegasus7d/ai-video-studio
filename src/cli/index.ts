@@ -5,9 +5,11 @@ import { createDb } from "@core/db/client.ts";
 import { loadFormat, loadProfile } from "@core/config/load.ts";
 import { runPipeline, type RunEvent } from "@pipeline/run.ts";
 import { diagnose, fetchWeights } from "@cli/doctor.ts";
+import { trace } from "@cli/trace.ts";
 
 const USAGE = `avs run <fixtureDir> [options]
 avs doctor [--profile <id>] [--fetch]
+avs trace  [--run <id>] [--project <id>] [--stage <kind>] [--unit <id>] [--failed] [--json]
 
   --fetch          pre-download the weights the profile needs, so a first
                    render is a render and not a silent download
@@ -20,6 +22,21 @@ avs doctor [--profile <id>] [--fetch]
 
 async function main(argv: string[]): Promise<number> {
   const [command, ...tail] = argv;
+
+  if (command === "trace") {
+    const flags = parseFlags(tail.filter((a) => a !== "--failed" && a !== "--json"));
+    const db = createDb(join("artifacts", "manifest.db"));
+    const { text, found } = trace(db, {
+      ...(flags["run"] === undefined ? {} : { runId: flags["run"] }),
+      ...(flags["project"] === undefined ? {} : { projectId: flags["project"] }),
+      ...(flags["stage"] === undefined ? {} : { stage: flags["stage"] }),
+      ...(flags["unit"] === undefined ? {} : { unitId: flags["unit"] }),
+      failedOnly: tail.includes("--failed"),
+      json: tail.includes("--json"),
+    });
+    process.stdout.write(text);
+    return found ? 0 : 1;
+  }
 
   if (command === "doctor") {
     const flags = parseFlags(tail.filter((a) => a !== "--fetch"));
