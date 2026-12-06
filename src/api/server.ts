@@ -8,7 +8,7 @@ import { createDb } from "@core/db/client.ts";
 import { join } from "node:path";
 import { topoSort } from "@pipeline/topo.ts";
 import * as live from "@api/live.ts";
-import { spawnRun } from "@api/supervise.ts";
+import { spawnRun } from "@api/spawn-run.ts";
 import { editor } from "@api/editor.ts";
 import { chat } from "@api/chat.ts";
 import { uploads } from "@api/uploads.ts";

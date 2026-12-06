@@ -5,7 +5,7 @@ import { artifactsUsedBy } from "@core/manifest.ts";
 import { shotFacts, type TimelineLike } from "@api/edit-graph.ts";
 import { replyTo, type ChatContext } from "@api/chat-reply.ts";
 import { splitNotes } from "@shared/split-notes.ts";
-import { spawnRun } from "@api/supervise.ts";
+import { spawnRun } from "@api/spawn-run.ts";
 import { submitEdit } from "@api/submit-edit.ts";
 import { editNodesFor, putEditNode } from "@core/edit-store.ts";
 import { consumeUploads } from "@api/upload-store.ts";

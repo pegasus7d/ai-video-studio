@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { isStale, markInterrupted, withLogs } from "@api/supervise.ts";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { isStale, markInterrupted, withLogs } from "@api/supervise.ts";
 import { applyLog, parseLogLine } from "@api/run-log-parse.ts";
 import * as live from "@api/live.ts";
 
