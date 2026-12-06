@@ -4,8 +4,10 @@ One spawn per stage batch, not per call: reloading FLUX ~180 times would add 20-
 minutes and brutal thermal churn to every render. Jobs arrive as JSONL on stdin, events
 leave as JSONL on stdout. Process alive == Governor lease held. No port, no daemon.
 
-stdout carries ONLY protocol lines. Anything a model prints goes to stderr, or it
-corrupts the stream.
+stdout carries ONLY protocol lines. Library code cannot be trusted to honour that —
+mlx_audio prints "Creating new KokoroPipeline" straight to stdout — so the real stdout is
+captured at import and `sys.stdout` is rebound to stderr. Anything a model prints is then
+diagnostic by construction rather than by good manners.
 """
 from __future__ import annotations
 
@@ -13,6 +15,10 @@ import json
 import sys
 import time
 from typing import Any, Callable, Iterator
+
+# Grab the real stdout before any library can write to it, then make `print()` harmless.
+_PROTOCOL = sys.stdout
+sys.stdout = sys.stderr
 
 
 def read_jobs() -> Iterator[dict[str, Any]]:
@@ -23,8 +29,8 @@ def read_jobs() -> Iterator[dict[str, Any]]:
 
 
 def emit(event: dict[str, Any]) -> None:
-    sys.stdout.write(json.dumps(event, separators=(",", ":")) + "\n")
-    sys.stdout.flush()
+    _PROTOCOL.write(json.dumps(event, separators=(",", ":")) + "\n")
+    _PROTOCOL.flush()
 
 
 def log(message: str) -> None:

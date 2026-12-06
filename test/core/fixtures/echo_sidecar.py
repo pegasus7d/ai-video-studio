@@ -17,6 +17,9 @@ def load():
 def handle(model, job):
     if model["noisy"]:
         log("a progress bar would go here")
+        # A real library does this (mlx_audio prints "Creating new KokoroPipeline").
+        # It must not corrupt the protocol.
+        print("library chatter straight to stdout")
     if job.get("boom"):
         raise ValueError("unit asked to fail")
     return {"echo": job.get("text", ""), "n": job.get("n", 0)}
