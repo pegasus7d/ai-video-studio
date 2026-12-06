@@ -38,6 +38,9 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `Stage<K>` | interface | `src/core/stage.ts` | — | defined |
 | `RunContext` | interface | `src/core/run-context.ts` | — | defined |
 | `Backend` | zod + type | `src/core/provider.ts` | — | defined |
+| `EditOp` | zod + type | `src/core/edits.ts` | — | defined |
+| `Edits` | zod + type | `src/core/edits.ts` | `KenBurnsRect` | defined |
+| `MOTION` / `MotionPreset` | const + type | `src/core/edits.ts` | `KenBurnsRect` | defined |
 
 ## Persistence (ADR 0008 / ADR 0010)
 
