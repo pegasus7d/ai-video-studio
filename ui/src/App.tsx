@@ -11,6 +11,7 @@ import { StageRow } from "@/components/stage-row";
 import { useFrames } from "@/lib/use-frames";
 import { useRun } from "@/lib/use-run";
 import { EditorPage } from "@/pages/editor-page";
+import { ChatPage } from "@/pages/chat-page";
 import type { RunView } from "@/lib/types";
 
 const PROFILES = [
@@ -90,6 +91,10 @@ export default function App() {
 
   const elapsed = run === undefined ? ""
     : `${(((run.endedAt ?? Date.now()) - run.startedAt) / 1000).toFixed(0)}s`;
+
+  // Chat is the product. The status page stays reachable at #/runs for a CLI-started
+  // render, which the chat does not know about.
+  if (hash === "" || hash === "#/" || hash === "#/chat") return <ChatPage />;
 
   if (editing !== undefined) {
     return (

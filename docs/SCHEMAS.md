@@ -24,6 +24,12 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
    (ADR 0003). Until then it is hand-maintained and therefore can rot — treat a mismatch
    with the code as this file being wrong, never the code.
 
+   It *did* rot: fourteen shapes were added across one session without being claimed,
+   including `ShotFacts`, which four modules now import. Rule 2 exists precisely to stop
+   two agents inventing the same thing, and nothing enforced it. Generating this table
+   from the exported names — the way `gen:docs` owns the provider inventory and
+   `gen:diagram` owns the picture — is the fix, and it is owed.
+
 ## Core
 
 | Name | Kind | Owning file | Derived from | Status |
@@ -62,6 +68,19 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `OpRefusal` | type | `src/shared/edit-check.ts` | — | defined |
 | `Intent` | type | `src/shared/intent.ts` | `EditOp` | defined |
 | `ChatMessage` | type | `src/api/chat-reply.ts` | `EditOp` | defined |
+| `ChatContext` | interface | `src/api/chat-reply.ts` | `ShotFacts` | defined |
+| `ShotFacts` | interface | `src/shared/edit-parse.ts` | — | defined |
+| `IntentContext` | interface | `src/shared/intent.ts` | `ShotFacts` | defined |
+| `TimelineLike` | interface | `src/api/edit-graph.ts` | structural subset of `Timeline` | defined |
+| `AssStyle` / `CaptionMode` | type | `src/shared/ass.ts` | — | defined |
+| `Line` / `LineOptions` | interface | `src/shared/ass.ts` | `CaptionCue` | defined |
+| `CompositionOptions` | interface | `src/shared/composition.ts` | — | defined |
+| `FixtureRequest` | interface | `src/api/fixture-dir.ts` | — | defined |
+| `RunView` / `StageView` / `LiveEvent` | interface | `src/api/live.ts` | `RunEvent` | defined |
+| `SpawnOptions` | interface | `src/api/supervise.ts` | — | defined |
+| `LogRecord` | type | `src/api/run-log-parse.ts` | `RunEvent` | defined |
+| `RedoArgs` | interface | `src/api/render-command.ts` | — | defined |
+| `Reply` / `Turn` | type | `ui/src/lib/chat-types.ts` | mirrors `ChatMessage` | defined |
 | `JsonSchema` | type | `src/shared/ollama.ts` | — | defined |
 | `SuppliedImage` / `DescribedImage` | interface | `src/shared/image-match.ts` | — | defined |
 | `Finding` / `Level` | type | `src/cli/finding.ts` | — | defined |

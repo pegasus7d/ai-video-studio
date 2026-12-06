@@ -10,6 +10,7 @@ import { topoSort } from "@pipeline/topo.ts";
 import * as live from "@api/live.ts";
 import { spawnRun } from "@api/supervise.ts";
 import { editor } from "@api/editor.ts";
+import { chat } from "@api/chat.ts";
 import { submitEdit } from "@api/submit-edit.ts";
 
 /**
@@ -142,6 +143,7 @@ export function createServer(): Hono {
   });
 
   app.route("/api", editor());
+  app.route("/api", chat());
 
   return app;
 }
