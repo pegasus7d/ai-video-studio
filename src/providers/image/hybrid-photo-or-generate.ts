@@ -33,11 +33,12 @@ export default defineProvider<"image", {
     id: "hybrid/photo-or-generate", stage: "image", backend: "mock",
     // The work happens in whichever sibling it delegates to; this provider holds
     // nothing itself, so the Governor leases on the sibling's own meta.
+    // 1.2.0: the delegate now receives the profile's params, so its output changes.
     // 1.1.0: the reuse penalty changed WHICH image a beat gets. artifactId hashes
     // providerVersion, so leaving this at 1.0.0 let a run after the fix reuse images
     // chosen before it — the duplicate peter-parker survived the fix that removed it.
     // Behaviour changes here must bump this; params alone do not cover logic.
-    ramGB: 0, heavy: false, costPerUnit: 0, quality: 0.9, version: "1.1.0",
+    ramGB: 0, heavy: false, costPerUnit: 0, quality: 0.9, version: "1.2.0",
   },
   params: z.strictObject({
     dir: z.string().default(""),
@@ -133,9 +134,14 @@ export default defineProvider<"image", {
         }
         continue;
       }
-      const sub = provider.params.parse(
-        id === params.photoProvider ? { dir: params.dir, assign } : {},
-      );
+      // The profile's own block for the delegate, THEN this router's overrides. Passing
+      // `{}` here meant a profile could set genScale or steps on mlx/flux2-klein and the
+      // sidecar would never see them: images came out at full canvas size whatever the
+      // profile said.
+      const sub = provider.params.parse({
+        ...ctx.paramsFor(id),
+        ...(id === params.photoProvider ? { dir: params.dir, assign } : {}),
+      });
       yield* provider.run(group, sub, ctx) as AsyncIterable<UnitResult<StageOut<"image">>>;
     }
   },

@@ -57,6 +57,19 @@ export interface RunContext {
    */
   providersFor<K extends StageKind>(stage: K): ReadonlyArray<Provider<K, unknown>>;
 
+  /**
+   * The profile's params block for a provider id, unparsed.
+   *
+   * A policy provider that dispatches through `providersFor` must also hand the delegate
+   * the settings the profile wrote for it. Without this the hybrid router called
+   * `params.parse({})` and every `mlx/flux2-klein` key in the profile — steps, genScale,
+   * referenceDir — was silently replaced by the schema default. The run looked correct
+   * because `steps: 4` happens to equal the default.
+   *
+   * Returns `{}` for a provider the profile does not configure.
+   */
+  paramsFor(providerId: string): Record<string, unknown>;
+
   /** Structured progress for one unit. Not a log: anything durable belongs in a column (ADR 0010). */
   report(unitId: string, message: string): void;
 
