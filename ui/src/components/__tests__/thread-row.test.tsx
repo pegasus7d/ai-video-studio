@@ -10,6 +10,19 @@ import { ThreadRow } from "@/components/thread-row";
  * sixty characters of a sentence looks like. So: rename. And a rail that only ever
  * grows is a rail nobody can read. So: delete.
  */
+/**
+ * Radix opens a menu on POINTER DOWN, not click — the press, not the release, so
+ * the menu is already there when you lift the finger. A test that clicks the
+ * trigger therefore tests nothing, which is how this file first went green
+ * against a menu that never opened.
+ */
+const openMenu = (): void => {
+  fireEvent.pointerDown(
+    screen.getByLabelText("Conversation options"),
+    { button: 0, ctrlKey: false },
+  );
+};
+
 const row = (over: Partial<Parameters<typeof ThreadRow>[0]> = {}) => (
   <ThreadRow
     thread={{ id: "thr_1", title: "the Antikythera mechanism", updatedAt: 0 }}
@@ -44,7 +57,7 @@ describe("delete", () => {
   test("asks before it deletes — a misclick in the rail has no undo", () => {
     let deleted = "";
     render(row({ onDelete: (id: string) => { deleted = id; } }));
-    fireEvent.click(screen.getByLabelText("Conversation options"));
+    openMenu();
     fireEvent.click(screen.getByText("Delete"));
     expect(deleted).toBe("");
     expect(screen.getByText("Delete this?")).toBeDefined();
@@ -53,7 +66,7 @@ describe("delete", () => {
   test("and deletes on the second press", () => {
     let deleted = "";
     render(row({ onDelete: (id: string) => { deleted = id; } }));
-    fireEvent.click(screen.getByLabelText("Conversation options"));
+    openMenu();
     fireEvent.click(screen.getByText("Delete"));
     fireEvent.click(screen.getByText("Delete this?"));
     expect(deleted).toBe("thr_1");
@@ -64,7 +77,7 @@ describe("delete", () => {
     // conversation you were about to delete.
     let picked = "";
     render(row({ onPick: (id: string) => { picked = id; } }));
-    fireEvent.click(screen.getByLabelText("Conversation options"));
+    openMenu();
     expect(picked).toBe("");
   });
 });
@@ -72,7 +85,7 @@ describe("delete", () => {
 describe("rename", () => {
   test("seeds the box with the current title, because most renames are edits", () => {
     render(row());
-    fireEvent.click(screen.getByLabelText("Conversation options"));
+    openMenu();
     fireEvent.click(screen.getByText("Rename"));
     expect((screen.getByLabelText("New title") as HTMLInputElement).value)
       .toBe("the Antikythera mechanism");
@@ -81,7 +94,7 @@ describe("rename", () => {
   test("Enter commits the new title", () => {
     let renamed = "";
     render(row({ onRename: (_id: string, title: string) => { renamed = title; } }));
-    fireEvent.click(screen.getByLabelText("Conversation options"));
+    openMenu();
     fireEvent.click(screen.getByText("Rename"));
     const box = screen.getByLabelText("New title");
     fireEvent.change(box, { target: { value: "Antikythera" } });
@@ -92,7 +105,7 @@ describe("rename", () => {
   test("Escape leaves the title alone", () => {
     let renamed = "untouched";
     render(row({ onRename: (_id: string, title: string) => { renamed = title; } }));
-    fireEvent.click(screen.getByLabelText("Conversation options"));
+    openMenu();
     fireEvent.click(screen.getByText("Rename"));
     const box = screen.getByLabelText("New title");
     fireEvent.change(box, { target: { value: "nope" } });
@@ -104,7 +117,7 @@ describe("rename", () => {
   test("a blank title is not a rename", () => {
     let renamed = "untouched";
     render(row({ onRename: (_id: string, title: string) => { renamed = title; } }));
-    fireEvent.click(screen.getByLabelText("Conversation options"));
+    openMenu();
     fireEvent.click(screen.getByText("Rename"));
     const box = screen.getByLabelText("New title");
     fireEvent.change(box, { target: { value: "   " } });

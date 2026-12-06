@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { MessageSquare, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import type { ThreadSummary } from "@/lib/use-thread";
 
@@ -12,10 +15,14 @@ import type { ThreadSummary } from "@/lib/use-thread";
  * that only ever grows is one nobody can read: seventeen rows reading "The last
  * climb of Mallory and Irvi…" is a list of nothing.
  *
+ * The menu is Radix, not a div and a useState. The hand-rolled one had no outside
+ * click, no Escape, no keyboard and no animation; it appeared and disappeared, which
+ * reads as a repaint rather than a menu.
+ *
  * Delete asks once. There is no undo in the rail and a misclick there would cost a
  * conversation, so the second press is the real one — the shape ChatGPT settled on
  * for the same reason. It is deliberately NOT a browser confirm(): a modal dialog
- * blocks the page, and this one can live inside the row.
+ * blocks the page, and this question belongs in the menu that asked it.
  */
 export function ThreadRow({
   thread, active, onPick, onRename, onDelete,
@@ -26,15 +33,13 @@ export function ThreadRow({
   onRename: (id: string, title: string) => void;
   onDelete: (id: string) => void;
 }) {
-  const [menu, setMenu] = useState(false);
+  const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(thread.title);
   const box = useRef<HTMLInputElement>(null);
 
   useEffect(() => { if (editing) box.current?.select(); }, [editing]);
-
-  const close = (): void => { setMenu(false); setConfirming(false); };
 
   const commit = (): void => {
     const next = draft.trim();
@@ -69,10 +74,9 @@ export function ThreadRow({
   return (
     <div
       onClick={() => onPick(thread.id)}
-      onMouseLeave={close}
       className={cn(
         "group relative flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 transition",
-        active ? "bg-muted" : "hover:bg-muted/60",
+        active || open ? "bg-muted" : "hover:bg-muted/60",
       )}
     >
       <MessageSquare className="h-3 w-3 shrink-0 text-muted-foreground" />
@@ -86,45 +90,50 @@ export function ThreadRow({
         {shown}
       </span>
 
-      <button
-        aria-label="Conversation options"
-        // Without this the click reaches the row and opens the very conversation
-        // you were about to delete.
-        onClick={(e) => { e.stopPropagation(); setMenu((m) => !m); setConfirming(false); }}
-        className={cn(
-          "grid h-6 w-6 shrink-0 place-items-center rounded-md text-muted-foreground",
-          "transition hover:bg-background hover:text-foreground",
-          menu ? "opacity-100" : "opacity-0 group-hover:opacity-100",
-        )}
+      <DropdownMenu
+        open={open}
+        onOpenChange={(next) => { setOpen(next); if (!next) setConfirming(false); }}
       >
-        <MoreHorizontal className="h-3.5 w-3.5" />
-      </button>
-
-      {menu && (
-        <div
+        <DropdownMenuTrigger
+          aria-label="Conversation options"
+          // Without this the press reaches the row and opens the very conversation
+          // you were about to delete.
           onClick={(e) => e.stopPropagation()}
-          // bg-card, and opaque on purpose: this floats over the rows beneath it.
-          className="absolute right-1 top-9 z-30 w-40 overflow-hidden rounded-xl border
-                     border-border bg-card py-1 shadow-lg"
+          onPointerDown={(e) => e.stopPropagation()}
+          className={cn(
+            "grid h-6 w-6 shrink-0 place-items-center rounded-md text-muted-foreground",
+            "outline-none transition hover:bg-background hover:text-foreground",
+            open ? "opacity-100" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100",
+          )}
         >
-          <button
-            onClick={() => { setDraft(thread.title); setEditing(true); close(); }}
-            className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[13px]
-                       transition hover:bg-muted"
+          <MoreHorizontal className="h-3.5 w-3.5" />
+        </DropdownMenuTrigger>
+
+        <DropdownMenuContent
+          align="end"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <DropdownMenuItem
+            onSelect={() => { setDraft(thread.title); setEditing(true); }}
           >
             <Pencil className="h-3 w-3" /> Rename
-          </button>
-          <button
-            onClick={() => (confirming ? onDelete(thread.id) : setConfirming(true))}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            // The first press must NOT close the menu, or the question it asks
+            // would vanish with it.
+            onSelect={(e) => {
+              if (!confirming) { e.preventDefault(); setConfirming(true); return; }
+              onDelete(thread.id);
+            }}
             className={cn(
-              "flex w-full items-center gap-2 px-3 py-1.5 text-left text-[13px] transition",
-              confirming ? "bg-destructive/15 text-destructive" : "text-destructive hover:bg-muted",
+              "text-destructive",
+              confirming && "bg-destructive/15 focus:bg-destructive/20 data-[highlighted]:bg-destructive/20",
             )}
           >
             <Trash2 className="h-3 w-3" /> {confirming ? "Delete this?" : "Delete"}
-          </button>
-        </div>
-      )}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }
