@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Play, Sparkles } from "lucide-react";
+import { Pencil, Play, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -10,6 +10,7 @@ import { OutputView } from "@/components/output-view";
 import { StageRow } from "@/components/stage-row";
 import { useFrames } from "@/lib/use-frames";
 import { useRun } from "@/lib/use-run";
+import { EditorPage } from "@/pages/editor-page";
 import type { RunView } from "@/lib/types";
 
 const PROFILES = [
@@ -28,7 +29,21 @@ const FORMATS = [
 
 const VIDEO = /\.(mp4|mov|webm|m4v)$/iu;
 
+/** `#/runs/<id>/edit` — hash routing, because the server already serves index.html
+ *  for every non-API path and a router would be a dependency for one route. */
+function useHashRoute(): string {
+  const [hash, setHash] = useState(() => window.location.hash);
+  useEffect(() => {
+    const on = (): void => setHash(window.location.hash);
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
+  return hash;
+}
+
 export default function App() {
+  const hash = useHashRoute();
+  const editing = /^#\/runs\/([^/]+)\/edit$/u.exec(hash)?.[1];
   const [runs, setRuns] = useState<RunView[]>([]);
   const [selected, setSelected] = useState<string>();
   const [profile, setProfile] = useState("hybrid-fast");
@@ -75,6 +90,16 @@ export default function App() {
 
   const elapsed = run === undefined ? ""
     : `${(((run.endedAt ?? Date.now()) - run.startedAt) / 1000).toFixed(0)}s`;
+
+  if (editing !== undefined) {
+    return (
+      <EditorPage
+        runId={editing}
+        onBack={() => { window.location.hash = ""; }}
+        onRendering={(next) => { window.location.hash = ""; setSelected(next); void refresh(); }}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen">
@@ -130,6 +155,16 @@ export default function App() {
         ) : (
           <>
             <Hero run={run} {...(frames.at(-1) !== undefined ? { poster: frames.at(-1)!.path } : {})} />
+
+            {run.status === "done" && (
+              <Button
+                variant="outline"
+                className="mt-4"
+                onClick={() => { window.location.hash = `#/runs/${run.runId}/edit`; }}
+              >
+                <Pencil className="h-3 w-3" /> Edit this run
+              </Button>
+            )}
 
             <FrameGrid frames={frames} expected={expected} />
 

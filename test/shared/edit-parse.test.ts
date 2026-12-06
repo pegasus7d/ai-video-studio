@@ -127,3 +127,24 @@ describe("what it refuses", () => {
     expect(parse("make it seven seconds")).toBeUndefined();
   });
 });
+
+describe("spoken numbers past ten", () => {
+  // Found by typing "make shot 3 twelve seconds" into the real editor: the table
+  // stopped at ten, and the tests had all used "seven". A number a person would
+  // obviously type must not fall through to the model.
+  test.each([
+    ["eleven", 11], ["twelve", 12], ["fifteen", 15], ["twenty", 20], ["thirty", 30],
+  ])("%s seconds", (word, n) => {
+    expect(parse(`make shot 2 ${word} seconds`)).toEqual({
+      op: "retime", shot: "shot-0001", seconds: n,
+    });
+  });
+
+  test("still works for the small ones", () => {
+    expect(parse("make shot 2 three seconds")).toMatchObject({ seconds: 3 });
+  });
+
+  test("a word that is not a number is not silently treated as one", () => {
+    expect(parse("make shot 2 ages seconds")).toBeUndefined();
+  });
+});

@@ -81,7 +81,7 @@ describe("round trip through the in-memory graph", () => {
       putEditNode(db, {
         id: n.id, rootRunId: "run_a",
         ...(n.parent === undefined ? {} : { parentId: n.parent }),
-        op: JSON.stringify(n.op), instruction: "", createdAt: new Date(),
+        op: JSON.stringify(n.op), instruction: n.instruction, createdAt: new Date(),
       });
     }
     const rebuilt = {
@@ -89,6 +89,7 @@ describe("round trip through the in-memory graph", () => {
         id: r.id,
         ...(r.parentId === null ? {} : { parent: r.parentId }),
         op: JSON.parse(r.op) as never,
+        instruction: r.instruction,
       }])),
       head: g.head,
     };

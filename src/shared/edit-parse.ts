@@ -20,10 +20,20 @@ export interface ShotFacts {
   readonly cues: ReadonlyArray<string>;
 }
 
-/** Spoken numbers, because "two seconds longer" is how people type. */
+/**
+ * Spoken numbers, because "two seconds longer" is how people type.
+ *
+ * Runs to thirty rather than ten: "make shot 3 twelve seconds" fell through to the
+ * model the first time anyone typed into the editor, because the table stopped at ten
+ * and every test had used "seven". A number a person would obviously say is not a
+ * case for a 4.8 GB model.
+ */
 const WORDS: Record<string, number> = {
   a: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6,
-  seven: 7, eight: 8, nine: 9, ten: 10, half: 0.5,
+  seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+  thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17,
+  eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, sixty: 60,
+  half: 0.5,
 };
 
 const MOTION_WORDS: ReadonlyArray<readonly [RegExp, MotionPreset]> = [
