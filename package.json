@@ -10,7 +10,7 @@
     "avs": "./src/cli/index.ts"
   },
   "scripts": {
-    "check": "bun run typecheck && bun run db:check && bun run test",
+    "check": "bun run typecheck && bun run lint && bun run boundaries && bun run conventions && bun run db:check && bun run test",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "demo": "bun run src/cli/index.ts run fixtures/demo",
@@ -21,12 +21,19 @@
     "db:check": "drizzle-kit check",
     "demo:fast": "bun run src/cli/index.ts run fixtures/demo --profile fast",
     "demo:voiced": "bun run src/cli/index.ts run fixtures/demo --profile voiced",
-    "doctor": "bun run src/cli/index.ts doctor"
+    "doctor": "bun run src/cli/index.ts doctor",
+    "lint": "bun --bun node_modules/.bin/eslint src test",
+    "boundaries": "bun --bun node_modules/dependency-cruiser/bin/dependency-cruiser.mjs src test --config .dependency-cruiser.cjs",
+    "conventions": "bun run scripts/conventions.ts"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/bun": "latest",
+    "dependency-cruiser": "^18.9.0",
     "drizzle-kit": "^0.31.11",
-    "typescript": "^5.7.0"
+    "eslint": "^10.16.0",
+    "typescript": "^5.7.0",
+    "typescript-eslint": "^8.74.0"
   },
   "dependencies": {
     "drizzle-orm": "^0.45",
