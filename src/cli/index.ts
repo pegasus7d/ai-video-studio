@@ -11,6 +11,7 @@ import { diffPromptsCommand } from "@cli/diff-command.ts";
 import { checkFilmCommand } from "@cli/check-film-command.ts";
 import { redoCommand } from "@cli/redo-command.ts";
 import { USAGE } from "@cli/usage.ts";
+import { parseFlags } from "@cli/flags.ts";
 import { applyBrief } from "@cli/apply-brief.ts";
 import { report } from "@cli/report.ts";
 
@@ -31,18 +32,18 @@ async function main(argv: string[]): Promise<number> {
   }
 
   if (command === "trace") {
-    const bare = ["--failed", "--json", "--llm", "--full"];
-    const flags = parseFlags(tail.filter((a) => !bare.includes(a)));
+    // No hand-filtering of bare flags any more: parseFlags understands them.
+    const flags = parseFlags(tail);
     const db = createDb(join("artifacts", "manifest.db"));
     const { text, found } = trace(db, {
       ...(flags["run"] === undefined ? {} : { runId: flags["run"] }),
       ...(flags["project"] === undefined ? {} : { projectId: flags["project"] }),
       ...(flags["stage"] === undefined ? {} : { stage: flags["stage"] }),
       ...(flags["unit"] === undefined ? {} : { unitId: flags["unit"] }),
-      failedOnly: tail.includes("--failed"),
-      json: tail.includes("--json"),
-      llm: tail.includes("--llm"),
-      full: tail.includes("--full"),
+      failedOnly: flags["failed"] !== undefined,
+      json: flags["json"] !== undefined,
+      llm: flags["llm"] !== undefined,
+      full: flags["full"] !== undefined,
     });
     process.stdout.write(text);
     return found ? 0 : 1;
@@ -161,16 +162,6 @@ async function main(argv: string[]): Promise<number> {
     `\ndone in ${elapsed}s\n${out === undefined ? "(no render output)" : out}\nlog: ${logPath}\n`,
   );
   return 0;
-}
-
-function parseFlags(args: ReadonlyArray<string>): Record<string, string> {
-  const flags: Record<string, string> = {};
-  for (let i = 0; i < args.length; i += 2) {
-    const key = args[i];
-    const value = args[i + 1];
-    if (key?.startsWith("--") === true && value !== undefined) flags[key.slice(2)] = value;
-  }
-  return flags;
 }
 
 async function readIfPresent(path: string): Promise<string | undefined> {
