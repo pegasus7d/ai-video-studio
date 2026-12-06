@@ -96,3 +96,12 @@ describe("POST /api/runs", () => {
     expect(live.get(runId)).toBeDefined();
   });
 });
+
+describe("fixture defaults", () => {
+  test("defaults to a fixture dir that has a script.txt", async () => {
+    // The `mock` and `fast` profiles route script at `fixture`, which reads script.txt.
+    // fixtures/spiderman has none by design, so defaulting there failed every mock run
+    // started from the UI.
+    expect(await Bun.file("fixtures/demo/script.txt").exists()).toBe(true);
+  });
+});

@@ -94,7 +94,11 @@ export function createServer(): Hono {
     const profileId = String(body["profile"] ?? "hybrid-fast");
     const formatId = String(body["format"] ?? "long");
     const projectId = String(body["project"] ?? "api");
-    const fixtureDir = String(body["fixtures"] ?? "fixtures/spiderman");
+    // fixtures/demo, not fixtures/spiderman: the `mock` and `fast` profiles route
+    // script at `fixture`, which reads script.txt, and spiderman deliberately has none
+    // — its script is written by the LLM. Defaulting to spiderman made every mock run
+    // from the UI fail with "fixture script unreadable", which is how this was found.
+    const fixtureDir = String(body["fixtures"] ?? "fixtures/demo");
     const minutes = Number(body["minutes"] ?? 4);
 
     const runId = `run_${Date.now().toString(36)}`;
