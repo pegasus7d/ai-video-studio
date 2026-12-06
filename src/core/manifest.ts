@@ -1,6 +1,9 @@
 import { and, asc, desc, eq } from "drizzle-orm";
 import type { Db } from "@core/db/client.ts";
-import { artifacts, runArtifacts, stageRuns, type Artifact, type StageRun } from "@core/db/schema.ts";
+import {
+  artifacts, llmCalls, runArtifacts, runs, stageRuns,
+  type Artifact, type LlmCall, type Run, type StageRun,
+} from "@core/db/schema.ts";
 import type { z } from "zod";
 import { hashJson, type Hash } from "@core/hash.ts";
 
@@ -152,4 +155,25 @@ export function artifactsUsedBy(db: Db, runId: string): Array<Artifact & { reuse
 export function stageRunsFor(db: Db, runId: string): StageRun[] {
   return db.select().from(stageRuns).where(eq(stageRuns.runId, runId))
     .orderBy(asc(stageRuns.seq)).all();
+}
+
+/** Record what a run was asked for, so it can be replayed or read back later. */
+export function putRun(db: Db, row: Run): void {
+  db.insert(runs).values(row).onConflictDoUpdate({ target: runs.runId, set: row }).run();
+}
+
+export function runById(db: Db, runId: string): Run | undefined {
+  return db.select().from(runs).where(eq(runs.runId, runId)).get();
+}
+
+export function putLlmCall(db: Db, row: LlmCall): void {
+  db.insert(llmCalls).values(row).onConflictDoNothing().run();
+}
+
+/** Every LLM exchange in a run, in the order they were made. */
+export function llmCallsFor(db: Db, runId: string, unitId?: string): LlmCall[] {
+  const where = unitId === undefined
+    ? eq(llmCalls.runId, runId)
+    : and(eq(llmCalls.runId, runId), eq(llmCalls.unitId, unitId));
+  return db.select().from(llmCalls).where(where).orderBy(asc(llmCalls.seq)).all();
 }

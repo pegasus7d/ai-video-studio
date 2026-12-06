@@ -113,3 +113,60 @@ export const stageRuns = sqliteTable(
 
 export type RunArtifact = typeof runArtifacts.$inferSelect;
 export type StageRun = typeof stageRuns.$inferSelect;
+
+/**
+ * What a run was ASKED for.
+ *
+ * ADR 0010: if it is not a column, it is not recorded. The topic, the source notes and
+ * the target length are hashed into a unit's inputHash but were stored nowhere, so
+ * nothing could reconstruct a run — `avs redo` could not replay one, and neither could
+ * a person reading the manifest six months later.
+ */
+export const runs = sqliteTable("runs", {
+  runId: text("run_id").primaryKey(),
+  projectId: text("project_id").notNull(),
+  profileId: text("profile_id").notNull(),
+  formatId: text("format_id").notNull(),
+  topic: text("topic").notNull(),
+  sources: text("sources").notNull().default(""),
+  targetMinutes: real("target_minutes").notNull(),
+  seed: integer("seed").notNull(),
+  startedAt: integer("started_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+export type Run = typeof runs.$inferSelect;
+
+/**
+ * Every LLM exchange: the prompt sent and the response that came back.
+ *
+ * The script provider makes roughly a dozen calls per run — outline, draft, critique,
+ * revise, grounding revise — and none of it was recorded. Asking "why did it name the
+ * wrong director" meant re-running and hoping it reproduced. ADR 0010's rule applies:
+ * anything needed to debug a unit must be a column, not a log line that scrolls past.
+ *
+ * Prompts are large, so this is the one table expected to dominate the database.
+ * `avs trace --llm` reads it; nothing in the pipeline depends on it, so it can be
+ * pruned without affecting resume.
+ */
+export const llmCalls = sqliteTable(
+  "llm_calls",
+  {
+    id: text("id").primaryKey(),
+    runId: text("run_id").notNull(),
+    stage: text("stage").notNull(),
+    unitId: text("unit_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    model: text("model").notNull(),
+    /** Which step in the provider's loop: outline, section, critique, revise, ground. */
+    purpose: text("purpose").notNull(),
+    seq: integer("seq").notNull(),
+    system: text("system"),
+    prompt: text("prompt").notNull(),
+    response: text("response").notNull(),
+    durationMs: integer("duration_ms").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (t) => [index("llm_calls_run").on(t.runId, t.stage, t.unitId)],
+);
+
+export type LlmCall = typeof llmCalls.$inferSelect;

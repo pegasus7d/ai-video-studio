@@ -1,3 +1,36 @@
+import type { JsonSchema } from "@shared/ollama.ts";
+
+/**
+ * The outline ALLOCATES facts, it does not just name sections.
+ *
+ * Headings alone let every section reach for the same material: with two sections and
+ * one page of notes, qwen told the Odell sighting twice and the overlap between
+ * sections stayed near 50% even with the full prior text in the prompt. Deciding up
+ * front which notes belong where is what actually partitions the story.
+ */
+export const OUTLINE_SCHEMA: JsonSchema = {
+  type: "object",
+  properties: {
+    title: { type: "string" },
+    sections: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          heading: { type: "string" },
+          covers: {
+            type: "array",
+            items: { type: "string" },
+            description: "The specific facts this section covers, and no other section.",
+          },
+        },
+        required: ["heading", "covers"],
+      },
+    },
+  },
+  required: ["title", "sections"],
+};
+
 /**
  * Prompt construction for LLM script providers. Pure string building, so it lives in
  * shared/ rather than beside the provider: two providers in one stage directory are
@@ -61,15 +94,56 @@ export function sectionPrompt(p: SectionPrompt): string {
  */
 export async function critiqueAndRevise(
   prose: string,
-  ask: (prompt: string) => Promise<string>,
+  ask: (prompt: string, purpose: string) => Promise<string>,
 ): Promise<string> {
   const notes = await ask(
     `Critique this narration in at most four short bullets. Name only concrete ` +
       `problems: vagueness, repetition, sentences hard to say aloud, claims with no ` +
       `detail.\n"""${prose}"""`,
+    "critique",
   );
   return ask(
     `Rewrite this narration addressing the critique. Keep the length. Return only the ` +
       `narration.\n\nNARRATION:\n"""${prose}"""\n\nCRITIQUE:\n"""${notes}"""`,
+    "revise",
   );
 }
+
+/**
+ * A schema constrains the SHAPE of what a model returns, not whether it bothered to
+ * fill it in: qwen occasionally answers with an empty `sections` array. One bad
+ * generation should cost a retry, not the unit — and if it still fails, the error
+ * carries what actually came back rather than just saying it was empty.
+ */
+export async function outlineWithRetry(
+  ask: (prompt: string, purpose: string, schema?: JsonSchema) => Promise<string>,
+  prompt: string,
+  report: (message: string) => void,
+  attempts = 3,
+): Promise<{ title: string; sections: Array<{ heading: string; covers: string[] }> }> {
+  let last = "";
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    last = await ask(prompt, `outline:${attempt}`, OUTLINE_SCHEMA);
+    try {
+      const parsed = JSON.parse(last) as { title?: unknown; sections?: unknown };
+      const sections = Array.isArray(parsed.sections)
+        ? parsed.sections.flatMap((x) => {
+            const o = x as { heading?: unknown; covers?: unknown };
+            if (typeof o.heading !== "string" || o.heading.trim() === "") return [];
+            const covers = Array.isArray(o.covers)
+              ? o.covers.filter((c): c is string => typeof c === "string" && c.trim() !== "")
+              : [];
+            return [{ heading: o.heading, covers }];
+          })
+        : [];
+      if (sections.length > 0 && typeof parsed.title === "string" && parsed.title.trim() !== "") {
+        return { title: parsed.title, sections };
+      }
+    } catch {
+      /* fall through to the retry */
+    }
+    report(`outline attempt ${attempt}/${attempts} unusable, retrying`);
+  }
+  throw new Error(`outline unusable after ${attempts} attempts; last response: ${last.slice(0, 200)}`);
+}
+

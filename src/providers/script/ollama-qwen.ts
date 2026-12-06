@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
 import { chat, evict, isUp, type JsonSchema } from "@shared/ollama.ts";
-import { critiqueAndRevise, sectionPrompt } from "@shared/script-prompts.ts";
+import { critiqueAndRevise, outlineWithRetry, sectionPrompt } from "@shared/script-prompts.ts";
 import { groundedRevise } from "@shared/grounding.ts";
 import "@stages/script/schema.ts";
 
@@ -14,37 +14,6 @@ import "@stages/script/schema.ts";
  * revise, as a PLAIN LOOP inside the provider. No agentic framework. Every step's inputs
  * and outputs are known ahead of time; there is no runtime tool selection here.
  */
-/**
- * The outline ALLOCATES facts, it does not just name sections.
- *
- * Headings alone let every section reach for the same material: with two sections and
- * one page of notes, qwen told the Odell sighting twice and the overlap between
- * sections stayed near 50% even with the full prior text in the prompt. Deciding up
- * front which notes belong where is what actually partitions the story.
- */
-const OUTLINE_SCHEMA: JsonSchema = {
-  type: "object",
-  properties: {
-    title: { type: "string" },
-    sections: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          heading: { type: "string" },
-          covers: {
-            type: "array",
-            items: { type: "string" },
-            description: "The specific facts this section covers, and no other section.",
-          },
-        },
-        required: ["heading", "covers"],
-      },
-    },
-  },
-  required: ["title", "sections"],
-};
-
 const VOICE =
   "You write narration for documentary videos. Plain declarative sentences a narrator " +
   "can speak aloud. No headings, no bullet points, no stage directions, no meta " +
@@ -91,10 +60,13 @@ export default defineProvider<"script", {
           ? ""
           : `\n\nUse ONLY the facts in these notes. If a detail is not here, leave it ` +
             `out — do not supply names, dates or places from memory.\n\nNOTES:\n"""${sources}"""`;
-        const ask = (prompt: string, schema?: JsonSchema) =>
+        // Every exchange is recorded, so `avs trace --llm` can show exactly which
+        // prompt produced which sentence.
+        const ask = (prompt: string, purpose: string, schema?: JsonSchema) =>
           chat({
-            model: params.model, prompt, system: VOICE,
+            model: params.model, prompt, system: VOICE, purpose,
             temperature: params.temperature, signal: ctx.signal,
+            onCall: (call) => ctx.recordLlm({ unitId: unit.unitId, ...call }),
             ...(schema === undefined ? {} : { schema }),
           });
 
@@ -109,21 +81,24 @@ export default defineProvider<"script", {
           (msg) => ctx.report(unit.unitId, msg),
         );
 
+        const askSection = (prompt: string) => ask(prompt, "section");
         const perSection = Math.max(60, Math.round(words / outline.sections.length));
         const parts: string[] = [];
         for (const [i, section] of outline.sections.entries()) {
           ctx.report(unit.unitId, `section ${i + 1}/${outline.sections.length}: ${section.heading}`);
-          let prose = await ask(sectionPrompt({
+          let prose = await askSection(sectionPrompt({
             title: outline.title, sections: outline.sections, index: i,
             written: parts, words: perSection, grounding,
           }));
 
-          if (params.revise) prose = await critiqueAndRevise(prose, (p) => ask(p));
+          if (params.revise) {
+            prose = await critiqueAndRevise(prose, (p, purpose) => ask(p, purpose));
+          }
           if (sources !== "") {
             prose = await groundedRevise({
               prose, sources, grounding,
               allow: [unit.input.topic, outline.title],
-              ask: (p) => ask(p),
+              ask: (p) => ask(p, "ground"),
               report: (m) => ctx.report(unit.unitId, m),
             });
           }
@@ -141,44 +116,6 @@ export default defineProvider<"script", {
     }
   },
 });
-
-/**
- * A schema constrains the SHAPE of what a model returns, not whether it bothered to
- * fill it in: qwen occasionally answers with an empty `sections` array. One bad
- * generation should cost a retry, not the unit — and if it still fails, the error
- * carries what actually came back rather than just saying it was empty.
- */
-async function outlineWithRetry(
-  ask: (prompt: string, schema?: JsonSchema) => Promise<string>,
-  prompt: string,
-  report: (message: string) => void,
-  attempts = 3,
-): Promise<{ title: string; sections: Array<{ heading: string; covers: string[] }> }> {
-  let last = "";
-  for (let attempt = 1; attempt <= attempts; attempt++) {
-    last = await ask(prompt, OUTLINE_SCHEMA);
-    try {
-      const parsed = JSON.parse(last) as { title?: unknown; sections?: unknown };
-      const sections = Array.isArray(parsed.sections)
-        ? parsed.sections.flatMap((x) => {
-            const o = x as { heading?: unknown; covers?: unknown };
-            if (typeof o.heading !== "string" || o.heading.trim() === "") return [];
-            const covers = Array.isArray(o.covers)
-              ? o.covers.filter((c): c is string => typeof c === "string" && c.trim() !== "")
-              : [];
-            return [{ heading: o.heading, covers }];
-          })
-        : [];
-      if (sections.length > 0 && typeof parsed.title === "string" && parsed.title.trim() !== "") {
-        return { title: parsed.title, sections };
-      }
-    } catch {
-      /* fall through to the retry */
-    }
-    report(`outline attempt ${attempt}/${attempts} unusable, retrying`);
-  }
-  throw new Error(`outline unusable after ${attempts} attempts; last response: ${last.slice(0, 200)}`);
-}
 
 /** Roughly one section per 90 seconds, so sections stay short enough to stay coherent. */
 function sectionCount(minutes: number): number {

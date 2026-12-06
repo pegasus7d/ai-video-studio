@@ -22,6 +22,20 @@
       "when": 1796560536275,
       "tag": "0002_stage_seq",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796562290187,
+      "tag": "0003_runs_table",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796562407943,
+      "tag": "0004_llm_calls",
+      "breakpoints": true
     }
   ]
 }
