@@ -17,7 +17,9 @@ export type JsonSchema =
  * Minimal Ollama client. Ollama is a daemon we do not own (ADR 0006): it has its own
  * residency policy, so anything that loads a model must also be able to release it.
  */
-const HOST = process.env["OLLAMA_HOST"] ?? "http://127.0.0.1:11434";
+/** Read per call, not at import: a module-load constant cannot be overridden by a
+ *  caller or a test, and silently ignores an env var set after startup. */
+const host = (): string => process.env["OLLAMA_HOST"] ?? "http://127.0.0.1:11434";
 
 export interface ChatOptions {
   readonly model: string;
@@ -41,7 +43,7 @@ export async function chat(opts: ChatOptions): Promise<string> {
   };
   if (opts.schema !== undefined) body["format"] = opts.schema;
 
-  const res = await fetch(`${HOST}/api/chat`, {
+  const res = await fetch(`${host()}/api/chat`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
@@ -57,7 +59,7 @@ export async function chat(opts: ChatOptions): Promise<string> {
 
 /** Models Ollama currently holds in memory. The Governor's view of a daemon it does not own. */
 export async function resident(): Promise<Array<{ name: string; sizeGB: number }>> {
-  const res = await fetch(`${HOST}/api/ps`);
+  const res = await fetch(`${host()}/api/ps`);
   if (!res.ok) return [];
   const json = (await res.json()) as { models?: Array<{ name: string; size: number }> };
   return (json.models ?? []).map((m) => ({ name: m.name, sizeGB: m.size / 1e9 }));
@@ -69,7 +71,7 @@ export async function resident(): Promise<Array<{ name: string; sizeGB: number }
  * reason the provider implements unload() at all.
  */
 export async function evict(model: string): Promise<void> {
-  await fetch(`${HOST}/api/generate`, {
+  await fetch(`${host()}/api/generate`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ model, keep_alive: 0 }),
@@ -78,7 +80,7 @@ export async function evict(model: string): Promise<void> {
 
 export async function isUp(): Promise<boolean> {
   try {
-    return (await fetch(`${HOST}/api/version`)).ok;
+    return (await fetch(`${host()}/api/version`)).ok;
   } catch {
     return false;
   }
