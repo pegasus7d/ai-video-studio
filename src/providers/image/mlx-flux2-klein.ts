@@ -18,10 +18,14 @@ export default defineProvider<"image", {
 }>({
   meta: {
     id: "mlx/flux2-klein", stage: "image", backend: "mlx",
-    // q4 weights are 4.6 GB on disk; peak resident is that plus text encoder and VAE.
-    // heavy: true — on a 16 GB machine this is the one model that must be alone, which
-    // is the whole reason the Governor exists.
-    ramGB: 6, heavy: true, costPerUnit: 0, quality: 0.85, version: "1.1.0",
+    // MEASURED, not guessed: mlx.get_peak_memory() reports 4.9 GB at 960x544 and
+    // 6.03 GB at 1920x1088, which is the production case. RSS is useless here — MLX
+    // allocates through unified memory and `ps` showed anything from 0.06 to 3.18 GB
+    // during the same generation. The sidecar reports peakMemoryGB on every unit, so
+    // this number can be checked rather than trusted.
+    // heavy: true — on 16 GB this is the model that must be alone, which is the whole
+    // reason the Governor exists.
+    ramGB: 6.5, heavy: true, costPerUnit: 0, quality: 0.85, version: "1.2.0",
   },
   params: z.strictObject({
     variant: z.enum(["flux2_klein_4b", "flux2_klein_9b"]).default("flux2_klein_4b"),

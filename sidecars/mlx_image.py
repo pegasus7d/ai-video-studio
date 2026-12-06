@@ -54,6 +54,9 @@ def load() -> Any:
 
 
 def handle(model: Any, job: dict[str, Any]) -> dict[str, Any]:
+    import mlx.core as mx
+    from PIL import Image
+
     out_path = job["outPath"]
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
 
@@ -66,8 +69,26 @@ def handle(model: Any, job: dict[str, Any]) -> dict[str, Any]:
         height=int(job.get("height", 1024)),
     )
     image.save(path=out_path, overwrite=True)
-    return {"imagePath": out_path, "width": int(job.get("width", 1024)),
-            "height": int(job.get("height", 1024))}
+
+    # Report what was PRODUCED, not what was asked for. FLUX rounds both dimensions down
+    # to a multiple of 16 — a 960x540 request yields 960x528 — and echoing the request
+    # would put a measurement in the manifest that is simply untrue (ADR 0010).
+    with Image.open(out_path) as img:
+        width, height = img.size
+
+    requested = (int(job.get("width", 1024)), int(job.get("height", 1024)))
+    if (width, height) != requested:
+        log(f"requested {requested[0]}x{requested[1]}, model produced {width}x{height} "
+            f"(FLUX rounds to multiples of 16)")
+
+    # MLX allocates through unified memory, which RSS reports inconsistently — sampling
+    # `ps` during a generation showed anything from 0.06 to 3.18 GB. MLX's own counter is
+    # the only trustworthy number, and ramGB in the provider meta should come from it
+    # rather than from a guess.
+    peak_gb = round(mx.get_peak_memory() / 1e9, 2)
+    log(f"mlx peak memory: {peak_gb} GB")
+
+    return {"imagePath": out_path, "width": width, "height": height, "peakMemoryGB": peak_gb}
 
 
 if __name__ == "__main__":
