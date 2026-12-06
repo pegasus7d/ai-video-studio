@@ -3,6 +3,7 @@
  * forbids spawning anywhere else, so ffmpeg and the Python MLX sidecars (ADR 0002) all
  * come through here and get the same timeout, abort and error handling.
  */
+import { installHandlers, track, untrack } from "@core/children.ts";
 
 export interface CommandResult {
   readonly code: number;
@@ -41,8 +42,12 @@ export async function runCommand(
   const timer =
     opts.timeoutMs === undefined ? undefined : setTimeout(() => controller.abort(), opts.timeoutMs);
 
+  // Held outside the try so the finally can untrack it however this ends.
+  let spawned: { kill(signal?: number | NodeJS.Signals): void } | undefined;
+
   try {
     // exactOptionalPropertyTypes: an absent key and an explicit `undefined` differ.
+    installHandlers();
     const proc = Bun.spawn([cmd, ...args], {
       ...(opts.cwd === undefined ? {} : { cwd: opts.cwd }),
       ...(opts.env === undefined ? {} : { env: { ...process.env, ...opts.env } }),
@@ -51,6 +56,8 @@ export async function runCommand(
       stderr: "pipe",
       signal: controller.signal,
     });
+    spawned = proc;
+    track(proc);
 
     const [stdout, stderr, code] = await Promise.all([
       new Response(proc.stdout).text(),
@@ -62,6 +69,7 @@ export async function runCommand(
   } finally {
     if (timer !== undefined) clearTimeout(timer);
     opts.signal?.removeEventListener("abort", onAbort);
+    if (spawned !== undefined) untrack(spawned);
   }
 }
 
@@ -105,6 +113,7 @@ export async function* streamJsonl(
   jobs: ReadonlyArray<unknown>,
   opts: JsonlOptions = {},
 ): AsyncGenerator<SidecarEvent> {
+  installHandlers();
   const proc = Bun.spawn([cmd, ...args], {
     ...(opts.cwd === undefined ? {} : { cwd: opts.cwd }),
     ...(opts.env === undefined ? {} : { env: { ...process.env, ...opts.env } }),
@@ -113,6 +122,7 @@ export async function* streamJsonl(
     stderr: "pipe",
     ...(opts.signal === undefined ? {} : { signal: opts.signal }),
   });
+  track(proc);
 
   const stderr = opts.onLog === undefined
     ? Promise.resolve()
@@ -144,6 +154,7 @@ export async function* streamJsonl(
   }
 
   await stderr;
+  untrack(proc);
   const code = await proc.exited;
   // A sidecar that explained itself has already said more than an exit code can. Throwing
   // on top would bury the structured reason under "exited non-zero". Only an UNEXPLAINED
