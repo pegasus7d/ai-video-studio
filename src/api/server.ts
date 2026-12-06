@@ -1,15 +1,12 @@
-import { mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
-import { createDb } from "@core/db/client.ts";
-import { loadFormat, loadProfile } from "@core/config/load.ts";
 import { allStages } from "@core/registry.ts";
 import { listRun, latestRun } from "@core/manifest.ts";
-import { runPipeline } from "@pipeline/run.ts";
 import { topoSort } from "@pipeline/topo.ts";
 import * as live from "@api/live.ts";
+import { spawnRun } from "@api/supervise.ts";
 
 /**
  * A read-mostly HTTP view of the pipeline, plus job submission.
@@ -102,64 +99,15 @@ export function createServer(): Hono {
     const minutes = Number(body["minutes"] ?? 4);
 
     const runId = `run_${Date.now().toString(36)}`;
-    void start({ runId, profileId, formatId, projectId, fixtureDir, minutes });
+    // Spawned detached, never run here: a render must outlive a server restart.
+    spawnRun({
+      runId, profileId, formatId, projectId, fixtureDir, minutes,
+      stages: topoSort(allStages()).map((st) => st.kind),
+    });
     return c.json({ runId }, 202);
   });
 
   return app;
-}
-
-interface StartOptions {
-  runId: string; profileId: string; formatId: string;
-  projectId: string; fixtureDir: string; minutes: number;
-}
-
-/**
- * Kick off a pipeline run and feed its events into the live registry.
- *
- * NOTE, and it is a real limitation: this runs IN the server process. Restarting the
- * server to pick up a UI change therefore kills any render in flight — which is
- * exactly how a fifteen-minute 14b run was lost. The CLI is unaffected because it owns
- * its own process. Making the server survive a restart means running the pipeline as a
- * child process and rebuilding live state from the manifest on boot; that is a real
- * change and belongs in its own commit, so until then: do not restart while rendering.
- */
-async function start(opts: StartOptions): Promise<void> {
-  const stages = topoSort(allStages()).map((s) => s.kind);
-  live.begin(opts.runId, stages);
-  try {
-    const profile = await loadProfile(`profiles/${opts.profileId}.yaml`);
-    const format = await loadFormat(`formats/${opts.formatId}.yaml`);
-    const workDir = resolve("runs", opts.runId);
-    const artifactsDir = resolve("artifacts", opts.projectId);
-    await mkdir(workDir, { recursive: true });
-    await mkdir(artifactsDir, { recursive: true });
-    profile.providers["fixture"] = { fixtureDir: opts.fixtureDir, ...profile.providers["fixture"] };
-
-    const topic = await Bun.file(join(opts.fixtureDir, "topic.txt")).text().catch(() => opts.projectId);
-    const sources = await Bun.file(join(opts.fixtureDir, "sources.md")).text().catch(() => "");
-
-    const db = createDb(join("artifacts", "manifest.db"));
-    const result = await runPipeline({
-      db, profile, format, projectId: opts.projectId, runId: opts.runId,
-      workDir, artifactsDir, seed: 0,
-      topic: topic.trim(), sources, targetMinutes: opts.minutes,
-      onEvent: (e) => live.apply(opts.runId, e),
-    });
-
-    const rendered = result.artifacts.get("render")?.[0];
-    const video = (rendered?.out as { videoPath?: string } | null)?.videoPath;
-    live.finish(
-      opts.runId,
-      result.failed.length > 0 ? "failed" : "done",
-      video === undefined ? [] : [video],
-    );
-  } catch (err) {
-    live.apply(opts.runId, {
-      kind: "unit:error", stage: "render", unitId: "-", error: String(err),
-    });
-    live.finish(opts.runId, "failed", []);
-  }
 }
 
 export { listRun, latestRun };

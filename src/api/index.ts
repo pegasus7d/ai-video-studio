@@ -2,6 +2,9 @@
 import { existsSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { createServer } from "@api/server.ts";
+import { allStages } from "@core/registry.ts";
+import { topoSort } from "@pipeline/topo.ts";
+import { rehydrate } from "@api/supervise.ts";
 
 /**
  * `bun run ui` — the status server. Static page plus the JSON and SSE routes.
@@ -39,6 +42,11 @@ function serveStatic(path: string): Response {
   const type = TYPES[extname(full)] ?? "application/octet-stream";
   return new Response(Bun.file(full), { headers: { "content-type": type } });
 }
+
+// Rebuild run views from runs/*/run.log before serving, so a restart does not look
+// like a machine that has never rendered anything — and resume following whatever is
+// still in flight.
+await rehydrate(topoSort(allStages()).map((s) => s.kind));
 
 Bun.serve({ port, hostname: "127.0.0.1", fetch: app.fetch });
 process.stdout.write(`avs ui  http://127.0.0.1:${port}\n`);
