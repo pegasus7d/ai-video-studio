@@ -10,7 +10,7 @@
     "avs": "./src/cli/index.ts"
   },
   "scripts": {
-    "check": "bun run typecheck && bun run lint && bun run boundaries && bun run conventions && bun run gen:check && bun run gen:docs --check && bun run gen:diagram --check && bun run schemas:check && bun run db:check && bun run test && bun run ui:check",
+    "check": "bun run typecheck && bun run lint && bun run boundaries && bun run conventions && bun run gen:check && bun run gen:docs --check && bun run gen:diagram --check && bun run agents:check && bun run schemas:check && bun run db:check && bun run test && bun run ui:check",
     "typecheck": "tsc --noEmit",
     "test": "bun test test/",
     "demo": "bun run src/cli/index.ts run fixtures/demo",
@@ -36,7 +36,8 @@
     "ui:dev": "cd ui && bun run dev",
     "ui:check": "cd ui && bun run check",
     "gen:diagram": "bun run scripts/gen-diagram.ts",
-    "schemas:check": "bun run scripts/schemas-check.ts"
+    "schemas:check": "bun run scripts/schemas-check.ts",
+    "agents:check": "bun run scripts/agents-check.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

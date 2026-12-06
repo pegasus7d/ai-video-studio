@@ -61,6 +61,15 @@ export default defineProvider<"script", {
     revise: z.boolean().default(true),
   }),
 
+  /**
+   * The pack's hash, so editing agents/narrator/ invalidates the scripts the old
+   * wording wrote. Without this the instruction would be the one input to this
+   * provider that `artifactId` could not see.
+   */
+  identity() {
+    return { pack: NARRATOR.hash };
+  },
+
   async isAvailable() {
     return (await isUp())
       ? { ok: true }

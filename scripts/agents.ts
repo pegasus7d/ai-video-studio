@@ -1,0 +1,83 @@
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { loadPack } from "@core/agent-pack.ts";
+
+/**
+ * The gate for instructions, now that they are source code.
+ *
+ * Every rule here catches something that otherwise fails silently or fails late.
+ * A pack that does not parse takes a render down fifteen minutes in. A turn
+ * variable in a system instruction makes two runs incomparable, and nothing says
+ * so. And the first pack ever written in this repo did not load because an
+ * unquoted YAML description containing a comma became a second key — a mistake
+ * whose error message named the prose rather than the comma.
+ */
+const SLOT = /\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}/g;
+
+const used = (text: string): Set<string> =>
+  new Set([...text.matchAll(SLOT)].map((m) => m[1] as string));
+
+export function checkAgents(root = "agents"): string[] {
+  if (!existsSync(root)) return [];
+  const problems: string[] = [];
+
+  for (const id of readdirSync(root).sort()) {
+    const dir = join(root, id);
+    if (!statSync(dir).isDirectory()) continue;
+
+    if (!existsSync(join(dir, "AGENT.md"))) {
+      problems.push(`${id}: no AGENT.md. A folder in agents/ is a pack or it is nothing.`);
+      continue;
+    }
+
+    let pack;
+    try {
+      pack = loadPack(root, id);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      // The comma trap: YAML reads `description: a, b` inside { } as two keys, and
+      // the resulting error names the prose. Say what to do instead.
+      const hint = message.includes("nrecognized key")
+        ? " — a description containing a comma must be quoted: " +
+          'description: "a, b". Unquoted, YAML reads the comma as another key.'
+        : "";
+      problems.push(`${id}: ${message}${hint}`);
+      continue;
+    }
+
+    const declared = new Set(Object.keys(pack.template.variables));
+    const inSystem = used(pack.template.system);
+    const inUser = used(pack.template.user);
+
+    for (const name of inSystem) {
+      if (pack.template.variables[name]?.scope === "turn") {
+        problems.push(
+          `${id}: {{${name}}} is turn-scoped and appears in # System. An instruction ` +
+            "carrying this turn's data cannot be compared between two runs, which is " +
+            "the only question worth asking of a prompt.",
+        );
+      }
+    }
+
+    for (const name of [...inSystem, ...inUser]) {
+      if (!declared.has(name)) {
+        problems.push(`${id}: {{${name}}} is used but not declared under variables.`);
+      }
+    }
+
+    for (const name of declared) {
+      if (!inSystem.has(name) && !inUser.has(name)) {
+        problems.push(
+          `${id}: variable "${name}" is declared and never used — a promise nothing keeps.`,
+        );
+      }
+    }
+  }
+
+  return problems;
+}
+
+/** Reads a pack's raw text, for callers that want the bytes rather than the shape. */
+export function packText(root: string, id: string): string {
+  return readFileSync(join(root, id, "AGENT.md"), "utf8");
+}

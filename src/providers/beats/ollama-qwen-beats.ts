@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { shotSystemPrompt } from "@shared/shot-prompts.ts";
 import { loadPack } from "@core/agent-pack.ts";
 import { compose } from "@core/prompt.ts";
 import { defineProvider } from "@core/provider.ts";
@@ -18,12 +17,18 @@ import "@stages/beats/schema.ts";
  */
 const SHOT_DESIGNER = loadPack("agents", "shot-designer");
 
-/** The pack's system half, with the faces clause the profile asked for. */
-const SHOT_DESIGNER_SYSTEM = (avoidFaces: boolean): string => {
-  const base = shotSystemPrompt(false);
-  const rule = avoidFaces ? shotSystemPrompt(true).slice(base.length) : "";
-  return compose(SHOT_DESIGNER.template, { run: { facesRule: rule }, turn: { task: "" } }).system;
-};
+/**
+ * The pack's system half, with or without the no-faces clause.
+ *
+ * The text lives in the pack's `snippets`, the choice lives here. A template with
+ * conditionals is code nothing tests; a prompt in a string literal is not
+ * reviewable and is invisible to `artifactId`. This is the seam between them.
+ */
+export const shotDesignerSystem = (avoidFaces: boolean): string =>
+  compose(SHOT_DESIGNER.template, {
+    run: { facesRule: avoidFaces ? SHOT_DESIGNER.snippets["noFaces"] ?? "" : "" },
+    turn: { task: "" },
+  }).system;
 
 const BEATS_SCHEMA: JsonSchema = {
   type: "object",
@@ -74,6 +79,11 @@ export default defineProvider<"beats", {
      */
     avoidFaces: z.boolean().default(true),
   }),
+  /** The pack's hash: editing agents/shot-designer/ must invalidate its beats. */
+  identity() {
+    return { pack: SHOT_DESIGNER.hash };
+  },
+
   async isAvailable() {
     return (await isUp())
       ? { ok: true }
@@ -113,7 +123,7 @@ export default defineProvider<"beats", {
           // the already-decided clause rather than a conditional in the template:
           // a template with logic is code that nothing tests, and this way the
           // rendered bytes are identical to what this provider always sent.
-          system: SHOT_DESIGNER_SYSTEM(params.avoidFaces),
+          system: shotDesignerSystem(params.avoidFaces),
           prompt:
             `For each numbered line below, describe the single image shown while it is ` +
             `spoken. Return the line unchanged as "text" and the shot as "imagePrompt".\n\n` +

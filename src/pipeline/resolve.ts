@@ -82,13 +82,33 @@ function pureRunner<K extends StageKind>(stage: Stage<K>): Runner<K> | undefined
   };
 }
 
+/**
+ * Everything about this provider that decides its output, hashed.
+ *
+ * The params block alone was enough while behaviour lived entirely in code, since
+ * a code change bumps `meta.version`. It stopped being enough when an instruction
+ * moved into `agents/<id>/AGENT.md`: editing the narrator's voice changes every
+ * script this project writes, and without `identity()` a run after the edit would
+ * reuse narration produced by a wording that no longer exists.
+ *
+ * A provider that declares no `identity()` hashes exactly as it always did, so
+ * adding this invalidated nothing on its own.
+ */
+export function paramsHashFor<K extends StageKind, P>(
+  provider: Provider<K, P>, raw: unknown,
+): string {
+  const params = provider.params.parse(raw);
+  const extra = provider.identity?.(params);
+  return extra === undefined ? hashJson(params) : hashJson({ params, identity: extra });
+}
+
 /** Generic in P, so the provider's params type is captured here and never leaks out. */
 function bind<K extends StageKind, P>(provider: Provider<K, P>, raw: unknown): Runner<K> {
   const params = provider.params.parse(raw);
   return {
     id: provider.meta.id,
     version: provider.meta.version,
-    paramsHash: hashJson(params),
+    paramsHash: paramsHashFor(provider, raw),
     meta: provider.meta,
     // load/unload were declared in the contract from the start and never called. They
     // matter for a daemon we do not own: ADR 0006 has Ollama's unload send

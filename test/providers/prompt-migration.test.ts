@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { compose } from "@core/prompt.ts";
 import { loadPack } from "@core/agent-pack.ts";
-import { shotSystemPrompt } from "@shared/shot-prompts.ts";
+import { shotDesignerSystem } from "@providers/beats/ollama-qwen-beats.ts";
 
 /**
  * Slice A0's whole promise: moving a prompt out of code must not change a frame.
@@ -88,20 +88,11 @@ describe("the packs are loadable at all", () => {
 
 describe("the provider's own composition", () => {
   /**
-   * The beats provider builds its faces clause by subtracting the base from the
-   * full prompt, so the pack and `shotSystemPrompt` cannot disagree. This asserts
-   * the subtraction, because an off-by-one there would silently send a sentence
-   * fragment as a standing rule.
+   * The clause is a snippet in the pack now, selected in code. These are the two
+   * strings this provider has sent since before any of this existed.
    */
-  test("the faces clause is exactly what shotSystemPrompt adds", () => {
-    const base = shotSystemPrompt(false);
-    const full = shotSystemPrompt(true);
-    expect(full.startsWith(base)).toBe(true);
-    const rule = full.slice(base.length);
-    expect(rule.startsWith(" ")).toBe(true);
-    const composed = compose(loadPack("agents", "shot-designer").template, {
-      run: { facesRule: rule }, turn: { task: "x" },
-    });
-    expect(composed.system).toBe(full);
+  test("the two variants are exactly the two the provider always sent", () => {
+    expect(shotDesignerSystem(false)).toBe(SHOTS_BASE);
+    expect(shotDesignerSystem(true)).toBe(SHOTS_NO_FACES);
   });
 });

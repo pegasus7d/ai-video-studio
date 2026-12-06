@@ -128,6 +128,7 @@ artifacts the old wording produced.
 | `AgentModel` | zod | `src/core/agent-pack.ts` | — | defined |
 | `AgentPackFront` | zod | `src/core/agent-pack.ts` | `VariableSpec` | defined |
 | `AgentPack` | interface | `src/core/agent-pack.ts` | `AgentPackFront` + `PromptTemplate` | defined |
+| `Provider.identity()` | contract method | `src/core/provider.ts` | folded into `paramsHash` | defined |
 | `AgentKinds` / `Agent<K>` / `AgentMeta` | — | `src/core/agent.ts` | — | reserved (A2) |
 | `AgentBudget` / `ToolName` / `AgentTools` | — | `src/core/agent.ts` | — | reserved (A2) |
 | `InvokeOptions` / `InvokeResult` | — | `src/core/agent-run.ts` | — | reserved (A2) |

@@ -54,6 +54,22 @@ export interface Provider<K extends StageKind, P> {
    * an Ollama provider returns nothing here and `doctor` checks the daemon instead.
    */
   weights?(params: P): ReadonlyArray<string>;
+
+  /**
+   * Anything OUTSIDE the params block that decides this provider's output, folded
+   * into `paramsHash`.
+   *
+   * A provider whose behaviour is entirely code needs none of this: a code change
+   * bumps `meta.version`, which `artifactId` already hashes. It exists for
+   * behaviour that lives in a file — an agent pack's instruction, today — where a
+   * meaningful edit touches neither the params nor the version, and a run
+   * afterwards would otherwise reuse work produced by the old wording.
+   *
+   * This repo shipped that bug once: `hybrid/photo-or-generate` changed which
+   * image a beat received, its version stayed at 1.0.0, and the duplicate face
+   * survived the fix that removed it.
+   */
+  identity?(params: P): unknown;
   load?(ctx: RunContext): Promise<void>;
   unload?(): Promise<void>;
   /**
