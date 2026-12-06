@@ -142,11 +142,15 @@ describe("the composition obeys the contract it claims to", () => {
     expect(contractProblems(html)).toEqual([]);
   });
 
-  test("every caption is a clip of its own, so they do not all show at once", () => {
+  test("captions are timed clips, grouped into lines", () => {
     // They were class="cue", which the contract does not time: all 192 cues of a
-    // real video would have been on screen together, over every shot.
+    // real video would have been on screen together, over every shot. And then
+    // they were one word per clip, which put a single word alone in the middle
+    // of a 1080p frame. Two shots plus one line of two words is three clips.
     const timed = [...html.matchAll(/data-start=/gu)].length;
-    expect(timed).toBe(4);
+    expect(timed).toBe(3);
+    expect(html).toContain('id="cue-0-w0"');
+    expect(html).toContain('id="cue-0-w1"');
   });
 
   test("the root's duration is the segment's, which is what the renderer seeks to", () => {

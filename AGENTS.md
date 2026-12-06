@@ -47,9 +47,10 @@ src/providers/   one file per model; knows its own stage only
 src/shared/      helpers (ffmpeg, ass, kenburns, edit-parse); may import core only
 src/api/         Hono server, SSE, run supervisor, the editor's routes
 ui/              Vite + React + Tailwind + shadcn; its own package.json
+agents/          one folder per agent: AGENT.md is its instruction, and its source code
 profiles/        routing: stage -> ordered provider chain
 formats/         output shape: canvas, structure, captions, container
-compositions/    plain HTML for browser-rendered segments (HyperFrames)
+compositions/    plain HTML for browser-rendered segments (HyperFrames contract)
 sidecars/        Python CLIs for MLX models. Batch JSONL in, JSONL out.
 ```
 
@@ -84,6 +85,15 @@ means forgetting one of them. Templates emit `throw new Error("not implemented")
 - **200-line file budget** — split per `docs/07-conventions.md`. Never into `utils.ts`.
 - **No `any`** — the one sanctioned narrowing cast lives in `registry.providersFor()`.
 - **`not implemented:` grep** — a scaffold cannot be merged unfinished.
+- **A system instruction in `src/`** — instructions are data (`agents/`, ADR 0016). The
+  same model on one corpus scored 30%, 15% and 85% across three wordings, so behaviour
+  that swings that far belongs in a file a person reviews, diffs and hashes.
+- **`agents:check`** — a pack must parse, declare every variable it uses, use every
+  variable it declares, keep turn data out of its system instruction, and have the
+  reference files it names.
+- **`schemas:check`** — every exported interface, type and Drizzle table is claimed in
+  `docs/SCHEMAS.md`.
+- **A pre-commit hook** runs the whole check. `bun run hooks:install` once per clone.
 
 ## The `avs` command
 
@@ -116,14 +126,16 @@ function, not a factory. Full anti-pattern list in `docs/07-conventions.md`.
 
 ## Further reading
 
-`00-overview` product · `01-architecture` seams · `02-providers` the model seam, with a
+`ARCHITECTURE.md` (repo root) the end-to-end flow, prompt to video, with a diagram
+that reads in a terminal · `00-overview` product · `01-architecture` seams · `02-providers` the model seam, with a
 generated inventory · `03-pipeline` how a run executes · `04-config` profiles and formats
 · `05-extending` what to run and where it goes · `06-build-order` what is next and what
 is deliberately absent · `07-conventions` splitting, anti-patterns and the rules behind
 them · `08-running` commands and what to reach for when something is wrong ·
 `09-codegen` the generators · `10-editing` changing a video without
 regenerating it · `11-chat` the surface it is all used through · `SCHEMAS.md` the name registry · `experiments.md`
-what was tried, including what failed · `adr/` decisions already argued through
+what was tried, including what failed · `plans/01-agents` the agent seam and ADR 0016 · `plans/02-animation` the browser
+renderer, IR v2 and ADRs 0017-0019 · `adr/` decisions already argued through
 
 `ARCHITECTURE.md`, at the top level, is the end-to-end flow: a typed prompt to a rendered
 video, across the server, the detached child and the sidecars.

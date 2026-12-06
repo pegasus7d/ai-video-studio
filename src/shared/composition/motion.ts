@@ -1,5 +1,6 @@
 import type { Segment } from "@core/timeline.ts";
 import { kenBurnsTransform } from "@shared/composition/transform.ts";
+import type { CaptionLine } from "@shared/composition/caption-lines.ts";
 
 /**
  * What moves, and how — the half of a composition that makes a browser worth
@@ -30,7 +31,7 @@ const same = (a: { x: number; y: number; w: number; h: number }, b: typeof a): b
   a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 
 export function motionScript(
-  seg: Segment, motion: "none" | "standard",
+  seg: Segment, motion: "none" | "standard", lines: ReadonlyArray<CaptionLine>,
 ): { tweens: string; cueTweens: string } {
   const moving = motion !== "none";
   const ease = moving ? "power2.inOut" : "none";
@@ -81,16 +82,32 @@ export function motionScript(
 
   // A word that appears is a subtitle; a word that arrives is a title. The rise
   // is small on purpose — at this size anything more reads as a bounce.
-  const cueTweens = seg.captions.map((cue, i) => (moving
-    ? `
+  // A line arrives, holds while its words are spoken, and leaves. Inside it the
+  // word being said is lit and the rest stay readable — a viewer can see where
+  // they are in the sentence, which is the whole point of a line.
+  const cueTweens = lines.map((line, i) => {
+    const show = moving
+      ? `
       timeline.fromTo("#cue-${i} span",
         { autoAlpha: 0, y: 14 },
         { autoAlpha: 1, y: 0, duration: 0.13, ease: "power3.out" },
-        ${secs(cue.startMs)});
-      timeline.set("#cue-${i} span", { autoAlpha: 0 }, ${secs(cue.endMs)});`
-    : `
-      timeline.set("#cue-${i} span", { autoAlpha: 1 }, ${secs(cue.startMs)});
-      timeline.set("#cue-${i} span", { autoAlpha: 0 }, ${secs(cue.endMs)});`)).join("");
+        ${secs(line.startMs)});`
+      : `
+      timeline.set("#cue-${i} span", { autoAlpha: 1 }, ${secs(line.startMs)});`;
+
+    const words = line.words.map((w, j) => {
+      const lit = `
+      timeline.set("#cue-${i}-w${j}", { color: "#ffffff" }, ${secs(w.startMs)});`;
+      // Back to the resting colour when the next word takes over, so exactly one
+      // word is lit at a time rather than the line filling up and staying full.
+      const dim = `
+      timeline.set("#cue-${i}-w${j}", { color: "rgba(255,255,255,0.55)" }, ${secs(w.endMs)});`;
+      return `${lit}${dim}`;
+    }).join("");
+
+    return `${show}${words}
+      timeline.set("#cue-${i} span", { autoAlpha: 0 }, ${secs(line.endMs)});`;
+  }).join("");
 
 
   return { tweens, cueTweens };
