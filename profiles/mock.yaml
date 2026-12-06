@@ -9,8 +9,11 @@ route:
   image:  [mock/image]
   video:  [none]
   upscale: [none]
-  render: [mock/render]
+  render: [ffmpeg/kenburns]
 
 providers:
-  mock/tts:   { secondsPerUnit: 2.0 }
-  mock/image: { width: 1920, height: 1080 }
+  mock/tts:   { wordsPerMinute: 150, sampleRate: 24000 }
+  # No mock/render: a render provider that does not invoke ffmpeg produces no video, so
+  # there is nothing to check. The mock profile uses the real renderer at fast settings
+  # instead — ffmpeg is a system dependency, not a model, so this still needs no weights.
+  ffmpeg/kenburns: { crf: 32, preset: ultrafast, captions: true }
