@@ -1,5 +1,5 @@
 import { access } from "node:fs/promises";
-import { voiceFor } from "@shared/voices.ts";
+import { voiceFor, voiceWarning } from "@shared/voices.ts";
 import { resolve } from "node:path";
 import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
@@ -39,6 +39,13 @@ export default defineProvider<"tts", { voice: string; speed: number; model: stri
   },
   async *run(units, params, ctx) {
     if (units.length === 0) return;
+
+    // Say it before forty minutes of narration in the wrong accent, not after.
+
+    const warning = voiceWarning(ctx.request.language, params.voice);
+
+    if (warning !== "") ctx.report("-", warning);
+
 
     const jobs = units.map((unit) => ({
       unitId: unit.unitId,

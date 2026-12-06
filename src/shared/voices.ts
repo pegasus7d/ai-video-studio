@@ -40,10 +40,33 @@ export function spokenLanguages(): string[] {
   return Object.keys(BY_LANGUAGE);
 }
 
+/**
+ * Languages the SCRIPT can be written in. Wider than the set Kokoro can speak: a local
+ * LLM writes Bengali perfectly well, and Kokoro ships no Bengali voice. Keeping the two
+ * lists separate is the point — conflating them would either refuse a legitimate script
+ * or promise narration that cannot exist.
+ */
 const NAMES: Record<string, string> = {
   en: "English", fr: "French", ja: "Japanese", zh: "Mandarin Chinese",
   es: "Spanish", hi: "Hindi", it: "Italian", pt: "Portuguese", de: "German",
+  bn: "Bengali", ta: "Tamil", te: "Telugu", mr: "Marathi", ur: "Urdu",
+  ar: "Arabic", ru: "Russian", ko: "Korean", nl: "Dutch", pl: "Polish",
 };
+
+/**
+ * A warning when the run's language has no voice, or the empty string when it does.
+ *
+ * voiceFor falls back to English so a render completes rather than throwing at the
+ * voice lookup. But a silent fallback gives Bengali text read in an American accent —
+ * not a crash, just a ruined video discovered by watching all of it. The caller reports
+ * this so the choice is visible in the trace and in the UI.
+ */
+export function voiceWarning(language: string, explicit: string): string {
+  if (explicit !== "") return "";
+  if (BY_LANGUAGE[language] !== undefined) return "";
+  return `no Kokoro voice for "${language}" — narrating with ${DEFAULT_VOICE} ` +
+    `(American English). Kokoro speaks: ${spokenLanguages().join(", ")}.`;
+}
 
 /**
  * The sentence appended to a script prompt so the model writes in the run's language.
