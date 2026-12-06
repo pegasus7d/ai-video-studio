@@ -20,8 +20,9 @@ export default defineStage<"stt">({
         const index = indexOf(a.unitId);
         const text = texts.get(index);
         if (text === undefined) throw new Error(`stt.plan: no beat text for tts unit ${a.unitId}`);
+        const tts = outOf(a, TtsOut);
         return unit(`stt-${String(index).padStart(4, "0")}`, {
-          audioPath: outOf(a, TtsOut).audioPath, text,
+          audioPath: tts.audioPath, text, durationMs: tts.durationMs,
         }, ctx.seed + index);
       })
       .sort((a, b) => a.unitId.localeCompare(b.unitId));
