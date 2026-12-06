@@ -36,6 +36,9 @@ export type ChatMessage =
   | { kind: "refused"; reason: string }
   | { kind: "ignored" };
 
+/** Anything naming a shot is an edit attempt, however it is phrased. */
+const NAMES_A_SHOT = /\bshots?\s+\d+\b/iu;
+
 const HINT =
   'Name a shot and a change — "make shot 2 seven seconds", "cut shot 4", ' +
   '"shot 6 zoom in". Anything vaguer needs the model, which is not wired up yet.';
@@ -86,9 +89,18 @@ export function replyTo(input: string, ctx: ChatContext): ChatMessage {
         ? { kind: "refused", reason: "No run to explain." }
         : { kind: "explain", runId: ctx.runId };
 
-    case "unknown":
-      return input.trim() === ""
-        ? { kind: "ignored" }
-        : { kind: "needs-model", instruction: input.trim(), hint: HINT };
+    case "unknown": {
+      const text = input.trim();
+      if (text === "") return { kind: "ignored" };
+      // An edit with no video is not a model problem. Saying "try: make shot 2 seven
+      // seconds" to someone who just typed exactly that is worse than saying nothing.
+      if (!ctx.hasRun && NAMES_A_SHOT.test(text)) {
+        return {
+          kind: "refused",
+          reason: "There is no video to edit yet — make one first, then say what to change.",
+        };
+      }
+      return { kind: "needs-model", instruction: text, hint: HINT };
+    }
   }
 }
