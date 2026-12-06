@@ -44,7 +44,9 @@ src/core/        contracts + kernel. Imports nothing outside core.
 src/pipeline/    topo-sort, plan/lease/run/reduce loop, resume
 src/stages/      one dir per stage; knows upstream artifacts, never providers
 src/providers/   one file per model; knows its own stage only
-src/shared/      helpers (ffmpeg, ass, kenburns); may import core only
+src/shared/      helpers (ffmpeg, ass, kenburns, edit-parse); may import core only
+src/api/         Hono server, SSE, run supervisor, the editor's routes
+ui/              Vite + React + Tailwind + shadcn; its own package.json
 profiles/        routing: stage -> ordered provider chain
 formats/         output shape: canvas, structure, captions, container
 compositions/    plain HTML for browser-rendered segments (HyperFrames)
@@ -117,5 +119,6 @@ generated inventory · `03-pipeline` how a run executes · `04-config` profiles 
 · `05-extending` what to run and where it goes · `06-build-order` what is next and what
 is deliberately absent · `07-conventions` splitting, anti-patterns and the rules behind
 them · `08-running` commands and what to reach for when something is wrong ·
-`09-codegen` the four generators · `SCHEMAS.md` the name registry · `experiments.md`
+`09-codegen` the four generators · `10-editing` changing a video without
+regenerating it · `SCHEMAS.md` the name registry · `experiments.md`
 what was tried, including what failed · `adr/` decisions already argued through

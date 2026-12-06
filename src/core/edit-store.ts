@@ -1,6 +1,6 @@
 import { asc, eq } from "drizzle-orm";
 import type { Db } from "@core/db/client.ts";
-import { editNodes } from "@core/db/schema.ts";
+import { editNodes } from "@core/db/edits-schema.ts";
 
 /**
  * Reading and writing the edit history.

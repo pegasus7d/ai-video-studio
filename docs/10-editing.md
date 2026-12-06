@@ -1,0 +1,135 @@
+# 10 — Editing a generated video
+
+*Read this to change a video without regenerating it.*
+
+A render takes minutes. Most of the time afterwards is spent wanting one shot longer,
+one caption fixed, one image gone. Editing exists so that costs seconds instead of
+another render — and so that trying something, disliking it, and going back costs
+nothing at all.
+
+---
+
+## The shape
+
+```
+instruction  →  EditOp  →  node in a DAG  →  folded Edits  →  compose  →  video
+  (English)    (typed)     (persisted)        (hashed)
+```
+
+Three rules hold the whole thing up.
+
+**An edit is a typed value, never a mutation of the Timeline.** An LLM — when the
+model half lands — reaches the IR only through `EditOp` and the compose fold, so a
+confidently wrong model produces a *rejected op*, not a corrupt video. HyperFrames
+Studio has its agent rewrite the composition's HTML directly; this is the deliberate
+opposite.
+
+**Edits are applied inside the fold, not to its output.** `compose/build.ts` walks one
+cursor that keeps shots, narration offsets and caption cues aligned. Lengthening a
+shot in the finished Timeline would leave its audio and every later cue where they
+were, and the video would drift.
+
+**History is append-only and content-addressed.** A node's id is `hash(parent, op)`,
+exactly as `artifactId` works (ADR 0010). Nothing is ever deleted.
+
+---
+
+## The vocabulary
+
+Narrowed to what the IR can express. Offering a verb it cannot honour is worse than
+offering fewer.
+
+| Verb | Example | What it changes |
+|---|---|---|
+| `retime` | `make shot 2 seven seconds` | shot duration; later shots, audio and cues shift |
+| `cut` | `cut shot 4` | removes a shot with its narration and cues, closes the gap |
+| `motion` | `shot 6 zoom in` | Ken Burns, from a fixed preset table |
+| `level` | `shot 2 quieter` | that beat's `gainDb` |
+| `caption` | `in shot 2 change "forgot" to "lost"` | one cue, guarded by `was` |
+
+**Not `move`** — shots are placed by narration, not freely positioned.
+**Not front-trim** — `AudioTrack` has no in-point, so speech cannot be trimmed. A
+`retime` shorter than its narration is refused rather than clipped.
+
+Durations are **absolute**. `shot 2 = 7s` lands in one pass; "a bit longer" invites a
+second guess and then a third. A relative instruction is resolved against the shot's
+real duration *before* it becomes an op, so what reaches the pipeline is always
+absolute.
+
+---
+
+## Deterministic first, model second
+
+`shared/edit-parse.ts` handles anything naming a shot and a number or a quoted string
+— with no model involved. It runs first; the LLM is asked only what is left.
+
+Numbers and quoted text are where a 7B is weakest and a pattern is exact. The repo
+already takes this stance in `shared/grounding.ts`, checking a model's claims
+mechanically rather than trusting them; it applies at least as well before the model
+as after.
+
+An instruction the parser cannot handle comes back as `needsModel`. Not a guess.
+
+---
+
+## Branching
+
+```
+"make shot 2 nine seconds"
+  ├── "cut shot 4"      →  7 shots, 45800 ms
+  └── "shot 4 zoom in"  →  8 shots, 51000 ms
+```
+
+Two different ops from one parent are simply two children. Undo moves where you are
+standing; the branch you left stays reachable, so redo is "move to a child" and
+branching costs nothing extra.
+
+**Stepping back to a state you have rendered is a cache hit.** `foldLog` is canonical,
+so two routes to the same state produce the same document, the same compose
+`inputHash`, and the same artifacts. Undo is free for exactly the reason resume is.
+
+---
+
+## The routes
+
+```
+GET  /api/runs/:id/timeline      the Timeline, the shot facts, the stored edits
+POST /api/runs/:id/edits         an instruction → a typed op, committed as a node
+GET  /api/runs/:id/edits/graph   the DAG and its branch points
+POST /api/runs                   { fromRun, atNode } → render that point
+```
+
+Rendering is requested **by node**, never by a folded document. The server folds
+`pathTo(node)` itself, so a client cannot submit a state corresponding to no history,
+and the run row records which point produced the video.
+
+---
+
+## What an edit costs
+
+```
+script   0 to run, 1 reused
+beats    0 to run, 1 reused
+tts      0 to run, 8 reused
+stt      0 to run, 8 reused
+image    0 to run, 8 reused
+compose  1 to run          ← the only recompute
+render   1 to run
+```
+
+Compose plus render. Nothing else — no FLUX, no Whisper, no Kokoro.
+
+Render is still **one unit**, so an edit re-encodes the whole video. Per-shot render
+units would make it seconds; that is not built, and until it is, the UI should say
+"re-encodes the whole video" rather than promise more.
+
+---
+
+## Not built
+
+- **The model half.** `JsonSchema` in `shared/ollama.ts` cannot express `enum` or
+  `anyOf`, so an op union cannot be constrained today. That is the prerequisite.
+- **Editing narration text.** `BeatsOut` is read by four separate `plan()` calls, so an
+  override means touching all four or inserting a stage between `beats` and its
+  consumers. Change the script through `fixtures/<dir>/sources.md` instead.
+- **Per-shot render units**, which is what would make an edit cost seconds.

@@ -99,6 +99,13 @@ generated scenes.
   consumer existed; one does now.
 - A **run supervisor**: renders spawn detached and are followed through their log, so
   restarting the server no longer kills them.
+- **Editing** (`docs/10-editing.md`): a typed edit vocabulary, a deterministic parser
+  that needs no model, edits applied inside the compose fold, and an append-only
+  content-addressed history you can branch and come back through. An edit recomputes
+  compose and render only; stepping back to a state already rendered is a cache hit.
+  Not built: the model half (blocked on `JsonSchema` gaining `enum`/`anyOf`) and
+  per-shot render units, which is what would make an edit cost seconds rather than one
+  re-encode.
 
 **`gen:crud` is dropped, not owed.** Every table here is append-only and
 content-addressed. Generated write endpoints would let a manifest row drift from the
