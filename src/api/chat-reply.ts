@@ -1,0 +1,94 @@
+import { routeIntent } from "@shared/intent.ts";
+import { checkOp } from "@shared/edit-check.ts";
+import { describeOp } from "@shared/describe-op.ts";
+import type { ShotFacts } from "@shared/edit-parse.ts";
+import type { EditOp } from "@core/edits.ts";
+
+/**
+ * One utterance in, one message out. Pure: no spawning, no database, no model.
+ *
+ * Separated from the route so the DECISION can be tested without a render. The
+ * route's job is to gather the context and act on what this returns.
+ *
+ * The rule that keeps the stream honest: a message carries a REFERENCE, never a
+ * copy of pipeline state. A `frames` message holds a runId, so what it renders is
+ * the current truth of that run rather than a snapshot that silently goes stale.
+ */
+export interface ChatContext {
+  readonly hasRun: boolean;
+  readonly runId?: string;
+  readonly shots: ReadonlyArray<ShotFacts>;
+  /** The edit node the thread is standing on, if any. */
+  readonly head?: string;
+  /** Whether a render is already going. The Governor is per-process; only we can tell. */
+  readonly busy: boolean;
+}
+
+export type ChatMessage =
+  | { kind: "generate"; topic: string }
+  | { kind: "staged"; ops: EditOp[]; described: string[] }
+  | { kind: "render"; fromRun: string; atNode: string }
+  | { kind: "frames"; runId: string }
+  | { kind: "shots"; runId: string }
+  | { kind: "undo" }
+  | { kind: "explain"; runId: string }
+  | { kind: "needs-model"; instruction: string; hint: string }
+  | { kind: "refused"; reason: string }
+  | { kind: "ignored" };
+
+const HINT =
+  'Name a shot and a change — "make shot 2 seven seconds", "cut shot 4", ' +
+  '"shot 6 zoom in". Anything vaguer needs the model, which is not wired up yet.';
+
+export function replyTo(input: string, ctx: ChatContext): ChatMessage {
+  const intent = routeIntent(input, { shots: ctx.shots, hasRun: ctx.hasRun });
+
+  switch (intent.kind) {
+    case "generate":
+      // One render at a time. Three at once put this machine into swap, and the
+      // Governor is per-process so nothing below the API can prevent it.
+      return ctx.busy
+        ? { kind: "refused", reason: "A render is already going; one at a time on this machine." }
+        : { kind: "generate", topic: intent.topic };
+
+    case "edit": {
+      const refusal = checkOp(intent.op, ctx.shots);
+      // Staging costs nothing and is allowed mid-render: only rendering is expensive.
+      return refusal === undefined
+        ? { kind: "staged", ops: [intent.op], described: [describeOp(intent.op)] }
+        : { kind: "refused", reason: refusal.message };
+    }
+
+    case "render": {
+      if (ctx.head === undefined || ctx.runId === undefined) {
+        return { kind: "refused", reason: "There is nothing staged to render yet." };
+      }
+      return ctx.busy
+        ? { kind: "refused", reason: "A render is already going; one at a time on this machine." }
+        : { kind: "render", fromRun: ctx.runId, atNode: ctx.head };
+    }
+
+    case "frames":
+      return ctx.runId === undefined
+        ? { kind: "refused", reason: "No run to show frames from." }
+        : { kind: "frames", runId: ctx.runId };
+
+    case "shots":
+      return ctx.runId === undefined
+        ? { kind: "refused", reason: "No run to show shots from." }
+        : { kind: "shots", runId: ctx.runId };
+
+    case "undo":
+      return { kind: "undo" };
+
+    case "explain":
+      return ctx.runId === undefined
+        ? { kind: "refused", reason: "No run to explain." }
+        : { kind: "explain", runId: ctx.runId };
+
+    case "unknown":
+      return input.trim() === ""
+        ? { kind: "ignored" }
+        : { kind: "needs-model", instruction: input.trim(), hint: HINT };
+  }
+}
