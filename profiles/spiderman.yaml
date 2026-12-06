@@ -18,3 +18,12 @@ providers:
   mlx/flux2-klein: { steps: 4 }
   mlx/kokoro: { voice: af_heart, speed: 1.0 }
   ffmpeg/kenburns: { crf: 28, preset: veryfast, captions: true }
+
+# To use your own stills instead of generating, route image at local/folder:
+#   image: [local/folder]
+#   providers:
+#     local/folder: { dir: fixtures/spiderman/images }
+#
+# Or keep FLUX and feed it references, so it restyles rather than invents:
+#   providers:
+#     mlx/flux2-klein: { referenceDir: fixtures/spiderman/images, imageStrength: 0.55 }

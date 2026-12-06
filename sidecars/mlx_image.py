@@ -61,12 +61,23 @@ def handle(model: Any, job: dict[str, Any]) -> dict[str, Any]:
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
 
     log(f"generating {job.get('width')}x{job.get('height')} steps={job.get('steps', 4)}")
+    # image_path turns this into img2img: the reference supplies the subject, the
+    # prompt supplies the treatment. A diffusion model cannot invent a specific
+    # licensed character, but it can restyle a still of one.
+    extra = {}
+    ref = job.get("referencePath")
+    if ref:
+        extra["image_path"] = ref
+        extra["image_strength"] = float(job.get("imageStrength", 0.55))
+        log(f"img2img from {os.path.basename(ref)} strength={extra['image_strength']}")
+
     image = model.generate_image(
         seed=int(job.get("seed", 0)),
         prompt=job["prompt"],
         num_inference_steps=int(job.get("steps", 4)),
         width=int(job.get("width", 1024)),
         height=int(job.get("height", 1024)),
+        **extra,
     )
     image.save(path=out_path, overwrite=True)
 
