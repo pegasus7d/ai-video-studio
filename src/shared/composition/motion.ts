@@ -32,7 +32,7 @@ const same = (a: { x: number; y: number; w: number; h: number }, b: typeof a): b
 
 export function motionScript(
   seg: Segment, motion: "none" | "standard", lines: ReadonlyArray<CaptionLine>,
-): { tweens: string; cueTweens: string } {
+): { tweens: string; cueTweens: string; lookTweens: string } {
   const moving = motion !== "none";
   const ease = moving ? "power2.inOut" : "none";
 
@@ -110,5 +110,25 @@ export function motionScript(
   }).join("");
 
 
-  return { tweens, cueTweens };
+  // Grain, stepped from the TIMELINE rather than by a CSS animation.
+  //
+  // HyperFrames' own example runs `animation: grain-noise .5s steps(1)
+  // infinite`, which is driven by wall-clock time. We render by seeking a
+  // paused timeline, so that would either freeze on one frame or make a frame
+  // depend on how long its screenshot took — the one thing this whole approach
+  // must not allow. Eight positions at 12/s is enough to read as grain and
+  // repeats on a cycle no viewer can see.
+  const GRAIN_STEPS = [
+    [0, 0], [13, 29], [29, 7], [7, 23], [23, 11], [11, 31], [31, 17], [17, 5],
+  ] as const;
+  const lookTweens = !moving ? "" : Array.from(
+    { length: Math.ceil((seg.durationMs / 1000) * 12) },
+    (_, i) => {
+      const [x, y] = GRAIN_STEPS[i % GRAIN_STEPS.length] ?? [0, 0];
+      return `
+      timeline.set("#look-grain", { x: ${x}, y: ${y} }, ${secs((i * 1000) / 12)});`;
+    },
+  ).join("");
+
+  return { tweens, cueTweens, lookTweens };
 }

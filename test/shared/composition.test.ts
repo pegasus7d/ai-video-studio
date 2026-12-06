@@ -170,7 +170,13 @@ describe("the composition obeys the contract it claims to", () => {
   });
 
   test("GSAP is vendored, not fetched", () => {
+    // Asserting the page contains no "http" at all was too blunt: the grain is
+    // an inline SVG and every SVG carries the xmlns URI
+    // `http://www.w3.org/2000/svg`, which fetches nothing. What matters is that
+    // nothing is LOADED over the network, which is what the contract checks.
     expect(html).toContain("vendor/gsap.min.js");
-    expect(html).not.toContain("http");
+    expect(html).not.toMatch(/\ssrc=["']https?:/u);
+    expect(html).not.toMatch(/@import|<link[^>]+href=["']https?:/u);
+    expect(contractProblems(html)).toEqual([]);
   });
 });
