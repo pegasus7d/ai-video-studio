@@ -40,12 +40,12 @@ export default defineProvider<"render", { crf: number; preset: string; captions:
       const started = Date.now();
       try {
         const { timeline } = unit.input;
-        const outPath = join(ctx.workDir, "render", `${unit.unitId}.mp4`);
+        const outPath = ctx.artifactPath("render", unit.unitId, unit.inputHash, "mp4");
         await mkdir(dirname(outPath), { recursive: true });
 
         const assetPaths = new Map(
           Object.entries(timeline.assets).map(([id, rel]) => [
-            id, isAbsolute(rel) ? rel : join(ctx.workDir, rel),
+            id, isAbsolute(rel) ? rel : join(ctx.artifactsDir, rel),
           ]),
         );
 
@@ -53,7 +53,7 @@ export default defineProvider<"render", { crf: number; preset: string; captions:
         const cues = timeline.segments.flatMap((s) => s.captions);
         if (params.captions && cues.length > 0) {
           if (!bin.hasLibass) throw new Error(`${bin.path} cannot burn captions: built without libass`);
-          assPath = join(ctx.workDir, "render", `${unit.unitId}.ass`);
+          assPath = join(ctx.workDir, `${unit.unitId}.ass`);
           await writeFile(assPath, buildAss(cues, {
             ...DEFAULT_ASS_STYLE, playResX: timeline.canvas.width, playResY: timeline.canvas.height,
           }));

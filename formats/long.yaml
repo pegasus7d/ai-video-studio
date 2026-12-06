@@ -1,0 +1,7 @@
+# Output shape. Data, not code — adding a format never touches src/.
+id: long
+canvas:
+  width: 1920
+  height: 1080
+  fps: 30
+container: mp4

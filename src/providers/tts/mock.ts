@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
 import { silentWav } from "@shared/wav.ts";
@@ -20,7 +20,7 @@ export default defineProvider<"tts", { wordsPerMinute: number; sampleRate: numbe
     for (const unit of units) {
       const words = unit.input.text.split(/\s+/u).filter((w) => w !== "").length;
       const durationMs = Math.max(200, Math.round((words / params.wordsPerMinute) * 60_000));
-      const audioPath = join(ctx.workDir, "tts", `${unit.unitId}.wav`);
+      const audioPath = ctx.artifactPath("tts", unit.unitId, unit.inputHash, "wav");
       await mkdir(dirname(audioPath), { recursive: true });
       await writeFile(audioPath, silentWav({ durationMs, sampleRate: params.sampleRate, channels: 1 }));
       yield {

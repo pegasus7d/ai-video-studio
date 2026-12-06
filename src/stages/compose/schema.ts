@@ -2,10 +2,32 @@ import { z } from "zod";
 import { Timeline } from "@core/timeline.ts";
 
 /**
- * `compose` is PURE — no provider (ADR 0005). It folds every upstream artifact into one
- * Timeline, which is the only thing render providers ever see.
+ * `compose` is PURE — no provider (ADR 0005). Its input carries the assembled upstream
+ * data rather than references, so the unit's inputHash changes whenever any upstream
+ * artifact does. That is what makes compose and render go stale automatically, with no
+ * invalidation bookkeeping anywhere.
  */
-export const ComposeIn = z.strictObject({ formatId: z.string().min(1) });
+export const ComposeIn = z.strictObject({
+  canvas: z.strictObject({
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+    fps: z.number().positive(),
+  }),
+  beats: z.array(z.strictObject({
+    index: z.number().int().nonnegative(),
+    text: z.string().min(1),
+    audioAsset: z.string().min(1),
+    audioDurationMs: z.number().int().positive(),
+    imageAsset: z.string().min(1),
+    words: z.array(z.strictObject({
+      word: z.string().min(1),
+      startMs: z.number().int().nonnegative(),
+      endMs: z.number().int().nonnegative(),
+    })),
+  })).min(1),
+  assets: z.record(z.string().min(1), z.string().min(1)),
+});
+
 export const ComposeOut = z.strictObject({ timelinePath: z.string().min(1), timeline: Timeline });
 
 declare module "@core/stage-kinds.ts" {

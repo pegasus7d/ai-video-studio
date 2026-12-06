@@ -1,0 +1,18 @@
+# Mock models, REAL renderer. Proves the whole pipeline and produces a watchable file in
+# seconds, without the MLX weights. Not `mock` (which skips ffmpeg so CI stays bare) and
+# not `base` (which uses the real models).
+id: fast
+
+route:
+  script: [fixture]
+  beats:  [naive]
+  tts:    [mock/tts]
+  stt:    [mock/stt]
+  image:  [mock/image]
+  video:  [none]
+  upscale: [none]
+  render: [ffmpeg/kenburns]
+
+providers:
+  mock/tts: { wordsPerMinute: 150, sampleRate: 24000 }
+  ffmpeg/kenburns: { crf: 28, preset: veryfast, captions: true }

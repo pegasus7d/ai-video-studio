@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { Db } from "@core/db/client.ts";
 import { artifacts, type Artifact } from "@core/db/schema.ts";
+import type { z } from "zod";
 import { hashJson, type Hash } from "@core/hash.ts";
 
 /** Everything that makes a unit's output what it is. Two units with the same identity
@@ -66,4 +67,20 @@ export function put(db: Db, row: PutArtifact): Artifact {
     .onConflictDoUpdate({ target: artifacts.id, set: values })
     .returning()
     .get();
+}
+
+/**
+ * Read an artifact's `out` through a schema. Deliberately re-parses rather than casting:
+ * a schema change must fail loudly on stale artifacts instead of flowing a shape the
+ * current code cannot handle into the middle of a render (ADR 0008).
+ */
+export function outOf<T>(artifact: Artifact, schema: z.ZodType<T>): T {
+  const parsed = schema.safeParse(artifact.out);
+  if (!parsed.success) {
+    throw new Error(
+      `artifact ${artifact.id} (${artifact.stage}/${artifact.unitId}) does not match the ` +
+        `current output schema — regenerate it: ${parsed.error.message}`,
+    );
+  }
+  return parsed.data;
 }

@@ -6,11 +6,28 @@ export interface RunContext {
   readonly runId: string;
   readonly projectId: string;
   readonly formatId: string;
-  /** Absolute path to this run's workspace. Providers write artifacts beneath it. */
+  /** Absolute path to this run's scratch space. Nothing durable lives here. */
   readonly workDir: string;
+
+  /**
+   * Shared, content-addressed artifact store for the project — NOT per run. A unit reused
+   * from an earlier run must not reference that run's directory: `runs/` is disposable,
+   * so the first cleanup would break every later run that reused it.
+   */
+  readonly artifactsDir: string;
+
+  /** Content-addressed output path for a unit. Same input, same provider, same file. */
+  artifactPath(stage: string, unitId: string, inputHash: string, ext: string): string;
   /** Deterministic base seed; a unit derives its own seed from this plus its unitId. */
   readonly seed: number;
   readonly signal: AbortSignal;
+
+  /** What this run was asked for. Not an artifact, so it cannot arrive via upstream. */
+  readonly request: {
+    readonly topic: string;
+    readonly targetMinutes: number;
+    readonly canvas: { readonly width: number; readonly height: number; readonly fps: number };
+  };
 
   /**
    * Resolve sibling providers for a stage BY ID. A provider importing another provider

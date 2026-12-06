@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
 import { Timeline } from "@core/timeline.ts";
@@ -28,7 +28,7 @@ export default defineProvider<"render", Record<never, never>>({
       const durationMs = timeline.segments.reduce((t, s) => t + s.durationMs, 0);
 
       // A manifest of what a real render WOULD have consumed, so the e2e test can diff it.
-      const videoPath = join(ctx.workDir, "render", `${unit.unitId}.mock.json`);
+      const videoPath = ctx.artifactPath("render", unit.unitId, unit.inputHash, "mock.json");
       await mkdir(dirname(videoPath), { recursive: true });
       const body = JSON.stringify({
         canvas: timeline.canvas,
