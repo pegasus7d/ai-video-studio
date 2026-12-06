@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
 import { chat, evict, isUp, type JsonSchema } from "@shared/ollama.ts";
-import { sectionPrompt } from "@shared/script-prompts.ts";
+import { critiqueAndRevise, sectionPrompt } from "@shared/script-prompts.ts";
+import { groundedRevise } from "@shared/grounding.ts";
 import "@stages/script/schema.ts";
 
 /**
@@ -102,7 +103,9 @@ export default defineProvider<"script", {
           ask,
           `Outline a ${unit.input.targetMinutes}-minute narrated documentary about: ` +
             `${unit.input.topic}. Give a title and ${sectionCount(unit.input.targetMinutes)} ` +
-            `section headings that tell the story in order.`,
+            `sections that tell the story in order. For each, give a heading and the ` +
+            `specific facts it covers. Every fact belongs to exactly ONE section — split ` +
+            `the material, do not let sections overlap.${grounding}`,
           (msg) => ctx.report(unit.unitId, msg),
         );
 
@@ -115,19 +118,16 @@ export default defineProvider<"script", {
             written: parts, words: perSection, grounding,
           }));
 
-          if (params.revise) {
-            // Critique then revise — the one agentic pattern ADR 0013 sanctions, as a
-            // loop rather than a framework.
-            const notes = await ask(
-              `Critique this narration in at most four short bullets. Name only concrete ` +
-                `problems: vagueness, repetition, sentences hard to say aloud, claims ` +
-                `with no detail.\n"""${prose}"""`,
-            );
-            prose = await ask(
-              `Rewrite this narration addressing the critique. Keep the length. Return ` +
-                `only the narration.\n\nNARRATION:\n"""${prose}"""\n\nCRITIQUE:\n"""${notes}"""`,
-            );
+          if (params.revise) prose = await critiqueAndRevise(prose, (p) => ask(p));
+          if (sources !== "") {
+            prose = await groundedRevise({
+              prose, sources, grounding,
+              allow: [unit.input.topic, outline.title],
+              ask: (p) => ask(p),
+              report: (m) => ctx.report(unit.unitId, m),
+            });
           }
+
           parts.push(clean(prose));
         }
 

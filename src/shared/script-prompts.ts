@@ -52,3 +52,24 @@ export function sectionPrompt(p: SectionPrompt): string {
     `Return only the narration.${p.grounding}`;
 }
 
+
+/**
+ * Critique, then revise — the one agentic pattern ADR 0013 sanctions, and deliberately
+ * a plain loop rather than a framework. It improves phrasing, not factuality: a model
+ * asked to critique its own invention will happily defend it, which is why the
+ * grounding check in `shared/grounding.ts` is a separate, deterministic pass.
+ */
+export async function critiqueAndRevise(
+  prose: string,
+  ask: (prompt: string) => Promise<string>,
+): Promise<string> {
+  const notes = await ask(
+    `Critique this narration in at most four short bullets. Name only concrete ` +
+      `problems: vagueness, repetition, sentences hard to say aloud, claims with no ` +
+      `detail.\n"""${prose}"""`,
+  );
+  return ask(
+    `Rewrite this narration addressing the critique. Keep the length. Return only the ` +
+      `narration.\n\nNARRATION:\n"""${prose}"""\n\nCRITIQUE:\n"""${notes}"""`,
+  );
+}
