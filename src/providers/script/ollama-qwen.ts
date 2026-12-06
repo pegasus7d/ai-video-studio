@@ -2,6 +2,8 @@ import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
 import { chat, evict, isUp, type JsonSchema } from "@shared/ollama.ts";
 import { critiqueAndRevise, outlineWithRetry, sectionPrompt } from "@shared/script-prompts.ts";
+import { loadPack } from "@core/agent-pack.ts";
+import { compose } from "@core/prompt.ts";
 import { groundedRevise } from "@shared/grounding.ts";
 import { languageInstruction } from "@shared/voices.ts";
 import "@stages/script/schema.ts";
@@ -15,10 +17,19 @@ import "@stages/script/schema.ts";
  * revise, as a PLAIN LOOP inside the provider. No agentic framework. Every step's inputs
  * and outputs are known ahead of time; there is no runtime tool selection here.
  */
-const VOICE =
-  "You write narration for documentary videos. Plain declarative sentences a narrator " +
-  "can speak aloud. No headings, no bullet points, no stage directions, no meta " +
-  "commentary. Concrete detail over adjectives. Never address the viewer directly.";
+/**
+ * The voice lives in `agents/narrator/AGENT.md`, not here.
+ *
+ * It is the thing that decides what the narration sounds like, and the same model
+ * on one corpus scored 30%, 15% and 85% across three wordings of an instruction
+ * (`docs/experiments.md`). Behaviour that swings that far on an edit belongs in a
+ * file a person reviews and diffs, beside the eval that judges it — not in a
+ * string literal where changing it looks like changing code.
+ *
+ * `test/providers/prompt-migration.test.ts` holds the old literal and fails if the
+ * pack drifts a byte from it, so this move changed no frame of any video.
+ */
+const NARRATOR = loadPack("agents", "narrator");
 
 /** The model the last run actually used, so unload() can release the right one. */
 let loaded: string | undefined;
@@ -84,13 +95,15 @@ export default defineProvider<"script", {
             `out — do not supply names, dates or places from memory.\n\nNOTES:\n"""${sources}"""`;
         // Every exchange is recorded, so `avs trace --llm` can show exactly which
         // prompt produced which sentence.
-        const ask = (prompt: string, purpose: string, schema?: JsonSchema) =>
-          chat({
-            model: params.model, prompt, system: VOICE, purpose,
+        const ask = (prompt: string, purpose: string, schema?: JsonSchema) => {
+          const composed = compose(NARRATOR.template, { run: {}, turn: { task: prompt } });
+          return chat({
+            model: params.model, prompt: composed.user, system: composed.system, purpose,
             temperature: params.temperature, signal: ctx.signal,
             onCall: (call) => ctx.recordLlm({ unitId: unit.unitId, ...call }),
             ...(schema === undefined ? {} : { schema }),
           });
+        };
 
         ctx.report(unit.unitId, `outlining "${unit.input.topic}" (~${words} words)`);
         const outline = await outlineWithRetry(

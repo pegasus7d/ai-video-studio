@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { hashJson } from "@core/hash.ts";
-import { putLlmCall } from "@core/manifest.ts";
+import { } from "@core/manifest.ts";
+import { putLlmCall } from "@core/llm-log.ts";
 import { providersFor } from "@core/registry.ts";
 import type { RunContext } from "@core/run-context.ts";
 import type { Db } from "@core/db/client.ts";

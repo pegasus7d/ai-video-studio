@@ -1,0 +1,26 @@
+/**
+ * What `avs` says it does.
+ *
+ * Its own file because index.ts is at the 200-line budget and this is the one part
+ * of it that only grows: every command added writes a line here.
+ */
+export const USAGE = `avs run <fixtureDir> [options]
+avs doctor [--profile <id>] [--fetch]
+avs trace  [--run <id>] [--project <id>] [--stage <kind>] [--unit <id>] [--failed] [--json]
+           [--llm [--full]]   every LLM prompt and response, in order
+avs diff-prompts --run <idA> --against <idB>
+avs redo <stage> --from-run <id> [--set providers.<id>.<key>=<value> ...]
+
+  redo re-runs ONE stage against the frozen upstream of an earlier run, instead of
+  paying for a whole render to test a one-line change. Downstream stages follow,
+  because their inputs changed.
+
+  --fetch          pre-download the weights the profile needs, so a first
+                   render is a render and not a silent download
+  --profile <id>   routing profile (default: base)
+  --format <id>    output shape    (default: demo)
+  --topic <text>   overrides <fixtureDir>/topic.txt
+  --minutes <n>    target length for the script stage (default: 1)
+  --seed <n>       default: 0
+  --project <id>   default: the fixture directory name
+`;

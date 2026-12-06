@@ -1,8 +1,9 @@
 import type { Db } from "@core/db/client.ts";
 import type { Artifact, LlmCall, StageRun } from "@core/db/schema.ts";
 import {
-  artifactsUsedBy, byId, latestRun, listRun, llmCallsFor, stageRunsFor,
+  artifactsUsedBy, byId, latestRun, listRun, stageRunsFor,
 } from "@core/manifest.ts";
+import { llmCallsFor } from "@core/llm-log.ts";
 
 /**
  * Reads the manifest back (ADR 0010: the trace IS the manifest, and `--json` is an
