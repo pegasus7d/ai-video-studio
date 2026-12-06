@@ -31,6 +31,7 @@ export default defineProvider<"image", {
     steps: z.number().int().positive().default(4),
     smallTextEncoder: z.boolean().default(true),
   }),
+  weights: (params) => [params.modelPath],
   async isAvailable() {
     try {
       await access(PYTHON);

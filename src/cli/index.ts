@@ -4,9 +4,13 @@ import { join, resolve } from "node:path";
 import { createDb } from "@core/db/client.ts";
 import { loadFormat, loadProfile } from "@core/config/load.ts";
 import { runPipeline, type RunEvent } from "@pipeline/run.ts";
+import { diagnose, fetchWeights } from "@cli/doctor.ts";
 
 const USAGE = `avs run <fixtureDir> [options]
+avs doctor [--profile <id>] [--fetch]
 
+  --fetch          pre-download the weights the profile needs, so a first
+                   render is a render and not a silent download
   --profile <id>   routing profile (default: base)
   --format <id>    output shape    (default: demo)
   --topic <text>   overrides <fixtureDir>/topic.txt
@@ -15,7 +19,35 @@ const USAGE = `avs run <fixtureDir> [options]
 `;
 
 async function main(argv: string[]): Promise<number> {
-  const [command, target, ...rest] = argv;
+  const [command, ...tail] = argv;
+
+  if (command === "doctor") {
+    const flags = parseFlags(tail.filter((a) => a !== "--fetch"));
+    const profile = await loadProfile(`profiles/${flags["profile"] ?? "base"}.yaml`);
+
+    if (tail.includes("--fetch")) {
+      process.stdout.write(`fetching weights for profile ${profile.id}\n`);
+      const ok = await fetchWeights(profile, (l) => process.stdout.write(`${l}\n`));
+      if (!ok) return 1;
+    }
+
+    const findings = await diagnose(profile);
+    const label = { ok: "ok  ", warn: "warn", fail: "FAIL" } as const;
+    for (const f of findings) {
+      process.stdout.write(`  ${label[f.level]}  ${f.name.padEnd(46)} ${f.detail}\n`);
+      if (f.fix !== undefined) process.stdout.write(`        -> ${f.fix}\n`);
+    }
+    const failed = findings.filter((f) => f.level === "fail").length;
+    const warned = findings.filter((f) => f.level === "warn").length;
+    process.stdout.write(
+      failed === 0
+        ? `\nready${warned === 0 ? "" : ` (${warned} warning(s))`}\n`
+        : `\n${failed} problem(s)\n`,
+    );
+    return failed === 0 ? 0 : 1;
+  }
+
+  const [target, ...rest] = tail;
   if (command !== "run" || target === undefined) {
     process.stdout.write(USAGE);
     return command === undefined || command === "--help" ? 0 : 2;

@@ -25,6 +25,7 @@ export default defineProvider<"tts", { voice: string; speed: number; model: stri
     speed: z.number().positive().default(1.0),
     model: z.string().default("prince-canuma/Kokoro-82M"),
   }),
+  weights: (params) => [params.model],
   async isAvailable() {
     try {
       await access(PYTHON);

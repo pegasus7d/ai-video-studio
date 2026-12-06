@@ -20,7 +20,8 @@
     "db:generate": "drizzle-kit generate",
     "db:check": "drizzle-kit check",
     "demo:fast": "bun run src/cli/index.ts run fixtures/demo --profile fast",
-    "demo:voiced": "bun run src/cli/index.ts run fixtures/demo --profile voiced"
+    "demo:voiced": "bun run src/cli/index.ts run fixtures/demo --profile voiced",
+    "doctor": "bun run src/cli/index.ts doctor"
   },
   "devDependencies": {
     "@types/bun": "latest",

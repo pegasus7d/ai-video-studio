@@ -12,6 +12,7 @@ export interface CommandResult {
 
 export interface CommandOptions {
   readonly cwd?: string;
+  readonly env?: Readonly<Record<string, string>>;
   readonly signal?: AbortSignal;
   readonly timeoutMs?: number;
   readonly stdin?: string;
@@ -44,6 +45,7 @@ export async function runCommand(
     // exactOptionalPropertyTypes: an absent key and an explicit `undefined` differ.
     const proc = Bun.spawn([cmd, ...args], {
       ...(opts.cwd === undefined ? {} : { cwd: opts.cwd }),
+      ...(opts.env === undefined ? {} : { env: { ...process.env, ...opts.env } }),
       stdin: opts.stdin === undefined ? "ignore" : new TextEncoder().encode(opts.stdin),
       stdout: "pipe",
       stderr: "pipe",
