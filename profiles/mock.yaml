@@ -1,0 +1,16 @@
+# What CI runs and what `bun run demo:mock` uses. No models, no weights, seconds not minutes.
+id: mock
+
+route:
+  script: [fixture]
+  beats:  [naive]
+  tts:    [mock/tts]
+  stt:    [mock/stt]
+  image:  [mock/image]
+  video:  [none]
+  upscale: [none]
+  render: [mock/render]
+
+providers:
+  mock/tts:   { secondsPerUnit: 2.0 }
+  mock/image: { width: 1920, height: 1080 }

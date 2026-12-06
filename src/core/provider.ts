@@ -1,0 +1,65 @@
+import { z } from "zod";
+import type { StageIn, StageKind, StageOut } from "@core/stage-kinds.ts";
+import type { RunContext } from "@core/run-context.ts";
+
+export const Backend = z.enum(["mlx", "ollama", "ffmpeg", "browser", "fixture", "mock", "none"]);
+export type Backend = z.infer<typeof Backend>;
+
+export const ProviderMeta = z.object({
+  /** `<backend>/<model>`, e.g. `mlx/flux2-klein`. Unique across the registry. */
+  id: z.string().regex(/^[a-z0-9]+(?:\/[a-z0-9][a-z0-9.\-]*)?$/),
+  stage: z.string(),
+  backend: Backend,
+  /** Peak resident memory. The Governor's only input — an honest number or it overcommits. */
+  ramGB: z.number().nonnegative(),
+  /** Heavy == at most one resident at a time on a 16 GB machine. */
+  heavy: z.boolean(),
+  /** 0 for local. Non-zero flows to `artifacts.costUsd` (ADR 0010). */
+  costPerUnit: z.number().nonnegative().default(0),
+  quality: z.number().min(0).max(1),
+  /** Bump when output changes for identical input; participates in freshness. */
+  version: z.string(),
+});
+export type ProviderMeta = z.infer<typeof ProviderMeta>;
+
+export const Availability = z.discriminatedUnion("ok", [
+  z.object({ ok: z.literal(true) }),
+  z.object({ ok: z.literal(false), reason: z.string() }),
+]);
+export type Availability = z.infer<typeof Availability>;
+
+export interface WorkUnit<T> {
+  readonly unitId: string;
+  readonly input: T;
+  readonly inputHash: string;
+  readonly seed: number;
+}
+
+export type UnitResult<T> =
+  | { readonly unitId: string; readonly ok: true; readonly out: T; readonly paths: ReadonlyArray<string> }
+  | { readonly unitId: string; readonly ok: false; readonly error: string };
+
+export interface Provider<K extends StageKind, P> {
+  readonly meta: ProviderMeta & { stage: K };
+  /** Validates this provider's block under `providers:` in the profile. */
+  readonly params: z.ZodType<P>;
+  isAvailable(): Promise<Availability>;
+  load?(ctx: RunContext): Promise<void>;
+  unload?(): Promise<void>;
+  /**
+   * Takes the WHOLE batch, yields PER UNIT. Load-bearing, not stylistic: it makes
+   * batch-by-model a kernel property rather than each provider's problem, and gives
+   * crash-safe incremental persistence for free — a kill -9 at image 117 of 180 loses
+   * image 117 and nothing else. See ADR 0004.
+   */
+  run(
+    units: ReadonlyArray<WorkUnit<StageIn<K>>>,
+    params: P,
+    ctx: RunContext,
+  ): AsyncIterable<UnitResult<StageOut<K>>>;
+}
+
+/** Providers are object literals. No BaseProvider, no classes — docs/01-architecture.md. */
+export function defineProvider<K extends StageKind, P>(p: Provider<K, P>): Provider<K, P> {
+  return p;
+}

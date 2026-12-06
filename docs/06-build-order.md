@@ -21,6 +21,12 @@ rather than guessed at in advance.
 The directory layout is fixed on day 0 (it is free, and it is the cheapest gate there is),
 but no enforcement tooling yet.
 
+- Toolchain: `package.json`, `bun.lock`, **`tsconfig.json` with the strict set already on**,
+  `profiles/{base,mock}.yaml`, and `sidecars/.venv` (uv, Python 3.12) with
+  `sidecars/requirements.txt` frozen. ffmpeg is a system dependency, not a package.
+  `bun run check` is **typecheck + tests** in Phase 0; the rest of it lands in Phase 1.
+  Dependency majors are pinned as a set — see `adr/0015`.
+
 - `core/`: `stage-kinds`, `provider`, `stage`, `hash`, `sidecar`, `db/schema` + `manifest`
   (put/find/isFresh only), `config/*.schema` (profile + format), `timeline`.
   Governor is a plain async mutex. No thermal, no fallback chains — take the first entry.
@@ -40,8 +46,11 @@ but no enforcement tooling yet.
 ## Phase 1 — harden what exists
 
 - `bun run demo` + `demo:mock` + `test/e2e/demo.test.ts` + `fixtures/demo/expected.json`
-- tsconfig strict set, eslint (`no-explicit-any`, `max-lines: 200`),
-  `.dependency-cruiser.cjs`, and `bun run check` tying them together
+- eslint (`no-explicit-any`, `max-lines: 200`), `.dependency-cruiser.cjs`, and widening
+  `bun run check` to tie them together
+  *(the tsconfig strict set moved to Phase 0 — retrofitting strict onto ~20 finished files
+  costs more than starting strict, and unlike the lint and boundary gates it needs no
+  tuning against working code)*
 - `plopfile.ts`: `gen:provider` first (used far more than CRUD), then `gen:registry`,
   `gen:docs`, `gen:check`, then `gen:stage`
 - Contract tests + golden tests for the stages that now exist
@@ -79,8 +88,14 @@ Every entry here was dropped on purpose. Do not add them back without an ADR.
 
 ## Status
 
-**Phase 0, not started.** Repo contains `.gitignore`, `AGENTS.md`, and the intent docs
-(`00`, `01`, `06`, `adr/`, `experiments.md`). No code.
+**Phase 0, in progress.** Toolchain and config are in place (see Phase 0 above). First
+code landed: `src/core/hash.ts` with `test/core/hash.test.ts`.
+
+Phase 0 core is being written **test-first** for the four pieces that are pure,
+deterministic and already specified in `01-architecture.md` — `hash`, `manifest.isFresh()`
+/`parents`, `timeline`/`compose`, and the naive `beats` split. A freshness bug in those
+does not throw; it silently reuses a stale artifact and surfaces as a wrong video forty
+minutes into a render. The rest of Phase 0 stays untested until Phase 1, as written above.
 
 Docs `02`, `03`, `04`, `05`, `07`, `08`, `09` are intentionally absent — they describe code
 that does not exist, and writing them now would produce fiction the first commit
