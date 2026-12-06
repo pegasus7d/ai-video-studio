@@ -21,6 +21,18 @@ export const editNodes = sqliteTable("edit_nodes", {
   op: text("op").notNull(),
   /** What the person actually typed, kept for the trace. */
   instruction: text("instruction").notNull().default(""),
+  /**
+   * How this op was arrived at: "deterministic", "model:<name>", or "unknown".
+   *
+   * Recorded because ADR 0010's stance is that what is not written did not happen.
+   * We computed this and threw it away. Once a model tier exists, "a regex read
+   * this" versus "a 7B guessed this" is the first thing anyone will want to know
+   * about an edit that produced a bad video.
+   *
+   * Defaults to "unknown" rather than null: a null would mean "we never asked",
+   * which is indistinguishable from a bug.
+   */
+  evidence: text("evidence").notNull().default("unknown"),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 });
 export type EditNodeRow = typeof editNodes.$inferSelect;
