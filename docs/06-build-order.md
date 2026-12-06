@@ -88,8 +88,16 @@ Every entry here was dropped on purpose. Do not add them back without an ADR.
 
 ## Status
 
-**Phase 0, in progress.** Toolchain and config are in place (see Phase 0 above). First
-code landed: `src/core/hash.ts` with `test/core/hash.test.ts`.
+**Phase 0 gate MET.** `avs run fixtures/demo --profile fast` produces a playable 960x540
+h264+aac MP4 with burned captions, and `--profile voiced` adds real Kokoro narration with
+Whisper word-level alignment. Resume is proven: deleting `runs/` entirely and re-running
+reuses every artifact in 0.1s.
+
+Built: core (hash, manifest, timeline, stage, provider, sidecar, db + drizzle migrations),
+the pipeline loop, all seven stages, the hand-written registry barrel, the `avs` CLI, and
+providers — `script/fixture`, `beats/naive`, `tts/{mock,mlx-kokoro}`,
+`stt/{mock,mlx-whisper}`, `image/{mock,mlx-flux2-klein}`, `render/{mock,ffmpeg-kenburns}`.
+Still mock: images, pending the FLUX weights.
 
 Phase 0 core is being written **test-first** for the four pieces that are pure,
 deterministic and already specified in `01-architecture.md` — `hash`, `manifest.isFresh()`
