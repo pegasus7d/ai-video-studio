@@ -44,7 +44,10 @@ export default defineProvider<"render", {
     // A headless Chrome holding one 1080p page. Measured at ~0.5 GB; it is not
     // heavy, but it is not free either, and the Governor's only input is this
     // number.
-    ramGB: 0.8, heavy: false, costPerUnit: 0, quality: 0.85, version: "1.0.0",
+    ramGB: 0.8, heavy: false, costPerUnit: 0, quality: 0.85, // 1.2.0: captions are lines with the spoken word lit, and seams blur-swap
+    // instead of cutting. 1.1.0: the composition's transform order, caption
+    // timing and visibility were all wrong — the HTML had never been rendered.
+    version: "1.2.0",
   },
   params: z.strictObject({
     crf: z.number().int().min(0).max(51).default(23),

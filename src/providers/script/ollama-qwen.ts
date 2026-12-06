@@ -5,6 +5,7 @@ import { critiqueAndRevise, outlineWithRetry, sectionPrompt } from "@shared/scri
 import { loadPack } from "@core/agent-pack.ts";
 import { compose } from "@core/prompt.ts";
 import { spokenLength } from "@shared/spoken-length.ts";
+import { fitToWords } from "@shared/fit-length.ts";
 import { groundedRevise } from "@shared/grounding.ts";
 import { languageInstruction } from "@shared/voices.ts";
 import "@stages/script/schema.ts";
@@ -52,7 +53,10 @@ export default defineProvider<"script", {
     // The accuracy argument for 14b still stands (docs/experiments.md), so this is a
     // headroom decision, not a quality one. Raise `model` in a profile when the machine
     // is otherwise idle and the take matters.
-    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.3.0",
+    // 1.4.0: the word budget BINDS. The script is trimmed to it at sentence
+    // boundaries, because a 7B writes one length whatever the prompt asks — a
+    // ten-second request produced a thirty-eight second film.
+    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.4.0",
   },
   params: z.strictObject({
     model: z.string().default("qwen2.5:7b-instruct"),
@@ -156,7 +160,10 @@ export default defineProvider<"script", {
 
         yield {
           unitId: unit.unitId, ok: true, paths: [],
-          out: { title: outline.title.trim(), body: parts.join("\n\n") },
+          // The budget BINDS. A 7B writes documentary at one length whatever the
+          // prompt asks, and a forty-five second film from a twenty second
+          // request is three fifteen-second shots — a slideshow by arithmetic.
+          out: { title: outline.title.trim(), body: fitToWords(parts.join("\n\n"), words) },
         };
       } catch (err) {
         yield { unitId: unit.unitId, ok: false, error: String(err) };
