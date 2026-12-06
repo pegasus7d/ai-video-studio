@@ -1,0 +1,99 @@
+# 08 — Running it
+
+*Commands, and what to reach for when something is wrong.*
+
+## Setup, once
+
+```bash
+bun install
+uv venv sidecars/.venv --python 3.12
+bun run sidecar:install          # mlx, mlx-whisper, mlx-audio, mflux, misaki[en]
+brew install ffmpeg-full         # NOT plain ffmpeg — see below
+bun run doctor --fetch           # pull the weights the profile needs
+```
+
+**ffmpeg must have libass.** Homebrew's default `ffmpeg` bottle ships without it (and
+without libfreetype, so `drawtext` is not a fallback), which makes burned captions fail
+with "No such filter: subtitles" deep inside a render. `ffmpeg-full` is keg-only and
+carries libass, freetype, fontconfig and harfbuzz; the binary is found automatically, or
+set `AVS_FFMPEG`.
+
+---
+
+## Running
+
+```bash
+bun run demo         # base profile: everything real
+bun run demo:voiced  # real narration, mock images — the fast way to hear it
+bun run demo:fast    # mock models, real renderer — watchable in ~1s
+bun run demo:mock    # no models, no ffmpeg; what CI runs
+avs run <dir> --profile <id> --format <id> [--topic "..."] [--seed n]
+```
+
+Output lands in `artifacts/<project>/render/<provider>/`, not in `runs/`. `runs/` is
+scratch and disposable; `artifacts/` and the manifest survive deleting it.
+
+### Everything is resumable, by default
+
+Artifacts are content-addressed, so a second run reuses anything whose input, provider,
+version, params and seed are unchanged. Deleting `runs/` entirely and re-running reuses
+every artifact. There is no `--resume` flag because resume is not a mode.
+
+To force regeneration, change something real: a param, a seed, or the provider's
+`version`. Do not delete artifacts to "make it rerun" — that is the manifest's job.
+
+---
+
+## When something is wrong
+
+```bash
+bun run doctor                   # ffmpeg+libass, sidecar venv, weights per profile
+bun run trace                    # last run: per-stage units, durations, provider
+bun run trace --failed           # just the failures
+bun run trace --unit image-0003  # one unit: identity, paths, out, error, PARENTS
+bun run trace --json             # the rows, verbatim
+```
+
+`--unit` is the one to learn. It resolves `parents` to `stage/unit`, and because an
+artifact id *is* the content hash of its input, that walks the exact lineage of what
+produced it.
+
+Every run also writes `runs/<id>/run.log`: one timestamped JSON line per event,
+including each sidecar's stderr. If a model is slow or stuck, that is where it says so.
+
+### It looks hung
+
+Check in this order:
+
+1. `run.log` — a sidecar logs before its slow phases, including imports.
+2. Is it downloading? A provider can pull weights you did not ask for. `doctor` reports
+   partial downloads as a warning rather than calling them cached.
+3. `pmset -g therm` — the machine is fanless, and long GPU batches throttle.
+
+Do not infer from `ps`: MLX allocates through unified memory, and RSS gave a 50x spread
+across a single generation. Use the `peakMemoryGB` the sidecar reports instead.
+
+---
+
+## Costs
+
+| | |
+|---|---|
+| Money | zero — everything is local |
+| Disk | ~7 GB of weights for the `base` profile |
+| Time | FLUX dominates: ~24s an image, so ~180 images is ~70 minutes |
+
+`demo:fast` and `demo:mock` exist because iterating on script and pacing should not cost
+image time — and `00-overview` ranks script, voice and pacing *above* images anyway.
+
+---
+
+## Before claiming it works
+
+```bash
+bun run check
+```
+
+typecheck · eslint · dependency-cruiser boundaries · conventions · registry · provider
+docs · migrations · tests. Green is the only definition of done, and narrowing the check
+to make it pass is not a fix.

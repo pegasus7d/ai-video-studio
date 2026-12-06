@@ -62,7 +62,7 @@ but no enforcement tooling yet.
 - ~~`avs trace`~~ **done** — summary per stage, `--stage`, `--unit` with parent lineage,
   `--failed`, `--json`. Still owed: `run_artifacts`, `stage_runs`.
 - ~~`07-conventions`~~ **done** — written from what actually went wrong, so every rule
-  names its scar. ~~02~~ done, with a generated provider inventory. Remaining: 03, 04, 05, 08, 09.
+  names its scar. **all done** — 02 with a generated provider inventory, and every one written against code that runs.
 - ~~Router fallback chains~~ **done** — unavailable providers are skipped with their
   reason, failed units retried by the next provider as a second pass, `none` terminates.
   Still owed on the Governor: budget accounting across concurrent light leases, eviction,
@@ -115,6 +115,8 @@ deterministic and already specified in `01-architecture.md` — `hash`, `manifes
 does not throw; it silently reuses a stale artifact and surfaces as a wrong video forty
 minutes into a render. The rest of Phase 0 stays untested until Phase 1, as written above.
 
-Docs `02`, `03`, `04`, `05`, `07`, `08`, `09` are intentionally absent — they describe code
-that does not exist, and writing them now would produce fiction the first commit
-contradicts. They are Phase 1 deliverables.
+Docs `02`-`09` are now written, each against working code — which is what the ordering
+above was protecting. Several would have been fiction if written first: `07` records the
+ADR 0008 / module-augmentation conflict that only appeared when the lint rule was
+applied, and `04` documents a profile schema that did not exist until a pipeline needed
+one.
