@@ -10,16 +10,19 @@
     "avs": "./src/cli/index.ts"
   },
   "scripts": {
-    "check": "bun run typecheck && bun run test",
+    "check": "bun run typecheck && bun run db:check && bun run test",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "demo": "bun run src/cli/index.ts run fixtures/demo",
     "demo:mock": "bun run src/cli/index.ts run fixtures/demo --profile mock",
     "sidecar:install": "uv pip install --python sidecars/.venv -r sidecars/requirements.txt",
-    "sidecar:freeze": "uv pip freeze --python sidecars/.venv > sidecars/requirements.txt"
+    "sidecar:freeze": "uv pip freeze --python sidecars/.venv > sidecars/requirements.txt",
+    "db:generate": "drizzle-kit generate",
+    "db:check": "drizzle-kit check"
   },
   "devDependencies": {
     "@types/bun": "latest",
+    "drizzle-kit": "^0.31.11",
     "typescript": "^5.7.0"
   },
   "dependencies": {

@@ -50,6 +50,7 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `insertArtifact` | zod | `src/core/db/schema.ts` | `createInsertSchema(artifacts)` | reserved |
 | `NewArtifact` | type | `src/core/db/schema.ts` | `typeof artifacts.$inferInsert` | defined |
 | `Db` | type | `src/core/db/client.ts` | `BunSQLiteDatabase<schema>` | defined |
+| `drizzle/*.sql` | migrations | `drizzle/` | generated from `schema.ts` | defined |
 | `ArtifactIdentity` | interface | `src/core/manifest.ts` | — | defined |
 | `PutArtifact` | interface | `src/core/manifest.ts` | `ArtifactIdentity` | defined |
 
@@ -69,14 +70,14 @@ One owner, `src/core/timeline.ts`. Render providers consume these and define non
 
 | Name | Kind | Status |
 |---|---|---|
-| `Timeline` | zod + type | reserved |
-| `Canvas` | zod + type | reserved |
-| `Segment` | zod + type | reserved |
-| `Shot` | zod + type | reserved |
-| `KenBurnsRect` | zod + type | reserved |
-| `CaptionCue` | zod + type | reserved |
-| `AudioTrack` | zod + type | reserved |
-| `AssetMap` | zod + type | reserved |
+| `Timeline` | zod + type | defined |
+| `Canvas` | zod + type | defined |
+| `Segment` | zod + type | defined |
+| `Shot` | zod + type | defined |
+| `KenBurnsRect` | zod + type | defined |
+| `CaptionCue` | zod + type | defined |
+| `AudioTrack` | zod + type | defined |
+| ~~`AssetMap`~~ | — | **not a type** — inline `assets: Record<string,string>` on `Timeline`; build-two-then-generalize (ADR 0011) |
 
 ## Stage IO
 
