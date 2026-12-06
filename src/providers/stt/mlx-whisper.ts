@@ -19,6 +19,7 @@ export default defineProvider<"stt", { model: string }>({
     ramGB: 1.2, heavy: false, costPerUnit: 0, quality: 0.8, version: "1.0.0",
   },
   params: z.strictObject({ model: z.string().default("mlx-community/whisper-small-mlx") }),
+  weights: (params) => [params.model],
   async isAvailable() {
     try {
       await access(PYTHON);

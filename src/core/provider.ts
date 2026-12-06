@@ -44,6 +44,13 @@ export interface Provider<K extends StageKind, P> {
   /** Validates this provider's block under `providers:` in the profile. */
   readonly params: z.ZodType<P>;
   isAvailable(): Promise<Availability>;
+
+  /**
+   * Model repositories this provider loads, given its params. `doctor --fetch` pre-pulls
+   * them so a first run is not silently a download. Three providers need this (kokoro,
+   * whisper, flux), which is what earns it a place in the contract (ADR 0011).
+   */
+  weights?(params: P): ReadonlyArray<string>;
   load?(ctx: RunContext): Promise<void>;
   unload?(): Promise<void>;
   /**
