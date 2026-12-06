@@ -75,7 +75,11 @@ but no enforcement tooling yet.
 
 ## Phase 2 — features, each via a generator
 
-LLM `script`/`beats` providers + `styles/` · thermal pacing · `redo --from-run` +
+~~LLM `script`/`beats` providers~~ **done**, with grounding against source notes and a
+deterministic check on what they write · ~~`redo --from-run`~~ **done** · ~~short-vertical
+format~~ **done** (`formats/short.yaml`, plus `fit: blur` so a landscape source is not
+cropped to a chin) · image routing by embedding retrieval, not agents — see
+`experiments.md` · still owed: `styles/` · thermal pacing · `compare` +
 `compare` · `bench` + `benchmarks/` · short-vertical format + `compositions/` +
 `render/hyperframes` + `hybrid` · `music` stage · Hono API + `gen:crud` · Wan video ·
 upscale · `quality-paid.yaml`

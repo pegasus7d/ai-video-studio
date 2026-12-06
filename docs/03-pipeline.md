@@ -53,6 +53,11 @@ providerId · providerVersion · paramsHash · seed
 A stored **error** is not fresh. Resuming past a failed unit would ship a video with a
 hole in it.
 
+Nor is a row whose **files are gone**. Freshness checks that every recorded path still
+exists: deleting `artifacts/` once left the manifest claiming everything was fresh, and
+a run reported "14 reused, done in 0.1s" having written nothing. Resume is a promise
+about output, not about rows.
+
 The cascade is Merkle-style and needs no bookkeeping. An artifact id *is* the content
 hash of its identity; regenerate an image and its id changes, so `compose`'s `inputHash`
 changes, so `compose` and `render` go stale on their own. There is no invalidation code
@@ -99,6 +104,21 @@ stays, so the next run resumes from there.
 lineage.
 
 ---
+
+## What a run records
+
+| Table | |
+|---|---|
+| `artifacts` | what exists, from what input, by which provider |
+| `run_artifacts` | what a run USED, produced or reused |
+| `stage_runs` | per stage: planned, reused, produced, failed, wall clock, `seq` |
+| `runs` | what the run was ASKED for — topic, sources, length, profile, seed |
+| `llm_calls` | every prompt and response, with its purpose |
+
+`runs` exists because `avs redo` needed it: the topic and sources were hashed into
+`inputHash` but stored nowhere, so no run could be replayed. `stage_runs.seq` records
+execution order rather than deriving it from `startedAt` — mock stages finish inside a
+millisecond and ties broke arbitrarily.
 
 ## What is not here yet
 

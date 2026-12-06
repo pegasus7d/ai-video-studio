@@ -27,8 +27,23 @@ bun run demo         # base profile: everything real
 bun run demo:voiced  # real narration, mock images — the fast way to hear it
 bun run demo:fast    # mock models, real renderer — watchable in ~1s
 bun run demo:mock    # no models, no ffmpeg; what CI runs
-avs run <dir> --profile <id> --format <id> [--topic "..."] [--seed n]
+avs run <dir> --profile <id> --format <id> [--topic "..."] [--minutes n] [--seed n]
 ```
+
+| Profile | Script | Images | Render |
+|---|---|---|---|
+| `mock` | fixture | mock | mock — no ffmpeg, what CI runs |
+| `fast` | fixture | mock | real |
+| `voiced` | fixture | mock | real, with Kokoro + Whisper |
+| `scripted` | **LLM** | mock | mock — fast loop for prompt work |
+| `supplied` | LLM | **your photographs** | real |
+| `vertical` | LLM | **photo or generated, per beat** | real, 9:16 with blurred fill |
+| `base` | LLM | FLUX | real |
+
+A fixture directory may hold `topic.txt`, `script.txt` and `sources.md`. Source notes are
+hashed into the script unit, so editing them regenerates the script and nothing else.
+Put images in a folder and point a profile at it; `fixtures/spiderman/images/` has a
+README covering both routes.
 
 Output lands in `artifacts/<project>/render/<provider>/`, not in `runs/`. `runs/` is
 scratch and disposable; `artifacts/` and the manifest survive deleting it.

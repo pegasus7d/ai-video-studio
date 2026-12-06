@@ -48,6 +48,14 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `run_artifacts` | drizzle table | `src/core/db/schema.ts` | — | reserved |
 | `Artifact` | type | `src/core/db/schema.ts` | `typeof artifacts.$inferSelect` | defined |
 | `insertArtifact` | zod | `src/core/db/schema.ts` | `createInsertSchema(artifacts)` | reserved |
+| `runArtifacts` / `RunArtifact` | drizzle table | `src/core/db/schema.ts` | — | defined |
+| `stageRuns` / `StageRun` | drizzle table | `src/core/db/schema.ts` | — | defined |
+| `runs` / `Run` | drizzle table | `src/core/db/schema.ts` | — | defined |
+| `llmCalls` / `LlmCall` | drizzle table | `src/core/db/schema.ts` | — | defined |
+| `LlmCallRecord` | interface | `src/core/run-context.ts` | — | defined |
+| `JsonSchema` | type | `src/shared/ollama.ts` | — | defined |
+| `SuppliedImage` / `DescribedImage` | interface | `src/shared/image-match.ts` | — | defined |
+| `Finding` / `Level` | type | `src/cli/finding.ts` | — | defined |
 | `NewArtifact` | type | `src/core/db/schema.ts` | `typeof artifacts.$inferInsert` | defined |
 | `Db` | type | `src/core/db/client.ts` | `BunSQLiteDatabase<schema>` | defined |
 | `drizzle/*.sql` | migrations | `drizzle/` | generated from `schema.ts` | defined |
