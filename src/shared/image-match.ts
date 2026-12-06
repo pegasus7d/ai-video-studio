@@ -32,6 +32,7 @@ const STOPWORDS = new Set([
 /** `03-peter-parker.png` -> keys ["peter", "parker", "peter parker"] */
 export function keysFor(fileName: string): string[] {
   const stem = fileName
+    .replace(/^.*\//u, "")
     .replace(/\.[^.]+$/u, "")
     .replace(/^[0-9]+[-_\s]*/u, "")
     .toLowerCase();

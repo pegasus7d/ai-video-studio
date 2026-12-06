@@ -99,12 +99,18 @@ export async function critiqueAndRevise(
   const notes = await ask(
     `Critique this narration in at most four short bullets. Name only concrete ` +
       `problems: vagueness, repetition, sentences hard to say aloud, claims with no ` +
-      `detail.\n"""${prose}"""`,
+      `detail.\n\nDo NOT comment on whether a fact is correct, and do not suggest ` +
+      `changing any name, number, date or place — those are fixed.\n"""${prose}"""`,
     "critique",
   );
   return ask(
-    `Rewrite this narration addressing the critique. Keep the length. Return only the ` +
-      `narration.\n\nNARRATION:\n"""${prose}"""\n\nCRITIQUE:\n"""${notes}"""`,
+    // It once rewrote "Four years" as "Three years" while the critique had only called
+    // the phrasing "clear but can be simplified". A revise pass is for wording.
+    `Rewrite this narration addressing the critique. Keep the length.\n\n` +
+      `Every name, number, date and place must survive the rewrite EXACTLY as written. ` +
+      `Changing one is a worse fault than any problem the critique raises.\n\n` +
+      `Return only the narration.\n\nNARRATION:\n"""${prose}"""\n\n` +
+      `CRITIQUE:\n"""${notes}"""`,
     "revise",
   );
 }

@@ -1,5 +1,5 @@
 import { copyFile, mkdir, readdir, stat } from "node:fs/promises";
-import { dirname, extname, join, resolve } from "node:path";
+import { basename, dirname, extname, isAbsolute, join, resolve } from "node:path";
 import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
 import { runCommand } from "@core/sidecar.ts";
@@ -96,14 +96,17 @@ export default defineProvider<"image", { dir: string; cycle: boolean; assign: Re
           ?? files[params.cycle ? i % files.length : Math.min(i, files.length - 1)];
         if (name === undefined) throw new Error("no image available for this beat");
 
-        const source = join(dir, name);
-        const target = ctx.artifactPath("image", unit.unitId, unit.inputHash, extname(name).slice(1));
+        // `assign` carries ABSOLUTE paths from a router; the internal matcher returns
+        // bare filenames. Joining an absolute path onto dir produced
+        // ".../images/Users/.../images/punisher.jpg" and every photo beat failed.
+        const source = isAbsolute(name) ? name : join(dir, name);
+        const target = ctx.artifactPath("image", unit.unitId, unit.inputHash, extname(source).slice(1));
         await mkdir(dirname(target), { recursive: true });
         await copyFile(source, target);
         await stat(target);
 
         const { width, height } = await probeSize(bin.path.replace(/ffmpeg$/u, "ffprobe"), target);
-        ctx.report(unit.unitId, `${name} (${width}x${height})`);
+        ctx.report(unit.unitId, `${basename(source)} (${width}x${height})`);
         yield { unitId: unit.unitId, ok: true, paths: [target], out: { imagePath: target, width, height } };
       } catch (err) {
         yield { unitId: unit.unitId, ok: false, error: String(err) };
