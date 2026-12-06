@@ -3,7 +3,9 @@ import { resolve } from "node:path";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { allStages } from "@core/registry.ts";
-import { listRun, latestRun } from "@core/manifest.ts";
+import { artifactsUsedBy, listRun, latestRun } from "@core/manifest.ts";
+import { createDb } from "@core/db/client.ts";
+import { join } from "node:path";
 import { topoSort } from "@pipeline/topo.ts";
 import * as live from "@api/live.ts";
 import { spawnRun } from "@api/supervise.ts";
@@ -71,6 +73,22 @@ export function createServer(): Hono {
         unsubscribe();
       }
     });
+  });
+
+  /**
+   * The images a run produced, newest last.
+   *
+   * artifactsUsedBy, not listRun: `artifacts.runId` records only which run first
+   * CREATED a row, so a resumed run would report none of the frames it reused. The
+   * run_artifacts link is what says "this run used this", which is the question a
+   * gallery is asking.
+   */
+  app.get("/api/runs/:id/frames", (c) => {
+    const db = createDb(join("artifacts", "manifest.db"));
+    const used = artifactsUsedBy(db, c.req.param("id"))
+      .filter((a) => a.stage === "image")
+      .flatMap((a) => a.paths.map((path) => ({ path, reused: a.reused })));
+    return c.json({ frames: used });
   });
 
   /** Serve a produced file — the mp4, or any generated image — for preview. */
