@@ -122,6 +122,7 @@ Machine-enforced by `.dependency-cruiser.cjs`:
 | Stage | Provider | Backend | RAM | Heavy | Quality | Version |
 |---|---|---|---|---|---|---|
 | `script` | `fixture` | fixture | — | no | 0.5 | 1.0.0 |
+| `script` | `ollama/qwen` | ollama | 4.8 GB | **yes** | 0.7 | 1.0.0 |
 | `beats` | `naive` | fixture | — | no | 0.4 | 1.0.0 |
 | `tts` | `mlx/kokoro` | mlx | 0.6 GB | no | 0.75 | 1.0.0 |
 | `tts` | `mock/tts` | mock | — | no | 0.1 | 1.0.0 |
@@ -133,7 +134,7 @@ Machine-enforced by `.dependency-cruiser.cjs`:
 | `render` | `ffmpeg/kenburns` | ffmpeg | 0.5 GB | no | 0.7 | 1.0.0 |
 | `render` | `mock/render` | mock | — | no | 0.1 | 1.0.0 |
 
-10 providers across 7 stages.
+11 providers across 7 stages.
 
 RAM is measured, not estimated — see `07-conventions.md`. `heavy` means at
 most one resident at a time, which the Governor enforces.

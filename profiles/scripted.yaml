@@ -1,0 +1,19 @@
+# Real LLM script, mock everything expensive. 00-overview ranks the script FIRST for
+# perceived quality, so this is the loop worth iterating in: change a prompt, re-run,
+# read the result in seconds rather than paying image time.
+id: scripted
+
+route:
+  script: [ollama/qwen, fixture]
+  beats:  [naive]
+  tts:    [mock/tts]
+  stt:    [mock/stt]
+  image:  [mock/image]
+  video:  [none]
+  render: [mock/render]
+
+providers:
+  ollama/qwen:
+    model: qwen2.5:7b-instruct
+    temperature: 0.8
+    revise: false        # on while drafting for real; off while iterating on prompts

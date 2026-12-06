@@ -46,9 +46,12 @@ export interface Provider<K extends StageKind, P> {
   isAvailable(): Promise<Availability>;
 
   /**
-   * Model repositories this provider loads, given its params. `doctor --fetch` pre-pulls
-   * them so a first run is not silently a download. Three providers need this (kokoro,
-   * whisper, flux), which is what earns it a place in the contract (ADR 0011).
+   * HUGGING FACE repo ids this provider loads, given its params. `doctor --fetch`
+   * pre-pulls them so a first run is not silently a download. Three providers need this
+   * (kokoro, whisper, flux), which is what earns it a place in the contract (ADR 0011).
+   *
+   * Not a general "things I need": an Ollama model is pulled by Ollama, not by `hf`, so
+   * an Ollama provider returns nothing here and `doctor` checks the daemon instead.
    */
   weights?(params: P): ReadonlyArray<string>;
   load?(ctx: RunContext): Promise<void>;
