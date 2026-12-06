@@ -10,9 +10,9 @@
     "avs": "./src/cli/index.ts"
   },
   "scripts": {
-    "check": "bun run typecheck && bun run lint && bun run boundaries && bun run conventions && bun run gen:check && bun run gen:docs --check && bun run db:check && bun run test",
+    "check": "bun run typecheck && bun run lint && bun run boundaries && bun run conventions && bun run gen:check && bun run gen:docs --check && bun run db:check && bun run test && bun run ui:check",
     "typecheck": "tsc --noEmit",
-    "test": "bun test",
+    "test": "bun test test/",
     "demo": "bun run src/cli/index.ts run fixtures/demo",
     "demo:mock": "bun run src/cli/index.ts run fixtures/demo --profile mock",
     "sidecar:install": "uv pip install --python sidecars/.venv -r sidecars/requirements.txt",
@@ -30,7 +30,11 @@
     "gen:provider": "bun run scripts/gen-provider.ts",
     "trace": "bun run src/cli/index.ts trace",
     "gen:stage": "bun run scripts/gen-stage.ts",
-    "gen:docs": "bun run scripts/gen-docs.ts"
+    "gen:docs": "bun run scripts/gen-docs.ts",
+    "ui": "bun run src/api/index.ts",
+    "ui:build": "cd ui && bun run build",
+    "ui:dev": "cd ui && bun run dev",
+    "ui:check": "cd ui && bun run check"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -44,6 +48,7 @@
   "dependencies": {
     "drizzle-orm": "^0.45",
     "drizzle-zod": "^0.8",
+    "hono": "4.13.23",
     "yaml": "^2.6.0",
     "zod": "^4"
   }
