@@ -63,6 +63,11 @@ export default defineStage<"compose">({
     return [unit("compose-0000",
       {
         canvas: ctx.request.canvas, beats, assets, edits: ctx.request.edits,
+        // captions.md: a caption on screen at zero reads as part of the
+        // player. motion.md: the final line holds two seconds, because it is
+        // the one still being read when the picture goes.
+        leadInMs: 300,
+        tailMs: 2000,
         ...(bedOut === undefined ? {} : { bed: { assetId: "bed", gainDb: bedOut.gainDb } }),
       },
       ctx.seed)];

@@ -37,6 +37,16 @@ export const ComposeIn = z.strictObject({
     assetId: z.string().min(1),
     gainDb: z.number(),
   }).optional(),
+  /**
+   * A beat of picture before the first word, and after the last.
+   *
+   * In the INPUT rather than defaulted inside the fold, so the unit's
+   * inputHash moves when they change. A default hidden in the fold would make
+   * a re-run reuse a timeline built under the old numbers — the stale-reuse
+   * bug this repo has already shipped once.
+   */
+  leadInMs: z.number().int().min(0).default(0),
+  tailMs: z.number().int().min(0).default(0),
 });
 
 export const ComposeOut = z.strictObject({ timelinePath: z.string().min(1), timeline: Timeline });
