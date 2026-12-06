@@ -98,6 +98,22 @@ async function main(argv: string[]): Promise<number> {
   // The fixture provider reads relative to cwd; make the fixture dir findable.
   profile.providers["fixture"] = { fixtureDir, ...profile.providers["fixture"] };
 
+  // "with three images" is a target for the beats stage: a beat is one image, so
+  // the count of images is the count of beats. Applied to every beats provider
+  // that takes it rather than to one by name, the same way the image directory is.
+  const images = Number(flags["images"] ?? 0);
+  if (images > 0) {
+    for (const params of Object.values(profile.providers)) {
+      if (params !== null && typeof params === "object" && "beats" in params) {
+        (params as Record<string, unknown>)["beats"] = images;
+      }
+    }
+    profile.providers["ollama/qwen-beats"] = {
+      ...profile.providers["ollama/qwen-beats"], beats: images,
+    };
+    profile.providers["naive"] = { ...profile.providers["naive"], beats: images };
+  }
+
   // Images attached to this run WIN over the profile's directory — see
   // fixture-assets.ts. Recorded below, once the log exists.
   const ownImages = withFixtureImages(profile.providers, fixtureDir);

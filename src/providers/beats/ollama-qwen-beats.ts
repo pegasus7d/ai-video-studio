@@ -57,6 +57,7 @@ const BEATS_SCHEMA: JsonSchema = {
 let loaded: string | undefined;
 
 export default defineProvider<"beats", {
+  beats: number;
   model: string; style: string; temperature: number; avoidFaces: boolean;
 }>({
   meta: {
@@ -70,6 +71,15 @@ export default defineProvider<"beats", {
       "cinematic still, muted colour grade, shallow depth of field, natural light",
     ),
     temperature: z.number().min(0).max(2).default(0.6),
+    /**
+     * How many beats to end up with; 0 means one a sentence.
+     *
+     * A beat is one image, so this is how many images the video has — and how
+     * long a render takes. Three images is four minutes of FLUX where fourteen
+     * is nineteen, which is the difference between testing a change and waiting
+     * for one.
+     */
+    beats: z.number().int().min(0).default(0),
     /**
      * Keep invented faces out of generated shots.
      *
@@ -105,7 +115,7 @@ export default defineProvider<"beats", {
         // Split deterministically first. Letting the model choose sentence boundaries
         // too would make the unit count wobble between runs, and resume matches units
         // by id — a wobbling split silently re-runs every downstream stage.
-        const sentences = splitIntoBeats(unit.input.body);
+        const sentences = splitIntoBeats(unit.input.body, { beats: params.beats });
         if (sentences.length === 0) {
           yield { unitId: unit.unitId, ok: false, error: "no sentences in body" };
           continue;

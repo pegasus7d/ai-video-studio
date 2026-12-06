@@ -23,7 +23,13 @@ export interface IntentContext {
 }
 
 export type Intent =
-  | { kind: "generate"; topic: string; animated: boolean }
+  | {
+      kind: "generate"; topic: string; animated: boolean;
+      /** Target length, when the person said one. Unset means the caller's default. */
+      minutes?: number;
+      /** How many images, i.e. how many beats. Unset means one per sentence. */
+      images?: number;
+    }
   | { kind: "edit"; op: EditOp }
   | { kind: "render" }
   | { kind: "frames" }
@@ -35,7 +41,9 @@ export type Intent =
 /** `make a video about X`, `/run X`. The topic is what follows, never the whole line. */
 const GENERATE = [
   /^\/run\s+(.+)$/iu,
-  /^(?:please\s+)?(?:make|create|generate|build)\s+(?:me\s+)?(?:a|an)?\s*(?:animated|moving|kinetic)?\s*(?:short|video|documentary|film|clip|animation)?\s*(?:with\s+motion\s+graphics\s*)?(?:about|on|covering)\s+(.+)$/iu,
+  // Up to four modifier words between the article and the noun, so "a 10 second
+  // animated reel" needs no new alternative every time someone adds an adjective.
+  /^(?:please\s+)?(?:make|create|generate|build)\s+(?:me\s+)?(?:a|an)?\s*(?:[\w-]+\s+){0,4}?(?:short|video|documentary|film|clip|animation|reel)s?\s*(?:with\s+[\w\s]*?)?\b(?:about|on|covering)\s+(.+)$/iu,
 ] as const;
 
 /**
@@ -46,13 +54,64 @@ const GENERATE = [
  * to the browser renderer because the word appears would be a twenty-minute
  * mistake nobody could explain.
  */
-const ANIMATED = /^(?:please\s+)?(?:make|create|generate|build)\s+(?:me\s+)?(?:a|an)?\s*(?:(animated|moving|kinetic)\b|(?:[a-z]+\s+)??(animation)\b|.*?\b(motion\s+graphics)\b)/iu;
+/** Number words up to sixty, which is as far as anyone counts out loud here. */
+const COUNTS: Record<string, number> = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+  ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40,
+  fifty: 50, sixty: 60,
+};
+
+const numberIn = (word: string): number | undefined => {
+  const digits = /^\d+$/u.test(word) ? Number(word) : undefined;
+  return digits ?? COUNTS[word.toLowerCase()];
+};
+
+/** "10 second", "two minute", "thirty-second". Only before the topic. */
+const LENGTH = /\b(\d+|[a-z]+)[\s-]*(seconds?|secs?|minutes?|mins?)\b/iu;
+
+/** "with three images", "5 shots". Anywhere, since people put it at either end. */
+const IMAGES = /\b(?:with\s+)?(\d+|[a-z]+)\s+(?:images?|shots?|scenes?|pictures?)\b/iu;
+
+const ANIMATED = /\b(animated|moving|kinetic|animation|motion\s+graphics)\b/iu;
 
 const SHOW_FRAMES = /^\/frames$|\b(?:show|see|view)\b.*\bframes?\b/iu;
 const SHOW_SHOTS = /^\/shots$|\b(?:show|see|list|view)\b.*\bshots?\b/iu;
 const RENDER = /^\/render$|^(?:render|go ahead|do it|ship it)\b|^render it\b/iu;
 const UNDO = /^\/undo$|^undo\b/iu;
 const EXPLAIN = /^\/why$|\b(?:why|how long)\b.*\b(?:slow|take|took)\b|\bwhy is this slow\b/iu;
+
+/**
+ * The brief, read out of the sentence: subject, renderer, length, image count.
+ *
+ * Everything except the subject is taken from the words BEFORE it, or from a
+ * trailing clause. That distinction is the whole care here — "a video about the
+ * history of animation" is a film about animation made of stills, and "the three
+ * gorges dam" is a subject, not a request for three images.
+ */
+function generateFrom(said: string, rawTopic: string): Intent {
+  const prefix = said.slice(0, said.length - rawTopic.length);
+
+  // A trailing "with three images" belongs to the brief, not the subject.
+  const trailing = /\s+(?:with\s+)?(\d+|[a-z]+)\s+(?:images?|shots?|scenes?|pictures?)\s*$/iu
+    .exec(rawTopic);
+  const topic = trailing === null ? rawTopic : rawTopic.slice(0, trailing.index).trim();
+
+  const lengthIn = LENGTH.exec(prefix);
+  const lengthValue = lengthIn === null ? undefined : numberIn(lengthIn[1] ?? "");
+  const minutes = lengthValue === undefined
+    ? (/\breels?\b|\bshorts?\b/iu.test(prefix) ? 0.5 : undefined)
+    : /^min/iu.test(lengthIn?.[2] ?? "") ? lengthValue : lengthValue / 60;
+
+  const countIn = trailing ?? IMAGES.exec(prefix);
+  const images = countIn === null ? undefined : numberIn(countIn[1] ?? "");
+
+  return {
+    kind: "generate", topic,
+    animated: ANIMATED.test(prefix),
+    ...(minutes === undefined ? {} : { minutes }),
+    ...(images === undefined ? {} : { images }),
+  };
+}
 
 export function routeIntent(input: string, ctx: IntentContext): Intent {
   const t = input.trim();
@@ -63,11 +122,7 @@ export function routeIntent(input: string, ctx: IntentContext): Intent {
   for (const pattern of GENERATE) {
     const m = pattern.exec(t);
     const topic = m?.[1]?.trim();
-    if (topic !== undefined && topic !== "") {
-      // Only the words BEFORE the topic choose the renderer. "a video about the
-      // history of animation" is a film about animation, made of stills.
-      return { kind: "generate", topic, animated: ANIMATED.test(t.slice(0, t.length - topic.length)) };
-    }
+    if (topic !== undefined && topic !== "") return generateFrom(t, topic);
   }
 
   // Everything below acts on a run. Without one they are not those intents at all —

@@ -24,6 +24,15 @@ declare const window: { __timelines?: Record<string, { seek(t: number): void }> 
  */
 export interface CompositionPage extends FrameSource {
   close(): Promise<void>;
+  /**
+   * Where an element actually is, in viewport pixels.
+   *
+   * For asserting GEOMETRY, which a screenshot cannot do without a JPEG decoder
+   * and which is exactly where the bugs were: a Ken Burns transform written in
+   * the wrong order still produces a plausible-looking frame, and so does a
+   * composition photographed from the corner. Both are obvious as numbers.
+   */
+  rect(selector: string): Promise<{ x: number; y: number; width: number; height: number } | undefined>;
 }
 
 export interface OpenOptions {
@@ -97,6 +106,10 @@ export async function openComposition(opts: OpenOptions): Promise<CompositionPag
       // quality 95 the difference survives h264 encoding no better than the
       // encoder's own loss.
       return page.screenshot({ type: "jpeg", quality: 95 });
+    },
+    async rect(selector) {
+      const el = await page.$(selector);
+      return (await el?.boundingBox()) ?? undefined;
     },
     async close() {
       await browser.close();
