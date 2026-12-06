@@ -68,6 +68,10 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `threads` / `Thread` | drizzle table | `src/core/db/chat-schema.ts` | — | defined |
 | `messages` / `Message` | drizzle table | `src/core/db/chat-schema.ts` | — | defined |
 | `NewMessage` | interface | `src/core/thread-store.ts` | `messages` | defined |
+| `uploads` / `UploadRow` | drizzle table | `src/core/db/uploads-schema.ts` | — | defined |
+| `Upload` / `UploadKind` | interface + type | `src/api/upload-store.ts` | `uploads` | defined |
+| `Attachment` | interface | `ui/src/components/composer.tsx` | mirrors `Upload` | defined |
+| `UseUploads` | interface | `ui/src/lib/use-uploads.ts` | `Attachment` | defined |
 | `ThreadSummary` / `UseThread` | interface | `ui/src/lib/use-thread.ts` | mirrors `Thread` | defined |
 | `OpRefusal` | type | `src/shared/edit-check.ts` | — | defined |
 | `Intent` | type | `src/shared/intent.ts` | `EditOp` | defined |
@@ -93,6 +97,18 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `drizzle/*.sql` | migrations | `drizzle/` | generated from `schema.ts` | defined |
 | `ArtifactIdentity` | interface | `src/core/manifest.ts` | — | defined |
 | `PutArtifact` | interface | `src/core/manifest.ts` | `ArtifactIdentity` | defined |
+
+### Split between a table and the disk
+
+| Thing | Table | Bytes | Why |
+|---|---|---|---|
+| an attachment | `uploads` | `uploads/<threadId>/<kind>/<name>` | The same split the manifest makes for artifacts. A folder cannot say whether a file was attached in a conversation or dropped in by hand, and a run that used someone's photograph must be able to account for it afterwards. `path` is relative to the uploads root, so S3 is a change of root, not of schema. |
+
+### Deliberately not persisted
+
+| Thing | Where it lives instead | Why |
+|---|---|---|
+| a deleted thread | `threads.deleted_at`, a tombstone | A hard delete would erase the messages that tell `adoptRun` a run already has a conversation, and the rail would recreate it on the next poll. |
 
 ## Config (data seams)
 

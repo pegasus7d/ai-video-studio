@@ -129,6 +129,7 @@ export function chat(): Hono {
           stages: topoSort(allStages()).map((s) => s.kind),
           topic: reply.topic,
           ...(sources === undefined ? {} : { sources }),
+          ...(threadId === undefined ? {} : { threadId }),
         });
         const out = { kind: "run", runId: id, topic: reply.topic };
         remember(out);

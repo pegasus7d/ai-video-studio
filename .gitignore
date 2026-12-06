@@ -34,3 +34,6 @@ out/
 public/assets/
 public/index.html
 ui/node_modules/
+
+# chat attachments — never committed, and never pushed to GitHub
+uploads/

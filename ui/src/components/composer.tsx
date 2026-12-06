@@ -1,6 +1,21 @@
 import { useRef, useState } from "react";
-import { ArrowUp, Loader2, Paperclip } from "lucide-react";
+import { ArrowUp, Film, Loader2, Music, Image as ImageIcon, Paperclip, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+export interface Attachment {
+  name: string;
+  kind: "image" | "audio" | "video";
+  bytes: number;
+}
+
+const ICON = { image: ImageIcon, audio: Music, video: Film } as const;
+
+/** Sizes people read: 2.0 MB, not 2097152. */
+function size(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
 
 /**
  * The composer, in the shape people already know from Claude and Gemini: one
@@ -10,15 +25,26 @@ import { cn } from "@/lib/utils";
  * typing, so anything else beside it would be a second way to do the same thing.
  */
 export function Composer({
-  onSubmit, busy, autoFocus, placeholder,
+  onSubmit, busy, autoFocus, placeholder, attachments = [], onAttach, onDetach,
 }: {
   onSubmit: (text: string) => void;
   busy: boolean;
   autoFocus?: boolean;
   placeholder?: string;
+  /** What is already attached to this conversation. */
+  attachments?: ReadonlyArray<Attachment>;
+  onAttach?: (files: File[]) => void;
+  onDetach?: (name: string) => void;
 }) {
   const [text, setText] = useState("");
+  const [over, setOver] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+
+  const take = (list: FileList | null | undefined): void => {
+    const files = [...(list ?? [])];
+    if (files.length > 0) onAttach?.(files);
+  };
 
   const send = (): void => {
     const t = text.trim();
@@ -29,10 +55,44 @@ export function Composer({
   };
 
   return (
-    <div className={cn(
-      "group relative rounded-[1.75rem] border border-border bg-card/80 backdrop-blur",
-      "shadow-lg shadow-black/20 transition focus-within:border-primary/50",
-    )}>
+    <div
+      onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer?.files); }}
+      className={cn(
+        "group relative rounded-[1.75rem] border border-border bg-card/80 backdrop-blur",
+        "shadow-lg shadow-black/20 transition focus-within:border-primary/50",
+        // Dragging a face onto the box is what people try first; saying "yes, here"
+        // is the difference between that working and feeling broken.
+        over && "border-primary/70 bg-card",
+      )}
+    >
+      {attachments.length > 0 && (
+        <div data-attachments="" className="flex flex-wrap gap-1.5 px-4 pt-3">
+          {attachments.map((a) => {
+            const Icon = ICON[a.kind];
+            return (
+              <span
+                key={a.name}
+                className="flex items-center gap-1.5 rounded-lg border border-border bg-muted/60
+                           py-1 pl-2 pr-1 text-xs"
+              >
+                <Icon className="h-3 w-3 shrink-0 text-muted-foreground" />
+                <span className="max-w-[12rem] truncate">{a.name}</span>
+                <span className="text-muted-foreground">{size(a.bytes)}</span>
+                <button
+                  onClick={() => onDetach?.(a.name)}
+                  aria-label={`Remove ${a.name}`}
+                  className="grid h-4 w-4 place-items-center rounded text-muted-foreground
+                             transition hover:bg-background hover:text-foreground"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            );
+          })}
+        </div>
+      )}
       <textarea
         ref={area}
         rows={1}
@@ -51,7 +111,7 @@ export function Composer({
           if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
         }}
         className={cn(
-          "w-full resize-none bg-transparent py-4 pl-5 pr-14 text-[15px] leading-relaxed",
+          "w-full resize-none bg-transparent py-4 pl-12 pr-14 text-[15px] leading-relaxed",
           "placeholder:text-muted-foreground/70 focus:outline-none disabled:opacity-60",
         )}
       />
@@ -70,9 +130,33 @@ export function Composer({
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-4 w-4" />}
       </button>
 
-      <span className="pointer-events-none absolute bottom-4 left-5 hidden">
+      {/*
+        A file attached here is not decoration: the image stage matches a beat to a
+        photograph by the WORDS IN ITS FILENAME, so peter-parker.jpg is what puts
+        that face in every scene naming him.
+      */}
+      <input
+        ref={picker}
+        type="file"
+        multiple
+        aria-label="Attach images, audio or video"
+        accept="image/*,audio/*,video/*"
+        onChange={(e) => { take(e.target.files); e.target.value = ""; }}
+        className="sr-only"
+      />
+      <button
+        onClick={() => picker.current?.click()}
+        disabled={busy}
+        aria-label="Attach a file"
+        title="Attach images, audio or video"
+        className={cn(
+          "absolute bottom-3.5 left-3 grid h-8 w-8 place-items-center rounded-full",
+          "text-muted-foreground transition hover:bg-muted hover:text-foreground",
+          "disabled:opacity-40",
+        )}
+      >
         <Paperclip className="h-4 w-4" />
-      </span>
+      </button>
     </div>
   );
 }
