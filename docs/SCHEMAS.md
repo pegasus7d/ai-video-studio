@@ -1,0 +1,91 @@
+# Schema & entity registry
+
+*Check this file **before** defining any schema, table, IR type or stage IO shape.
+If the name is already here, import it — do not define a second one.*
+
+This is an **index, not a definition**. It records a name, who owns it and where it lives.
+It deliberately does **not** restate fields: a second copy of a shape is the drift ADR 0008
+and ADR 0010 exist to prevent. The owning file is always the truth.
+
+## Rules
+
+1. **One definition per shape.** Per ADR 0008: Drizzle tables are the source of truth for
+   persisted shapes, `drizzle-zod` derives validators, types are `z.infer` or
+   `typeof table.$inferSelect`. Writing an `interface` describing data in `core/db/**`,
+   `core/config/**` or `stages/*/schema.ts` is a lint error from Phase 1.
+2. **Claim before you write.** Add the row with status `reserved` when you start, flip it
+   to `defined` when the file lands. This is what stops two parallel agents both inventing
+   `Shot`.
+3. **Derive, don't redeclare.** If you need a variant, derive it (`.pick()`, `.omit()`,
+   `.partial()`) from the owning schema and record the derivation in the Derived-from column.
+4. **Stage IO lives with its stage.** `src/stages/<kind>/schema.ts`, augmenting `StageKinds`
+   from its own file. Never add a stage to a central enum — see `01-architecture.md`.
+5. Phase 1: `gen:docs` should own this table, the way `gen:registry` owns the barrel
+   (ADR 0003). Until then it is hand-maintained and therefore can rot — treat a mismatch
+   with the code as this file being wrong, never the code.
+
+## Core
+
+| Name | Kind | Owning file | Derived from | Status |
+|---|---|---|---|---|
+| `Hash` | type alias | `src/core/hash.ts` | — | defined |
+| `StageKinds` / `StageKind` | open interface | `src/core/stage-kinds.ts` | — | reserved |
+| `StageIn<K>` / `StageOut<K>` | type | `src/core/stage-kinds.ts` | `StageKinds` | reserved |
+| `Provider<K,P>` | interface | `src/core/provider.ts` | — | reserved |
+| `ProviderMeta<K>` | zod + type | `src/core/provider.ts` | — | reserved |
+| `Availability` | zod + type | `src/core/provider.ts` | — | reserved |
+| `WorkUnit<T>` / `UnitResult<T>` | type | `src/core/provider.ts` | — | reserved |
+| `Stage<K>` | interface | `src/core/stage.ts` | — | reserved |
+| `RunContext` | interface | `src/core/run-context.ts` | — | reserved |
+
+## Persistence (ADR 0008 / ADR 0010)
+
+| Name | Kind | Owning file | Derived from | Status |
+|---|---|---|---|---|
+| `artifacts` | drizzle table | `src/core/db/schema.ts` | — | reserved |
+| `stage_runs` | drizzle table | `src/core/db/schema.ts` | — | reserved |
+| `run_artifacts` | drizzle table | `src/core/db/schema.ts` | — | reserved |
+| `Artifact` | type | `src/core/db/schema.ts` | `typeof artifacts.$inferSelect` | reserved |
+| `insertArtifact` | zod | `src/core/db/schema.ts` | `createInsertSchema(artifacts)` | reserved |
+
+## Config (data seams)
+
+| Name | Kind | Owning file | Derived from | Status |
+|---|---|---|---|---|
+| `Profile` | zod + type | `src/core/config/profile.schema.ts` | — | reserved |
+| `Format` | zod + type | `src/core/config/format.schema.ts` | — | reserved |
+
+Routing shape is `route:` (stage → ordered provider chain) plus `providers:` (per-id params
+block validated by that provider's own `params`). See `profiles/base.yaml`.
+
+## Timeline IR (ADR 0005) — the renderer seam
+
+One owner, `src/core/timeline.ts`. Render providers consume these and define none of them.
+
+| Name | Kind | Status |
+|---|---|---|
+| `Timeline` | zod + type | reserved |
+| `Canvas` | zod + type | reserved |
+| `Segment` | zod + type | reserved |
+| `Shot` | zod + type | reserved |
+| `KenBurnsRect` | zod + type | reserved |
+| `CaptionCue` | zod + type | reserved |
+| `AudioTrack` | zod + type | reserved |
+| `AssetMap` | zod + type | reserved |
+
+## Stage IO
+
+Each augments `StageKinds` from its own file. `compose` is a pure stage (ADR 0005); it has
+IO but no provider.
+
+| Stage | Owning file | Status |
+|---|---|---|
+| `script` | `src/stages/script/schema.ts` | reserved |
+| `beats` | `src/stages/beats/schema.ts` | reserved |
+| `tts` | `src/stages/tts/schema.ts` | reserved |
+| `stt` | `src/stages/stt/schema.ts` | reserved |
+| `image` | `src/stages/image/schema.ts` | reserved |
+| `compose` | `src/stages/compose/schema.ts` | reserved |
+| `render` | `src/stages/render/schema.ts` | reserved |
+| `video` | `src/stages/video/schema.ts` | reserved |
+| `upscale` | `src/stages/upscale/schema.ts` | reserved |

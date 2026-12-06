@@ -1,0 +1,28 @@
+# Routing: stage -> ordered provider chain. Phase 0 takes the FIRST entry only;
+# fallback chains arrive in Phase 1 (docs/06-build-order.md).
+id: base
+
+route:
+  script: [fixture]
+  beats:  [naive]
+  tts:    [mlx/kokoro]
+  stt:    [mlx/whisper-small]
+  image:  [mlx/flux2-klein]
+  video:  [none]            # ADR 0014 — none is a legal terminal
+  upscale: [none]
+  render: [ffmpeg/kenburns]
+# `compose` is a pure stage with no provider (ADR 0005) and is absent by design.
+
+providers:
+  mlx/kokoro:
+    voice: af_heart
+    speed: 1.0
+  mlx/whisper-small:
+    wordTimestamps: true
+  mlx/flux2-klein:
+    steps: 4
+    width: 1920
+    height: 1080
+  ffmpeg/kenburns:
+    crf: 18
+    preset: medium

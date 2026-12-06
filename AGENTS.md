@@ -51,6 +51,13 @@ compositions/    plain HTML for browser-rendered segments (HyperFrames)
 sidecars/        Python CLIs for MLX models. Batch JSONL in, JSONL out.
 ```
 
+## Before defining a schema or entity
+
+Check `docs/SCHEMAS.md` first and claim the name there. It is an index of every table,
+Zod schema, IR type and stage IO shape, with its owning file — so two agents cannot both
+invent `Shot`. It records names and owners only, never fields: the owning file is the
+truth, per ADR 0008.
+
 ## To add anything, run a generator
 
 ```bash
@@ -71,6 +78,13 @@ means forgetting one of them. Templates emit `throw new Error("not implemented")
 - **200-line file budget** — split per `docs/07-conventions.md`. Never into `utils.ts`.
 - **No `any`** — the one sanctioned narrowing cast lives in `registry.providersFor()`.
 - **`not implemented:` grep** — a scaffold cannot be merged unfinished.
+
+## The `avs` command
+
+`avs` is this repo's CLI (`src/cli/index.ts`), exposed as a `bin` in `package.json`. Inside
+the repo use `bun run src/cli/index.ts <cmd>`, or `bun link` once to get a global `avs`.
+`bun run <script>` and `avs <cmd>` are not interchangeable: `bun run` invokes a package
+script, `avs` invokes the CLI directly.
 
 ## Iterating
 
@@ -96,5 +110,9 @@ function, not a factory. Full anti-pattern list in `docs/07-conventions.md`.
 
 ## Further reading
 
-`docs/00-overview` product · `01-architecture` seams · `02-providers` · `03-pipeline`
-`04-config` · `05-extending` · `06-build-order` · `07-conventions` · `08-running` · `09-codegen`
+**Written:** `00-overview` product · `01-architecture` seams · `06-build-order` · `adr/`
+
+**Not yet written — Phase 1 deliverables, written against working code:** `02-providers` ·
+`03-pipeline` · `04-config` · `05-extending` · `07-conventions` · `08-running` · `09-codegen`.
+Other docs cite these (notably `07-conventions` for the file-split and anti-pattern rules);
+those citations are forward references, not broken links. Do not go looking for the files.
