@@ -59,7 +59,8 @@ but no enforcement tooling yet.
   interactive flow for what is two deterministic file writes; `gen-registry.ts` was
   already a plain script, so this follows it. Still owed: `gen:docs`, `gen:stage`.
 - Contract tests + golden tests for the stages that now exist
-- `avs trace`, `run_artifacts`, `stage_runs`
+- ~~`avs trace`~~ **done** — summary per stage, `--stage`, `--unit` with parent lineage,
+  `--failed`, `--json`. Still owed: `run_artifacts`, `stage_runs`.
 - Remaining docs (02, 03, 04, 05, 07, 08, 09) **written against working code**
 - Router fallback chains; real Governor (budget, eviction, Ollama `keep_alive: 0`)
 

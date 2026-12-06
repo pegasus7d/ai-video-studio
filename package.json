@@ -27,7 +27,8 @@
     "conventions": "bun run scripts/conventions.ts",
     "gen:registry": "bun run scripts/gen-registry.ts",
     "gen:check": "bun run scripts/gen-registry.ts --check",
-    "gen:provider": "bun run scripts/gen-provider.ts"
+    "gen:provider": "bun run scripts/gen-provider.ts",
+    "trace": "bun run src/cli/index.ts trace"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import type { Db } from "@core/db/client.ts";
 import { artifacts, type Artifact } from "@core/db/schema.ts";
 import type { z } from "zod";
@@ -83,4 +83,24 @@ export function outOf<T>(artifact: Artifact, schema: z.ZodType<T>): T {
     );
   }
   return parsed.data;
+}
+
+/** Most recent runId for a project, or across all projects when none is given. */
+export function latestRun(db: Db, projectId?: string): string | undefined {
+  const rows = projectId === undefined
+    ? db.select().from(artifacts).orderBy(desc(artifacts.createdAt)).limit(1).all()
+    : db.select().from(artifacts).where(eq(artifacts.projectId, projectId))
+        .orderBy(desc(artifacts.createdAt)).limit(1).all();
+  return rows[0]?.runId;
+}
+
+/** Every artifact a run touched, oldest first — the order the pipeline produced them. */
+export function listRun(db: Db, runId: string): Artifact[] {
+  return db.select().from(artifacts).where(eq(artifacts.runId, runId))
+    .orderBy(asc(artifacts.createdAt)).all();
+}
+
+/** One artifact by id, for walking a unit's lineage through `parents`. */
+export function byId(db: Db, id: string): Artifact | undefined {
+  return db.select().from(artifacts).where(eq(artifacts.id, id)).get();
 }

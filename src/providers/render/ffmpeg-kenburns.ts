@@ -66,8 +66,11 @@ export default defineProvider<"render", { crf: number; preset: string; captions:
 
         const { size } = await stat(outPath);
         const durationMs = timeline.segments.reduce((t, s) => t + s.durationMs, 0);
+        // Only the mp4 is an artifact. The .ass is scratch in workDir, which is
+        // disposable — recording it would leave a dangling path after `rm -rf runs/`,
+        // the same failure the provider-scoped artifact store was introduced to fix.
         yield {
-          unitId: unit.unitId, ok: true, paths: assPath === undefined ? [outPath] : [outPath, assPath],
+          unitId: unit.unitId, ok: true, paths: [outPath],
           out: { videoPath: outPath, durationMs, bytes: size },
         };
       } catch (err) {
