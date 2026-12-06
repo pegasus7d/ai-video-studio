@@ -51,7 +51,9 @@ export default defineStage<"compose">({
       };
     });
 
-    return [unit("compose-0000", { canvas: ctx.request.canvas, beats, assets }, ctx.seed)];
+    return [unit("compose-0000",
+      { canvas: ctx.request.canvas, beats, assets, edits: ctx.request.edits },
+      ctx.seed)];
   },
 
   async *run(units, ctx) {

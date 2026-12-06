@@ -5,6 +5,7 @@ import { providersFor } from "@core/registry.ts";
 import type { RunContext } from "@core/run-context.ts";
 import type { Db } from "@core/db/client.ts";
 import { paramsFor } from "@core/config/load.ts";
+import { Edits } from "@core/edits.ts";
 import type { Format, Profile } from "@core/config/profile.schema.ts";
 
 /** What building a context needs, without dragging in the whole RunOptions. */
@@ -20,6 +21,7 @@ export interface ContextInput {
   readonly topic: string;
   readonly sources?: string;
   readonly targetMinutes: number;
+  readonly edits?: Edits;
   readonly signal?: AbortSignal;
 }
 
@@ -52,6 +54,7 @@ export function makeContext(opts: ContextInput, hooks: ContextHooks): RunContext
       targetMinutes: opts.targetMinutes,
       sources: opts.sources ?? "",
       language: opts.profile.language,
+      edits: opts.edits ?? Edits.parse({}),
       canvas: opts.format.canvas,
     },
     providersFor,
