@@ -16,6 +16,7 @@ avs trace  [--run <id>] [--project <id>] [--stage <kind>] [--unit <id>] [--faile
   --profile <id>   routing profile (default: base)
   --format <id>    output shape    (default: demo)
   --topic <text>   overrides <fixtureDir>/topic.txt
+  --minutes <n>    target length for the script stage (default: 1)
   --seed <n>       default: 0
   --project <id>   default: the fixture directory name
 `;
@@ -105,7 +106,7 @@ async function main(argv: string[]): Promise<number> {
   const result = await runPipeline({
     db, profile, format, projectId, runId, workDir, artifactsDir,
     seed: Number(flags["seed"] ?? 0),
-    topic, targetMinutes: 1,
+    topic, targetMinutes: Number(flags["minutes"] ?? 1),
     onEvent: (e) => { log(`${new Date().toISOString()} ${JSON.stringify(e)}`); report(e); },
   });
 

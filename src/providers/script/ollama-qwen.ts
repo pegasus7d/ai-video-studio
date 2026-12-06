@@ -68,18 +68,13 @@ export default defineProvider<"script", {
           });
 
         ctx.report(unit.unitId, `outlining "${unit.input.topic}" (~${words} words)`);
-        const outline = JSON.parse(
-          await ask(
-            `Outline a ${unit.input.targetMinutes}-minute narrated documentary about: ` +
-              `${unit.input.topic}. Give a title and ${sectionCount(unit.input.targetMinutes)} ` +
-              `section headings that tell the story in order.`,
-            OUTLINE_SCHEMA,
-          ),
-        ) as { title: string; sections: string[] };
-
-        if (!Array.isArray(outline.sections) || outline.sections.length === 0) {
-          throw new Error("outline returned no sections");
-        }
+        const outline = await outlineWithRetry(
+          ask,
+          `Outline a ${unit.input.targetMinutes}-minute narrated documentary about: ` +
+            `${unit.input.topic}. Give a title and ${sectionCount(unit.input.targetMinutes)} ` +
+            `section headings that tell the story in order.`,
+          (msg) => ctx.report(unit.unitId, msg),
+        );
 
         const perSection = Math.max(60, Math.round(words / outline.sections.length));
         const parts: string[] = [];
@@ -121,6 +116,37 @@ export default defineProvider<"script", {
     }
   },
 });
+
+/**
+ * A schema constrains the SHAPE of what a model returns, not whether it bothered to
+ * fill it in: qwen occasionally answers with an empty `sections` array. One bad
+ * generation should cost a retry, not the unit — and if it still fails, the error
+ * carries what actually came back rather than just saying it was empty.
+ */
+async function outlineWithRetry(
+  ask: (prompt: string, schema?: JsonSchema) => Promise<string>,
+  prompt: string,
+  report: (message: string) => void,
+  attempts = 3,
+): Promise<{ title: string; sections: string[] }> {
+  let last = "";
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    last = await ask(prompt, OUTLINE_SCHEMA);
+    try {
+      const parsed = JSON.parse(last) as { title?: unknown; sections?: unknown };
+      const sections = Array.isArray(parsed.sections)
+        ? parsed.sections.filter((x): x is string => typeof x === "string" && x.trim() !== "")
+        : [];
+      if (sections.length > 0 && typeof parsed.title === "string" && parsed.title.trim() !== "") {
+        return { title: parsed.title, sections };
+      }
+    } catch {
+      /* fall through to the retry */
+    }
+    report(`outline attempt ${attempt}/${attempts} unusable, retrying`);
+  }
+  throw new Error(`outline unusable after ${attempts} attempts; last response: ${last.slice(0, 200)}`);
+}
 
 /** Roughly one section per 90 seconds, so sections stay short enough to stay coherent. */
 function sectionCount(minutes: number): number {
