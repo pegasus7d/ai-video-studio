@@ -1,0 +1,26 @@
+"""Stub sidecar for protocol tests. Mimics a real one without loading anything."""
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "sidecars"))
+from _proto import log, serve  # noqa: E402
+
+
+def load():
+    if os.environ.get("ECHO_FAIL_LOAD") == "1":
+        raise RuntimeError("weights not found")
+    log("stub loaded")           # stderr: must NOT corrupt the protocol
+    print_noise = os.environ.get("ECHO_NOISY") == "1"
+    return {"noisy": print_noise}
+
+
+def handle(model, job):
+    if model["noisy"]:
+        log("a progress bar would go here")
+    if job.get("boom"):
+        raise ValueError("unit asked to fail")
+    return {"echo": job.get("text", ""), "n": job.get("n", 0)}
+
+
+if __name__ == "__main__":
+    raise SystemExit(serve(load, handle))

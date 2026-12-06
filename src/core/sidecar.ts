@@ -123,17 +123,33 @@ export async function* streamJsonl(
   await writer.end();
 
   let buffered = "";
+  let reportedFatal = false;
   for await (const bytes of proc.stdout) {
     buffered += new TextDecoder().decode(bytes as Uint8Array);
     const lines = buffered.split("\n");
     buffered = lines.pop() ?? "";
     for (const line of lines) {
-      if (line.trim() !== "") yield JSON.parse(line) as SidecarEvent;
+      if (line.trim() === "") continue;
+      const event = JSON.parse(line) as SidecarEvent;
+      if (event.type === "fatal") reportedFatal = true;
+      yield event;
     }
   }
-  if (buffered.trim() !== "") yield JSON.parse(buffered) as SidecarEvent;
+  if (buffered.trim() !== "") {
+    const event = JSON.parse(buffered) as SidecarEvent;
+    if (event.type === "fatal") reportedFatal = true;
+    yield event;
+  }
 
   await stderr;
   const code = await proc.exited;
-  if (code !== 0) throw new CommandError(cmd, { code, stdout: "", stderr: "sidecar exited non-zero" });
+  // A sidecar that explained itself has already said more than an exit code can. Throwing
+  // on top would bury the structured reason under "exited non-zero". Only an UNEXPLAINED
+  // crash becomes an exception.
+  if (code !== 0 && !reportedFatal) {
+    throw new CommandError(cmd, {
+      code, stdout: "",
+      stderr: `sidecar exited ${code} without reporting a reason`,
+    });
+  }
 }
