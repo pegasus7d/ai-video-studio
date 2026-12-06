@@ -46,3 +46,11 @@ describe("matchImage", () => {
     expect(matchImage("Peter Parker walks home.", [])).toBeUndefined();
   });
 });
+
+describe("absolute vs bare paths", () => {
+  test("keysFor works on a full path, not just a filename", () => {
+    // hybrid hands local/folder absolute paths; its own matcher returns bare names.
+    // Mixing the two produced ".../images/Users/.../images/punisher.jpg".
+    expect(keysFor("/a/b/images/03-punisher.jpg")).toEqual(["punisher"]);
+  });
+});

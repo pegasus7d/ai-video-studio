@@ -54,8 +54,12 @@ export function unsupportedClaims(
     if (!` ${haystack} `.includes(` ${normalise(term)} `)) found.set(term, true);
   }
   for (const figure of figures(text)) {
-    // Compare digits only: "26,800" in the text against "26,800 feet" in the notes.
-    if (!haystack.replace(/[^0-9 ]/gu, "").includes(figure.replace(/[^0-9]/gu, ""))) {
+    if (/^\d/u.test(figure)) {
+      // Compare digits only: "26,800" in the text against "26,800 feet" in the notes.
+      if (!haystack.replace(/[^0-9 ]/gu, "").includes(figure.replace(/[^0-9]/gu, ""))) {
+        found.set(figure, true);
+      }
+    } else if (!` ${haystack} `.includes(` ${figure} `)) {
       found.set(figure, true);
     }
   }
@@ -97,9 +101,25 @@ function properNouns(text: string): string[] {
   return out.filter((t) => !NEUTRAL.has(t.toLowerCase()));
 }
 
-/** Numbers of three digits or more, or anything with a thousands separator. */
+/**
+ * Numbers that carry a claim: three digits or more, anything with a thousands
+ * separator, and small numbers written as WORDS.
+ *
+ * The word case is not hypothetical. A revise pass rewrote "Four years" as "Three
+ * years" and it shipped, because the check only looked at numerals of three digits or
+ * more. A changed quantity is exactly the kind of error this exists to catch.
+ */
+const NUMBER_WORDS = [
+  "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+  "eleven", "twelve", "twenty", "thirty", "forty", "fifty", "hundred", "thousand",
+];
+
 function figures(text: string): string[] {
-  return [...text.matchAll(/\b\d{1,3}(?:,\d{3})+\b|\b\d{3,}\b/gu)].map((m) => m[0]);
+  const numerals = [...text.matchAll(/\b\d{1,3}(?:,\d{3})+\b|\b\d{3,}\b/gu)].map((m) => m[0]);
+  const words = [...text.toLowerCase().matchAll(
+    new RegExp(`\\b(${NUMBER_WORDS.join("|")})\\b`, "gu"),
+  )].map((m) => m[0]);
+  return [...numerals, ...words];
 }
 
 /** Punctuation is dropped on both sides: the notes write "Spider-Man: Brand New Day"

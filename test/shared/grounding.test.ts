@@ -84,3 +84,18 @@ describe("sentence openers swept into a proper-noun run", () => {
       .toContain("Norman Osborn");
   });
 });
+
+describe("numbers written as words", () => {
+  const notes = "The spell was cast four years before this story begins.";
+
+  test("catches a quantity the revise pass silently changed", () => {
+    // Observed: the draft said "Four years", matching the notes; the revise wrote
+    // "Three years" and it shipped, because only 3+ digit numerals were checked.
+    expect(unsupportedClaims("Three years before this story begins.", notes))
+      .toContain("three");
+  });
+
+  test("accepts the quantity the notes actually give", () => {
+    expect(unsupportedClaims("Four years before this story begins.", notes)).toEqual([]);
+  });
+});
