@@ -1,14 +1,15 @@
 import { Hono } from "hono";
 import { join } from "node:path";
 import { createDb } from "@core/db/client.ts";
-import { artifactsUsedBy } from "@core/manifest.ts";
+import { artifactsUsedBy, runById } from "@core/manifest.ts";
 import { shotFacts, type TimelineLike } from "@api/edit-graph.ts";
 import { replyTo, type ChatContext } from "@api/chat-reply.ts";
+import { splitNotes } from "@shared/split-notes.ts";
 import { spawnRun } from "@api/supervise.ts";
 import { submitEdit } from "@api/submit-edit.ts";
 import { editNodesFor, putEditNode } from "@core/edit-store.ts";
 import {
-  appendMessage, createThread, listThreads, messagesFor, renameThread,
+  adoptRun, appendMessage, createThread, listThreads, messagesFor, renameThread,
 } from "@core/thread-store.ts";
 import { hashJson } from "@core/hash.ts";
 import { allStages } from "@core/registry.ts";
@@ -44,8 +45,20 @@ function contextFor(runId: string | undefined, head: string | undefined): ChatCo
 export function chat(): Hono {
   const app = new Hono();
 
-  /** The rail. Conversations, newest first — not runs; one thread spans many. */
-  app.get("/threads", (c) => c.json({ threads: listThreads(db()) }));
+  /**
+   * The rail. Conversations, newest first — not runs; one thread spans many.
+   *
+   * A run with no conversation is adopted into one first, so a render started from
+   * the CLI, or before threads existed, is still reachable. Otherwise the machine
+   * has made something the product cannot show.
+   */
+  app.get("/threads", (c) => {
+    const d = db();
+    for (const run of live.list()) {
+      adoptRun(d, run.runId, runById(d, run.runId)?.topic ?? "");
+    }
+    return c.json({ threads: listThreads(d) });
+  });
 
   app.post("/threads", (c) => c.json({ id: createThread(db(), "") }, 201));
 
@@ -62,7 +75,10 @@ export function chat(): Hono {
 
   app.post("/chat", async (c) => {
     const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
-    const text = typeof body["text"] === "string" ? body["text"] : "";
+    const raw = typeof body["text"] === "string" ? body["text"] : "";
+    // Notes pasted under the request ground the script. Without them a local model
+    // writes history from memory, confidently and wrongly.
+    const { text, sources } = splitNotes(raw);
     const runId = typeof body["runId"] === "string" ? body["runId"] : undefined;
     const head = typeof body["head"] === "string" ? body["head"] : undefined;
 
@@ -70,7 +86,7 @@ export function chat(): Hono {
     const reply = replyTo(text, contextFor(runId, head));
 
     if (threadId !== undefined) {
-      appendMessage(db(), { threadId, role: "you", payload: JSON.stringify({ text }) });
+      appendMessage(db(), { threadId, role: "you", payload: JSON.stringify({ text: raw }) });
       // The first thing asked for is the best title anyone will write.
       const existing = listThreads(db()).find((t) => t.id === threadId);
       if (existing?.title === "") {
@@ -92,6 +108,7 @@ export function chat(): Hono {
           minutes: Number(body["minutes"] ?? 4),
           stages: topoSort(allStages()).map((s) => s.kind),
           topic: reply.topic,
+          ...(sources === undefined ? {} : { sources }),
         });
         const out = { kind: "run", runId: id, topic: reply.topic };
         remember(out);

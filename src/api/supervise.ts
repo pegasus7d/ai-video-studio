@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, openSync } from "node:fs";
-import { readdir, readFile } from "node:fs/promises";
+import { existsSync, mkdirSync, openSync, readdirSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import * as live from "@api/live.ts";
 import { applyLog } from "@api/run-log-parse.ts";
@@ -138,23 +138,30 @@ export async function follow(runId: string, intervalMs = 1000, graceMs = 120_000
 }
 
 /**
+ * Run directories that actually hold a log, newest last, capped.
+ *
+ * Filter THEN take. Taking the last twenty directories and skipping the logless
+ * ones afterwards meant forty empty dirs — left behind by a test that spawns a
+ * child with a bogus profile — crowded out every real run, and the rail went blank
+ * while seventeen logs sat on disk.
+ */
+export function withLogs(root: string, limit: number): string[] {
+  if (!existsSync(root)) return [];
+  return readdirSync(root)
+    .filter((d) => d.startsWith("run_") && existsSync(join(root, d, "run.log")))
+    .sort()
+    .slice(-limit);
+}
+
+/**
  * Rebuild run views from logs on disk, so a restarted server still shows history —
  * and resumes following anything that was still going.
  */
 export async function rehydrate(stages: ReadonlyArray<string>, limit = 20): Promise<void> {
   const root = resolve("runs");
   if (!existsSync(root)) return;
-  const ids = (await readdir(root).catch(() => []))
-    .filter((d) => d.startsWith("run_"))
-    .sort()
-    .slice(-limit);
-
-  for (const runId of ids) {
+  for (const runId of withLogs(root, limit)) {
     const path = join(root, runId, "run.log");
-    // A run directory with no log came from the old in-process path, which wrote none.
-    // There is nothing to rebuild and no process to find; skipping is the only honest
-    // option, and it is why those runs became ghosts in the first place.
-    if (!existsSync(path)) continue;
     live.begin(runId, stages);
     const { ended } = applyLog(runId, await readFile(path, "utf8").catch(() => ""));
     // Still open: either it is genuinely running, or the process died with the old

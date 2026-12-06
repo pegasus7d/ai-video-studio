@@ -79,9 +79,6 @@ export function ChatPage() {
               {runId}{head === undefined ? "" : " · edited"}
             </span>
           )}
-          <a href="#/history" className="text-xs text-muted-foreground hover:text-foreground">
-            History
-          </a>
         </nav>
       </header>
 
