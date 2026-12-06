@@ -30,3 +30,44 @@ re-discover them. Required before changing a default in `profiles/base.yaml`.
 3. `bun run bench --label after`
 4. `avs bench:compare before after`
 5. Add the row. If kept and it changes a default, write an ADR.
+
+## Can a local 7B turn a vague instruction into a correct edit?
+
+**2026-12-07 · qwen2.5:7b-instruct · 20 vague utterances against a real 11-shot timeline ·
+`scripts/experiments/agent-ops-eval.ts`**
+
+The question the whole agent plan rests on. Not "can a model emit JSON" — it can, the
+output was enum-constrained — but "does what it emits mean the right edit".
+
+| Measure | Result |
+|---|---|
+| shaped and valid | 8/20 (40%) |
+| **usable** | **6/20 (30%)** |
+| average per turn | 7.7s |
+
+Usable means every op in the set passed `checkOp` *and* the set was a plausible reading
+of the sentence. 30% is the floor of the band that was set before running it, and the
+decision that follows is: **an agent is a clarifier, not an editor.** It may not stage
+ops from a vague sentence unseen.
+
+What failed is more useful than the number. The model answered **"make it punchier" with
+eleven ops — one per shot — and none of them valid**. Same for "tighten the opening",
+"more dynamic overall", "cut it down". Given a vague global instruction it does not
+reason about which shots to touch; it touches all of them, and a shotgun is wrong even
+when a pellet lands. Every failure of that shape also cost 10–16 seconds.
+
+What worked: utterances that name one shot ("give the first shot more room", "the last
+shot is too short", "let the rain shot breathe"), and single global changes with an
+obvious direction ("slow everything down", "this feels like slides"). Those are also the
+cheap ones — 1.3–2.6s versus 10–16s for the failures, because short answers are short.
+
+Three caveats, in the order they should be tested:
+
+1. **This measures one prompt and one schema, not the model's ceiling.** Capping the op
+   count at three would have turned several shotguns into something checkable.
+2. **Letting it ask instead of guess was not offered.** "Which part drags?" is a correct
+   answer to "the middle drags" and the schema had no way to say it.
+3. 7.7s average is already too slow for a chat box, and the failures are the slow ones.
+
+`src/shared/intent.ts` routes 36/36 of the utterances it accepts deterministically, in
+microseconds, and declines the rest. The evidence says keep that as the first pass.

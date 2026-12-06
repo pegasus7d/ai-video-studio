@@ -1,8 +1,13 @@
 /**
  * Can a 7B turn a VAGUE instruction into a correct op set?
  *
- * Everything in the agent plan is dead weight if it cannot. Deliberately a
- * scratchpad script, not repo code: it decides whether src/agents/ should exist.
+ * Everything in the agent plan rests on this. Kept so it can be RE-RUN: the first
+ * result (30% usable) measures one prompt and one schema, not the model's ceiling,
+ * and the obvious next variants — cap the op count, let it ask instead of guess,
+ * give it the shot text — each need the same harness to be comparable.
+ *
+ * Run: bun run scripts/experiments/agent-ops-eval.ts <path-to-timeline.json>
+ * Record every result in docs/experiments.md, including the ones that get worse.
  */
 import { chat, type JsonSchema } from "@shared/ollama.ts";
 import { checkOp } from "@shared/edit-check.ts";
