@@ -94,7 +94,7 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `PipedProcess` | interface | `src/core/spawn-pipe.ts` | — | defined |
 | `FixtureRequest` | interface | `src/api/fixture-dir.ts` | — | defined |
 | `RunView` / `StageView` / `LiveEvent` | interface | `src/api/live.ts` | `RunEvent` | defined |
-| `SpawnOptions` | interface | `src/api/supervise.ts` | — | defined |
+| `SpawnOptions` | interface | `src/api/spawn-run.ts` | — | defined |
 | `LogRecord` | type | `src/api/run-log-parse.ts` | `RunEvent` | defined |
 | `RedoArgs` | interface | `src/api/render-command.ts` | — | defined |
 | `Reply` / `Turn` | type | `ui/src/lib/chat-types.ts` | mirrors `ChatMessage` | defined |

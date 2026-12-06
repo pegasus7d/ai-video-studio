@@ -4,6 +4,7 @@ import { chat, evict, isUp, type JsonSchema } from "@shared/ollama.ts";
 import { critiqueAndRevise, outlineWithRetry, sectionPrompt } from "@shared/script-prompts.ts";
 import { loadPack } from "@core/agent-pack.ts";
 import { compose } from "@core/prompt.ts";
+import { spokenLength } from "@shared/spoken-length.ts";
 import { groundedRevise } from "@shared/grounding.ts";
 import { languageInstruction } from "@shared/voices.ts";
 import "@stages/script/schema.ts";
@@ -117,7 +118,10 @@ export default defineProvider<"script", {
         ctx.report(unit.unitId, `outlining "${unit.input.topic}" (~${words} words)`);
         const outline = await outlineWithRetry(
           ask,
-          `Outline a ${unit.input.targetMinutes}-minute narrated documentary about: ` +
+          // Said the way a person would. The raw number produced "outline a
+          // 0.16666666666666666-minute narrated documentary", found by reading
+          // the debug trace of a real run.
+          `Outline a ${spokenLength(unit.input.targetMinutes)} narrated documentary about: ` +
             `${unit.input.topic}. Give a title and ${sectionCount(unit.input.targetMinutes)} ` +
             `sections that tell the story in order. For each, give a heading and the ` +
             `specific facts it covers. Every fact belongs to exactly ONE section — split ` +

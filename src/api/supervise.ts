@@ -1,15 +1,15 @@
-import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, openSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import * as live from "@api/live.ts";
 import { applyLog } from "@api/run-log-parse.ts";
-import { writeFixtureSync } from "@api/fixture-dir.ts";
-import { copyUploadsInto } from "@api/upload-store.ts";
-import { createDb } from "@core/db/client.ts";
 
 /**
- * Run the pipeline as a CHILD PROCESS and follow its log.
+ * Watching a run: tail its log, notice when it dies, rebuild state on boot.
+ *
+ * Split from starting one (`spawn-run.ts`) at the 200-line budget, on the seam
+ * that was already there. Starting a render is a one-shot act; watching is a
+ * loop that outlives it, and a server restart does only the second.
  *
  * It used to run inside the server, so restarting the server to pick up a UI change
  * killed whatever was rendering — a fifteen-minute run was lost that way. The CLI
@@ -17,33 +17,6 @@ import { createDb } from "@core/db/client.ts";
  * interface: the child owns the work, the server only reads. A server restart now
  * costs nothing, and state is rebuilt from the same logs on boot.
  */
-export interface SpawnOptions {
-  runId: string;
-  profileId: string;
-  formatId: string;
-  projectId: string;
-  fixtureDir: string;
-  minutes: number;
-  /** How many images the person asked for; one beat each. */
-  images?: number;
-  stages: ReadonlyArray<string>;
-  /** A typed topic, written to a fixture dir before the child starts. */
-  topic?: string;
-  /** Reference notes for grounding; without them a local model invents history. */
-  sources?: string;
-  /**
-   * The conversation whose attachments this run should use. Files are COPIED into
-   * the run's own fixture, so a finished run does not change meaning because
-   * someone detached a photograph afterwards.
-   */
-  threadId?: string;
-  /**
-   * The files the MESSAGE carried, by name. Attachments are consumed on send, so
-   * a run takes those rather than everything ever attached to the conversation.
-   */
-  attachments?: ReadonlyArray<string>;
-}
-
 /**
  * Has this log stopped being written to?
  *
@@ -78,53 +51,6 @@ export function markInterrupted(runId: string): void {
   live.finish(runId, "failed", []);
 }
 
-export function spawnRun(opts: SpawnOptions): void {
-  live.begin(opts.runId, opts.stages);
-  mkdirSync(resolve("runs", opts.runId), { recursive: true });
-  // A typed topic becomes this run's own fixture dir, which the child then reads as
-  // any other. The alternative — a second channel for topic and sources — would mean
-  // two ways to say the same thing and one of them eventually rotting.
-  let fixtureDir = opts.fixtureDir;
-  if (opts.topic !== undefined) {
-    fixtureDir = join(resolve("runs", opts.runId), "fixture");
-    writeFixtureSync(fixtureDir, {
-      topic: opts.topic,
-      ...(opts.sources === undefined ? {} : { sources: opts.sources }),
-    });
-    // Attached faces, music and clips travel with the run. The CLI then points the
-    // image providers at this directory, so an uploaded face beats the profile's
-    // default folder — which is the whole reason uploads exist.
-    if (opts.threadId !== undefined) {
-      copyUploadsInto(
-        createDb(join("artifacts", "manifest.db")), "uploads", opts.threadId, fixtureDir,
-        opts.attachments,
-      );
-    }
-  }
-  const child = spawn(
-    "bun",
-    [
-      "run", "src/cli/index.ts", "run", fixtureDir,
-      "--profile", opts.profileId,
-      "--format", opts.formatId,
-      "--project", opts.projectId,
-      "--minutes", String(opts.minutes),
-      ...(opts.images === undefined ? [] : ["--images", String(opts.images)]),
-      "--run-id", opts.runId,
-    ],
-    // detached + unref: the render outlives the server. That is the entire point.
-    // stderr goes to a file rather than /dev/null: a child that dies before it can
-    // write its own run.log otherwise leaves NOTHING, and the only symptom is a run
-    // that never starts. That happened.
-    {
-      cwd: process.cwd(), detached: true,
-      stdio: ["ignore", "ignore", openSync(join(resolve("runs", opts.runId), "spawn.err"), "a")],
-    },
-  );
-  child.unref();
-  void follow(opts.runId);
-}
-
 /**
  * Tail runs/<id>/run.log until it carries a terminal record.
  *
@@ -132,10 +58,19 @@ export function spawnRun(opts: SpawnOptions): void {
  * semantics differ across platforms, and a render emits tens of events over minutes.
  * A second of latency on a fifteen-minute job is not worth the sharper edges.
  */
-export async function follow(runId: string, intervalMs = 1000, graceMs = 120_000): Promise<void> {
+export async function follow(
+  runId: string, intervalMs = 1000, graceMs = 120_000, alreadyApplied = 0,
+): Promise<void> {
   const path = join(resolve("runs", runId), "run.log");
-  let consumed = 0;
-  let lastProgress = Date.now();
+  // Bytes the caller has already fed in. Without this the first poll re-reads the
+  // whole log, counts it as progress, and resets the staleness clock — which is
+  // why seeding the clock from the file's mtime was not enough on its own.
+  let consumed = alreadyApplied;
+  // Seeded from the LOG, not from now. Starting the clock at boot meant a run
+  // killed an hour ago kept a fresh server busy for two more minutes — and the
+  // chat refuses a second render while one is going, so the product was locked
+  // out by a corpse until the grace period expired.
+  let lastProgress = existsSync(path) ? statSync(path).mtimeMs : Date.now();
 
   for (;;) {
     if (existsSync(path)) {
@@ -188,9 +123,12 @@ export async function rehydrate(stages: ReadonlyArray<string>, limit = 20): Prom
   for (const runId of withLogs(root, limit)) {
     const path = join(root, runId, "run.log");
     live.begin(runId, stages);
-    const { ended } = applyLog(runId, await readFile(path, "utf8").catch(() => ""));
+    const text = await readFile(path, "utf8").catch(() => "");
+    const { ended } = applyLog(runId, text);
     // Still open: either it is genuinely running, or the process died with the old
-    // server. Following it settles which — a dead run simply never ends, so mark it.
-    if (!ended) void follow(runId);
+    // server. Following it settles which — and it must not re-read what was just
+    // applied, or a run that died an hour ago looks like one that wrote a moment
+    // ago, and the chat refuses every new render for two minutes after each boot.
+    if (!ended) void follow(runId, 1000, 120_000, Buffer.byteLength(text, "utf8"));
   }
 }
