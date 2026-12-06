@@ -115,6 +115,9 @@ export function createServer(): Hono {
     // — its script is written by the LLM. Defaulting to spiderman made every mock run
     // from the UI fail with "fixture script unreadable", which is how this was found.
     const fixtureDir = String(body["fixtures"] ?? "fixtures/demo");
+    // A typed topic wins over a fixture directory: it is the thing a chat sends.
+    const topic = typeof body["topic"] === "string" ? body["topic"].trim() : "";
+    const sources = typeof body["sources"] === "string" ? body["sources"] : "";
     const minutes = Number(body["minutes"] ?? 4);
 
     // A body naming `fromRun` is a re-render of that run with edits. Same endpoint
@@ -131,6 +134,8 @@ export function createServer(): Hono {
     spawnRun({
       runId, profileId, formatId, projectId, fixtureDir, minutes,
       stages: topoSort(allStages()).map((st) => st.kind),
+      ...(topic === "" ? {} : { topic }),
+      ...(sources === "" ? {} : { sources }),
     });
     return c.json({ runId }, 202);
   });
