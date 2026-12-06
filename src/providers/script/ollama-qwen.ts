@@ -27,12 +27,15 @@ export default defineProvider<"script", {
 }>({
   meta: {
     id: "ollama/qwen", stage: "script", backend: "ollama",
-    // qwen2.5:7b measured resident at 4.8 GB via /api/ps. heavy: true because ADR 0006
-    // is about exactly this: 4.8 alongside FLUX's 6.03 is ~11 GB on a 16 GB machine.
-    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.0.0",
+    // qwen2.5:14b measured resident at 9.48 GB via /api/ps — the heaviest thing in the
+    // pipeline, FLUX included (6.5). It fits the 11 GB budget alone and nothing else
+    // may be resident beside it, which is precisely what ADR 0006 and the Governor's
+    // one-heavy-model rule exist to guarantee. 7b measured 4.8 GB and was removed: it
+    // wrote fluent, confident, wrong history (see docs/experiments.md).
+    ramGB: 9.5, heavy: true, costPerUnit: 0, quality: 0.8, version: "1.1.0",
   },
   params: z.strictObject({
-    model: z.string().default("qwen2.5:7b-instruct"),
+    model: z.string().default("qwen2.5:14b-instruct"),
     temperature: z.number().min(0).max(2).default(0.8),
     wordsPerMinute: z.number().positive().default(150),
     /** The critique-and-revise pass. Roughly doubles the time; skip it while iterating. */

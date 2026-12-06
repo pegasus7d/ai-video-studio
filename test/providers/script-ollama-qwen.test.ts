@@ -14,10 +14,18 @@ describe("ollama/qwen", () => {
   });
 
   test("is heavy and declares the memory /api/ps reports", () => {
-    // ADR 0006's whole argument: 4.8 GB resident alongside FLUX's measured 6.03 GB is
-    // ~11 GB on a 16 GB machine. If this stops being heavy, that reasoning breaks.
+    // qwen2.5:14b measures 9.48 GB resident. That is the whole 11 GB budget bar 1.5,
+    // so it can share with nothing — which is exactly the guarantee ADR 0006 and the
+    // Governor's one-heavy-model rule provide. If this stops being heavy, 9.5 GB can
+    // land beside FLUX's 6.5 and the machine swaps.
     expect(provider.meta.heavy).toBe(true);
-    expect(provider.meta.ramGB).toBeCloseTo(4.8, 1);
+    expect(provider.meta.ramGB).toBeCloseTo(9.5, 1);
+  });
+
+  test("still fits the Governor's budget, with little to spare", () => {
+    // 16 GB total minus the 5 GB reserve. A bigger model than this does not fit at all
+    // and the Governor refuses the lease rather than letting the machine thrash.
+    expect(provider.meta.ramGB).toBeLessThan(11);
   });
 
   test("implements unload, which is the only way to release an Ollama model", () => {
@@ -28,7 +36,7 @@ describe("ollama/qwen", () => {
 
   test("declares no HF weights — an Ollama model is Ollama's to pull", () => {
     // weights() feeds `doctor --fetch`, which runs `hf download`. Returning an Ollama
-    // tag here would have it try to fetch "ollama:qwen2.5:7b-instruct" from HuggingFace.
+    // tag here would have it try to fetch "ollama:qwen2.5:14b-instruct" from HuggingFace.
     expect(provider.weights).toBeUndefined();
   });
 
