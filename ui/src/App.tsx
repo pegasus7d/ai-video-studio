@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
+import { OutputView } from "@/components/output-view";
 import { StageRow } from "@/components/stage-row";
 import { useRun } from "@/lib/use-run";
 import type { RunView } from "@/lib/types";
@@ -123,14 +124,7 @@ export default function App() {
             ))}
           </div>
 
-          {run.outputs.map((path) => (
-            <video
-              key={path}
-              controls
-              className="mt-5 w-full rounded-lg border border-border bg-black"
-              src={`/api/file?path=${encodeURIComponent(path)}`}
-            />
-          ))}
+          {run.outputs.map((path) => <OutputView key={path} path={path} />)}
         </>
       )}
     </main>
