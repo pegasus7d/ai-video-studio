@@ -67,6 +67,7 @@ bun run gen:provider --stage <kind> --id <backend>/<model>   # new model
 bun run gen:stage --kind <name> [--upstream a,b] [--pure]    # new pipeline step
 bun run gen:registry   # rebuild the barrel (the others call it)
 bun run gen:docs       # rebuild the provider inventory in docs/02-providers.md
+bun run gen:diagram    # rebuild the pipeline diagram in docs/01-architecture.md
 bun run gen:crud       # new API resource (Phase 2, not built)
 ```
 

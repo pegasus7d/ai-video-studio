@@ -88,6 +88,37 @@ The rule that keeps this honest: *if it is not a column, it is not recorded.* An
 agent needs to debug a unit must be in the table, because the resume logic reads the same
 rows — so the two cannot drift apart.
 
+## The pipeline, generated
+
+Drawn from the registry, not by hand: nodes are `allStages()`, edges are each
+stage's own `upstream`, labels are `providersFor()`. It cannot drift from the code
+because it is the code. `bun run gen:diagram --check` is a gate.
+
+<!-- BEGIN GENERATED: bun run gen:diagram -->
+
+```mermaid
+flowchart LR
+  script["<b>script</b><br/>fixture<br/>ollama/qwen (heavy 4.8GB)"]
+  beats["<b>beats</b><br/>naive<br/>ollama/qwen-beats (heavy 4.8GB)"]
+  tts["<b>tts</b><br/>mlx/kokoro<br/>mock/tts"]
+  stt["<b>stt</b><br/>mlx/whisper-small<br/>mock/stt"]
+  image["<b>image</b><br/>hybrid/photo-or-generate<br/>local/folder<br/>mlx/flux2-klein (heavy 6.5GB)<br/>mock/image"]
+  compose["<b>compose</b><br/>pure stage"]
+  render["<b>render</b><br/>ffmpeg/kenburns<br/>mock/render"]
+  script --> beats
+  beats --> tts
+  beats --> stt
+  tts --> stt
+  beats --> image
+  beats --> compose
+  tts --> compose
+  stt --> compose
+  image --> compose
+  compose --> render
+```
+
+<!-- END GENERATED -->
+
 ## Timeline IR — the renderer seam
 
 `compose` is a pure stage (no provider) that emits `Timeline`: canvas, segments, shots with
