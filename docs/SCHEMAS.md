@@ -66,6 +66,7 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `runs` / `Run` | drizzle table | `src/core/db/schema.ts` | — | defined |
 | `llmCalls` / `LlmCall` | drizzle table | `src/core/db/schema.ts` | — | defined |
 | `LlmCallRecord` | interface | `src/core/run-context.ts` | — | defined |
+| `llmCalls` / `LlmCall` reader+writer | functions | `src/core/llm-log.ts` | `llmCalls` | defined |
 | `editNodes` / `EditNodeRow` | drizzle table | `src/core/db/edits-schema.ts` | — | defined |
 | `threads` / `Thread` | drizzle table | `src/core/db/chat-schema.ts` | — | defined |
 | `messages` / `Message` | drizzle table | `src/core/db/chat-schema.ts` | — | defined |
@@ -112,6 +113,29 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | Thing | Where it lives instead | Why |
 |---|---|---|
 | a deleted thread | `threads.deleted_at`, a tombstone | A hard delete would erase the messages that tell `adoptRun` a run already has a conversation, and the rail would recreate it on the next poll. |
+
+## Agents (ADR 0016, `docs/plans/01-agents.md`)
+
+An agent's instruction is its source code: markdown in `agents/<id>/`, not a string
+literal in `src/`. The pack hash is what makes editing an instruction invalidate the
+artifacts the old wording produced.
+
+| Name | Kind | Owning file | Derived from | Status |
+|---|---|---|---|---|
+| `VariableSpec` | zod + type | `src/core/prompt.ts` | — | defined |
+| `PromptTemplate` | zod + type | `src/core/prompt.ts` | `VariableSpec` | defined |
+| `ComposedPrompt` | interface | `src/core/prompt.ts` | `PromptTemplate` | defined |
+| `AgentModel` | zod | `src/core/agent-pack.ts` | — | defined |
+| `AgentPackFront` | zod | `src/core/agent-pack.ts` | `VariableSpec` | defined |
+| `AgentPack` | interface | `src/core/agent-pack.ts` | `AgentPackFront` + `PromptTemplate` | defined |
+| `AgentKinds` / `Agent<K>` / `AgentMeta` | — | `src/core/agent.ts` | — | reserved (A2) |
+| `AgentBudget` / `ToolName` / `AgentTools` | — | `src/core/agent.ts` | — | reserved (A2) |
+| `InvokeOptions` / `InvokeResult` | — | `src/core/agent-run.ts` | — | reserved (A2) |
+| `Ask` / `Refuse` | — | `src/core/agent.ts` | — | reserved (A2) |
+| `EvalCase` / `EvalResult` | — | `src/core/agent-eval.ts` | — | reserved (A2) |
+| `agentCalls` / `AgentCall` | drizzle table | `src/core/db/agents-schema.ts` | — | reserved (A3) |
+| `agentSteps` / `AgentStep` | drizzle table | `src/core/db/agents-schema.ts` | — | reserved (A3) |
+| `REFUSALS` | const | `src/shared/edit-check.ts` | `OpRefusal` | reserved (A1) |
 
 ## Pipeline and kernel
 

@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { shotSystemPrompt } from "@shared/shot-prompts.ts";
+import { loadPack } from "@core/agent-pack.ts";
+import { compose } from "@core/prompt.ts";
 import { defineProvider } from "@core/provider.ts";
 import { chat, evict, isUp, type JsonSchema } from "@shared/ollama.ts";
 import { splitIntoBeats } from "@stages/beats/split.ts";
@@ -14,6 +16,15 @@ import "@stages/beats/schema.ts";
  * something arbitrary. A beat needs a VISUAL description, which is a different sentence
  * about the same moment.
  */
+const SHOT_DESIGNER = loadPack("agents", "shot-designer");
+
+/** The pack's system half, with the faces clause the profile asked for. */
+const SHOT_DESIGNER_SYSTEM = (avoidFaces: boolean): string => {
+  const base = shotSystemPrompt(false);
+  const rule = avoidFaces ? shotSystemPrompt(true).slice(base.length) : "";
+  return compose(SHOT_DESIGNER.template, { run: { facesRule: rule }, turn: { task: "" } }).system;
+};
+
 const BEATS_SCHEMA: JsonSchema = {
   type: "object",
   properties: {
@@ -98,7 +109,11 @@ export default defineProvider<"beats", {
           schema: BEATS_SCHEMA,
           purpose: "beats",
           onCall: (call) => ctx.recordLlm({ unitId: unit.unitId, ...call }),
-          system: shotSystemPrompt(params.avoidFaces),
+          // The instruction lives in agents/shot-designer/AGENT.md. `facesRule` is
+          // the already-decided clause rather than a conditional in the template:
+          // a template with logic is code that nothing tests, and this way the
+          // rendered bytes are identical to what this provider always sent.
+          system: SHOT_DESIGNER_SYSTEM(params.avoidFaces),
           prompt:
             `For each numbered line below, describe the single image shown while it is ` +
             `spoken. Return the line unchanged as "text" and the shot as "imagePrompt".\n\n` +

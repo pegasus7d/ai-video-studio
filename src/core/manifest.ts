@@ -1,8 +1,8 @@
 import { and, asc, desc, eq } from "drizzle-orm";
 import type { Db } from "@core/db/client.ts";
 import {
-  artifacts, llmCalls, runArtifacts, runs, stageRuns,
-  type Artifact, type LlmCall, type Run, type StageRun,
+  artifacts, runArtifacts, runs, stageRuns,
+  type Artifact, type Run, type StageRun,
 } from "@core/db/schema.ts";
 import { existsSync } from "node:fs";
 import type { z } from "zod";
@@ -177,14 +177,3 @@ export function runById(db: Db, runId: string): Run | undefined {
   return db.select().from(runs).where(eq(runs.runId, runId)).get();
 }
 
-export function putLlmCall(db: Db, row: LlmCall): void {
-  db.insert(llmCalls).values(row).onConflictDoNothing().run();
-}
-
-/** Every LLM exchange in a run, in the order they were made. */
-export function llmCallsFor(db: Db, runId: string, unitId?: string): LlmCall[] {
-  const where = unitId === undefined
-    ? eq(llmCalls.runId, runId)
-    : and(eq(llmCalls.runId, runId), eq(llmCalls.unitId, unitId));
-  return db.select().from(llmCalls).where(where).orderBy(asc(llmCalls.seq)).all();
-}

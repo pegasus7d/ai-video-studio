@@ -7,35 +7,22 @@ import { runPipeline } from "@pipeline/run.ts";
 import { makeRunLog } from "@cli/run-log.ts";
 import { diagnose, fetchWeights } from "@cli/doctor.ts";
 import { trace } from "@cli/trace.ts";
+import { diffPromptsCommand } from "@cli/diff-command.ts";
 import { redoCommand } from "@cli/redo-command.ts";
+import { USAGE } from "@cli/usage.ts";
 import { withFixtureImages } from "@cli/fixture-assets.ts";
 import { report } from "@cli/report.ts";
 
-const USAGE = `avs run <fixtureDir> [options]
-avs doctor [--profile <id>] [--fetch]
-avs trace  [--run <id>] [--project <id>] [--stage <kind>] [--unit <id>] [--failed] [--json]
-           [--llm [--full]]   every LLM prompt and response, in order
-avs redo <stage> --from-run <id> [--set providers.<id>.<key>=<value> ...]
-
-  redo re-runs ONE stage against the frozen upstream of an earlier run, instead of
-  paying for a whole render to test a one-line change. Downstream stages follow,
-  because their inputs changed.
-
-  --fetch          pre-download the weights the profile needs, so a first
-                   render is a render and not a silent download
-  --profile <id>   routing profile (default: base)
-  --format <id>    output shape    (default: demo)
-  --topic <text>   overrides <fixtureDir>/topic.txt
-  --minutes <n>    target length for the script stage (default: 1)
-  --seed <n>       default: 0
-  --project <id>   default: the fixture directory name
-`;
 
 async function main(argv: string[]): Promise<number> {
   const [command, ...tail] = argv;
 
   if (command === "redo") {
     return redoCommand(tail, parseFlags, report);
+  }
+
+  if (command === "diff-prompts") {
+    return diffPromptsCommand(parseFlags(tail));
   }
 
   if (command === "trace") {

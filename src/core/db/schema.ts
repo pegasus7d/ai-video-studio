@@ -169,6 +169,17 @@ export const llmCalls = sqliteTable(
     purpose: text("purpose").notNull(),
     seq: integer("seq").notNull(),
     system: text("system"),
+    /**
+     * Of the system text alone: which INSTRUCTION produced this video.
+     *
+     * Comparing two runs meant reading paragraphs, and the only question worth
+     * asking of a prompt is whether it is the same one. Three wordings of a single
+     * instruction scored 30%, 15% and 85% on one corpus; a project that cannot say
+     * which wording a video came from cannot learn from its own runs.
+     */
+    instructionHash: text("instruction_hash"),
+    /** Of both halves: the exact bytes sent. */
+    promptHash: text("prompt_hash"),
     prompt: text("prompt").notNull(),
     response: text("response").notNull(),
     durationMs: integer("duration_ms").notNull(),
