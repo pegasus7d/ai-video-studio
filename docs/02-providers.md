@@ -174,7 +174,7 @@ years".
 | `image` | `mlx/flux2-klein` | mlx | 6.5 GB | **yes** | 0.85 | 1.3.0 |
 | `image` | `mock/image` | mock | — | no | 0.1 | 1.0.0 |
 | `compose` | *(pure stage — no provider)* | — | — | — | — | — |
-| `render` | `ffmpeg/kenburns` | ffmpeg | 0.5 GB | no | 0.7 | 1.1.0 |
+| `render` | `ffmpeg/kenburns` | ffmpeg | 0.5 GB | no | 0.7 | 1.2.0 |
 | `render` | `mock/render` | mock | — | no | 0.1 | 1.0.0 |
 
 14 providers across 7 stages.
