@@ -81,19 +81,46 @@ describe("GET /api/file", () => {
 });
 
 describe("POST /api/runs", () => {
-  test("answers with an id immediately rather than holding the request open", async () => {
-    // A render is 10-30 minutes. The response must not wait for it.
+  /**
+   * A profile that does not exist is caught HERE, not forty seconds later in a
+   * child process nobody is watching.
+   *
+   * It used to answer 202 and spawn, on the reasoning that a render takes minutes
+   * so the POST must not block. True, and beside the point: the child died
+   * instantly on the missing file, leaving a run directory with a spawn.err and no
+   * log. This test ran on every `bun run check`, so the repo accumulated
+   * FIFTY-NINE of them — enough that an earlier bug in `rehydrate` let them crowd
+   * every real run out of the sidebar.
+   *
+   * Reading a filename is microseconds. There is no reason to find out from a
+   * corpse.
+   */
+  test("a profile that does not exist is refused before anything spawns", async () => {
     const res = await app.request("/api/runs", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ profile: "does-not-exist", format: "long", project: "test-only" }),
     });
-    expect(res.status).toBe(202);
-    const { runId } = await res.json() as { runId: string };
-    expect(runId).toStartWith("run_");
-    // The profile is bogus, so the run fails — the point is that it failed in the
-    // background and the POST still returned at once.
-    expect(live.get(runId)).toBeDefined();
+    expect(res.status).toBe(400);
+    expect((await res.json() as { error: string }).error).toContain("does-not-exist");
+  });
+
+  test("and so is a format that does not exist", async () => {
+    const res = await app.request("/api/runs", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ profile: "mock", format: "no-such-format", project: "test-only" }),
+    });
+    expect(res.status).toBe(400);
+  });
+
+  test("the refusal names both, so a typo is obvious from the message alone", async () => {
+    const res = await app.request("/api/runs", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ profile: "hybrid-fastt", format: "long" }),
+    });
+    expect((await res.json() as { error: string }).error).toMatch(/profile/i);
   });
 });
 

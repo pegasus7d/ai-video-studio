@@ -146,6 +146,20 @@ export function createServer(): Hono {
       return c.json(out, status as 200);
     }
 
+    // Checked HERE rather than in the child. A missing profile killed the child
+    // instantly, leaving a run directory holding a spawn.err and no log — and the
+    // server test that did it on every `bun run check` left fifty-nine of them.
+    // Reading a filename is microseconds; there is no reason to learn this from a
+    // corpse four seconds later, and a person who typed `hybrid-fastt` deserves to
+    // be told now.
+    const missing = [
+      existsSync(resolve("profiles", `${profileId}.yaml`)) ? "" : `profile "${profileId}"`,
+      existsSync(resolve("formats", `${formatId}.yaml`)) ? "" : `format "${formatId}"`,
+    ].filter((m) => m !== "");
+    if (missing.length > 0) {
+      return c.json({ error: `no such ${missing.join(" and no such ")}` }, 400);
+    }
+
     const runId = `run_${Date.now().toString(36)}`;
     // Spawned detached, never run here: a render must outlive a server restart.
     spawnRun({
