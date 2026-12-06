@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
 import { chat, evict, isUp, type JsonSchema } from "@shared/ollama.ts";
-import { critiqueAndRevise, outlineWithRetry, sectionPrompt } from "@shared/script-prompts.ts";
+import { outlineWithRetry } from "@shared/script-prompts.ts";
+import { writeSections } from "@shared/write-sections.ts";
 import { loadPack } from "@core/agent-pack.ts";
 import { compose } from "@core/prompt.ts";
 import { spokenLength } from "@shared/spoken-length.ts";
 import { fitToWords } from "@shared/fit-length.ts";
-import { groundedRevise } from "@shared/grounding.ts";
+import { sentenceBrief } from "@shared/script-prompts.ts";
 import { languageInstruction } from "@shared/voices.ts";
 import "@stages/script/schema.ts";
 
@@ -38,6 +39,7 @@ let loaded: string | undefined;
 
 export default defineProvider<"script", {
   model: string; temperature: number; wordsPerMinute: number; revise: boolean;
+  sentences: number;
 }>({
   meta: {
     id: "ollama/qwen", stage: "script", backend: "ollama",
@@ -53,10 +55,12 @@ export default defineProvider<"script", {
     // The accuracy argument for 14b still stands (docs/experiments.md), so this is a
     // headroom decision, not a quality one. Raise `model` in a profile when the machine
     // is otherwise idle and the take matters.
-    // 1.4.0: the word budget BINDS. The script is trimmed to it at sentence
-    // boundaries, because a 7B writes one length whatever the prompt asks — a
-    // ten-second request produced a thirty-eight second film.
-    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.4.0",
+    // 1.5.0: the script is asked for a SENTENCE COUNT when the brief names one,
+    // and critique-and-revise is skipped on very short sections. 1.4.0: the word
+    // budget binds — the script is trimmed at sentence boundaries, because a 7B
+    // writes one length whatever the prompt asks, and a ten-second request
+    // produced a thirty-eight second film.
+    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.5.0",
   },
   params: z.strictObject({
     model: z.string().default("qwen2.5:7b-instruct"),
@@ -64,6 +68,15 @@ export default defineProvider<"script", {
     wordsPerMinute: z.number().positive().default(150),
     /** The critique-and-revise pass. Roughly doubles the time; skip it while iterating. */
     revise: z.boolean().default(true),
+    /**
+     * How many sentences to write, which is how many images the video has.
+     *
+     * Set from "with four images" in the chat. A beat is one image, so asking
+     * the model for the count is the fix; `fitToWords` behind it is the
+     * backstop. Without it, a trimmed script left two sentences where four
+     * images had been asked for, and the outline's second section vanished.
+     */
+    sentences: z.number().int().min(0).default(0),
   }),
 
   /**
@@ -129,40 +142,22 @@ export default defineProvider<"script", {
             `${unit.input.topic}. Give a title and ${sectionCount(unit.input.targetMinutes)} ` +
             `sections that tell the story in order. For each, give a heading and the ` +
             `specific facts it covers. Every fact belongs to exactly ONE section — split ` +
-            `the material, do not let sections overlap.${grounding}`,
+            `the material, do not let sections overlap.` +
+            sentenceBrief(params.sentences) + grounding,
           (msg) => ctx.report(unit.unitId, msg),
         );
 
-        const askSection = (prompt: string) => ask(prompt, "section");
-        const perSection = Math.max(60, Math.round(words / outline.sections.length));
-        const parts: string[] = [];
-        for (const [i, section] of outline.sections.entries()) {
-          ctx.report(unit.unitId, `section ${i + 1}/${outline.sections.length}: ${section.heading}`);
-          let prose = await askSection(sectionPrompt({
-            title: outline.title, sections: outline.sections, index: i,
-            written: parts, words: perSection, grounding: grounding + lang,
-          }));
-
-          if (params.revise) {
-            prose = await critiqueAndRevise(prose, (p, purpose) => ask(p, purpose));
-          }
-          if (sources !== "") {
-            prose = await groundedRevise({
-              prose, sources, grounding,
-              allow: [unit.input.topic, outline.title],
-              ask: (p) => ask(p, "ground"),
-              report: (m) => ctx.report(unit.unitId, m),
-            });
-          }
-
-          parts.push(clean(prose));
-        }
+        const parts = await writeSections({
+          title: outline.title, sections: outline.sections, words,
+          grounding, language: lang, sources, topic: unit.input.topic,
+          revise: params.revise,
+          ask: (prompt, purpose) => ask(prompt, purpose),
+          report: (m) => ctx.report(unit.unitId, m),
+          clean,
+        });
 
         yield {
           unitId: unit.unitId, ok: true, paths: [],
-          // The budget BINDS. A 7B writes documentary at one length whatever the
-          // prompt asks, and a forty-five second film from a twenty second
-          // request is three fifteen-second shots — a slideshow by arithmetic.
           out: { title: outline.title.trim(), body: fitToWords(parts.join("\n\n"), words) },
         };
       } catch (err) {

@@ -32,6 +32,24 @@ export const OUTLINE_SCHEMA: JsonSchema = {
 };
 
 /**
+ * How many sentences, said to the model rather than cut afterwards.
+ *
+ * A beat is one image, so "four images" is a request for four sentences. Asked
+ * for a twenty-second reel with four images, the pipeline produced two shots:
+ * the script came back as two sentences and the outline's whole second section
+ * had been trimmed away. Trimming is a backstop; asking is the plan.
+ *
+ * "About" rather than "exactly" on purpose. A 7B asked for exactly four writes
+ * four and pads the fourth, and `fitToWords` is behind this anyway.
+ */
+export function sentenceBrief(images: number | undefined): string {
+  if (images === undefined || images <= 0) return "";
+  const plural = images === 1 ? "sentence" : "sentences";
+  return ` Write about ${images} ${plural} in total — each one becomes a single ` +
+    `image on screen, so each should describe something that can be pictured.`;
+}
+
+/**
  * Prompt construction for LLM script providers. Pure string building, so it lives in
  * shared/ rather than beside the provider: two providers in one stage directory are
  * siblings, and `no-sibling-providers` rightly forbids them importing each other.

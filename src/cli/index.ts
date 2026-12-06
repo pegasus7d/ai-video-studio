@@ -10,7 +10,7 @@ import { trace } from "@cli/trace.ts";
 import { diffPromptsCommand } from "@cli/diff-command.ts";
 import { redoCommand } from "@cli/redo-command.ts";
 import { USAGE } from "@cli/usage.ts";
-import { withFixtureImages } from "@cli/fixture-assets.ts";
+import { applyBrief } from "@cli/apply-brief.ts";
 import { report } from "@cli/report.ts";
 
 
@@ -98,25 +98,7 @@ async function main(argv: string[]): Promise<number> {
   // The fixture provider reads relative to cwd; make the fixture dir findable.
   profile.providers["fixture"] = { fixtureDir, ...profile.providers["fixture"] };
 
-  // "with three images" is a target for the beats stage: a beat is one image, so
-  // the count of images is the count of beats. Applied to every beats provider
-  // that takes it rather than to one by name, the same way the image directory is.
-  const images = Number(flags["images"] ?? 0);
-  if (images > 0) {
-    for (const params of Object.values(profile.providers)) {
-      if (params !== null && typeof params === "object" && "beats" in params) {
-        (params as Record<string, unknown>)["beats"] = images;
-      }
-    }
-    profile.providers["ollama/qwen-beats"] = {
-      ...profile.providers["ollama/qwen-beats"], beats: images,
-    };
-    profile.providers["naive"] = { ...profile.providers["naive"], beats: images };
-  }
-
-  // Images attached to this run WIN over the profile's directory — see
-  // fixture-assets.ts. Recorded below, once the log exists.
-  const ownImages = withFixtureImages(profile.providers, fixtureDir);
+  const briefNotes = applyBrief(profile, { images: Number(flags["images"] ?? 0), fixtureDir });
 
   // Durable state lives beside the artifacts, never under runs/ — that directory is
   // disposable, and losing the manifest with it would throw away every cache hit.
@@ -132,15 +114,12 @@ async function main(argv: string[]): Promise<number> {
   const logPath = join(workDir, "run.log");
   const log = makeRunLog(workDir);
 
-  // Into the LOG, not stdout: the supervisor spawns this child with stdout ignored,
-  // so anything written there is lost — and swapping the image source silently
-  // would be impossible to explain afterwards. The manifest records only a
-  // params_hash, so without this line nothing says WHICH images a run used.
-  if (ownImages) {
-    const note = {
-      kind: "stage:note" as const, stage: "image", unitId: "-",
-      message: `using the images attached to this run: ${join(fixtureDir, "images")}`,
-    };
+  // Into the LOG, not stdout: the supervisor spawns this child with stdout
+  // ignored, so anything written there is lost — and a decision that changes
+  // what the video looks like must be explainable afterwards. The manifest
+  // records only a params hash.
+  for (const message of briefNotes) {
+    const note = { kind: "stage:note" as const, stage: "script", unitId: "-", message };
     log.event(note);
     report(note);
   }
