@@ -52,7 +52,15 @@ export async function resolveFfmpeg(explicitPath?: string): Promise<FfmpegBin> {
 }
 
 async function probe(path: string): Promise<FfmpegBin | undefined> {
-  const res = await runCommand(path, ["-hide_banner", "-version"], { timeoutMs: 10_000 });
+  // Spawning a path that does not exist THROWS rather than exiting non-zero. The
+  // candidate list deliberately includes paths that are absent on a given machine
+  // (/usr/local is Intel-only), so a miss must advance the search, not abort it.
+  let res;
+  try {
+    res = await runCommand(path, ["-hide_banner", "-version"], { timeoutMs: 10_000 });
+  } catch {
+    return undefined;
+  }
   if (res.code !== 0) return undefined;
   const version = res.stdout.split("\n")[0]?.trim() ?? "unknown";
   return { path, version, hasLibass: res.stdout.includes("--enable-libass") };

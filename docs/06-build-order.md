@@ -29,7 +29,9 @@ but no enforcement tooling yet.
 
 - `core/`: `stage-kinds`, `provider`, `stage`, `hash`, `sidecar`, `db/schema` + `manifest`
   (put/find/isFresh only), `config/*.schema` (profile + format), `timeline`.
-  Governor is a plain async mutex. No thermal, no fallback chains — take the first entry.
+  Governor is a plain async mutex (`core/governor.ts`): heavy providers serialised,
+  light ones concurrent, `load`/`unload` run around every lease and `unload` runs even
+  when the body throws. No thermal, no eviction, no fallback chains — take the first entry.
 - `registry.ts` reads a **hand-written** `src/generated/registry.ts`. The generator arrives
   in Phase 1 and its first test is reproducing this file byte-for-byte.
 - Stages: `script` (fixture), `beats` (naive sentence split), `tts`, `stt`, `image`,

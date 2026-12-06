@@ -1,16 +1,15 @@
 import { join } from "node:path";
 import type { Db } from "@core/db/client.ts";
 import type { Artifact } from "@core/db/schema.ts";
-import { hashJson } from "@core/hash.ts";
 import { find, isFresh, outOf, put, type ArtifactIdentity } from "@core/manifest.ts";
 import { assertRegistryIsSound, allStages, providersFor } from "@core/registry.ts";
 import type { RunContext } from "@core/run-context.ts";
-import type { Stage } from "@core/stage.ts";
-import type { StageIn, StageKind, StageOut } from "@core/stage-kinds.ts";
-import type { Provider, UnitResult, WorkUnit } from "@core/provider.ts";
-import { paramsFor, routeFor } from "@core/config/load.ts";
+import type { StageIn, StageKind } from "@core/stage-kinds.ts";
+import type { UnitResult, WorkUnit } from "@core/provider.ts";
 import type { Format, Profile } from "@core/config/profile.schema.ts";
 import { topoSort } from "@pipeline/topo.ts";
+import { resolve } from "@pipeline/resolve.ts";
+import { Governor } from "@core/governor.ts";
 
 export interface RunOptions {
   readonly db: Db;
@@ -42,25 +41,11 @@ export interface RunResult {
   readonly failed: ReadonlyArray<RunFailure>;
 }
 
-/**
- * A stage's work, with its provider's params already bound. Binding happens inside a
- * generic function so the existential params type never escapes — which is why this file
- * needs no narrowing cast of its own (the only sanctioned one is in core/registry.ts).
- */
-interface Runner<K extends StageKind> {
-  readonly id: string;
-  readonly version: string;
-  readonly paramsHash: string;
-  run(
-    units: ReadonlyArray<WorkUnit<StageIn<K>>>,
-    ctx: RunContext,
-  ): AsyncIterable<UnitResult<StageOut<K>>>;
-}
-
 export async function runPipeline(opts: RunOptions): Promise<RunResult> {
   assertRegistryIsSound();
 
   const emit = opts.onEvent ?? (() => {});
+  const governor = new Governor();
   const produced = new Map<string, Artifact[]>();
   const failed: RunFailure[] = [];
 
@@ -114,20 +99,38 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
       units: pending.length, reused: rows.length, providerId: runner.id,
     });
 
-    const byId = new Map(pending.map((u) => [u.unitId, u]));
-    let started = Date.now();
-    for await (const result of runner.run(pending, ctx)) {
-      const source = byId.get(result.unitId);
-      if (source === undefined) continue;
-      const row = persist(opts, identityOf(source), upstream, result, Date.now() - started);
-      started = Date.now();
-      if (result.ok) {
-        rows.push(row);
-        emit({ kind: "unit:done", stage: stage.kind, unitId: result.unitId, reused: false });
-      } else {
-        failed.push({ stage: stage.kind, unitId: result.unitId, error: result.error });
-        emit({ kind: "unit:error", stage: stage.kind, unitId: result.unitId, error: result.error });
+    if (pending.length > 0) {
+      // Ask BEFORE spending a lease. Every provider already writes a usable reason —
+      // ffmpeg/kenburns says which brew formula supplies libass — and until now nothing
+      // read it, so a missing dependency surfaced as a cryptic failure mid-render.
+      const availability = await runner.isAvailable();
+      if (!availability.ok) {
+        const error = `${runner.id} is unavailable: ${availability.reason}`;
+        failed.push({ stage: stage.kind, unitId: "-", error });
+        emit({ kind: "unit:error", stage: stage.kind, unitId: "-", error });
+        break;
       }
+
+      const byId = new Map(pending.map((u) => [u.unitId, u]));
+      // One lease for the whole batch: the model stays resident for the batch and is
+      // unloaded at the stage boundary, which is what makes batch-by-model (ADR 0004)
+      // a property of the kernel rather than each provider's problem.
+      await governor.lease(runner.meta, async () => {
+        let started = Date.now();
+        for await (const result of runner.run(pending, ctx)) {
+          const source = byId.get(result.unitId);
+          if (source === undefined) continue;
+          const row = persist(opts, identityOf(source), upstream, result, Date.now() - started);
+          started = Date.now();
+          if (result.ok) {
+            rows.push(row);
+            emit({ kind: "unit:done", stage: stage.kind, unitId: result.unitId, reused: false });
+          } else {
+            failed.push({ stage: stage.kind, unitId: result.unitId, error: result.error });
+            emit({ kind: "unit:error", stage: stage.kind, unitId: result.unitId, error: result.error });
+          }
+        }
+      }, runner.hooks(ctx));
     }
 
     if (failed.length > 0) break; // downstream has nothing coherent to plan from
@@ -146,37 +149,6 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
   }
 
   return { artifacts: produced, failed };
-}
-
-function resolve<K extends StageKind>(stage: Stage<K>, profile: Profile): Runner<K> | undefined {
-  if (stage.pure === true) {
-    const run = stage.run;
-    if (run === undefined) throw new Error(`pure stage ${stage.kind} declares no run()`);
-    return {
-      id: `pure:${stage.kind}`, version: "1.0.0", paramsHash: hashJson({}),
-      run: (units, ctx) => run.call(stage, units, ctx),
-    };
-  }
-
-  const id = routeFor(profile, stage.kind);
-  if (id === undefined || id === "none") return undefined;
-
-  const provider = providersFor(stage.kind).find((p) => p.meta.id === id);
-  if (provider === undefined) {
-    throw new Error(`profile routes ${stage.kind} to ${id}, which is not a registered ${stage.kind} provider`);
-  }
-  return bind(provider, paramsFor(profile, id));
-}
-
-/** Generic in P, so the provider's params type is captured here and never leaks out. */
-function bind<K extends StageKind, P>(provider: Provider<K, P>, raw: unknown): Runner<K> {
-  const params = provider.params.parse(raw);
-  return {
-    id: provider.meta.id,
-    version: provider.meta.version,
-    paramsHash: hashJson(params),
-    run: (units, ctx) => provider.run(units, params, ctx),
-  };
 }
 
 function persist(
