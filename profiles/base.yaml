@@ -24,7 +24,7 @@ providers:
     variant: flux2_klein_4b
     modelPath: mflux-community/flux2-klein-4b-mflux-q4
     steps: 4
-    smallTextEncoder: true
+    smallTextEncoder: false
   ffmpeg/kenburns:
     crf: 18
     preset: medium
