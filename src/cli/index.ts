@@ -8,6 +8,7 @@ import { makeRunLog } from "@cli/run-log.ts";
 import { diagnose, fetchWeights } from "@cli/doctor.ts";
 import { trace } from "@cli/trace.ts";
 import { diffPromptsCommand } from "@cli/diff-command.ts";
+import { checkFilmCommand } from "@cli/check-film-command.ts";
 import { redoCommand } from "@cli/redo-command.ts";
 import { USAGE } from "@cli/usage.ts";
 import { applyBrief } from "@cli/apply-brief.ts";
@@ -19,6 +20,10 @@ async function main(argv: string[]): Promise<number> {
 
   if (command === "redo") {
     return redoCommand(tail, parseFlags, report);
+  }
+
+  if (command === "check-film") {
+    return checkFilmCommand(parseFlags(tail));
   }
 
   if (command === "diff-prompts") {

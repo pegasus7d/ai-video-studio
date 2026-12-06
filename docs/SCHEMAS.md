@@ -144,6 +144,21 @@ artifacts the old wording produced.
 | `agentSteps` / `AgentStep` | drizzle table | `src/core/db/agents-schema.ts` | — | reserved (A3) |
 | `REFUSALS` | const | `src/shared/edit-check.ts` | `OpRefusal` | reserved (A1) |
 
+## Film check (`docs/plans/03-direction.md`)
+
+The first thing in this project that measures its own output. Thresholds live in
+one object so the spec and the check cannot disagree; when `Direction` lands they
+become its defaults.
+
+| Name | Kind | Owning file | Derived from | Status |
+|---|---|---|---|---|
+| `FilmRule` | zod + type | `src/shared/film-check/rules.ts` | — | defined |
+| `FilmLevel` | zod + type | `src/shared/film-check/rules.ts` | — | defined |
+| `FilmFinding` | zod + type | `src/shared/film-check/rules.ts` | `FilmRule` + `FilmLevel` | defined |
+| `THRESHOLDS` | const | `src/shared/film-check/rules.ts` | becomes `Direction`'s defaults | defined |
+| `Direction` | zod + type | `src/core/direction.ts` | — | reserved (D2) |
+| `FilmReport` | zod + type | `src/shared/film-check/rules.ts` | `FilmFinding` | reserved (D1b) |
+
 ## Pipeline and kernel
 
 The plan/lease/run/reduce loop and the things it hands around. None of these are

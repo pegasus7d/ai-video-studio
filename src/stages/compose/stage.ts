@@ -5,6 +5,7 @@ import { defineStage, unit } from "@core/stage.ts";
 import { BeatsOut } from "@stages/beats/schema.ts";
 import { ComposeIn, ComposeOut } from "@stages/compose/schema.ts";
 import { buildTimeline } from "@stages/compose/build.ts";
+import { checkTimeline } from "@shared/film-check/timeline.ts";
 import { ImageOut } from "@stages/image/schema.ts";
 import { SttOut } from "@stages/stt/schema.ts";
 import { TtsOut } from "@stages/tts/schema.ts";
@@ -63,6 +64,16 @@ export default defineStage<"compose">({
         const timelinePath = ctx.artifactPath("compose", u.unitId, u.inputHash, "json");
         await mkdir(dirname(timelinePath), { recursive: true });
         await writeFile(timelinePath, JSON.stringify(timeline, null, 2));
+
+        // Measured here because this is where the film first exists as a whole.
+        // Nothing in this project used to score its own output, so the only
+        // detector of a fifteen-second shot or a caption that flashes was the
+        // person watching it afterwards. Notes, not errors: a weak film is a
+        // film, and refusing to render it would help nobody.
+        for (const f of checkTimeline(timeline).slice(0, 8)) {
+          ctx.report(u.unitId, `${f.level} ${f.rule} · ${f.message}`);
+        }
+
         yield { unitId: u.unitId, ok: true, paths: [timelinePath], out: { timelinePath, timeline } };
       } catch (err) {
         yield { unitId: u.unitId, ok: false, error: String(err) };
