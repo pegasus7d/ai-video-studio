@@ -131,7 +131,7 @@ async function main(): Promise<number> {
   await Bun.write(impl, implementation(args));
   await Bun.write(spec, testStub(args));
 
-  for (const script of ["scripts/gen-registry.ts", "scripts/gen-docs.ts"]) {
+  for (const script of ["scripts/gen-registry.ts", "scripts/gen-docs.ts", "scripts/gen-diagram.ts"]) {
     const regen = Bun.spawnSync(["bun", "run", script]);
     process.stdout.write(regen.stdout.toString());
   }

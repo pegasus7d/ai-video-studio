@@ -83,3 +83,16 @@ matches the one actually written.
 
 `gen:crud` (Phase 2) — the Hono API has no consumer until a UI exists (ADR 0009), and a
 generator for resources nobody serves is ADR 0011's factory with one strategy.
+
+## `gen:diagram`
+
+Writes the pipeline diagram into `docs/01-architecture.md`, between BEGIN/END
+markers, as Mermaid. Nodes are `allStages()`, edges are each stage's own `upstream`,
+labels are `providersFor()` with heavy providers and their measured RAM called out.
+
+It exists because three docs in this repo drifted from reality in a single evening,
+and a picture rots faster than prose — nobody re-reads a diagram to check it. This
+one cannot drift, because it *is* the registry.
+
+`--check` is a gate. `gen:provider` and `gen:stage` both run it, so a new stage
+cannot ship without appearing in the picture.
