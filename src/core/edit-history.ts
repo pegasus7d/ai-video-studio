@@ -23,6 +23,8 @@ export const EditNode = z.strictObject({
   /** Absent on a root node. */
   parent: z.string().min(1).optional(),
   op: EditOp,
+  /** What the person typed. Several nodes share one when an instruction meant several ops. */
+  instruction: z.string().default(""),
 });
 export type EditNode = z.infer<typeof EditNode>;
 
@@ -43,11 +45,29 @@ export function emptyGraph(): EditGraph {
  * Committing the same op from the same parent is idempotent: the id is identical, so
  * the node is simply re-occupied rather than duplicated.
  */
-export function commit(graph: EditGraph, op: EditOp): EditGraph {
+export function commit(graph: EditGraph, op: EditOp, instruction = ""): EditGraph {
   const parent = graph.head;
   const id = hashJson(parent === undefined ? { op } : { parent, op });
-  const node: EditNode = parent === undefined ? { id, op } : { id, parent, op };
+  const node: EditNode = parent === undefined
+    ? { id, op, instruction }
+    : { id, parent, op, instruction };
   return { nodes: { ...graph.nodes, [id]: node }, head: id };
+}
+
+/**
+ * Commit several ops as a chain, all labelled with the instruction that produced them.
+ *
+ * One instruction can mean several edits: "cut shot 4" is one op, "make it punchier"
+ * is a set. A chain rather than one node holding many, so undo can step back through
+ * PART of an intent — "punchier went too far on that one shot" — and so the fold
+ * needs no new rules.
+ */
+export function commitMany(
+  graph: EditGraph,
+  ops: ReadonlyArray<EditOp>,
+  instruction: string,
+): EditGraph {
+  return ops.reduce((g, op) => commit(g, op, instruction), graph);
 }
 
 /** The ops from the root down to `id`, oldest first. */

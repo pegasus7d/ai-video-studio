@@ -73,7 +73,7 @@ export function editor(): Hono {
     const op = parseInstruction(instruction, shotFacts(timeline));
     return op === undefined
       ? c.json({ needsModel: true, instruction })
-      : c.json({ op, instruction, evidence: "deterministic" });
+      : c.json({ ops: [op], instruction, evidence: "deterministic" });
   });
 
   /** The whole history for a run, for a UI to draw the tree. */
@@ -108,17 +108,28 @@ export function editor(): Hono {
     const timeline = timelineOf(runId);
     if (timeline === undefined) return c.json({ error: "no timeline for that run" }, 404);
 
+    // One instruction can mean several edits. Deterministic parsing produces exactly
+    // one; the model half will produce a set — "make it punchier" is not one op — so
+    // the shape is a list from here down and the UI is built against it.
     const op = parseInstruction(instruction, shotFacts(timeline));
-    if (op === undefined) return c.json({ needsModel: true, instruction });
+    const ops = op === undefined ? [] : [op];
+    if (ops.length === 0) return c.json({ needsModel: true, instruction });
 
-    const parent = typeof body["parent"] === "string" ? body["parent"] : undefined;
-    const id = hashJson(parent === undefined ? { op } : { parent, op });
-    putEditNode(db(), {
-      id, rootRunId: runId,
-      ...(parent === undefined ? {} : { parentId: parent }),
-      op: JSON.stringify(op), instruction, createdAt: new Date(),
-    });
-    return c.json({ id, op, instruction, evidence: "deterministic" }, 201);
+    // Committed as a CHAIN sharing one instruction, so undo steps back through part
+    // of an intent rather than all of it.
+    let parent = typeof body["parent"] === "string" ? body["parent"] : undefined;
+    const nodes = [];
+    for (const each of ops) {
+      const id = hashJson(parent === undefined ? { op: each } : { parent, op: each });
+      putEditNode(db(), {
+        id, rootRunId: runId,
+        ...(parent === undefined ? {} : { parentId: parent }),
+        op: JSON.stringify(each), instruction, createdAt: new Date(),
+      });
+      nodes.push({ id, op: each });
+      parent = id;
+    }
+    return c.json({ nodes, head: parent, instruction, evidence: "deterministic" }, 201);
   });
 
   return app;
