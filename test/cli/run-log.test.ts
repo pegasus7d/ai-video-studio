@@ -3,7 +3,7 @@ import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeRunLog } from "@cli/run-log.ts";
-import { parseLogLine } from "@api/supervise.ts";
+import { parseLogLine } from "@api/run-log-parse.ts";
 
 /**
  * The run log is the contract between a render and anything watching it.

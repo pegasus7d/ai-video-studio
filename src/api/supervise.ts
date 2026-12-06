@@ -2,8 +2,9 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, openSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import type { RunEvent } from "@pipeline/run.ts";
 import * as live from "@api/live.ts";
+import { applyLog } from "@api/run-log-parse.ts";
+import { writeFixtureSync } from "@api/fixture-dir.ts";
 
 /**
  * Run the pipeline as a CHILD PROCESS and follow its log.
@@ -22,51 +23,10 @@ export interface SpawnOptions {
   fixtureDir: string;
   minutes: number;
   stages: ReadonlyArray<string>;
-}
-
-/** A line of run.log is an ISO timestamp, a space, then JSON. */
-export type LogRecord =
-  | { kind: "event"; event: RunEvent }
-  | { kind: "end"; status: "done" | "failed"; outputs: string[] };
-
-export function parseLogLine(line: string): LogRecord | undefined {
-  const brace = line.indexOf("{");
-  if (brace === -1) return undefined;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(line.slice(brace));
-  } catch {
-    // A half-written final line is normal when tailing a file being appended to.
-    return undefined;
-  }
-  if (typeof parsed !== "object" || parsed === null) return undefined;
-  const record = parsed as Record<string, unknown>;
-  const kind = record["kind"];
-  if (kind === "run:end") {
-    return {
-      kind: "end",
-      status: record["status"] === "failed" ? "failed" : "done",
-      outputs: Array.isArray(record["outputs"]) ? record["outputs"] as string[] : [],
-    };
-  }
-  if (typeof kind !== "string" || !kind.includes(":")) return undefined;
-  return { kind: "event", event: parsed as RunEvent };
-}
-
-/** Apply a whole log to a run's view. Used both for tailing and for rebuilding. */
-export function applyLog(runId: string, text: string): { ended: boolean } {
-  let ended = false;
-  for (const line of text.split("\n")) {
-    const record = parseLogLine(line);
-    if (record === undefined) continue;
-    if (record.kind === "end") {
-      live.finish(runId, record.status, record.outputs);
-      ended = true;
-    } else {
-      live.apply(runId, record.event);
-    }
-  }
-  return { ended };
+  /** A typed topic, written to a fixture dir before the child starts. */
+  topic?: string;
+  /** Reference notes for grounding; without them a local model invents history. */
+  sources?: string;
 }
 
 /**
@@ -106,10 +66,21 @@ export function markInterrupted(runId: string): void {
 export function spawnRun(opts: SpawnOptions): void {
   live.begin(opts.runId, opts.stages);
   mkdirSync(resolve("runs", opts.runId), { recursive: true });
+  // A typed topic becomes this run's own fixture dir, which the child then reads as
+  // any other. The alternative — a second channel for topic and sources — would mean
+  // two ways to say the same thing and one of them eventually rotting.
+  let fixtureDir = opts.fixtureDir;
+  if (opts.topic !== undefined) {
+    fixtureDir = join(resolve("runs", opts.runId), "fixture");
+    writeFixtureSync(fixtureDir, {
+      topic: opts.topic,
+      ...(opts.sources === undefined ? {} : { sources: opts.sources }),
+    });
+  }
   const child = spawn(
     "bun",
     [
-      "run", "src/cli/index.ts", "run", opts.fixtureDir,
+      "run", "src/cli/index.ts", "run", fixtureDir,
       "--profile", opts.profileId,
       "--format", opts.formatId,
       "--project", opts.projectId,
