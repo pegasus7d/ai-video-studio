@@ -13,12 +13,23 @@ import "@stages/stt/schema.ts";
 const PYTHON = process.env["AVS_PYTHON"] ?? resolve("sidecars/.venv/bin/python");
 const SCRIPT = resolve("sidecars/mlx_stt.py");
 
-export default defineProvider<"stt", { model: string }>({
+export default defineProvider<"stt", { model: string; language: string }>({
   meta: {
     id: "mlx/whisper-small", stage: "stt", backend: "mlx",
-    ramGB: 1.2, heavy: false, costPerUnit: 0, quality: 0.8, version: "1.0.0",
+    ramGB: 1.2, heavy: false, costPerUnit: 0, quality: 0.8, version: "1.1.0",
+    // 1.1.0: language is pinned, so captions differ — earlier ones may hold the
+    // Chinese Whisper hallucinated and must not be reused.
   },
-  params: z.strictObject({ model: z.string().default("mlx-community/whisper-small-mlx") }),
+  params: z.strictObject({
+    model: z.string().default("mlx-community/whisper-small-mlx"),
+    /**
+     * Pinned, not detected. whisper-small picks a language PER CLIP, so a short or
+     * unclear one gets a guess — one clip of English narration came back as Chinese
+     * and was burned into the captions. An ISO 639-1 code; two letters, so "English"
+     * is rejected rather than silently ignored.
+     */
+    language: z.string().regex(/^[a-z]{2}$/u, "an ISO 639-1 code, e.g. en").default("en"),
+  }),
   weights: (params) => [params.model],
   async isAvailable() {
     try {
@@ -36,6 +47,7 @@ export default defineProvider<"stt", { model: string }>({
       unitId: unit.unitId,
       audioPath: unit.input.audioPath,
       text: unit.input.text,
+      language: params.language,
     }));
 
     const events = streamJsonl(PYTHON, ["-I", SCRIPT], jobs, {

@@ -41,6 +41,10 @@ def handle(model: str, job: dict[str, Any]) -> dict[str, Any]:
         # The text is known, so bias decoding towards it rather than letting the model
         # invent wording that will not match the narration the viewer hears.
         initial_prompt=job.get("text") or None,
+        # Pinned by the caller, never auto-detected. Whisper picks a language per
+        # clip, and on a short or unclear one it guesses: a run of English narration
+        # produced "more隐蔽的威胁，在故事中逐步显现。" and it reached the burned captions.
+        language=job.get("language") or "en",
     )
 
     words: list[dict[str, Any]] = []

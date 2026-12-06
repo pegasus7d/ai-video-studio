@@ -13,7 +13,7 @@ import { useRun } from "@/lib/use-run";
 import type { RunView } from "@/lib/types";
 
 const PROFILES = [
-  ["hybrid-fast", "hybrid-fast", "1280×720 generation · ~65s a frame"],
+  ["hybrid-fast", "hybrid-fast", "1280x720 generation"],
   ["hybrid", "hybrid", "full 1920×1080 · ~180s a frame"],
   ["mock", "mock", "seconds · no models"],
   ["fast", "fast", "fixture script · real voice"],
