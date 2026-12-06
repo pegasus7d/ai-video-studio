@@ -36,6 +36,9 @@ const BEATS_SCHEMA: JsonSchema = {
   required: ["beats"],
 };
 
+/** The model the last run actually used, so unload() can release the right one. */
+let loaded: string | undefined;
+
 export default defineProvider<"beats", { model: string; style: string; temperature: number }>({
   meta: {
     id: "ollama/qwen-beats", stage: "beats", backend: "ollama",
@@ -55,10 +58,16 @@ export default defineProvider<"beats", { model: string; style: string; temperatu
       : { ok: false, reason: "ollama is not responding — start it with `ollama serve`" };
   },
   async unload() {
-    await evict("qwen2.5:7b-instruct");
+    // Evict whatever was actually loaded, not a hardcoded name. `unload()` takes no
+    // params by contract, so the model is remembered from the last run. Hardcoding it
+    // meant that switching the `model` param would evict a model that was not loaded
+    // and leave the real one resident — exactly the OOM ADR 0006 exists to prevent,
+    // and it would have fired the first time a bigger model was tried.
+    if (loaded !== undefined) await evict(loaded);
   },
 
   async *run(units, params, ctx) {
+    loaded = params.model;
     for (const unit of units) {
       try {
         // Split deterministically first. Letting the model choose sentence boundaries

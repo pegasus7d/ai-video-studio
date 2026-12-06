@@ -1,0 +1,13 @@
+# Images you supply, not generated. Everything else reused from an earlier run.
+id: supplied
+route:
+  script: [ollama/qwen, fixture]
+  beats:  [ollama/qwen-beats, naive]
+  tts:    [mlx/kokoro, mock/tts]
+  stt:    [mlx/whisper-small, mock/stt]
+  image:  [local/folder]
+  video:  [none]
+  render: [ffmpeg/kenburns]
+providers:
+  local/folder: { dir: fixtures/spiderman/images }
+  ffmpeg/kenburns: { crf: 28, preset: veryfast, captions: true }

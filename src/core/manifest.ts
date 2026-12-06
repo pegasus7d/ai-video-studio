@@ -4,6 +4,7 @@ import {
   artifacts, llmCalls, runArtifacts, runs, stageRuns,
   type Artifact, type LlmCall, type Run, type StageRun,
 } from "@core/db/schema.ts";
+import { existsSync } from "node:fs";
 import type { z } from "zod";
 import { hashJson, type Hash } from "@core/hash.ts";
 
@@ -57,7 +58,17 @@ export function find(db: Db, identity: ArtifactIdentity): Artifact | undefined {
  * past a failed unit would silently ship a video with a hole in it.
  */
 export function isFresh(db: Db, identity: ArtifactIdentity): boolean {
-  return find(db, identity)?.status === "ok";
+  const artifact = find(db, identity);
+  if (artifact?.status !== "ok") return false;
+
+  // A row is not enough: the FILES it names must still be there. Deleting artifacts/
+  // used to leave the manifest claiming everything was fresh, so a run reported
+  // "14 reused, done in 0.1s" and produced nothing at all. Resume is a promise about
+  // output, not about rows.
+  for (const path of artifact.paths) {
+    if (!existsSync(path)) return false;
+  }
+  return true;
 }
 
 /** Idempotent: a resumed run re-putting a unit overwrites rather than throwing. */
