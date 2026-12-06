@@ -61,7 +61,8 @@ but no enforcement tooling yet.
 - Contract tests + golden tests for the stages that now exist
 - ~~`avs trace`~~ **done** — summary per stage, `--stage`, `--unit` with parent lineage,
   `--failed`, `--json`. Still owed: `run_artifacts`, `stage_runs`.
-- Remaining docs (02, 03, 04, 05, 07, 08, 09) **written against working code**
+- ~~`07-conventions`~~ **done** — written from what actually went wrong, so every rule
+  names its scar. Remaining: 02, 03, 04, 05, 08, 09, still owed against working code.
 - Router fallback chains; real Governor (budget, eviction, Ollama `keep_alive: 0`)
 
 ---

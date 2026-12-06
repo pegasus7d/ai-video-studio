@@ -110,9 +110,10 @@ function, not a factory. Full anti-pattern list in `docs/07-conventions.md`.
 
 ## Further reading
 
-**Written:** `00-overview` product · `01-architecture` seams · `06-build-order` · `adr/`
+**Written:** `00-overview` product · `01-architecture` seams · `06-build-order` ·
+`07-conventions` splitting, anti-patterns and the rules behind them · `SCHEMAS.md` the
+name registry · `experiments.md` what was tried, including what failed · `adr/`
 
 **Not yet written — Phase 1 deliverables, written against working code:** `02-providers` ·
-`03-pipeline` · `04-config` · `05-extending` · `07-conventions` · `08-running` · `09-codegen`.
-Other docs cite these (notably `07-conventions` for the file-split and anti-pattern rules);
-those citations are forward references, not broken links. Do not go looking for the files.
+`03-pipeline` · `04-config` · `05-extending` · `08-running` · `09-codegen`. Citations to
+these are forward references, not broken links.
