@@ -1,0 +1,155 @@
+# ai-video-studio
+
+Narrated story video, generated end to end on one laptop. No API keys, no cloud, no
+per-minute cost. A topic and a page of source notes go in; a 1080p MP4 with narration
+and burned captions comes out.
+
+Built for a **fanless 16 GB M4**, which is the constraint the whole repo is shaped
+around — one heavy model resident at a time, nothing else.
+
+![Generating](docs/images/ui-generating.jpg)
+
+## What it produces
+
+| | |
+|---|---|
+| ![Rain](docs/images/still-rain.jpg) | ![Door](docs/images/still-door.jpg) |
+
+Both frames are generated. Neither shows an identifiable face, deliberately — see
+[Faces](#faces-and-why-nobody-has-one) below.
+
+## How it works
+
+Seven stages, each swappable by config rather than code:
+
+```
+script → beats → tts → stt → image → compose → render
+```
+
+- **script** — a local LLM writes the narration, grounded against your source notes,
+  then critiques and revises itself. Plain loops in a provider, no agent framework
+  ([ADR 0013](docs/adr/0013-no-agentic-orchestration-framework.md)).
+- **beats** — splits the script into shots and writes an image prompt for each.
+- **tts** — Kokoro speaks it.
+- **stt** — Whisper aligns the audio back to the text, word by word, which is what makes
+  captions land on the syllable.
+- **image** — a router scores each beat against your supplied photographs by embedding
+  similarity, and sends the rest to FLUX.
+- **compose** — a pure stage emitting a `Timeline`: canvas, shots, Ken Burns rects,
+  caption cues, audio tracks.
+- **render** — ffmpeg turns the Timeline into an MP4.
+
+Everything is **content-addressed**. Re-running recomputes only what actually changed;
+the rest is reused from the manifest. The trace *is* the manifest
+([ADR 0010](docs/adr/0010-trace-is-the-manifest.md)).
+
+## The UI
+
+![Pipeline](docs/images/ui-pipeline.jpg)
+
+A reasoning-trace panel, not a progress bar. The working stage opens itself and shows
+what it is doing; finished ones fold away behind *"thought for 64.1s"*. Frames appear in
+the grid as they are made.
+
+```bash
+bun run ui:build && bun run ui     # http://127.0.0.1:4321
+```
+
+Renders launched from the UI run as **detached child processes** followed through their
+log, so restarting the server does not kill a render in flight.
+
+## Quick start
+
+```bash
+bun install
+bun run sidecar:install          # uv venv for the Python MLX sidecars
+brew install ffmpeg-full         # needs libass for burned captions
+ollama pull qwen2.5:7b-instruct
+ollama pull nomic-embed-text
+
+bun run demo:mock                # seconds, no models — proves the wiring
+bun run demo:fast                # a real MP4
+```
+
+```bash
+bun run src/cli/index.ts run fixtures/spiderman \
+  --profile hybrid-fast --format long --project mine --minutes 4
+```
+
+## Profiles and formats
+
+Routing is **data**. A profile maps each stage to an ordered provider chain; a format is
+just a canvas.
+
+```yaml
+# profiles/hybrid-fast.yaml
+route:
+  image:  [hybrid/photo-or-generate]
+  render: [ffmpeg/kenburns]
+providers:
+  mlx/flux2-klein: { steps: 4, genScale: 0.67 }
+  ffmpeg/kenburns: { crf: 28, captions: true, fit: blur }
+```
+
+| Profile | What it is |
+|---|---|
+| `mock` | seconds, no models — the wiring test |
+| `fast` | fixture script, real voice and images |
+| `hybrid-fast` | 1280×720 generation upscaled — ~2× faster per frame |
+| `hybrid` | full 1920×1080 |
+| `vertical` | 9:16 |
+
+Formats: `long` 1920×1080 · `short` 1080×1920 · `demo` 960×540.
+
+## Things worth knowing
+
+**Faces, and why nobody has one.** A diffusion model cannot be asked for a *specific*
+person, so fourteen shots of "a young man" are fourteen different men — a continuity
+error in a film about one person. Generated shots are therefore framed away from the
+face: from behind, in silhouette, cropped at the shoulders, as hands. Identity
+conditioning (FLUX Kontext) is the real fix and is not built; its q4 weights are 9.62 GB
+and would not fit the memory budget.
+
+**Language is a property of the run**, not of one provider. Script, voice and captions
+read it from the same place. Whisper detects per clip and will put Chinese into an
+English video otherwise — it did exactly that, once.
+
+**Kokoro speaks eight languages** (`en fr ja zh es hi it pt`). Scripts can be written in
+far more. Asking for one it cannot speak warns loudly before generating any audio
+rather than quietly narrating Bengali in an American accent.
+
+**Generation cost is superlinear in pixels.** 0.52 MP takes ~24 s; 2.07 MP takes ~180 s.
+Four times the pixels, seven and a half times the time — which is why `genScale` exists.
+
+## Layout
+
+```
+src/core/        hashing, manifest, timeline, governor, sidecar
+src/stages/      the seven stage kinds
+src/providers/   one directory per stage; generated, never hand-written
+src/pipeline/    topological run loop
+src/api/         Hono server, SSE, run supervisor
+ui/              Vite + React + Tailwind + shadcn
+sidecars/        Python MLX: Kokoro, Whisper, FLUX
+profiles/        routing, as data
+docs/adr/        decisions already argued through
+```
+
+## Working on it
+
+```bash
+bun run check    # typecheck, lint, boundaries, conventions, generators, db, tests
+```
+
+Nine gates. Read [`AGENTS.md`](AGENTS.md) first, then [`CLAUDE.md`](CLAUDE.md) — it
+carries the operating rules, each one attached to the mistake that produced it.
+
+Providers and stages are **generated**, never hand-created:
+
+```bash
+bun run gen:provider <stage> <name>
+bun run gen:stage <kind>
+```
+
+Hand-creating one silently skips the registry entry, the test stub and the module
+augmentation, after which the stage quietly is not typed.
