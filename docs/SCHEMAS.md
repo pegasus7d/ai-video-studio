@@ -86,6 +86,7 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `TimelineLike` | interface | `src/api/edit-graph.ts` | structural subset of `Timeline` | defined |
 | `AssStyle` / `CaptionMode` | type | `src/shared/ass.ts` | — | defined |
 | `Line` / `LineOptions` | interface | `src/shared/ass.ts` | `CaptionCue` | defined |
+| `CaptionLine` | interface | `src/shared/composition/caption-lines.ts` | `CaptionCue` | defined |
 | `CompositionOptions` | interface | `src/shared/composition.ts` | — | defined |
 | `Rect` | type | `src/shared/composition/transform.ts` | `KenBurnsRect` | defined |
 | `FrameSource` / `FrameSink` | interface | `src/shared/frame-loop.ts` | — | defined |

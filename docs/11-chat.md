@@ -62,10 +62,45 @@ landing one tile at a time, stages folding to *"thought for 64.1s"*, the video
 appearing in place. A snapshot would be stale three messages later and nobody would
 trust the scrollback again.
 
-It is also why the conversation can live in `localStorage`. The browser remembers the
-**order things were said in**; everything they point at is rebuilt from the manifest
-on reload. When a thread needs to outlive a cleared browser it becomes a table, and
-the shape does not change, because it is already references.
+It is also why moving the conversation to the server changed nothing structural. It
+lived in `localStorage` first — the browser remembering the **order things were said
+in**, everything they point at rebuilt from the manifest on reload. It is now two
+tables, `threads` and `messages` (`core/db/chat-schema.ts`), and the shape did not
+change, because it was already references. The browser remembers only which thread is
+open.
+
+## What the sentence says
+
+The whole brief is read from the one text box, deterministically, with no model
+(`shared/intent.ts`):
+
+| Said | Read as |
+|---|---|
+| `make a video about X` | topic X, stills, the caller's default length |
+| `make an **animated** video about X` | the browser renderer instead of ffmpeg |
+| `make a **10 second** reel about X` | 0.17 minutes; `reel` and `short` imply 30s |
+| `...**with three images**` | three beats, so three images |
+
+Everything but the subject is read from the words BEFORE it, or from a trailing clause.
+"a video about the history of animation" is a film about animation made of stills, and
+"the three gorges dam" is a subject, not a request for three images.
+
+Why it is in the sentence and not in a settings panel: fourteen images is nineteen
+minutes of FLUX, and the shortest path to seeing whether a change worked is asking for
+three.
+
+## Attachments
+
+A paperclip, or a file dropped on the composer. Images, audio and video (stored, not
+yet consumed). They belong to the CONVERSATION — the `uploads` table records what was
+attached and when — and are consumed by the message that sends them, so a run takes the
+files ITS message carried and the chips move out of the composer and into the sent
+message.
+
+The filename is load-bearing: the image stage matches a beat to a photograph by the
+words in the filename, so `peter-parker.jpg` is the whole reason a beat about Peter
+gets that face. Attached images also beat the profile's own directory, which is what
+made an uploaded face actually appear in a video.
 
 ---
 

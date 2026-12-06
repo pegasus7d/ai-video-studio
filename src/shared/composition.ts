@@ -1,5 +1,6 @@
 import type { Timeline } from "@core/timeline.ts";
 import { motionScript } from "@shared/composition/motion.ts";
+import { groupIntoLines } from "@shared/composition/caption-lines.ts";
 
 /**
  * Our Timeline IR, as a HyperFrames composition.
@@ -53,18 +54,27 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
         <img src="${asset(shot.assetId)}" alt="" />
       </section>`).join("");
 
-  // A caption is a CLIP, with the text as a child. They were class="cue", which
-  // the contract does not time at all: every cue in a real video — 192 of them —
-  // would have been on screen at once, over every shot, for the whole film.
-  // The child exists because rule 5 forbids animating a clip's own visibility.
-  const cues = seg.captions.map((cue, i) => `
-      <div id="cue-${i}" class="clip cue" data-start="${secs(cue.startMs)}"
-           data-duration="${secs(cue.endMs - cue.startMs)}" data-track-index="2"
-        ><span>${escapeHtml(cue.text)}</span></div>`).join("");
+  // A caption is a LINE, not a word.
+  //
+  // The first browser renders put one word on screen at a time — "light", alone,
+  // centred in a 1920x1080 frame — because the IR carries one cue per word and
+  // this rendered exactly that. A line is what a person reads; the word being
+  // spoken is lit inside it.
+  //
+  // Each line is a CLIP, with its words as children. They were class="cue" once,
+  // which the contract does not time at all: all 192 cues of a real video would
+  // have been on screen together, over every shot, for the whole film. The
+  // children exist because rule 5 forbids animating a clip's own visibility.
+  const lines = groupIntoLines(seg.captions, {});
+  const cues = lines.map((line, i) => `
+      <div id="cue-${i}" class="clip cue" data-start="${secs(line.startMs)}"
+           data-duration="${secs(line.endMs - line.startMs)}" data-track-index="2"
+        ><span>${line.words.map((w, j) =>
+          `<b id="cue-${i}-w${j}">${escapeHtml(w.text)}</b>`).join(" ")}</span></div>`).join("");
 
   // A tween per moving shot. A shot whose from and to match gets none: a no-op tween
   // is work for the engine and noise for anyone reading the output.
-  const { tweens, cueTweens } = motionScript(seg, opts.motion ?? "standard");
+  const { tweens, cueTweens } = motionScript(seg, opts.motion ?? "standard", lines);
 
   return `<!doctype html>
 <html lang="en">
@@ -88,9 +98,13 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
              padding-bottom: ${Math.round(height * 0.11)}px; }
       .cue span {
         visibility: hidden;
-        font: 700 ${Math.round(height * 0.059)}px ui-sans-serif, sans-serif;
-        color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.85);
+        max-width: 80%; text-align: center; line-height: 1.25;
+        font: 700 ${Math.round(height * 0.052)}px ui-sans-serif, sans-serif;
+        text-shadow: 0 2px 10px rgba(0,0,0,.9);
       }
+      /* The line is readable; the word being spoken is the one lit. Dimmed
+         rather than hidden, so the sentence is there to be read ahead. */
+      .cue b { font-weight: 700; color: rgba(255,255,255,.55); }
     </style>
   </head>
   <body>

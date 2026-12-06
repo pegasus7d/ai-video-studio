@@ -125,9 +125,35 @@ flowchart LR
 Ken Burns rects, word-level caption cues, audio tracks, and an asset map. Render providers
 consume it and know nothing about each other.
 
-This is what makes the renderer swappable by config. It was validated once already: moving
-from Remotion to HyperFrames cost one provider file plus the compositions
-(`adr/0012`). **If a future renderer swap needs more than that, the seam has leaked.**
+This is what makes the renderer swappable by config, and it has now been tested for real.
+
+For months this paragraph claimed the seam was "validated" by the Remotion → HyperFrames
+swap in `adr/0012`. It was not: no second render provider had ever existed,
+`src/providers/render/` held ffmpeg and a mock, and `compositions/` was empty. The claim
+was about a swap that happened on paper.
+
+`browser/hyperframes` is the real second renderer — Chrome driven by `playwright-core`,
+seeking a paused GSAP timeline frame by frame and piping JPEGs to ffmpeg. Adding it cost
+one provider, three files under `shared/composition/`, `shared/frame-loop.ts`,
+`shared/browser-page.ts`, `core/spawn-pipe.ts` and two profiles. **Nothing in `core/` or
+`pipeline/` changed.** The seam holds.
+
+What the two renderers are for:
+
+| | `ffmpeg/kenburns` | `browser/hyperframes` |
+|---|---|---|
+| Speed | near real time | ~0.4 s per second of video at 540p, ~1 s at 1080p |
+| Motion | one Ken Burns push per shot, hard cuts | blur-swap transitions, eased moves, captions that rise |
+| Captions | burned by libass as a subtitle track | elements on the timeline, word by word |
+| Chosen by | the default | saying "animated" (`shared/intent.ts`) |
+
+The browser path adopts the HyperFrames **composition contract** — every timed element is
+`class="clip"` with `data-start`/`data-duration`, one paused timeline per composition on
+`window.__timelines`, and no clock, dice, timer, fetch or infinite repeat anywhere. Those
+rules are what make a frame a pure function of timeline time, which is what makes a
+frame-by-frame render reproducible. `shared/composition/contract.ts` refuses to render a
+composition that breaks them. We do **not** use their CLI: it is a separate product with
+its own Chrome download and account steering, and this repo renders locally for free.
 
 ## Boundaries, machine-enforced
 

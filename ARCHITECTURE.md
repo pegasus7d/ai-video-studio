@@ -42,10 +42,11 @@ Mermaid needs a browser. This is the same flow in a terminal, `cat` and it is th
 ```text
   YOU TYPE                     SERVER  (bun run ui, one process, never blocks)
   ────────                     ──────────────────────────────────────────────
-  "make a video      POST      splitNotes      request vs pasted notes
-   about the        ───────▶   contextFor      compose artifact + live.list busy
-   Antikythera                 replyTo ──▶ routeIntent      deterministic, NO model
-   mechanism"                      │
+  "make a 20        POST      splitNotes      request vs pasted notes
+   second animated  ───────▶   contextFor      compose artifact + live.list busy
+   reel with three              replyTo ──▶ routeIntent      deterministic, NO model
+   images about                     │        reads the whole brief from the sentence:
+   the deep sea"                    │        topic · animated? · how long · how many
                                    ├─ generate ─▶ spawnRun ──┐  writes topic.txt
       ◀── 202 {kind:"run"} ────────┤                         │  + sources.md
                                    ├─ edit ────▶ edit_nodes  │  then detaches
@@ -56,9 +57,17 @@ Mermaid needs a browser. This is the same flow in a terminal, `cat` and it is th
   │  DETACHED CHILD  (avs run — outlives a server restart; owns the Governor)
   ▼
   topic ─▶ script ─▶ beats ─▶ ┌─ image ─┐ ─▶ compose ─▶ render ─▶ video.mp4
-                              └─  tts  ─┘      pure IR     ffmpeg
+                              └─  tts  ─┘      pure IR      │
+                                   │  │          ▲          ├─ ffmpeg/kenburns
+                                   │  │          │          │    stills, hard cuts,
+                                   │  │          │          │    near real time
+                                   │  │          │          └─ browser/hyperframes
+                                   │  │          │               Chrome seeks a paused
+                                   │  │          │               timeline frame by frame:
+                                   │  │          │               blur swaps, eased moves,
+                                   │  │          │               captions that arrive
                                    │  │          ▲
-                                   │  └─▶ stt ───┘  word timings for captions
+                                   │  └─▶ stt ─────┘  word timings for captions
                                    │
                                    └─ one heavy model at a time (11 GB budget)
                                       FLUX | Kokoro | Whisper | Ollama
@@ -520,19 +529,26 @@ Stated here so that nothing above is read as more than it is. None of these appe
 a diagram in this document.
 
 - **A model tier for the chat.** Anything the deterministic parser cannot handle —
-  "make it punchier" — is answered `needs-model` with a hint. `JsonSchema` now has
-  `enum`, so constrained output is unblocked; what is missing is the code that asks a
-  model and the decision about whether a 7B can do it well enough to justify 6–22 s a
-  turn while FLUX is not resident.
-- **A superseding ADR for 0013.** An ADR 0016 that would allow a model-backed layer has
-  been drafted in conversation but is **not on disk and not applied**. Until it is,
-  ADR 0013 stands: no agentic orchestration framework, and chat routing stays
-  deterministic.
+  "make it punchier" — is answered `needs-model` with a hint. The capability question
+  is now ANSWERED and the answer reversed twice: a 7B scored 30%, then 15%, then 85%
+  usable on the same twenty utterances, with only the instruction changing
+  (`docs/experiments.md`). So the model tier is viable and the instruction, not the
+  model, is the thing to get right. What is missing is the agent runtime that calls it.
+- **The agent seam.** `core/prompt.ts` and `core/agent-pack.ts` exist and two packs are
+  live (`agents/narrator`, `agents/shot-designer`), with their hashes reaching
+  `artifactId` through `Provider.identity()`. What does not exist yet is the Agent class
+  itself, the orchestration loop, the tool surface, the trace tables or the per-agent
+  eval harness. See `docs/plans/01-agents.md`; ADR 0016 is drafted there and not yet on
+  disk as an ADR.
 - **Per-shot render units.** An edit re-encodes the whole video.
 - **Thermal pacing** in the Governor, and budget accounting across concurrent light
   leases.
-- **A browser renderer** (`render/hyperframes`) and `compositions/`; `upscale`, `video`
-  and `music` stages; `avs compare`; `bench`.
+- **`upscale`, `video` and `music` stages**; `avs compare`; `bench`.
+- **Timeline IR v2** — layers, per-element motion, boundary transitions as IR rather
+  than as a renderer choice, and an audio out-point so "it is too long" has an answer
+  other than deleting a whole scene. Designed in `docs/plans/02-animation.md`, not
+  built. Everything the browser renderer does today it does WITHOUT v2, which is why
+  it shipped first.
 - **Editing narration text.** `BeatsOut` is read by four `plan()` calls; change the
   script through `sources.md` and re-run instead.
 
@@ -543,5 +559,6 @@ a diagram in this document.
 `docs/01-architecture.md` the seams and the generated DAG · `docs/03-pipeline.md` the
 loop in detail · `docs/02-providers.md` the model seam and the generated inventory ·
 `docs/10-editing.md` the edit vocabulary · `docs/11-chat.md` the chat ·
+`docs/plans/01-agents.md` and `docs/plans/02-animation.md` what is next ·
 `docs/adr/` — 0002 sidecars, 0004 batch-by-model, 0005 Timeline IR, 0010 the trace is
 the manifest, 0013 no agent framework, 0014 no generative video.
