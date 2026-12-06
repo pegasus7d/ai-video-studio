@@ -23,7 +23,7 @@ export interface IntentContext {
 }
 
 export type Intent =
-  | { kind: "generate"; topic: string }
+  | { kind: "generate"; topic: string; animated: boolean }
   | { kind: "edit"; op: EditOp }
   | { kind: "render" }
   | { kind: "frames" }
@@ -35,8 +35,18 @@ export type Intent =
 /** `make a video about X`, `/run X`. The topic is what follows, never the whole line. */
 const GENERATE = [
   /^\/run\s+(.+)$/iu,
-  /^(?:please\s+)?(?:make|create|generate|build)\s+(?:me\s+)?(?:a|an)?\s*(?:short|video|documentary|film|clip)?\s*(?:about|on|covering)\s+(.+)$/iu,
+  /^(?:please\s+)?(?:make|create|generate|build)\s+(?:me\s+)?(?:a|an)?\s*(?:animated|moving|kinetic)?\s*(?:short|video|documentary|film|clip|animation)?\s*(?:with\s+motion\s+graphics\s*)?(?:about|on|covering)\s+(.+)$/iu,
 ] as const;
+
+/**
+ * The words that mean "draw this, do not photograph it".
+ *
+ * Matched only BEFORE the topic, which is the whole subtlety: "a video about the
+ * history of animation" is a film about animation made of stills, and routing it
+ * to the browser renderer because the word appears would be a twenty-minute
+ * mistake nobody could explain.
+ */
+const ANIMATED = /^(?:please\s+)?(?:make|create|generate|build)\s+(?:me\s+)?(?:a|an)?\s*(?:(animated|moving|kinetic)\b|(?:[a-z]+\s+)??(animation)\b|.*?\b(motion\s+graphics)\b)/iu;
 
 const SHOW_FRAMES = /^\/frames$|\b(?:show|see|view)\b.*\bframes?\b/iu;
 const SHOW_SHOTS = /^\/shots$|\b(?:show|see|list|view)\b.*\bshots?\b/iu;
@@ -53,7 +63,11 @@ export function routeIntent(input: string, ctx: IntentContext): Intent {
   for (const pattern of GENERATE) {
     const m = pattern.exec(t);
     const topic = m?.[1]?.trim();
-    if (topic !== undefined && topic !== "") return { kind: "generate", topic };
+    if (topic !== undefined && topic !== "") {
+      // Only the words BEFORE the topic choose the renderer. "a video about the
+      // history of animation" is a film about animation, made of stills.
+      return { kind: "generate", topic, animated: ANIMATED.test(t.slice(0, t.length - topic.length)) };
+    }
   }
 
   // Everything below acts on a run. Without one they are not those intents at all —

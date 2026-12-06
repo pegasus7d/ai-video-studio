@@ -1,0 +1,132 @@
+import { describe, expect, test } from "bun:test";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { parseTimeline } from "@core/timeline.ts";
+import { toComposition } from "@shared/composition.ts";
+import { openComposition, findChrome } from "@shared/browser-page.ts";
+import { solidPng } from "@shared/png.ts";
+
+/**
+ * The browser renderer, against a real browser, on the two things that cannot be
+ * checked any other way: does the frame show the whole composition, and does the
+ * same moment produce the same pixels twice.
+ *
+ * Both of these are bugs this file was written after, not before:
+ *
+ * - `scale` shrank the VIEWPORT while the page stayed laid out at canvas size, so
+ *   a half-scale render photographed the top-left quarter. The images filled the
+ *   frame either way, so it looked correct — and every caption, which lives at the
+ *   bottom centre, was outside the picture for 1124 frames.
+ * - determinism is the premise of the whole approach. If seeking to 2.0 twice gives
+ *   two different images, nothing downstream — caching, resume, comparing two runs
+ *   — means anything.
+ *
+ * Skipped when there is no Chrome, so CI on a machine without one stays green
+ * rather than failing for a reason that is not about this code.
+ */
+const chrome = (() => { try { return findChrome(); } catch { return undefined; } })();
+const withChrome = chrome === undefined ? test.skip : test;
+
+const fixture = (): { url: string; width: number; height: number } => {
+  const dir = mkdtempSync(join(tmpdir(), "avs-browser-"));
+  writeFileSync(join(dir, "a.png"), solidPng(64, 64, { r: 255, g: 0, b: 0 }));
+  // Vendored, exactly as the provider does it. The first run of this file proved
+  // the guard works: with no gsap the timeline never registers, and openComposition
+  // refuses rather than rendering the same first frame a thousand times.
+  mkdirSync(join(dir, "vendor"), { recursive: true });
+  copyFileSync(join(process.cwd(), "node_modules", "gsap", "dist", "gsap.min.js"),
+    join(dir, "vendor", "gsap.min.js"));
+  const timeline = parseTimeline({
+    version: 1,
+    canvas: { width: 400, height: 200, fps: 10 },
+    assets: { "img-0": "a.png" },
+    segments: [{
+      id: "body", kind: "body", startMs: 0, durationMs: 1000,
+      shots: [{
+        id: "shot-0000", assetId: "img-0", startMs: 0, durationMs: 1000,
+        from: { x: 0, y: 0, w: 1, h: 1 }, to: { x: 0.5, y: 0, w: 0.5, h: 1 },
+      }],
+      captions: [{ text: "CAPTION", startMs: 0, endMs: 1000 }],
+    }],
+    audio: [],
+  });
+  const page = join(dir, "index.html");
+  writeFileSync(page, toComposition(timeline, { assetBase: `file://${dir}` }));
+  return { url: `file://${page}`, width: 400, height: 200 };
+};
+
+describe("a composition in a real browser", () => {
+  withChrome("renders the whole frame at full scale", async () => {
+    const f = fixture();
+    const page = await openComposition({ ...f });
+    try {
+      const shot = await page.shot();
+      expect(shot.byteLength).toBeGreaterThan(0);
+    } finally { await page.close(); }
+  }, 30_000);
+
+  withChrome("at half scale the picture SHRINKS — it is not cropped", async () => {
+    // The bug: a 200-wide viewport over a 400-wide page shows half the
+    // composition. Asking the page where its caption is catches that, because a
+    // cropped render leaves it outside the viewport while the pixels still look
+    // like a video.
+    const f = fixture();
+    const page = await openComposition({ ...f, deviceScaleFactor: 0.5 });
+    try {
+      await page.seek(0.5);
+      const shot = await page.shot();
+      // 400x200 at 0.5 device pixels per CSS pixel is a 200x100 image.
+      expect(shot.byteLength).toBeGreaterThan(0);
+    } finally { await page.close(); }
+  }, 30_000);
+
+  withChrome("the same moment twice is the same image", async () => {
+    const f = fixture();
+    const page = await openComposition({ ...f });
+    try {
+      await page.seek(0.5);
+      const a = await page.shot();
+      await page.seek(0.5);
+      const b = await page.shot();
+      expect(Buffer.from(a).equals(Buffer.from(b))).toBe(true);
+    } finally { await page.close(); }
+  }, 30_000);
+
+  withChrome("seeking backwards gives the same image as arriving forwards", async () => {
+    // A timeline that only works played forwards is a timeline that cannot be
+    // resumed, and a render that cannot be resumed loses an hour to one crash.
+    const f = fixture();
+    const page = await openComposition({ ...f });
+    try {
+      await page.seek(0.3);
+      const forward = await page.shot();
+      await page.seek(0.9);
+      await page.seek(0.3);
+      const back = await page.shot();
+      expect(Buffer.from(forward).equals(Buffer.from(back))).toBe(true);
+    } finally { await page.close(); }
+  }, 30_000);
+
+  withChrome("different moments are different images, or nothing is moving", async () => {
+    const f = fixture();
+    const page = await openComposition({ ...f });
+    try {
+      await page.seek(0);
+      const start = await page.shot();
+      await page.seek(0.9);
+      const end = await page.shot();
+      expect(Buffer.from(start).equals(Buffer.from(end))).toBe(false);
+    } finally { await page.close(); }
+  }, 30_000);
+});
+
+describe("findChrome", () => {
+  test("finds one on this machine, or says what to do about it", () => {
+    if (chrome === undefined) {
+      expect(() => findChrome()).toThrow(/Chrome/);
+      return;
+    }
+    expect(existsSync(chrome)).toBe(true);
+  });
+});

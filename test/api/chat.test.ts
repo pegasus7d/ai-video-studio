@@ -132,3 +132,23 @@ describe("an edit with no video to edit", () => {
     expect(replyTo("cut shot 1", ctx()).kind).toBe("staged");
   });
 });
+
+describe("animated or not", () => {
+  test("the words choose the renderer, and the reply says which", () => {
+    const m = replyTo("make an animated video about Voyager 1", ctx({ hasRun: false }));
+    expect(m.kind).toBe("generate");
+    expect(m.kind === "generate" ? m.animated : false).toBe(true);
+  });
+
+  test("a plain request stays on the renderer that finishes in minutes", () => {
+    const m = replyTo("make a video about Voyager 1", ctx({ hasRun: false }));
+    expect(m.kind === "generate" ? m.animated : true).toBe(false);
+  });
+
+  test("the topic is the subject either way", () => {
+    const a = replyTo("make an animated video about Voyager 1", ctx({ hasRun: false }));
+    const b = replyTo("make a video about Voyager 1", ctx({ hasRun: false }));
+    expect(a.kind === "generate" ? a.topic : "").toBe("Voyager 1");
+    expect(b.kind === "generate" ? b.topic : "").toBe("Voyager 1");
+  });
+});

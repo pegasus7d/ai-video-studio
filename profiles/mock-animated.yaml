@@ -1,0 +1,16 @@
+# Mock everything except the renderer: the fastest way to see a browser render.
+#
+# No models, so it costs seconds, and it is what a test or a first look should use.
+id: mock-animated
+
+route:
+  script: [fixture]
+  beats:  [naive]
+  tts:    [mock/tts]
+  stt:    [mock/stt]
+  image:  [mock/image]
+  video:  [none]
+  render: [browser/hyperframes]
+
+providers:
+  browser/hyperframes: { crf: 28, preset: ultrafast, scale: 0.5 }

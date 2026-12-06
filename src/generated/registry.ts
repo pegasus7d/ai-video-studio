@@ -32,6 +32,7 @@ import imageHybridPhotoOrGenerate from "@providers/image/hybrid-photo-or-generat
 import imageLocalFolder from "@providers/image/local-folder.ts";
 import imageMlxFlux2Klein from "@providers/image/mlx-flux2-klein.ts";
 import imageMock from "@providers/image/mock.ts";
+import renderBrowserHyperframes from "@providers/render/browser-hyperframes.ts";
 import renderFfmpegKenburns from "@providers/render/ffmpeg-kenburns.ts";
 import renderMock from "@providers/render/mock.ts";
 
@@ -58,6 +59,7 @@ export const PROVIDERS = [
   imageLocalFolder,
   imageMlxFlux2Klein,
   imageMock,
+  renderBrowserHyperframes,
   renderFfmpegKenburns,
   renderMock,
 ] as const;
