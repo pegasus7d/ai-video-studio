@@ -91,7 +91,7 @@ export function outOf<T>(artifact: Artifact, schema: z.ZodType<T>): T {
  * returns the last run that happened to WRITE something, not the last one that ran.
  */
 export function latestRun(db: Db, projectId?: string): string | undefined {
-  const latest = db.select().from(stageRuns).orderBy(desc(stageRuns.startedAt)).all();
+  const latest = db.select().from(stageRuns).orderBy(desc(stageRuns.startedAt), desc(stageRuns.seq)).all();
   for (const row of latest) {
     if (projectId === undefined) return row.runId;
     const any = db.select().from(artifacts)
@@ -151,5 +151,5 @@ export function artifactsUsedBy(db: Db, runId: string): Array<Artifact & { reuse
 
 export function stageRunsFor(db: Db, runId: string): StageRun[] {
   return db.select().from(stageRuns).where(eq(stageRuns.runId, runId))
-    .orderBy(asc(stageRuns.startedAt)).all();
+    .orderBy(asc(stageRuns.seq)).all();
 }

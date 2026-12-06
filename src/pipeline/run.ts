@@ -69,7 +69,7 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
     report: (unitId, message) => emit({ kind: "stage:note", stage: current, unitId, message }),
   };
 
-  for (const stage of topoSort(allStages())) {
+  for (const [seq, stage] of topoSort(allStages()).entries()) {
     current = stage.kind;
     const chain = resolveChain(stage, opts.profile);
     if (chain.length === 0) {
@@ -151,7 +151,7 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
     }
 
     putStageRun(opts.db, {
-      runId: opts.runId, stage: stage.kind, providerId: lastProvider,
+      runId: opts.runId, stage: stage.kind, seq, providerId: lastProvider,
       planned: plannedCount, reused: reusedCount,
       produced: rows.length - reusedCount, failed: outstanding.length,
       durationMs: Date.now() - stageStarted, startedAt: new Date(stageStarted),

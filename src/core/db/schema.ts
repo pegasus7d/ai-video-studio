@@ -88,6 +88,13 @@ export const stageRuns = sqliteTable(
   {
     runId: text("run_id").notNull(),
     stage: text("stage").notNull(),
+    /**
+     * Position in the topo order, 0-based. Execution order must NOT be derived from
+     * `startedAt`: mock stages finish inside a millisecond, so two stages routinely
+     * share a timestamp and the tie breaks arbitrarily — which showed up as a flaky
+     * test reporting `beats` before `script`.
+     */
+    seq: integer("seq").notNull(),
     /** The provider that ended up doing the work — the last one tried in the chain. */
     providerId: text("provider_id").notNull(),
     planned: integer("planned").notNull(),
