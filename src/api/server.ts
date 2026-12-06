@@ -114,7 +114,16 @@ interface StartOptions {
   projectId: string; fixtureDir: string; minutes: number;
 }
 
-/** Kick off a pipeline run and feed its events into the live registry. */
+/**
+ * Kick off a pipeline run and feed its events into the live registry.
+ *
+ * NOTE, and it is a real limitation: this runs IN the server process. Restarting the
+ * server to pick up a UI change therefore kills any render in flight — which is
+ * exactly how a fifteen-minute 14b run was lost. The CLI is unaffected because it owns
+ * its own process. Making the server survive a restart means running the pipeline as a
+ * child process and rebuilding live state from the manifest on boot; that is a real
+ * change and belongs in its own commit, so until then: do not restart while rendering.
+ */
 async function start(opts: StartOptions): Promise<void> {
   const stages = topoSort(allStages()).map((s) => s.kind);
   live.begin(opts.runId, stages);

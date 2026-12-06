@@ -115,12 +115,7 @@ export default function App() {
 
           <div className="flex flex-col gap-1.5">
             {run.stages.map((stage) => (
-              <StageRow
-                key={stage.stage}
-                stage={stage}
-                // image is the slow stage and the one worth watching; the rest start shut.
-                defaultOpen={stage.stage === "image"}
-              />
+              <StageRow key={stage.stage} stage={stage} />
             ))}
           </div>
 
