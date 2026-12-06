@@ -11,6 +11,7 @@ route:
   image:  [mock/image]
   video:  [none]
   upscale: [none]
+  music: [none]
   render: [ffmpeg/kenburns]
 
 providers:

@@ -1,0 +1,37 @@
+import { defineStage, unit } from "@core/stage.ts";
+import { MusicIn, MusicOut } from "@stages/music/schema.ts";
+
+/**
+ * One bed for the whole film.
+ *
+ * Upstream is `tts`, because the bed has to be as long as the narration and
+ * the narration's length is only known once it has been spoken. Planning from
+ * the script's word count would guess, and a bed that ends before the voice
+ * does is worse than no bed.
+ */
+export default defineStage<"music">({
+  kind: "music",
+  upstream: ["tts"],
+  io: { in: MusicIn, out: MusicOut },
+
+  async plan(upstream, ctx) {
+    // Upstream is a flat list of artifacts, filtered by stage — the same shape
+    // compose reads.
+    const durationMs = upstream
+      .filter((a) => a.stage === "tts")
+      .reduce((total, a) => total + Number((a.out as { durationMs?: number } | null)?.durationMs ?? 0), 0);
+    // No narration, no bed. A silent film with a drone under it is a different
+    // product, and nothing has asked for one.
+    if (durationMs <= 0) return [];
+
+    return [unit("music-0000", {
+      durationMs: Math.round(durationMs),
+      // One word, from the request's language-neutral default for now. A
+      // Direction will own this (docs/plans/03-direction.md); until then the
+      // bed is the same calm one for every film, which is still better than
+      // silence and is honest about being a default.
+      mood: "calm",
+      gainDb: -17,
+    }, ctx.seed)];
+  },
+});

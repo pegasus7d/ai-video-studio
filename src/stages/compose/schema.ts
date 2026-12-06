@@ -26,6 +26,17 @@ export const ComposeIn = z.strictObject({
     })),
   })).min(1),
   assets: z.record(z.string().min(1), z.string().min(1)),
+  /**
+   * A music bed under the whole film, when a music provider made one.
+   *
+   * Optional, so a profile routing `music: [none]` produces exactly the film
+   * it produced before — and so the unit's inputHash is unchanged for every
+   * run that has no bed, which is what keeps the cache honest.
+   */
+  bed: z.strictObject({
+    assetId: z.string().min(1),
+    gainDb: z.number(),
+  }).optional(),
 });
 
 export const ComposeOut = z.strictObject({ timelinePath: z.string().min(1), timeline: Timeline });

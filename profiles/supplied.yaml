@@ -7,6 +7,7 @@ route:
   stt:    [mlx/whisper-small, mock/stt]
   image:  [local/folder]
   video:  [none]
+  music: [ffmpeg/bed, none]
   render: [ffmpeg/kenburns]
 providers:
   local/folder: { dir: fixtures/spiderman/images }

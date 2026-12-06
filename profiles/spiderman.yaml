@@ -9,6 +9,7 @@ route:
   stt:    [mlx/whisper-small, mock/stt]
   image:  [mlx/flux2-klein, mock/image]
   video:  [none]
+  music: [ffmpeg/bed, none]
   render: [ffmpeg/kenburns]
 
 providers:

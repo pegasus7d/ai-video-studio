@@ -34,6 +34,15 @@ export interface ComposeInput {
    * script changes, and a stale edit should cost its own effect, not the whole run.
    */
   readonly edits?: Edits;
+  /**
+   * A music bed under the whole film.
+   *
+   * One track, not one per beat: a bed is continuous, and cutting it at every
+   * image change is what makes a bed sound stitched. Absent means silence,
+   * which is what every film here was until the check pointed out that six of
+   * eight had no sound under the voice at all.
+   */
+  readonly bed?: { assetId: string; gainDb: number } | undefined;
 }
 
 export function buildTimeline(input: ComposeInput): Timeline {
@@ -119,6 +128,14 @@ export function buildTimeline(input: ComposeInput): Timeline {
     }
 
     cursor += durationMs;
+  }
+
+  // The bed last, so it mixes under narration that is already placed.
+  if (input.bed !== undefined) {
+    audio.push({
+      id: "bed", assetId: input.bed.assetId, role: "music" as const,
+      startMs: 0, gainDb: input.bed.gainDb,
+    });
   }
 
   return parseTimeline({
