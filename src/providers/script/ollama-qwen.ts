@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
 import { chat, evict, isUp, type JsonSchema } from "@shared/ollama.ts";
+import { sectionPrompt } from "@shared/script-prompts.ts";
 import "@stages/script/schema.ts";
 
 /**
@@ -12,11 +13,33 @@ import "@stages/script/schema.ts";
  * revise, as a PLAIN LOOP inside the provider. No agentic framework. Every step's inputs
  * and outputs are known ahead of time; there is no runtime tool selection here.
  */
+/**
+ * The outline ALLOCATES facts, it does not just name sections.
+ *
+ * Headings alone let every section reach for the same material: with two sections and
+ * one page of notes, qwen told the Odell sighting twice and the overlap between
+ * sections stayed near 50% even with the full prior text in the prompt. Deciding up
+ * front which notes belong where is what actually partitions the story.
+ */
 const OUTLINE_SCHEMA: JsonSchema = {
   type: "object",
   properties: {
     title: { type: "string" },
-    sections: { type: "array", items: { type: "string" } },
+    sections: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          heading: { type: "string" },
+          covers: {
+            type: "array",
+            items: { type: "string" },
+            description: "The specific facts this section covers, and no other section.",
+          },
+        },
+        required: ["heading", "covers"],
+      },
+    },
   },
   required: ["title", "sections"],
 };
@@ -60,6 +83,13 @@ export default defineProvider<"script", {
     for (const unit of units) {
       try {
         const words = Math.round(unit.input.targetMinutes * params.wordsPerMinute);
+        const sources = unit.input.sources.trim();
+        // Grounding, when it is available. A model asked to recall history invents it;
+        // a model asked to retell supplied history mostly does not.
+        const grounding = sources === ""
+          ? ""
+          : `\n\nUse ONLY the facts in these notes. If a detail is not here, leave it ` +
+            `out — do not supply names, dates or places from memory.\n\nNOTES:\n"""${sources}"""`;
         const ask = (prompt: string, schema?: JsonSchema) =>
           chat({
             model: params.model, prompt, system: VOICE,
@@ -78,17 +108,12 @@ export default defineProvider<"script", {
 
         const perSection = Math.max(60, Math.round(words / outline.sections.length));
         const parts: string[] = [];
-        for (const [i, heading] of outline.sections.entries()) {
-          ctx.report(unit.unitId, `section ${i + 1}/${outline.sections.length}: ${heading}`);
-          let prose = await ask(
-            `Documentary: "${outline.title}". Write the narration for the section ` +
-              `"${heading}", about ${perSection} words.\n` +
-              (parts.length === 0
-                ? "This opens the film."
-                : `It follows:\n"""${parts[parts.length - 1]?.slice(-400) ?? ""}"""\n` +
-                  "Continue without repeating what was already said.") +
-              "\nReturn only the narration.",
-          );
+        for (const [i, section] of outline.sections.entries()) {
+          ctx.report(unit.unitId, `section ${i + 1}/${outline.sections.length}: ${section.heading}`);
+          let prose = await ask(sectionPrompt({
+            title: outline.title, sections: outline.sections, index: i,
+            written: parts, words: perSection, grounding,
+          }));
 
           if (params.revise) {
             // Critique then revise — the one agentic pattern ADR 0013 sanctions, as a
@@ -128,14 +153,21 @@ async function outlineWithRetry(
   prompt: string,
   report: (message: string) => void,
   attempts = 3,
-): Promise<{ title: string; sections: string[] }> {
+): Promise<{ title: string; sections: Array<{ heading: string; covers: string[] }> }> {
   let last = "";
   for (let attempt = 1; attempt <= attempts; attempt++) {
     last = await ask(prompt, OUTLINE_SCHEMA);
     try {
       const parsed = JSON.parse(last) as { title?: unknown; sections?: unknown };
       const sections = Array.isArray(parsed.sections)
-        ? parsed.sections.filter((x): x is string => typeof x === "string" && x.trim() !== "")
+        ? parsed.sections.flatMap((x) => {
+            const o = x as { heading?: unknown; covers?: unknown };
+            if (typeof o.heading !== "string" || o.heading.trim() === "") return [];
+            const covers = Array.isArray(o.covers)
+              ? o.covers.filter((c): c is string => typeof c === "string" && c.trim() !== "")
+              : [];
+            return [{ heading: o.heading, covers }];
+          })
         : [];
       if (sections.length > 0 && typeof parsed.title === "string" && parsed.title.trim() !== "") {
         return { title: parsed.title, sections };

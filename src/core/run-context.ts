@@ -34,6 +34,8 @@ export interface RunContext {
   readonly request: {
     readonly topic: string;
     readonly targetMinutes: number;
+    /** Reference material for the script stage; empty when none was supplied. */
+    readonly sources: string;
     readonly canvas: { readonly width: number; readonly height: number; readonly fps: number };
   };
 
