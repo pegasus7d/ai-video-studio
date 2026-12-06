@@ -1,4 +1,5 @@
 import { access } from "node:fs/promises";
+import { voiceFor } from "@shared/voices.ts";
 import { resolve } from "node:path";
 import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
@@ -21,7 +22,8 @@ export default defineProvider<"tts", { voice: string; speed: number; model: stri
     ramGB: 0.6, heavy: false, costPerUnit: 0, quality: 0.75, version: "1.0.0",
   },
   params: z.strictObject({
-    voice: z.string().default("af_heart"),
+    /** Empty means "pick one that speaks the run's language" — see shared/voices.ts. */
+    voice: z.string().default(""),
     speed: z.number().positive().default(1.0),
     model: z.string().default("prince-canuma/Kokoro-82M"),
   }),
@@ -42,12 +44,12 @@ export default defineProvider<"tts", { voice: string; speed: number; model: stri
       unitId: unit.unitId,
       text: unit.input.text,
       outPath: ctx.artifactPath("tts", unit.unitId, unit.inputHash, "wav"),
-      voice: params.voice,
+      voice: voiceFor(ctx.request.language, params.voice),
       speed: params.speed,
     }));
 
     const events = streamJsonl(PYTHON, ["-I", SCRIPT], jobs, {
-      env: { AVS_TTS_MODEL: params.model, AVS_TTS_VOICE: params.voice },
+      env: { AVS_TTS_MODEL: params.model, AVS_TTS_VOICE: voiceFor(ctx.request.language, params.voice) },
       signal: ctx.signal,
       onLog: (line) => ctx.report("tts", line),
     });
