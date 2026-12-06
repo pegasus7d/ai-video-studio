@@ -10,7 +10,7 @@
     "avs": "./src/cli/index.ts"
   },
   "scripts": {
-    "check": "bun run typecheck && bun run lint && bun run boundaries && bun run conventions && bun run db:check && bun run test",
+    "check": "bun run typecheck && bun run lint && bun run boundaries && bun run conventions && bun run gen:check && bun run db:check && bun run test",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "demo": "bun run src/cli/index.ts run fixtures/demo",
@@ -24,7 +24,9 @@
     "doctor": "bun run src/cli/index.ts doctor",
     "lint": "bun --bun node_modules/.bin/eslint src test",
     "boundaries": "bun --bun node_modules/dependency-cruiser/bin/dependency-cruiser.mjs src test --config .dependency-cruiser.cjs",
-    "conventions": "bun run scripts/conventions.ts"
+    "conventions": "bun run scripts/conventions.ts",
+    "gen:registry": "bun run scripts/gen-registry.ts",
+    "gen:check": "bun run scripts/gen-registry.ts --check"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

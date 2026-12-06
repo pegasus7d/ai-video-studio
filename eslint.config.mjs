@@ -30,8 +30,11 @@ export default tseslint.config(
     },
   },
   {
-    // core/registry.ts is the sanctioned exception to both rules above.
-    files: ["src/core/registry.ts"],
+    // Two sanctioned readers of the barrel: core/registry.ts, which is its only runtime
+    // consumer, and registry-sync.test.ts, which ADR 0003 names as the test that turns a
+    // forgotten registration into a CI failure — it cannot check the barrel without
+    // reading it.
+    files: ["src/core/registry.ts", "test/core/registry-sync.test.ts"],
     rules: { "no-restricted-syntax": "off" },
   },
   {
