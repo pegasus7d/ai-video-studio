@@ -226,6 +226,7 @@ IO but no provider.
 | `script` | `src/stages/script/schema.ts` | reserved |
 | `beats` | `src/stages/beats/schema.ts` | reserved |
 | `Beat` | `src/stages/beats/split.ts` (type, not a stage IO shape) | defined |
+| `SplitOptions` | `src/stages/beats/split.ts` (how many beats to end up with) | defined |
 | `tts` | `src/stages/tts/schema.ts` | reserved |
 | `stt` | `src/stages/stt/schema.ts` | reserved |
 | `image` | `src/stages/image/schema.ts` | reserved |

@@ -25,7 +25,10 @@ export interface ChatContext {
 }
 
 export type ChatMessage =
-  | { kind: "generate"; topic: string; animated: boolean }
+  | {
+      kind: "generate"; topic: string; animated: boolean;
+      minutes?: number; images?: number;
+    }
   | { kind: "staged"; ops: EditOp[]; described: string[] }
   | { kind: "render"; fromRun: string; atNode: string }
   | { kind: "frames"; runId: string }
@@ -52,7 +55,11 @@ export function replyTo(input: string, ctx: ChatContext): ChatMessage {
       // Governor is per-process so nothing below the API can prevent it.
       return ctx.busy
         ? { kind: "refused", reason: "A render is already going; one at a time on this machine." }
-        : { kind: "generate", topic: intent.topic, animated: intent.animated };
+        : {
+            kind: "generate", topic: intent.topic, animated: intent.animated,
+            ...(intent.minutes === undefined ? {} : { minutes: intent.minutes }),
+            ...(intent.images === undefined ? {} : { images: intent.images }),
+          };
 
     case "edit": {
       const refusal = checkOp(intent.op, ctx.shots);

@@ -100,7 +100,12 @@ export function chat(): Hono {
           runId: id, profileId,
           formatId: String(body["format"] ?? "long"),
           projectId: id, fixtureDir: "fixtures/demo",
-          minutes: Number(body["minutes"] ?? 4),
+          // The brief comes from the sentence: "a 10 second reel with three
+          // images" is a whole specification, and it is also the smallest useful
+          // test of a renderer change — three images is four minutes of GPU
+          // where fourteen is nineteen.
+          minutes: reply.minutes ?? Number(body["minutes"] ?? 4),
+          ...(reply.images === undefined ? {} : { images: reply.images }),
           stages: topoSort(allStages()).map((s) => s.kind),
           topic: reply.topic,
           ...(sources === undefined ? {} : { sources }),

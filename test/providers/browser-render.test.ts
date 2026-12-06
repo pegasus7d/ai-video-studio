@@ -130,3 +130,65 @@ describe("findChrome", () => {
     expect(existsSync(chrome)).toBe(true);
   });
 });
+
+describe("the Ken Burns move, measured in a real browser", () => {
+  /**
+   * The transform was written `translate() scale()`, which CSS applies right to
+   * left — so the scale happened first and the pan moved by a percentage of the
+   * UNSCALED size, landing short by the zoom factor. A unit test on the string
+   * cannot see that, and a screenshot of a solid-colour mock image cannot either:
+   * a pan across one flat colour looks identical whether it works or not.
+   *
+   * Numbers can see it. At the end of this shot the visible rect is the right
+   * half of the image, so the <img> must be twice the canvas width and shifted
+   * left by exactly one canvas width.
+   */
+  withChrome("at the start the image exactly covers the canvas", async () => {
+    const f = fixture();
+    const page = await openComposition({ ...f });
+    try {
+      await page.seek(0);
+      const r = await page.rect("#shot-0000 img");
+      expect(r?.width).toBeCloseTo(400, 0);
+      expect(r?.x).toBeCloseTo(0, 0);
+    } finally { await page.close(); }
+  }, 30_000);
+
+  withChrome("at the end it is zoomed 2x and shifted a full canvas left", async () => {
+    // to = { x: 0.5, w: 0.5 }: show the right half. Scale 2, offset -400.
+    // The old order gave -200 — half the pan, and a frame that still looked fine.
+    const f = fixture();
+    const page = await openComposition({ ...f });
+    try {
+      await page.seek(0.999);
+      const r = await page.rect("#shot-0000 img");
+      expect(r?.width).toBeCloseTo(800, 0);
+      expect(r?.x).toBeCloseTo(-400, 0);
+    } finally { await page.close(); }
+  }, 30_000);
+
+  withChrome("halfway is halfway, so the move is a move and not a jump", async () => {
+    const f = fixture();
+    const page = await openComposition({ ...f });
+    try {
+      await page.seek(0.5);
+      const r = await page.rect("#shot-0000 img");
+      expect(r?.width).toBeGreaterThan(500);
+      expect(r?.width).toBeLessThan(700);
+    } finally { await page.close(); }
+  }, 30_000);
+
+  withChrome("the caption sits inside the frame, at any scale", async () => {
+    // The crop bug: a half-scale render photographed the top-left quarter, so the
+    // caption at the bottom centre was outside the picture entirely.
+    const f = fixture();
+    const page = await openComposition({ ...f, deviceScaleFactor: 0.5 });
+    try {
+      await page.seek(0.5);
+      const r = await page.rect("#cue-0 span");
+      expect(r).toBeDefined();
+      expect((r?.y ?? 0) + (r?.height ?? 0)).toBeLessThanOrEqual(200);
+      expect(r?.x ?? -1).toBeGreaterThanOrEqual(0);
+    } finally { await page.close(); }
+  }, 30_000);
+});

@@ -24,6 +24,8 @@ export interface SpawnOptions {
   projectId: string;
   fixtureDir: string;
   minutes: number;
+  /** How many images the person asked for; one beat each. */
+  images?: number;
   stages: ReadonlyArray<string>;
   /** A typed topic, written to a fixture dir before the child starts. */
   topic?: string;
@@ -107,6 +109,7 @@ export function spawnRun(opts: SpawnOptions): void {
       "--format", opts.formatId,
       "--project", opts.projectId,
       "--minutes", String(opts.minutes),
+      ...(opts.images === undefined ? [] : ["--images", String(opts.images)]),
       "--run-id", opts.runId,
     ],
     // detached + unref: the render outlives the server. That is the entire point.
