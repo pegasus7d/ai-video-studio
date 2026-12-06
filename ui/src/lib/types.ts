@@ -26,6 +26,8 @@ export interface RunView {
   startedAt: number;
   endedAt?: number;
   status: "running" | "done" | "failed";
+  /** What the run is about, from the manifest. An id tells a person nothing. */
+  topic?: string;
   stages: StageView[];
   outputs: string[];
 }

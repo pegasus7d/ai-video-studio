@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Clapperboard, Film, Pencil, Sparkles } from "lucide-react";
 import { ChatTurn } from "@/components/chat-turn";
 import { Composer } from "@/components/composer";
+import { Sidebar } from "@/components/sidebar";
 import { cn } from "@/lib/utils";
 import { useThread } from "@/lib/use-thread";
 import type { Reply } from "@/lib/chat-types";
+import type { RunView } from "@/lib/types";
 
 /**
  * The whole product, from one box.
@@ -28,6 +30,37 @@ export function ChatPage() {
   const bottom = useRef<HTMLDivElement>(null);
 
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth" }); }, [turns]);
+
+  useEffect(() => {
+    void fetch("/api/runs")
+      .then((r) => r.json() as Promise<{ runs: RunView[] }>)
+      .then((b) => {
+        // History hands a run over through one key rather than a route param, so
+        // the chat stays the only page that owns thread state.
+        const pending = localStorage.getItem("avs.resume");
+        if (pending === null) return;
+        localStorage.removeItem("avs.resume");
+        const run = b.runs.find((r) => r.runId === pending);
+        if (run !== undefined) {
+          setThread({
+            turns: [{ role: "studio", reply: { kind: "run", runId: run.runId } }],
+            runId: run.runId,
+          });
+        }
+      })
+      .catch(() => undefined);
+    // setThread is stable enough for a mount-only effect; resuming twice would
+    // overwrite a conversation the person had already started.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** Pick up an earlier run: its card goes in the stream and the thread stands on it. */
+  const resume = (run: RunView): void => {
+    setThread({
+      turns: [{ role: "studio", reply: { kind: "run", runId: run.runId } }],
+      runId: run.runId,
+    });
+  };
 
   const send = useCallback(async (text: string) => {
     setThread({ ...thread, turns: [...thread.turns, { role: "you", text }] });
@@ -67,9 +100,14 @@ export function ChatPage() {
   const empty = turns.length === 0;
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="flex items-center justify-between px-6 py-4">
-        <span className="text-sm font-semibold tracking-tight">ai video studio</span>
+    <div className="flex h-screen">
+      <Sidebar
+        {...(runId === undefined ? {} : { currentRunId: runId })}
+        onNew={clearThread}
+        onPick={resume}
+      />
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <header className="flex items-center justify-end px-6 py-4">
         <nav className="flex items-center gap-4">
           {runId !== undefined && (
             <span className="mono text-[11px] text-muted-foreground">
@@ -119,6 +157,7 @@ export function ChatPage() {
               </button>
             ))}
           </div>
+
         </main>
       ) : (
         <>
@@ -140,6 +179,7 @@ export function ChatPage() {
           </div>
         </>
       )}
+    </div>
     </div>
   );
 }
