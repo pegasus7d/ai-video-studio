@@ -1,5 +1,6 @@
 import type { StageKind } from "@core/stage-kinds.ts";
 import type { Provider } from "@core/provider.ts";
+import type { Edits } from "@core/edits.ts";
 
 export interface LlmCallRecord {
   readonly unitId: string;
@@ -49,6 +50,14 @@ export interface RunContext {
     readonly sources: string;
     /** ISO 639-1, from the profile. What the script, the voice and the captions share. */
     readonly language: string;
+    /**
+     * Changes a person asked for, folded. Empty on a fresh run.
+     *
+     * Arrives through the run rather than through params because a pure stage has
+     * none (`pipeline/resolve.ts`), and compose must see it before it hashes its
+     * input — otherwise an edit would not invalidate the cached Timeline.
+     */
+    readonly edits: Edits;
     readonly canvas: { readonly width: number; readonly height: number; readonly fps: number };
   };
 

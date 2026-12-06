@@ -17,7 +17,7 @@ const ctx = {
   workDir: "/tmp/avs-contract", artifactsDir: "/tmp/avs-contract",
   artifactPath: () => "/tmp/avs-contract/x",
   seed: 0, signal: new AbortController().signal,
-  request: { topic: "t", targetMinutes: 1, sources: "", language: "en", canvas: { width: 16, height: 16, fps: 1 } },
+  request: { topic: "t", targetMinutes: 1, sources: "", language: "en", edits: { shots: {}, captions: {} }, canvas: { width: 16, height: 16, fps: 1 } },
   providersFor, paramsFor: () => ({}), report: () => {}, recordLlm: () => {},
 } satisfies RunContext;
 

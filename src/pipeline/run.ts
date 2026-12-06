@@ -8,6 +8,7 @@ import type { RunContext } from "@core/run-context.ts";
 import type { StageIn, StageKind } from "@core/stage-kinds.ts";
 import type { WorkUnit } from "@core/provider.ts";
 import type { Format, Profile } from "@core/config/profile.schema.ts";
+import type { Edits } from "@core/edits.ts";
 import { topoSort } from "@pipeline/topo.ts";
 import { makeContext } from "@pipeline/context.ts";
 import { pathsFor, persist } from "@pipeline/persist.ts";
@@ -27,6 +28,8 @@ export interface RunOptions {
   readonly topic: string;
   readonly targetMinutes: number;
   readonly sources?: string;
+  /** Folded edits for this run; absent means a clean render. */
+  readonly edits?: Edits;
   readonly signal?: AbortSignal;
   readonly onEvent?: (e: RunEvent) => void;
   /**

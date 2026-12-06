@@ -16,7 +16,7 @@ const ctx: RunContext = {
   artifactPath: (stage, unitId, inputHash, ext) =>
     join(dir, stage, `${unitId}-${inputHash.slice(0, 12)}.${ext}`),
   signal: new AbortController().signal,
-  request: { topic: "t", targetMinutes: 1, sources: "", language: "en", canvas: { width: 1920, height: 1080, fps: 30 } },
+  request: { topic: "t", targetMinutes: 1, sources: "", language: "en", edits: { shots: {}, captions: {} }, canvas: { width: 1920, height: 1080, fps: 30 } },
   providersFor: () => [],
   paramsFor: () => ({}),
   report: () => {},
