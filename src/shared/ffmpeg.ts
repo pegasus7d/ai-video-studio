@@ -13,6 +13,15 @@ export interface RenderArgsOptions {
   readonly outPath: string;
   readonly crf?: number;
   readonly preset?: string;
+  /**
+   * How a source image meets a canvas of a different shape.
+   *
+   * `cover` crops to fill — right for generated images already made at canvas size,
+   * wrong for a supplied portrait, which it beheads. `contain` letterboxes. `blur`
+   * fits the image and fills the margins with a blurred enlargement of itself, which
+   * is what vertical shorts normally look like.
+   */
+  readonly fit?: "cover" | "contain" | "blur";
 }
 
 interface FlatShot {
@@ -40,7 +49,7 @@ export function buildRenderArgs(opts: RenderArgsOptions): string[] {
     // FRAME, so `-loop 1 -t 1` would feed it fps frames and multiply the shot length by
     // fps. Reading the still once makes `d` the single source of the shot's duration.
     args.push("-i", resolve(assetPaths, shot.assetId));
-    filters.push(zoompanChain(i, shot, width, height, fps));
+    filters.push(zoompanChain(i, shot, width, height, fps, opts.fit ?? "cover"));
   });
 
   timeline.audio.forEach((track) => {
@@ -74,7 +83,10 @@ export function buildRenderArgs(opts: RenderArgsOptions): string[] {
 }
 
 /** Pre-scale before zoompan: it samples at integer steps, and a bigger source hides the jitter. */
-function zoompanChain(i: number, shot: FlatShot, width: number, height: number, fps: number): string {
+function zoompanChain(
+  i: number, shot: FlatShot, width: number, height: number, fps: number,
+  fit: "cover" | "contain" | "blur",
+): string {
   const frames = Math.max(1, Math.round((shot.durationMs / 1000) * fps));
   const sw = width * 2;
   const sh = height * 2;
@@ -86,10 +98,28 @@ function zoompanChain(i: number, shot: FlatShot, width: number, height: number, 
   const x = `(${num(shot.from.x)}+(${num(shot.to.x - shot.from.x)})*${p})*iw`;
   const y = `(${num(shot.from.y)}+(${num(shot.to.y - shot.from.y)})*${p})*ih`;
 
+  const pan = `zoompan=z='${z}':x='${x}':y='${y}':d=${frames}:s=${width}x${height}:fps=${fps}`;
+
+  if (fit === "cover") {
+    return (
+      `[${i}:v]scale=${sw}:${sh}:force_original_aspect_ratio=increase,` +
+      `crop=${sw}:${sh},setsar=1,${pan}[v${i}]`
+    );
+  }
+  if (fit === "contain") {
+    return (
+      `[${i}:v]scale=${sw}:${sh}:force_original_aspect_ratio=decrease,` +
+      `pad=${sw}:${sh}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,${pan}[v${i}]`
+    );
+  }
+  // blur: the whole image is visible, and the margins are a blurred enlargement of it
+  // rather than black bars — the usual look for a vertical cut from landscape source.
   return (
-    `[${i}:v]scale=${sw}:${sh}:force_original_aspect_ratio=increase,` +
-    `crop=${sw}:${sh},setsar=1,` +
-    `zoompan=z='${z}':x='${x}':y='${y}':d=${frames}:s=${width}x${height}:fps=${fps}[v${i}]`
+    `[${i}:v]split=2[bg${i}][fg${i}];` +
+    `[bg${i}]scale=${sw}:${sh}:force_original_aspect_ratio=increase,crop=${sw}:${sh},` +
+    `boxblur=luma_radius=24:luma_power=2,setsar=1[bgb${i}];` +
+    `[fg${i}]scale=${sw}:${sh}:force_original_aspect_ratio=decrease,setsar=1[fgs${i}];` +
+    `[bgb${i}][fgs${i}]overlay=(W-w)/2:(H-h)/2,${pan}[v${i}]`
   );
 }
 

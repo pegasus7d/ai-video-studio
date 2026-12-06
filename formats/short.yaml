@@ -1,0 +1,8 @@
+# Vertical, for shorts. 1080x1920 is 9:16; both dimensions are multiples of 16, so
+# neither ffmpeg nor FLUX rounds them.
+id: short
+canvas:
+  width: 1080
+  height: 1920
+  fps: 30
+container: mp4

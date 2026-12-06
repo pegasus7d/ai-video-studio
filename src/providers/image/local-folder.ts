@@ -4,6 +4,7 @@ import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
 import { runCommand } from "@core/sidecar.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
+import { keysFor, matchImage } from "@shared/image-match.ts";
 import "@stages/image/schema.ts";
 
 /**
@@ -20,7 +21,7 @@ import "@stages/image/schema.ts";
  */
 const IMAGE_EXT = new Set([".png", ".jpg", ".jpeg", ".webp", ".avif"]);
 
-export default defineProvider<"image", { dir: string; cycle: boolean }>({
+export default defineProvider<"image", { dir: string; cycle: boolean; assign: Record<string, string> }>({
   meta: {
     id: "local/folder", stage: "image", backend: "fixture",
     ramGB: 0, heavy: false, costPerUnit: 0, quality: 0.9, version: "1.0.0",
@@ -30,6 +31,11 @@ export default defineProvider<"image", { dir: string; cycle: boolean }>({
     dir: z.string().default(""),
     /** Reuse images from the start when there are fewer than beats. */
     cycle: z.boolean().default(true),
+    /**
+     * unitId -> absolute file path, set by a router that has already decided. Without
+     * it this provider matches by filename and falls back to index order.
+     */
+    assign: z.record(z.string(), z.string()).default({}),
   }),
 
   async isAvailable() {
@@ -77,9 +83,17 @@ export default defineProvider<"image", { dir: string; cycle: boolean }>({
 
     const bin = await resolveFfmpeg();
 
+    const supplied = files.map((f) => ({ path: f, keys: keysFor(f) }));
+
     for (const [i, unit] of units.entries()) {
       try {
-        const name = files[params.cycle ? i % files.length : Math.min(i, files.length - 1)];
+        // Prefer the image whose filename names something the beat mentions, so
+        // `peter.png` lands on a beat about Peter rather than on beat 0. Index order
+        // is only the fallback when nothing matches.
+        const assigned = params.assign[unit.unitId];
+        const matched = assigned ?? matchImage(unit.input.prompt, supplied)?.path;
+        const name = matched
+          ?? files[params.cycle ? i % files.length : Math.min(i, files.length - 1)];
         if (name === undefined) throw new Error("no image available for this beat");
 
         const source = join(dir, name);

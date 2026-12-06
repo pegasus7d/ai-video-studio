@@ -13,15 +13,19 @@ import "@stages/render/schema.ts";
  * long-form body; the browser renderer stays deferred because it only improves shorts
  * and intros (06-build-order, Deferred).
  */
-export default defineProvider<"render", { crf: number; preset: string; captions: boolean }>({
+export default defineProvider<"render", { crf: number; preset: string; captions: boolean; fit: "cover" | "contain" | "blur" }>({
   meta: {
     id: "ffmpeg/kenburns", stage: "render", backend: "ffmpeg",
-    ramGB: 0.5, heavy: false, costPerUnit: 0, quality: 0.7, version: "1.0.0",
+    ramGB: 0.5, heavy: false, costPerUnit: 0, quality: 0.7, version: "1.1.0",
   },
   params: z.strictObject({
     crf: z.number().int().min(0).max(51).default(18),
     preset: z.string().default("medium"),
     captions: z.boolean().default(true),
+    /** cover crops to fill, contain letterboxes, blur fills the margins with a
+     *  blurred enlargement. Supplied photos want contain or blur; generated images
+     *  made at canvas size want cover. */
+    fit: z.enum(["cover", "contain", "blur"]).default("cover"),
   }),
   async isAvailable() {
     try {
@@ -60,7 +64,8 @@ export default defineProvider<"render", { crf: number; preset: string; captions:
         }
 
         const args = buildRenderArgs({
-          timeline, assetPaths, assPath, outPath, crf: params.crf, preset: params.preset,
+          timeline, assetPaths, assPath, outPath,
+          crf: params.crf, preset: params.preset, fit: params.fit,
         });
         await runOrThrow(bin.path, args, { signal: ctx.signal });
 

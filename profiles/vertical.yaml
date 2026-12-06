@@ -1,0 +1,25 @@
+# 9:16 short. Photographs where a beat names a person, generated images elsewhere,
+# and blurred fill so a landscape source is never cropped to a chin.
+id: vertical
+
+route:
+  script: [ollama/qwen, fixture]
+  beats:  [ollama/qwen-beats, naive]
+  tts:    [mlx/kokoro, mock/tts]
+  stt:    [mlx/whisper-small, mock/stt]
+  image:  [hybrid/photo-or-generate]
+  video:  [none]
+  render: [ffmpeg/kenburns]
+
+providers:
+  hybrid/photo-or-generate:
+    dir: fixtures/spiderman/images
+    photoProvider: local/folder
+    generateProvider: mlx/flux2-klein
+    match: embedding          # lexical = filename match; embedding = meaning match
+    embedModel: nomic-embed-text
+    threshold: 0.62
+  ollama/qwen-beats:
+    style: cinematic still, rain-slick New York at night, muted teal and amber grade
+  mlx/flux2-klein: { steps: 4 }
+  ffmpeg/kenburns: { crf: 28, preset: veryfast, captions: true, fit: blur }

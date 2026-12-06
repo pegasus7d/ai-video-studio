@@ -28,6 +28,7 @@ import ttsMlxKokoro from "@providers/tts/mlx-kokoro.ts";
 import ttsMock from "@providers/tts/mock.ts";
 import sttMlxWhisper from "@providers/stt/mlx-whisper.ts";
 import sttMock from "@providers/stt/mock.ts";
+import imageHybridPhotoOrGenerate from "@providers/image/hybrid-photo-or-generate.ts";
 import imageLocalFolder from "@providers/image/local-folder.ts";
 import imageMlxFlux2Klein from "@providers/image/mlx-flux2-klein.ts";
 import imageMock from "@providers/image/mock.ts";
@@ -53,6 +54,7 @@ export const PROVIDERS = [
   ttsMock,
   sttMlxWhisper,
   sttMock,
+  imageHybridPhotoOrGenerate,
   imageLocalFolder,
   imageMlxFlux2Klein,
   imageMock,
