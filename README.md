@@ -58,6 +58,25 @@ bun run ui:build && bun run ui     # http://127.0.0.1:4321
 Renders launched from the UI run as **detached child processes** followed through their
 log, so restarting the server does not kill a render in flight.
 
+## Editing
+
+A render takes minutes; wanting one shot longer should not cost another one.
+
+```
+make shot 2 seven seconds      →  retime
+cut shot 4                     →  removes it, closes the gap
+shot 6 zoom in                 →  Ken Burns preset
+in shot 2 change "forgot" to "lost"
+```
+
+Instructions become **typed, validated edits** — never a free-form mutation of the
+timeline — and are applied inside the compose fold, so narration and captions stay in
+sync. An edit recomputes compose and render only; everything upstream is reused.
+
+History is an append-only content-addressed DAG, so you can **branch, go back, and come
+forward again**. Stepping back to a state you have already rendered is a cache hit, not
+a re-render. See [`docs/10-editing.md`](docs/10-editing.md).
+
 ## Quick start
 
 ```bash

@@ -58,6 +58,7 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `runs` / `Run` | drizzle table | `src/core/db/schema.ts` | — | defined |
 | `llmCalls` / `LlmCall` | drizzle table | `src/core/db/schema.ts` | — | defined |
 | `LlmCallRecord` | interface | `src/core/run-context.ts` | — | defined |
+| `editNodes` / `EditNodeRow` | drizzle table | `src/core/db/edits-schema.ts` | — | defined |
 | `JsonSchema` | type | `src/shared/ollama.ts` | — | defined |
 | `SuppliedImage` / `DescribedImage` | interface | `src/shared/image-match.ts` | — | defined |
 | `Finding` / `Level` | type | `src/cli/finding.ts` | — | defined |

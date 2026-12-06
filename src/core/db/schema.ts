@@ -178,18 +178,3 @@ export const llmCalls = sqliteTable(
 );
 
 export type LlmCall = typeof llmCalls.$inferSelect;
-
-/** The edit history, as a content-addressed DAG. See `core/edit-store.ts`. */
-export const editNodes = sqliteTable("edit_nodes", {
-  id: text("id").primaryKey(),
-  /** The render this history hangs off. A graph outlives the runs that render it. */
-  rootRunId: text("root_run_id").notNull(),
-  /** Null at the root of a history. */
-  parentId: text("parent_id"),
-  /** The EditOp, as JSON. Validated by `EditOp` before it is written. */
-  op: text("op").notNull(),
-  /** What the person actually typed, kept for the trace. */
-  instruction: text("instruction").notNull().default(""),
-  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
-});
-export type EditNodeRow = typeof editNodes.$inferSelect;
