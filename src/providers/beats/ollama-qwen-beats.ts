@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { shotSystemPrompt } from "@shared/shot-prompts.ts";
 import { defineProvider } from "@core/provider.ts";
 import { chat, evict, isUp, type JsonSchema } from "@shared/ollama.ts";
 import { splitIntoBeats } from "@stages/beats/split.ts";
@@ -39,10 +40,12 @@ const BEATS_SCHEMA: JsonSchema = {
 /** The model the last run actually used, so unload() can release the right one. */
 let loaded: string | undefined;
 
-export default defineProvider<"beats", { model: string; style: string; temperature: number }>({
+export default defineProvider<"beats", {
+  model: string; style: string; temperature: number; avoidFaces: boolean;
+}>({
   meta: {
     id: "ollama/qwen-beats", stage: "beats", backend: "ollama",
-    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.0.0",
+    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.1.0",
   },
   params: z.strictObject({
     model: z.string().default("qwen2.5:7b-instruct"),
@@ -51,6 +54,14 @@ export default defineProvider<"beats", { model: string; style: string; temperatu
       "cinematic still, muted colour grade, shallow depth of field, natural light",
     ),
     temperature: z.number().min(0).max(2).default(0.6),
+    /**
+     * Keep invented faces out of generated shots.
+     *
+     * FLUX cannot be asked for a specific person, so fourteen shots of "a young man"
+     * are fourteen different men — a continuity error in a film about one person.
+     * On by default; turn it off for a run that supplies a portrait for every beat.
+     */
+    avoidFaces: z.boolean().default(true),
   }),
   async isAvailable() {
     return (await isUp())
@@ -87,10 +98,7 @@ export default defineProvider<"beats", { model: string; style: string; temperatu
           schema: BEATS_SCHEMA,
           purpose: "beats",
           onCall: (call) => ctx.recordLlm({ unitId: unit.unitId, ...call }),
-          system:
-            "You turn narration into shot descriptions for a documentary editor. " +
-            "Each description says what is ON SCREEN — subject, setting, light, framing. " +
-            "Never include names, dialogue, on-screen text, or abstract ideas.",
+          system: shotSystemPrompt(params.avoidFaces),
           prompt:
             `For each numbered line below, describe the single image shown while it is ` +
             `spoken. Return the line unchanged as "text" and the shot as "imagePrompt".\n\n` +
