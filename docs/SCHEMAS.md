@@ -41,6 +41,8 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `EditOp` | zod + type | `src/core/edits.ts` | — | defined |
 | `Edits` | zod + type | `src/core/edits.ts` | `KenBurnsRect` | defined |
 | `MOTION` / `MotionPreset` | const + type | `src/core/edits.ts` | `KenBurnsRect` | defined |
+| `EditNode` | zod + type | `src/core/edit-history.ts` | `EditOp` | defined |
+| `EditGraph` | zod + type | `src/core/edit-history.ts` | `EditNode` | defined |
 
 ## Persistence (ADR 0008 / ADR 0010)
 
