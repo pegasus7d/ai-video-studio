@@ -18,6 +18,14 @@ export function createDb(path: string): Db {
   const sqlite = new Database(path);
   if (path !== ":memory:") sqlite.exec("PRAGMA journal_mode = WAL;");
   sqlite.exec("PRAGMA foreign_keys = ON;");
+  // WAL alone is not enough. Without a busy timeout SQLite returns SQLITE_BUSY the
+  // instant a write lock is held rather than waiting for it, and `migrate()` below
+  // runs on every open — so two renders started together collide at the busiest
+  // moment there is. One died exactly that way, silently, because the spawned
+  // child's stdio was ignored and it never reached the point of writing a log.
+  // Five seconds is far longer than any write here takes and far shorter than a
+  // render, so a genuine deadlock still surfaces rather than hanging forever.
+  sqlite.exec("PRAGMA busy_timeout = 5000;");
   const db = drizzle(sqlite, { schema });
   migrate(db, { migrationsFolder: MIGRATIONS });
   return db;

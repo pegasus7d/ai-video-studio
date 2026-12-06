@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, openSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import type { RunEvent } from "@pipeline/run.ts";
@@ -105,6 +105,7 @@ export function markInterrupted(runId: string): void {
 
 export function spawnRun(opts: SpawnOptions): void {
   live.begin(opts.runId, opts.stages);
+  mkdirSync(resolve("runs", opts.runId), { recursive: true });
   const child = spawn(
     "bun",
     [
@@ -116,7 +117,13 @@ export function spawnRun(opts: SpawnOptions): void {
       "--run-id", opts.runId,
     ],
     // detached + unref: the render outlives the server. That is the entire point.
-    { cwd: process.cwd(), detached: true, stdio: "ignore" },
+    // stderr goes to a file rather than /dev/null: a child that dies before it can
+    // write its own run.log otherwise leaves NOTHING, and the only symptom is a run
+    // that never starts. That happened.
+    {
+      cwd: process.cwd(), detached: true,
+      stdio: ["ignore", "ignore", openSync(join(resolve("runs", opts.runId), "spawn.err"), "a")],
+    },
   );
   child.unref();
   void follow(opts.runId);

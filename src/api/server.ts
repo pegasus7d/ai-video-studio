@@ -121,7 +121,8 @@ export function createServer(): Hono {
     // because both are job submission, not a resource create.
     const fromRun = body["fromRun"];
     if (typeof fromRun === "string" && fromRun !== "") {
-      const { status, body: out } = await submitEdit(fromRun, body["edits"] ?? {});
+      const atNode = typeof body["atNode"] === "string" ? body["atNode"] : undefined;
+      const { status, body: out } = await submitEdit(fromRun, body["edits"] ?? {}, atNode);
       return c.json(out, status as 200);
     }
 
