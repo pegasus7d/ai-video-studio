@@ -69,3 +69,18 @@ describe("unsupportedClaims", () => {
     expect(unsupportedClaims("Anything at all about Thanos.", "")).toEqual([]);
   });
 });
+
+describe("sentence openers swept into a proper-noun run", () => {
+  const notes = "Bill Metzger and Damage Control are the antagonists. Four years passed.";
+
+  test("does not flag a name that IS in the notes because an adverb preceded it", () => {
+    // Observed live: "Meanwhile Bill Metzger" was reported unsupported and triggered a
+    // pointless revise, even though Bill Metzger is right there in the notes.
+    expect(unsupportedClaims("Meanwhile Bill Metzger moves unseen.", notes)).toEqual([]);
+  });
+
+  test("still catches a genuinely unsupported name after an adverb", () => {
+    expect(unsupportedClaims("Meanwhile Norman Osborn watches.", notes).join(" "))
+      .toContain("Norman Osborn");
+  });
+});

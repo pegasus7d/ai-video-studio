@@ -13,6 +13,15 @@
  */
 
 /** Sentence openers and discourse words that carry no claim. */
+/** Adverbs and connectives that open a sentence and get swept into a proper-noun run.
+ *  "Meanwhile Bill Metzger" matched nothing and flagged a name that WAS in the notes. */
+const OPENERS = new Set([
+  "meanwhile", "however", "then", "later", "soon", "today", "tonight", "yesterday",
+  "eventually", "finally", "suddenly", "instead", "afterwards", "afterward",
+  "elsewhere", "together", "throughout", "during", "within", "above", "below",
+  "four", "three", "two", "one", "five", "six", "seven", "eight", "nine", "ten",
+]);
+
 const NEUTRAL = new Set([
   "the", "a", "an", "and", "but", "or", "if", "when", "while", "after", "before",
   "this", "that", "these", "those", "it", "its", "they", "their", "there", "then",
@@ -66,7 +75,13 @@ function properNouns(text: string): string[] {
       // Released. A multi-word run there ("Tom Holland returns") still counts. The cost
       // is missing a lone proper noun that opens a sentence; the alternative is a false
       // alarm on every sentence, which would train the reader to ignore the warnings.
-      if (run.length > 1 || (run.length === 1 && runStart > 0)) out.push(run.join(" "));
+      // Drop a sentence-opening adverb that has been swept into the run, then apply
+      // the single-word rule to what is left.
+      let words = run;
+      if (runStart === 0 && words.length > 1 && OPENERS.has((words[0] ?? "").toLowerCase())) {
+        words = words.slice(1);
+      }
+      if (words.length > 1 || (words.length === 1 && runStart > 0)) out.push(words.join(" "));
       run = [];
     };
     for (const [i, raw] of words.entries()) {

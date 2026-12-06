@@ -1,0 +1,142 @@
+import { readdir } from "node:fs/promises";
+import { basename, join, resolve } from "node:path";
+import { z } from "zod";
+import { defineProvider, type UnitResult, type WorkUnit } from "@core/provider.ts";
+import type { StageIn, StageOut } from "@core/stage-kinds.ts";
+import { readFile } from "node:fs/promises";
+import { cosine, embed } from "@shared/ollama.ts";
+import {
+  bestByEmbedding, keysFor, matchImage,
+  type DescribedImage, type SuppliedImage,
+} from "@shared/image-match.ts";
+import "@stages/image/schema.ts";
+
+/**
+ * Photographs where identity matters, generated images everywhere else.
+ *
+ * A diffusion model cannot produce a specific person — asked for Spider-Man it gives a
+ * generic figure — but it is good at a rain-slick street at night. So each beat is
+ * routed by whether it names someone a supplied photograph covers.
+ *
+ * This is the POLICY PROVIDER pattern ADR 0005 describes: it dispatches to siblings by
+ * id through ctx.providersFor() and never imports one, because importing a sibling
+ * would hard-wire the choice the profile is supposed to make.
+ */
+const IMAGE_EXT = /\.(png|jpe?g|webp|avif)$/iu;
+
+export default defineProvider<"image", {
+  dir: string; photoProvider: string; generateProvider: string;
+  match: "lexical" | "embedding"; embedModel: string; threshold: number;
+}>({
+  meta: {
+    id: "hybrid/photo-or-generate", stage: "image", backend: "mock",
+    // The work happens in whichever sibling it delegates to; this provider holds
+    // nothing itself, so the Governor leases on the sibling's own meta.
+    ramGB: 0, heavy: false, costPerUnit: 0, quality: 0.9, version: "1.0.0",
+  },
+  params: z.strictObject({
+    dir: z.string().default(""),
+    photoProvider: z.string().default("local/folder"),
+    generateProvider: z.string().default("mlx/flux2-klein"),
+    /**
+     * lexical matches filenames against the beat text — free, deterministic, and the
+     * documented fallback tier. embedding compares meanings, so "a lonely figure on a
+     * rooftop" can find peter-parker.jpg with no name in common.
+     */
+    match: z.enum(["lexical", "embedding"]).default("lexical"),
+    embedModel: z.string().default("nomic-embed-text"),
+    /** Cosine floor. Short phrases embed close together, so too low routes everything
+     *  to photographs; 0.6 is a starting point, not a measured optimum. */
+    threshold: z.number().min(0).max(1).default(0.6),
+  }),
+
+  async isAvailable() {
+    return { ok: true };
+  },
+
+  async *run(units, params, ctx) {
+    if (units.length === 0) return;
+
+    const supplied = await readSupplied(params.dir);
+    const siblings = ctx.providersFor("image");
+    const photo = siblings.find((p) => p.meta.id === params.photoProvider);
+    const generate = siblings.find((p) => p.meta.id === params.generateProvider);
+
+    // Partition once, then run each group as ONE batch. ADR 0004 forbids swapping
+    // models per unit, so alternating photo/generate unit by unit is not an option.
+    const forPhoto: WorkUnit<StageIn<"image">>[] = [];
+    const forGenerate: WorkUnit<StageIn<"image">>[] = [];
+    const assign: Record<string, string> = {};
+
+    if (params.match === "embedding" && supplied.length > 0) {
+      const described = await describe(supplied);
+      const vectors = await embed(
+        params.embedModel,
+        [...described.map((d) => d.description), ...units.map((u) => u.input.prompt)],
+        ctx.signal,
+      );
+      const imageVectors = described.map((image, i) => ({ image, vector: vectors[i] ?? [] }));
+
+      for (const [i, unit] of units.entries()) {
+        const hit = bestByEmbedding(
+          vectors[described.length + i] ?? [], imageVectors, cosine, params.threshold,
+        );
+        if (hit === undefined) forGenerate.push(unit);
+        else {
+          assign[unit.unitId] = hit.image.path;
+          forPhoto.push(unit);
+          ctx.report(unit.unitId, `photo ${basename(hit.image.path)} (${hit.score.toFixed(2)})`);
+        }
+      }
+    } else {
+      for (const unit of units) {
+        const hit = matchImage(unit.input.prompt, supplied);
+        if (hit === undefined) forGenerate.push(unit);
+        else {
+          assign[unit.unitId] = hit.path;
+          forPhoto.push(unit);
+        }
+      }
+    }
+    ctx.report("-", `${forPhoto.length} from photos, ${forGenerate.length} generated (${params.match})`);
+
+    for (const [group, provider, id] of [
+      [forPhoto, photo, params.photoProvider],
+      [forGenerate, generate, params.generateProvider],
+    ] as const) {
+      if (group.length === 0) continue;
+      if (provider === undefined) {
+        for (const unit of group) {
+          yield { unitId: unit.unitId, ok: false, error: `${id} is not a registered image provider` };
+        }
+        continue;
+      }
+      const sub = provider.params.parse(
+        id === params.photoProvider ? { dir: params.dir, assign } : {},
+      );
+      yield* provider.run(group, sub, ctx) as AsyncIterable<UnitResult<StageOut<"image">>>;
+    }
+  },
+});
+
+async function readSupplied(dir: string): Promise<SuppliedImage[]> {
+  if (dir === "") return [];
+  const root = resolve(dir);
+  const files = await readdir(root).catch(() => []);
+  return files
+    .filter((f) => IMAGE_EXT.test(f))
+    .sort()
+    .map((f) => ({ path: join(root, f), keys: keysFor(f) }));
+}
+
+/** A sidecar `.txt` beside an image describes it better than its filename can. */
+async function describe(images: ReadonlyArray<SuppliedImage>): Promise<DescribedImage[]> {
+  return Promise.all(images.map(async (image) => {
+    const sidecar = image.path.replace(/\.[^.]+$/u, ".txt");
+    const text = await readFile(sidecar, "utf8").catch(() => "");
+    return {
+      ...image,
+      description: text.trim() !== "" ? text.trim() : image.keys.join(" "),
+    };
+  }));
+}
