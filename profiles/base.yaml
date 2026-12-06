@@ -1,12 +1,14 @@
-# Routing: stage -> ordered provider chain. Phase 0 takes the FIRST entry only;
-# fallback chains arrive in Phase 1 (docs/06-build-order.md).
+# Routing: stage -> ordered provider chain. An unavailable provider is skipped with its
+# reason, and units a provider FAILS are retried by the next one as a second pass
+# (ADR 0004: never inline per unit — swapping models per unit breaks the memory budget).
+# `none` terminates a chain rather than being skipped (ADR 0014).
 id: base
 
 route:
   script: [fixture]
   beats:  [naive]
-  tts:    [mlx/kokoro]
-  stt:    [mlx/whisper-small]
+  tts:    [mlx/kokoro, mock/tts]
+  stt:    [mlx/whisper-small, mock/stt]
   image:  [mlx/flux2-klein]
   video:  [none]            # ADR 0014 — none is a legal terminal
   upscale: [none]

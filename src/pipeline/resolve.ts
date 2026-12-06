@@ -5,13 +5,13 @@ import type { Stage } from "@core/stage.ts";
 import type { StageIn, StageKind, StageOut } from "@core/stage-kinds.ts";
 import type { Availability, Provider, ProviderMeta, UnitResult, WorkUnit } from "@core/provider.ts";
 import type { LeaseHooks } from "@core/governor.ts";
-import { paramsFor, routeFor } from "@core/config/load.ts";
+import { chainFor, paramsFor } from "@core/config/load.ts";
 import type { Profile } from "@core/config/profile.schema.ts";
 
 /**
  * A stage's work, with its provider's params already bound. Binding happens inside a
- * generic function so the existential params type never escapes — which is why this file
- * needs no narrowing cast of its own (the only sanctioned one is in core/registry.ts).
+ * function generic in P so the existential params type never escapes — which is why
+ * neither this file nor the pipeline needs a narrowing cast of its own.
  */
 export interface Runner<K extends StageKind> {
   readonly id: string;
@@ -26,30 +26,60 @@ export interface Runner<K extends StageKind> {
   ): AsyncIterable<UnitResult<StageOut<K>>>;
 }
 
-export function resolve<K extends StageKind>(stage: Stage<K>, profile: Profile): Runner<K> | undefined {
+/**
+ * Every provider in a stage's chain, in profile order.
+ *
+ * `none` TERMINATES the chain rather than being skipped. ADR 0014 makes it a legal
+ * terminal, so `[mlx/wan2.1-1.3b, none]` means "try wan, otherwise ship without video" —
+ * not "try wan, then try whatever is listed after none".
+ */
+export function resolveChain<K extends StageKind>(
+  stage: Stage<K>,
+  profile: Profile,
+): ReadonlyArray<Runner<K>> {
   if (stage.pure === true) {
-    const run = stage.run;
-    if (run === undefined) throw new Error(`pure stage ${stage.kind} declares no run()`);
-    return {
-      id: `pure:${stage.kind}`, version: "1.0.0", paramsHash: hashJson({}),
-      meta: {
-        id: `pure:${stage.kind}`, stage: stage.kind, backend: "fixture",
-        ramGB: 0, heavy: false, costPerUnit: 0, quality: 1, version: "1.0.0",
-      },
-      hooks: () => ({}),
-      isAvailable: async () => ({ ok: true }),
-      run: (units, ctx) => run.call(stage, units, ctx),
-    };
+    const only = pureRunner(stage);
+    return only === undefined ? [] : [only];
   }
 
-  const id = routeFor(profile, stage.kind);
-  if (id === undefined || id === "none") return undefined;
-
-  const provider = providersFor(stage.kind).find((p) => p.meta.id === id);
-  if (provider === undefined) {
-    throw new Error(`profile routes ${stage.kind} to ${id}, which is not a registered ${stage.kind} provider`);
+  const runners: Runner<K>[] = [];
+  for (const id of chainFor(profile, stage.kind)) {
+    if (id === "none") break;
+    const provider = providersFor(stage.kind).find((p) => p.meta.id === id);
+    if (provider === undefined) {
+      throw new Error(
+        `profile routes ${stage.kind} to ${id}, which is not a registered ${stage.kind} provider`,
+      );
+    }
+    runners.push(bind(provider, paramsFor(profile, id)));
   }
-  return bind(provider, paramsFor(profile, id));
+  return runners;
+}
+
+/** The head of the chain, for callers that do not do fallback. */
+export function resolve<K extends StageKind>(
+  stage: Stage<K>,
+  profile: Profile,
+): Runner<K> | undefined {
+  return resolveChain(stage, profile)[0];
+}
+
+/** A pure stage has no provider and supplies run() itself (ADR 0005: `compose`). */
+function pureRunner<K extends StageKind>(stage: Stage<K>): Runner<K> | undefined {
+  const run = stage.run;
+  if (run === undefined) throw new Error(`pure stage ${stage.kind} declares no run()`);
+  return {
+    id: `pure:${stage.kind}`,
+    version: "1.0.0",
+    paramsHash: hashJson({}),
+    meta: {
+      id: `pure:${stage.kind}`, stage: stage.kind, backend: "fixture",
+      ramGB: 0, heavy: false, costPerUnit: 0, quality: 1, version: "1.0.0",
+    },
+    hooks: () => ({}),
+    isAvailable: async () => ({ ok: true }),
+    run: (units, ctx) => run.call(stage, units, ctx),
+  };
 }
 
 /** Generic in P, so the provider's params type is captured here and never leaks out. */
@@ -71,4 +101,3 @@ function bind<K extends StageKind, P>(provider: Provider<K, P>, raw: unknown): R
     run: (units, ctx) => provider.run(units, params, ctx),
   };
 }
-
