@@ -1,0 +1,26 @@
+# 16:9 landscape. Photographs where a beat names a person, generated images elsewhere.
+# `fit: blur` because the supplied portraits are 2:3 — cropping them to 16:9 takes the
+# head off. Blur fills the sides instead, so nothing is lost.
+id: hybrid
+
+route:
+  script: [ollama/qwen, fixture]
+  beats:  [ollama/qwen-beats, naive]
+  tts:    [mlx/kokoro, mock/tts]
+  stt:    [mlx/whisper-small, mock/stt]
+  image:  [hybrid/photo-or-generate]
+  video:  [none]
+  render: [ffmpeg/kenburns]
+
+providers:
+  hybrid/photo-or-generate:
+    dir: fixtures/spiderman/images
+    photoProvider: local/folder
+    generateProvider: mlx/flux2-klein
+    match: embedding
+    embedModel: nomic-embed-text
+    threshold: 0.62
+  ollama/qwen-beats:
+    style: cinematic still, rain-slick New York at night, muted teal and amber grade
+  mlx/flux2-klein: { steps: 4 }
+  ffmpeg/kenburns: { crf: 28, preset: veryfast, captions: true, fit: blur }
