@@ -29,24 +29,29 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | Name | Kind | Owning file | Derived from | Status |
 |---|---|---|---|---|
 | `Hash` | type alias | `src/core/hash.ts` | — | defined |
-| `StageKinds` / `StageKind` | open interface | `src/core/stage-kinds.ts` | — | reserved |
-| `StageIn<K>` / `StageOut<K>` | type | `src/core/stage-kinds.ts` | `StageKinds` | reserved |
-| `Provider<K,P>` | interface | `src/core/provider.ts` | — | reserved |
-| `ProviderMeta<K>` | zod + type | `src/core/provider.ts` | — | reserved |
-| `Availability` | zod + type | `src/core/provider.ts` | — | reserved |
-| `WorkUnit<T>` / `UnitResult<T>` | type | `src/core/provider.ts` | — | reserved |
+| `StageKinds` / `StageKind` | open interface | `src/core/stage-kinds.ts` | — | defined |
+| `StageIn<K>` / `StageOut<K>` | type | `src/core/stage-kinds.ts` | `StageKinds` | defined |
+| `Provider<K,P>` | interface | `src/core/provider.ts` | — | defined |
+| `ProviderMeta<K>` | zod + type | `src/core/provider.ts` | — | defined |
+| `Availability` | zod + type | `src/core/provider.ts` | — | defined |
+| `WorkUnit<T>` / `UnitResult<T>` | type | `src/core/provider.ts` | — | defined |
 | `Stage<K>` | interface | `src/core/stage.ts` | — | reserved |
-| `RunContext` | interface | `src/core/run-context.ts` | — | reserved |
+| `RunContext` | interface | `src/core/run-context.ts` | — | defined |
+| `Backend` | zod + type | `src/core/provider.ts` | — | defined |
 
 ## Persistence (ADR 0008 / ADR 0010)
 
 | Name | Kind | Owning file | Derived from | Status |
 |---|---|---|---|---|
-| `artifacts` | drizzle table | `src/core/db/schema.ts` | — | reserved |
+| `artifacts` | drizzle table | `src/core/db/schema.ts` | — | defined |
 | `stage_runs` | drizzle table | `src/core/db/schema.ts` | — | reserved |
 | `run_artifacts` | drizzle table | `src/core/db/schema.ts` | — | reserved |
-| `Artifact` | type | `src/core/db/schema.ts` | `typeof artifacts.$inferSelect` | reserved |
+| `Artifact` | type | `src/core/db/schema.ts` | `typeof artifacts.$inferSelect` | defined |
 | `insertArtifact` | zod | `src/core/db/schema.ts` | `createInsertSchema(artifacts)` | reserved |
+| `NewArtifact` | type | `src/core/db/schema.ts` | `typeof artifacts.$inferInsert` | defined |
+| `Db` | type | `src/core/db/client.ts` | `BunSQLiteDatabase<schema>` | defined |
+| `ArtifactIdentity` | interface | `src/core/manifest.ts` | — | defined |
+| `PutArtifact` | interface | `src/core/manifest.ts` | `ArtifactIdentity` | defined |
 
 ## Config (data seams)
 
