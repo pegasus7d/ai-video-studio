@@ -69,7 +69,13 @@ export async function redoCommand(
     edits = parsed.data;
   }
 
-  const profile = applyOverrides(await loadProfile(`profiles/${prior.profileId}.yaml`), sets);
+  const loaded = await loadProfile(`profiles/${prior.profileId}.yaml`);
+  // Reproduce the injection `avs run` makes, or the fixture provider's params differ
+  // and `script` recomputes on identical input.
+  if (prior.fixtureDir !== "") {
+    loaded.providers["fixture"] = { fixtureDir: prior.fixtureDir, ...loaded.providers["fixture"] };
+  }
+  const profile = applyOverrides(loaded, sets);
   // --run-id lets a supervisor name the run before the process starts, so it knows
   // which runs/<id>/run.log to follow without racing this process for the answer.
   const runId = flags["run-id"] ?? `run_${Date.now().toString(36)}`;
@@ -89,7 +95,7 @@ export async function redoCommand(
     artifactsDir: resolve("artifacts", prior.projectId),
     seed: prior.seed, topic: prior.topic, sources: prior.sources,
     targetMinutes: prior.targetMinutes,
-    edits,
+    edits, fixtureDir: prior.fixtureDir,
     force: [stage],
     onEvent: (e) => { log.event(e); report(e); },
   });

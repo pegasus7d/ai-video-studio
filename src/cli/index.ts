@@ -127,6 +127,7 @@ async function main(argv: string[]): Promise<number> {
     db, profile, format, projectId, runId, workDir, artifactsDir,
     seed: Number(flags["seed"] ?? 0),
     topic, sources, targetMinutes: Number(flags["minutes"] ?? 1),
+    fixtureDir,
     onEvent: (e) => { log.event(e); report(e); },
   });
 

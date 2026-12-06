@@ -30,6 +30,8 @@ export interface RunOptions {
   readonly sources?: string;
   /** Folded edits for this run; absent means a clean render. */
   readonly edits?: Edits;
+  /** Where the fixtures came from, recorded so a redo reproduces the same params. */
+  readonly fixtureDir?: string;
   readonly signal?: AbortSignal;
   readonly onEvent?: (e: RunEvent) => void;
   /**
@@ -75,7 +77,13 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
     runId: opts.runId, projectId: opts.projectId,
     profileId: opts.profileId ?? opts.profile.id, formatId: opts.format.id,
     topic: opts.topic, sources: opts.sources ?? "",
-    targetMinutes: opts.targetMinutes, seed: opts.seed, startedAt: new Date(),
+    targetMinutes: opts.targetMinutes, seed: opts.seed,
+    // Recorded so `avs redo` can reproduce this run exactly: the fixture dir because
+    // `avs run` injects it into the fixture provider's params, and the edits because
+    // a rendered edit must be replayable.
+    fixtureDir: opts.fixtureDir ?? "",
+    edits: JSON.stringify(opts.edits ?? {}),
+    startedAt: new Date(),
   });
 
   for (const [seq, stage] of topoSort(allStages()).entries()) {

@@ -129,6 +129,14 @@ export const runs = sqliteTable("runs", {
   formatId: text("format_id").notNull(),
   topic: text("topic").notNull(),
   sources: text("sources").notNull().default(""),
+  /**
+   * Where this run's fixtures were, so `avs redo` can reproduce the params `avs run`
+   * injected. Without it a redo recomputed `script` on identical input because the
+   * fixture provider's params differed.
+   */
+  fixtureDir: text("fixture_dir").notNull().default(""),
+  /** The folded edit document this run rendered. "{}" for a clean render. */
+  edits: text("edits").notNull().default("{}"),
   targetMinutes: real("target_minutes").notNull(),
   seed: integer("seed").notNull(),
   startedAt: integer("started_at", { mode: "timestamp_ms" }).notNull(),
