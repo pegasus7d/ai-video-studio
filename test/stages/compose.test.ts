@@ -67,6 +67,50 @@ describe("buildTimeline", () => {
     expect(buildTimeline(input)).toEqual(buildTimeline(input));
   });
 
+  test("normalises overlapping word timings — real STT emits them, mocks never do", () => {
+    const t = buildTimeline({
+      canvas: { width: 1920, height: 1080, fps: 30 },
+      beats: [beat(0, { audioDurationMs: 1000, words: [
+        { word: "one", startMs: 0, endMs: 600 },
+        { word: "two", startMs: 400, endMs: 800 },   // starts before "one" ends
+        { word: "three", startMs: 700, endMs: 1000 },
+      ] })],
+      assets: assets(1),
+    });
+    const cues = t.segments[0]?.captions ?? [];
+    for (const [i, cue] of cues.entries()) {
+      const prev = cues[i - 1];
+      if (prev !== undefined) expect(cue.startMs).toBeGreaterThanOrEqual(prev.endMs);
+      expect(cue.endMs).toBeGreaterThan(cue.startMs);
+    }
+    expect(cues.map((c) => c.text)).toEqual(["one", "two", "three"]);
+  });
+
+  test("drops a word left with no room rather than emitting a zero-length cue", () => {
+    const t = buildTimeline({
+      canvas: { width: 1920, height: 1080, fps: 30 },
+      beats: [beat(0, { audioDurationMs: 1000, words: [
+        { word: "long", startMs: 0, endMs: 1000 },
+        { word: "squeezed", startMs: 990, endMs: 1000 },
+      ] })],
+      assets: assets(1),
+    });
+    expect(t.segments[0]?.captions.map((c) => c.text)).toEqual(["long"]);
+  });
+
+  test("keeps words in arrival order even if STT reports them out of order", () => {
+    const t = buildTimeline({
+      canvas: { width: 1920, height: 1080, fps: 30 },
+      beats: [beat(0, { audioDurationMs: 1000, words: [
+        { word: "second", startMs: 500, endMs: 900 },
+        { word: "first", startMs: 0, endMs: 400 },
+      ] })],
+      assets: assets(1),
+    });
+    const cues = t.segments[0]?.captions ?? [];
+    expect(cues.map((c) => c.text)).toEqual(["first", "second"]);
+  });
+
   test("refuses to compose nothing", () => {
     expect(() => buildTimeline({ canvas: { width: 1920, height: 1080, fps: 30 }, beats: [], assets: {} }))
       .toThrow(/no beats/);

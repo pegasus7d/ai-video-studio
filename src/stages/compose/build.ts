@@ -53,10 +53,22 @@ export function buildTimeline(input: ComposeInput): Timeline {
     });
 
     // Word timings arrive relative to their own clip; the timeline is absolute.
-    for (const w of beat.words) {
-      const startMs = cursor + w.startMs;
-      const endMs = Math.min(cursor + durationMs, cursor + w.endMs);
-      if (endMs > startMs) captions.push({ text: w.word, startMs, endMs });
+    //
+    // Real STT output is NOT tidy: Whisper emits words that overlap their neighbour and
+    // occasionally runs past the clip. A mock never does, which is why this normalisation
+    // only became necessary once a real model was in the chain. Cues are pushed forward
+    // to start no earlier than the previous one ends, and a word squeezed to nothing is
+    // dropped rather than emitted as a zero-length cue the renderer cannot show.
+    const ordered = [...beat.words].sort((a, b) => a.startMs - b.startMs || a.endMs - b.endMs);
+    const limit = cursor + durationMs;
+    let floor = cursor;
+
+    for (const w of ordered) {
+      const startMs = Math.max(floor, Math.min(limit, cursor + w.startMs));
+      const endMs = Math.min(limit, Math.max(cursor + w.endMs, startMs));
+      if (endMs <= startMs) continue;
+      captions.push({ text: w.word, startMs, endMs });
+      floor = endMs;
     }
 
     cursor += durationMs;
