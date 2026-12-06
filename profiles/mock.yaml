@@ -9,11 +9,10 @@ route:
   image:  [mock/image]
   video:  [none]
   upscale: [none]
-  render: [ffmpeg/kenburns]
+  render: [mock/render]
 
 providers:
   mock/tts:   { wordsPerMinute: 150, sampleRate: 24000 }
-  # No mock/render: a render provider that does not invoke ffmpeg produces no video, so
-  # there is nothing to check. The mock profile uses the real renderer at fast settings
-  # instead — ffmpeg is a system dependency, not a model, so this still needs no weights.
-  ffmpeg/kenburns: { crf: 32, preset: ultrafast, captions: true }
+  # mock/render takes no params. It asserts the Timeline is valid and writes a summary
+  # instead of encoding, so CI needs no ffmpeg at all. The playable-MP4 gate is
+  # `bun run demo` on the base profile, not this one.
