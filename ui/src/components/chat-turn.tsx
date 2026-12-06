@@ -1,0 +1,98 @@
+import { AlertCircle, Clapperboard, Film, Lightbulb, ListVideo, Undo2 } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { FrameGrid } from "@/components/frame-grid";
+import { Hero } from "@/components/hero";
+import { StageRow } from "@/components/stage-row";
+import { useFrames } from "@/lib/use-frames";
+import { useRun } from "@/lib/use-run";
+import type { Turn } from "@/lib/chat-types";
+
+/**
+ * One turn, rendered for what it is.
+ *
+ * A `run` turn holds only a runId and subscribes — so it is a LIVE view of that run,
+ * not a frozen log line. That is what makes a stream work for something that takes
+ * fifteen minutes: the message you posted keeps telling you the truth.
+ */
+export function ChatTurn({ turn }: { turn: Turn }) {
+  if (turn.role === "you") {
+    return (
+      <div className="flex justify-end">
+        <div className="max-w-[80%] rounded-2xl rounded-br-sm bg-primary/15 px-3.5 py-2 text-sm">
+          {turn.text}
+        </div>
+      </div>
+    );
+  }
+
+  const r = turn.reply;
+  switch (r.kind) {
+    case "run": return <RunTurn runId={r.runId} topic={r.topic} />;
+    case "staged": return (
+      <Card className="px-3.5 py-3">
+        <p className="mb-1.5 flex items-center gap-2 text-xs text-muted-foreground">
+          <Clapperboard className="h-3 w-3" /> staged — say "render" when ready
+        </p>
+        {r.described.map((d) => <p key={d} className="text-sm">{d}</p>)}
+      </Card>
+    );
+    case "frames": return <FramesTurn runId={r.runId} />;
+    case "shots": return (
+      <Card className="flex items-center gap-2 px-3.5 py-2 text-sm text-muted-foreground">
+        <ListVideo className="h-3.5 w-3.5" /> shots for {r.runId}
+      </Card>
+    );
+    case "head": return (
+      <Card className="flex items-center gap-2 px-3.5 py-2 text-sm text-muted-foreground">
+        <Undo2 className="h-3.5 w-3.5" /> {r.head === null ? "back to the original" : "stepped back one edit"}
+      </Card>
+    );
+    case "needs-model": return (
+      <Card className="px-3.5 py-3">
+        <p className="mb-1 flex items-center gap-2 text-sm">
+          <Lightbulb className="h-3.5 w-3.5 text-accent" /> I can't do that one yet.
+        </p>
+        <p className="text-xs text-muted-foreground">{r.hint}</p>
+      </Card>
+    );
+    case "refused": return (
+      <Card className="flex items-start gap-2 border-destructive/40 px-3.5 py-3 text-sm">
+        <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" />
+        <span>{r.reason}</span>
+      </Card>
+    );
+    default: return null;
+  }
+}
+
+/** Live: subscribes to the run rather than snapshotting it. */
+function RunTurn({ runId, topic }: { runId: string; topic?: string | undefined }) {
+  const run = useRun(runId);
+  const frames = useFrames(runId, run?.status === "running");
+  const image = run?.stages.find((s) => s.stage === "image");
+  const expected = (image?.units ?? 0) + (image?.reused ?? 0);
+
+  return (
+    <div className="flex flex-col gap-2">
+      {topic !== undefined && (
+        <p className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Film className="h-3 w-3" /> making “{topic}”
+        </p>
+      )}
+      {run !== undefined && (
+        <>
+          <Hero run={run} {...(frames.at(-1) !== undefined ? { poster: frames.at(-1)!.path } : {})} />
+          <FrameGrid frames={frames} expected={expected} />
+          <div className="flex flex-col gap-1">
+            {run.stages.map((s) => <StageRow key={s.stage} stage={s} />)}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function FramesTurn({ runId }: { runId: string }) {
+  const frames = useFrames(runId, false);
+  return <FrameGrid frames={frames} expected={frames.length} />;
+}
