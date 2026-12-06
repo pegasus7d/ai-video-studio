@@ -94,7 +94,10 @@ export const stageRuns = sqliteTable(
      * share a timestamp and the tie breaks arbitrarily — which showed up as a flaky
      * test reporting `beats` before `script`.
      */
-    seq: integer("seq").notNull(),
+    // Defaulted so the migration can add it to a table that already has rows: SQLite
+    // refuses ADD COLUMN NOT NULL without a default unless the table is empty, and
+    // every test used a fresh database, so nothing caught it until a real one did.
+    seq: integer("seq").notNull().default(0),
     /** The provider that ended up doing the work — the last one tried in the chain. */
     providerId: text("provider_id").notNull(),
     planned: integer("planned").notNull(),
