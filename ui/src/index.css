@@ -1,38 +1,67 @@
 @import "tailwindcss";
 
-/* shadcn's token layer, dark-first: this is a tool that runs beside a terminal. */
+/*
+ * Near-black, cinematic, media-forward. The generated frames are the subject and the
+ * chrome gets out of their way — a grey panel beside a film still makes the still
+ * look grey too.
+ */
 @theme {
-  --color-background: oklch(0.145 0.004 265);
-  --color-foreground: oklch(0.92 0.005 265);
-  --color-card: oklch(0.185 0.005 265);
-  --color-muted: oklch(0.26 0.006 265);
-  --color-muted-foreground: oklch(0.65 0.012 265);
-  --color-border: oklch(0.27 0.007 265);
-  --color-primary: oklch(0.72 0.14 254);
-  --color-primary-foreground: oklch(0.16 0.02 254);
-  --color-success: oklch(0.76 0.13 165);
-  --color-destructive: oklch(0.68 0.17 22);
-  --color-warning: oklch(0.80 0.12 85);
-  --radius: 0.6rem;
+  --color-background: oklch(0.12 0.004 280);
+  --color-foreground: oklch(0.96 0.004 280);
+  --color-card: oklch(0.165 0.006 280);
+  --color-muted: oklch(0.225 0.008 280);
+  --color-muted-foreground: oklch(0.63 0.014 280);
+  --color-border: oklch(0.245 0.009 280);
+  --color-primary: oklch(0.74 0.17 300);
+  --color-primary-foreground: oklch(0.14 0.02 300);
+  --color-accent: oklch(0.78 0.16 40);
+  --color-success: oklch(0.78 0.14 162);
+  --color-destructive: oklch(0.68 0.19 20);
+  --radius: 0.85rem;
+  --font-sans: ui-sans-serif, -apple-system, "SF Pro Display", Inter, system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 * { border-color: var(--color-border); }
+
+html { color-scheme: dark; }
 body {
-  background: var(--color-background);
+  margin: 0;
+  background:
+    radial-gradient(1200px 600px at 50% -10%, oklch(0.22 0.07 300 / 0.5), transparent 70%),
+    var(--color-background);
+  background-attachment: fixed;
   color: var(--color-foreground);
-  font-family: var(--font-mono);
-  font-size: 13.5px;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
-/* New notes arrive one at a time; a fade makes a line that just landed obvious
-   without the whole list appearing to redraw. */
+/* Numbers and provider ids stay monospaced: they are read as data, and proportional
+   digits make a ticking timer jitter. */
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
 @keyframes line-in {
   from { opacity: 0; transform: translateY(-2px); }
   to   { opacity: 1; transform: none; }
 }
 .animate-line { animation: line-in 180ms ease-out; }
 
+@keyframes tile-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: none; }
+}
+.animate-tile { animation: tile-in 320ms cubic-bezier(0.2, 0.7, 0.3, 1); }
+
+/* The shimmer on a frame that has not arrived. Movement says "working"; a static
+   grey box says "broken". */
+@keyframes shimmer { to { background-position: -200% 0; } }
+.shimmer {
+  background: linear-gradient(90deg,
+    var(--color-card) 0%, var(--color-muted) 50%, var(--color-card) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-line { animation: none; }
+  .animate-line, .animate-tile, .shimmer { animation: none; }
 }

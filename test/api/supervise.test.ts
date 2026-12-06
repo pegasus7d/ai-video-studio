@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { applyLog, parseLogLine } from "@api/supervise.ts";
+import { applyLog, isStale, markInterrupted, parseLogLine } from "@api/supervise.ts";
 import * as live from "@api/live.ts";
 
 /**
@@ -81,5 +81,44 @@ describe("applyLog", () => {
     applyLog("twice", log);
     const after = live.get("twice")?.stages[0]?.completed;
     expect(after).toBe(1);
+  });
+});
+
+describe("a run whose process died", () => {
+  test("is reported interrupted, not left running forever", () => {
+    // Two runs sat on "running" in the UI with no process alive and no terminal record
+    // in their logs. A status page that cannot tell a dead render from a slow one is
+    // worse than no status page.
+    live.begin("interrupted-one", ["script", "image"]);
+    applyLog("interrupted-one", line({ kind: "stage:start", stage: "image", units: 10, reused: 0, providerId: "flux" }));
+    markInterrupted("interrupted-one");
+
+    const run = live.get("interrupted-one");
+    expect(run?.status).toBe("failed");
+    expect(run?.stages.find((s) => s.stage === "image")?.status).toBe("failed");
+  });
+
+  test("says so in the stage's errors, so the page can explain itself", () => {
+    live.begin("interrupted-two", ["image"]);
+    applyLog("interrupted-two", line({ kind: "stage:start", stage: "image", units: 4, reused: 0, providerId: "flux" }));
+    markInterrupted("interrupted-two");
+    expect(live.get("interrupted-two")?.stages[0]?.errors.join()).toContain("interrupted");
+  });
+
+  test("leaves an already-finished run alone", () => {
+    live.begin("finished", ["render"]);
+    applyLog("finished", line({ kind: "run:end", status: "done", outputs: ["/x.mp4"] }));
+    markInterrupted("finished");
+    expect(live.get("finished")?.status).toBe("done");
+  });
+});
+
+describe("isStale", () => {
+  test("a log untouched for longer than the grace period is stale", () => {
+    expect(isStale(Date.now() - 600_000, 120_000)).toBe(true);
+  });
+
+  test("a log written seconds ago is not — FLUX is silent for 65s at a time", () => {
+    expect(isStale(Date.now() - 30_000, 120_000)).toBe(false);
   });
 });

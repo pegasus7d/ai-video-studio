@@ -33,13 +33,13 @@ describe("GET /api/runs/:id", () => {
   });
 
   test("404s for a run that does not", async () => {
-    expect((await get("/api/runs/ghost")).status).toBe(404);
+    expect((await get("/api/runs/no-such-run-404")).status).toBe(404);
   });
 });
 
 describe("GET /api/runs/:id/events", () => {
   test("404s rather than opening a stream to nothing", async () => {
-    expect((await get("/api/runs/ghost/events")).status).toBe(404);
+    expect((await get("/api/runs/no-such-run-404/events")).status).toBe(404);
   });
 
   test("a finished run still serves its snapshot, so a late page renders it", async () => {
