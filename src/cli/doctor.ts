@@ -7,22 +7,10 @@ import { paramsFor, routeFor } from "@core/config/load.ts";
 import type { Profile } from "@core/config/profile.schema.ts";
 import type { StageKind } from "@core/stage-kinds.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
+import { checkOllama } from "@cli/doctor-ollama.ts";
+import type { Finding, Level } from "@cli/finding.ts";
 import { allStages } from "@core/registry.ts";
 
-/**
- * Three levels, not two. An interrupted fetch leaves orphaned `.incomplete` blobs beside
- * a model that loads perfectly well — Kokoro is in exactly that state — so treating
- * partials as a hard failure is as misleading as ignoring them.
- */
-export type Level = "ok" | "warn" | "fail";
-
-export interface Finding {
-  readonly name: string;
-  readonly level: Level;
-  readonly detail: string;
-  /** What the user should run. Absent when nothing needs doing. */
-  readonly fix?: string;
-}
 
 const PYTHON = process.env["AVS_PYTHON"] ?? resolve("sidecars/.venv/bin/python");
 const HF = process.env["AVS_HF"] ?? resolve("sidecars/.venv/bin/hf");
@@ -31,6 +19,7 @@ export async function diagnose(profile: Profile): Promise<Finding[]> {
   return [
     await checkFfmpeg(),
     await checkPython(),
+    ...(await checkOllama(profile)),
     ...(await checkWeights(profile)),
   ];
 }
@@ -180,3 +169,5 @@ export async function fetchWeights(
   }
   return allOk;
 }
+
+export type { Finding, Level } from "@cli/finding.ts";

@@ -21,6 +21,7 @@ import composeStage from "@stages/compose/stage.ts";
 import renderStage from "@stages/render/stage.ts";
 
 import scriptFixture from "@providers/script/fixture.ts";
+import scriptOllamaQwen from "@providers/script/ollama-qwen.ts";
 import beatsNaive from "@providers/beats/naive.ts";
 import ttsMlxKokoro from "@providers/tts/mlx-kokoro.ts";
 import ttsMock from "@providers/tts/mock.ts";
@@ -43,6 +44,7 @@ export const STAGES: ReadonlyArray<Stage<StageKind>> = [
 
 export const PROVIDERS = [
   scriptFixture,
+  scriptOllamaQwen,
   beatsNaive,
   ttsMlxKokoro,
   ttsMock,

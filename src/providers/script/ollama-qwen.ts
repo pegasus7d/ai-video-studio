@@ -1,0 +1,139 @@
+import { z } from "zod";
+import { defineProvider } from "@core/provider.ts";
+import { chat, evict, isUp, type JsonSchema } from "@shared/ollama.ts";
+import "@stages/script/schema.ts";
+
+/**
+ * The script, written by a local LLM. This is the stage `00-overview.md` ranks FIRST for
+ * perceived quality — above voice, pacing and images — so it is the one worth iterating
+ * on, and the pipeline exists to make that cheap.
+ *
+ * ADR 0013 is explicit about the shape: outline, then section, then critique, then
+ * revise, as a PLAIN LOOP inside the provider. No agentic framework. Every step's inputs
+ * and outputs are known ahead of time; there is no runtime tool selection here.
+ */
+const OUTLINE_SCHEMA: JsonSchema = {
+  type: "object",
+  properties: {
+    title: { type: "string" },
+    sections: { type: "array", items: { type: "string" } },
+  },
+  required: ["title", "sections"],
+};
+
+const VOICE =
+  "You write narration for documentary videos. Plain declarative sentences a narrator " +
+  "can speak aloud. No headings, no bullet points, no stage directions, no meta " +
+  "commentary. Concrete detail over adjectives. Never address the viewer directly.";
+
+export default defineProvider<"script", {
+  model: string; temperature: number; wordsPerMinute: number; revise: boolean;
+}>({
+  meta: {
+    id: "ollama/qwen", stage: "script", backend: "ollama",
+    // qwen2.5:7b measured resident at 4.8 GB via /api/ps. heavy: true because ADR 0006
+    // is about exactly this: 4.8 alongside FLUX's 6.03 is ~11 GB on a 16 GB machine.
+    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.0.0",
+  },
+  params: z.strictObject({
+    model: z.string().default("qwen2.5:7b-instruct"),
+    temperature: z.number().min(0).max(2).default(0.8),
+    wordsPerMinute: z.number().positive().default(150),
+    /** The critique-and-revise pass. Roughly doubles the time; skip it while iterating. */
+    revise: z.boolean().default(true),
+  }),
+
+  async isAvailable() {
+    return (await isUp())
+      ? { ok: true }
+      : { ok: false, reason: "ollama is not responding — start it with `ollama serve`" };
+  },
+
+  // ADR 0006: Ollama owns its own residency, so releasing the model is OUR job. Without
+  // this the Governor's lease ends while qwen is still holding 4.8 GB.
+  async unload() {
+    await evict("qwen2.5:7b-instruct");
+  },
+
+
+  async *run(units, params, ctx) {
+    for (const unit of units) {
+      try {
+        const words = Math.round(unit.input.targetMinutes * params.wordsPerMinute);
+        const ask = (prompt: string, schema?: JsonSchema) =>
+          chat({
+            model: params.model, prompt, system: VOICE,
+            temperature: params.temperature, signal: ctx.signal,
+            ...(schema === undefined ? {} : { schema }),
+          });
+
+        ctx.report(unit.unitId, `outlining "${unit.input.topic}" (~${words} words)`);
+        const outline = JSON.parse(
+          await ask(
+            `Outline a ${unit.input.targetMinutes}-minute narrated documentary about: ` +
+              `${unit.input.topic}. Give a title and ${sectionCount(unit.input.targetMinutes)} ` +
+              `section headings that tell the story in order.`,
+            OUTLINE_SCHEMA,
+          ),
+        ) as { title: string; sections: string[] };
+
+        if (!Array.isArray(outline.sections) || outline.sections.length === 0) {
+          throw new Error("outline returned no sections");
+        }
+
+        const perSection = Math.max(60, Math.round(words / outline.sections.length));
+        const parts: string[] = [];
+        for (const [i, heading] of outline.sections.entries()) {
+          ctx.report(unit.unitId, `section ${i + 1}/${outline.sections.length}: ${heading}`);
+          let prose = await ask(
+            `Documentary: "${outline.title}". Write the narration for the section ` +
+              `"${heading}", about ${perSection} words.\n` +
+              (parts.length === 0
+                ? "This opens the film."
+                : `It follows:\n"""${parts[parts.length - 1]?.slice(-400) ?? ""}"""\n` +
+                  "Continue without repeating what was already said.") +
+              "\nReturn only the narration.",
+          );
+
+          if (params.revise) {
+            // Critique then revise — the one agentic pattern ADR 0013 sanctions, as a
+            // loop rather than a framework.
+            const notes = await ask(
+              `Critique this narration in at most four short bullets. Name only concrete ` +
+                `problems: vagueness, repetition, sentences hard to say aloud, claims ` +
+                `with no detail.\n"""${prose}"""`,
+            );
+            prose = await ask(
+              `Rewrite this narration addressing the critique. Keep the length. Return ` +
+                `only the narration.\n\nNARRATION:\n"""${prose}"""\n\nCRITIQUE:\n"""${notes}"""`,
+            );
+          }
+          parts.push(clean(prose));
+        }
+
+        yield {
+          unitId: unit.unitId, ok: true, paths: [],
+          out: { title: outline.title.trim(), body: parts.join("\n\n") },
+        };
+      } catch (err) {
+        yield { unitId: unit.unitId, ok: false, error: String(err) };
+      }
+    }
+  },
+});
+
+/** Roughly one section per 90 seconds, so sections stay short enough to stay coherent. */
+function sectionCount(minutes: number): number {
+  return Math.max(2, Math.min(12, Math.round(minutes / 1.5)));
+}
+
+/** Models leak scaffolding however firmly you ask them not to. */
+function clean(text: string): string {
+  return text
+    .replace(/^\s*(?:narration|section)\s*:?\s*/giu, "")
+    .replace(/^#+\s.*$/gmu, "")
+    .replace(/^\s*[-*]\s+/gmu, "")
+    .replace(/"""/gu, "")
+    .replace(/\n{3,}/gu, "\n\n")
+    .trim();
+}
