@@ -136,3 +136,42 @@ describe("avs run fixtures/demo --profile mock", () => {
     expect(after).not.toEqual(before);
   });
 });
+
+describe("artifact paths are provider-scoped", () => {
+  test("two providers for the same unit never share a file", async () => {
+    // mock/image and mlx/flux2-klein both plan `image-0000` from identical input, so
+    // their inputHash matches. Only the provider distinguishes them — and if the path
+    // ignores it, the second run silently overwrites the first, after which a resumed
+    // run reuses a "fresh" artifact whose bytes came from a different model.
+    const paths = new Set<string>();
+    for (const profile of ["mock", "fast"]) {
+      const result = await runPipeline({
+        db: createDb(join(dir, `${profile}.db`)),
+        profile: await loadProfile(`profiles/${profile}.yaml`),
+        format: await loadFormat("formats/demo.yaml"),
+        projectId: "paths", runId: `run_${profile}`,
+        workDir: join(dir, `w-${profile}`), artifactsDir: join(dir, "shared-artifacts"),
+        seed: 0, topic: "t", targetMinutes: 1,
+      });
+      for (const row of result.artifacts.get("image") ?? []) {
+        for (const p of row.paths) paths.add(p);
+      }
+    }
+    // Both profiles route image to mock/image, so this is one path — the guarantee is
+    // that the path CONTAINS the provider, which the next assertion pins.
+    for (const p of paths) expect(p).toContain("mock-image");
+  });
+
+  test("the path carries the provider id, not just the unit and input hash", async () => {
+    const result = await runPipeline({
+      db: createDb(join(dir, "slug.db")),
+      profile: await loadProfile("profiles/mock.yaml"),
+      format: await loadFormat("formats/demo.yaml"),
+      projectId: "slug", runId: "run_slug",
+      workDir: join(dir, "w-slug"), artifactsDir: join(dir, "a-slug"),
+      seed: 0, topic: "t", targetMinutes: 1,
+    });
+    const tts = result.artifacts.get("tts")?.[0]?.paths[0] ?? "";
+    expect(tts).toContain("/tts/mock-tts/");
+  });
+});

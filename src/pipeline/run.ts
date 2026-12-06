@@ -56,6 +56,7 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
     formatId: opts.format.id,
     workDir: opts.workDir,
     artifactsDir: opts.artifactsDir,
+    // Replaced per stage below, once the provider is known.
     artifactPath: (stage, unitId, inputHash, ext) =>
       join(opts.artifactsDir, stage, `${unitId}-${inputHash.slice(0, 12)}.${ext}`),
     seed: opts.seed,
@@ -73,8 +74,17 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
       continue;
     }
 
+    // Scope the artifact path to this stage's provider, so two providers cannot write
+    // to one file. `pure:compose` and `mlx/flux2-klein` both become path segments.
+    const slug = runner.id.replace(/\//gu, "-");
+    const stageCtx: RunContext = {
+      ...ctx,
+      artifactPath: (s_, unitId, inputHash, ext) =>
+        join(opts.artifactsDir, s_, slug, `${unitId}-${inputHash.slice(0, 12)}.${ext}`),
+    };
+
     const upstream = stage.upstream.flatMap((k) => produced.get(k) ?? []);
-    const units = await stage.plan(upstream, ctx);
+    const units = await stage.plan(upstream, stageCtx);
 
     const identityOf = (u: WorkUnit<StageIn<StageKind>>): ArtifactIdentity => ({
       projectId: opts.projectId, formatId: opts.format.id, stage: stage.kind, unitId: u.unitId,
@@ -117,7 +127,7 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
       // a property of the kernel rather than each provider's problem.
       await governor.lease(runner.meta, async () => {
         let started = Date.now();
-        for await (const result of runner.run(pending, ctx)) {
+        for await (const result of runner.run(pending, stageCtx)) {
           const source = byId.get(result.unitId);
           if (source === undefined) continue;
           const row = persist(opts, identityOf(source), upstream, result, Date.now() - started);
@@ -130,7 +140,7 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
             emit({ kind: "unit:error", stage: stage.kind, unitId: result.unitId, error: result.error });
           }
         }
-      }, runner.hooks(ctx));
+      }, runner.hooks(stageCtx));
     }
 
     if (failed.length > 0) break; // downstream has nothing coherent to plan from
@@ -143,7 +153,7 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
         rows.map((r) => ({
           unitId: r.unitId, ok: true as const, paths: r.paths, out: outOf(r, stage.io.out),
         })),
-        ctx,
+        stageCtx,
       );
     }
   }
