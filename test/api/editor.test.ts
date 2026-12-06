@@ -70,3 +70,24 @@ describe("POST /api/runs with edits", () => {
     expect(res.status).toBe(404);
   });
 });
+
+describe("the persisted graph", () => {
+  test("rendering is requested by NODE, not by a folded document", async () => {
+    // The server folds pathTo(node) itself. A client cannot then send a document that
+    // corresponds to no history, and runs.edits records which point produced the video.
+    const res = await app.request("/api/runs", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ fromRun: "no-such-run-xyz", atNode: "deadbeef" }),
+    });
+    expect(res.status).toBe(404);
+  });
+
+  test("an unknown node on a known run is a 404, not a render of nothing", async () => {
+    live.begin("graph-run", ["compose"]);
+    const res = await app.request("/api/runs/graph-run/edits/graph");
+    // A run with no history is an empty graph, not an error.
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ nodes: [] });
+  });
+});

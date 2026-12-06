@@ -43,6 +43,13 @@
       "when": 1796574756082,
       "tag": "0005_run_fixture_dir_and_edits",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796575184027,
+      "tag": "0006_edit_nodes",
+      "breakpoints": true
     }
   ]
 }
