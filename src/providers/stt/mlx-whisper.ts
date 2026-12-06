@@ -28,7 +28,7 @@ export default defineProvider<"stt", { model: string; language: string }>({
      * and was burned into the captions. An ISO 639-1 code; two letters, so "English"
      * is rejected rather than silently ignored.
      */
-    language: z.string().regex(/^[a-z]{2}$/u, "an ISO 639-1 code, e.g. en").default("en"),
+    language: z.string().regex(/^([a-z]{2})?$/u, "an ISO 639-1 code, e.g. en").default(""),
   }),
   weights: (params) => [params.model],
   async isAvailable() {
@@ -47,7 +47,9 @@ export default defineProvider<"stt", { model: string; language: string }>({
       unitId: unit.unitId,
       audioPath: unit.input.audioPath,
       text: unit.input.text,
-      language: params.language,
+      // Empty means "whatever the run is in". Hardcoding en here would silently
+      // override a French run — the drift that making this run-level exists to stop.
+      language: params.language === "" ? ctx.request.language : params.language,
     }));
 
     const events = streamJsonl(PYTHON, ["-I", SCRIPT], jobs, {

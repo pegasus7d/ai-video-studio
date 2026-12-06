@@ -10,6 +10,16 @@ export const Profile = z.strictObject({
   id: z.string().min(1),
   route: z.record(z.string().min(1), z.array(z.string().min(1)).min(1)),
   providers: z.record(z.string().min(1), z.record(z.string(), z.unknown())).default({}),
+  /**
+   * The language of the finished video, as ISO 639-1.
+   *
+   * Belongs to the run rather than to one provider because three stages have to agree:
+   * the script is written in a language, Kokoro speaks one, Whisper transcribes one.
+   * Three independent settings is how they come apart — Whisper guessing per clip put
+   * "more隐蔽的威胁" into a finished video's captions. A provider may still override it
+   * in its own params block; this is the default they all see.
+   */
+  language: z.string().regex(/^[a-z]{2}$/u, "an ISO 639-1 code, e.g. en").default("en"),
 });
 export type Profile = z.infer<typeof Profile>;
 

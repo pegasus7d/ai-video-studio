@@ -3,6 +3,7 @@ import { defineProvider } from "@core/provider.ts";
 import { chat, evict, isUp, type JsonSchema } from "@shared/ollama.ts";
 import { critiqueAndRevise, outlineWithRetry, sectionPrompt } from "@shared/script-prompts.ts";
 import { groundedRevise } from "@shared/grounding.ts";
+import { languageInstruction } from "@shared/voices.ts";
 import "@stages/script/schema.ts";
 
 /**
@@ -39,7 +40,7 @@ export default defineProvider<"script", {
     // The accuracy argument for 14b still stands (docs/experiments.md), so this is a
     // headroom decision, not a quality one. Raise `model` in a profile when the machine
     // is otherwise idle and the take matters.
-    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.2.0",
+    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.3.0",
   },
   params: z.strictObject({
     model: z.string().default("qwen2.5:7b-instruct"),
@@ -75,6 +76,8 @@ export default defineProvider<"script", {
         const sources = unit.input.sources.trim();
         // Grounding, when it is available. A model asked to recall history invents it;
         // a model asked to retell supplied history mostly does not.
+        // The run's language, stated by name, appended to every prompt in the loop.
+        const lang = languageInstruction(ctx.request.language);
         const grounding = sources === ""
           ? ""
           : `\n\nUse ONLY the facts in these notes. If a detail is not here, leave it ` +
@@ -107,7 +110,7 @@ export default defineProvider<"script", {
           ctx.report(unit.unitId, `section ${i + 1}/${outline.sections.length}: ${section.heading}`);
           let prose = await askSection(sectionPrompt({
             title: outline.title, sections: outline.sections, index: i,
-            written: parts, words: perSection, grounding,
+            written: parts, words: perSection, grounding: grounding + lang,
           }));
 
           if (params.revise) {

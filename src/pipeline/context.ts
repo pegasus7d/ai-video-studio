@@ -51,6 +51,7 @@ export function makeContext(opts: ContextInput, hooks: ContextHooks): RunContext
       topic: opts.topic,
       targetMinutes: opts.targetMinutes,
       sources: opts.sources ?? "",
+      language: opts.profile.language,
       canvas: opts.format.canvas,
     },
     providersFor,

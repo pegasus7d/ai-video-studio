@@ -47,6 +47,8 @@ export interface RunContext {
     readonly targetMinutes: number;
     /** Reference material for the script stage; empty when none was supplied. */
     readonly sources: string;
+    /** ISO 639-1, from the profile. What the script, the voice and the captions share. */
+    readonly language: string;
     readonly canvas: { readonly width: number; readonly height: number; readonly fps: number };
   };
 

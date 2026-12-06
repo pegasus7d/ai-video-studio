@@ -12,8 +12,8 @@ import { looksTransliterated } from "@shared/captions.ts";
  * render it.
  */
 describe("language is pinned", () => {
-  test("defaults to English rather than letting Whisper guess per clip", () => {
-    expect(stt.params.parse({}).language).toBe("en");
+  test("defaults to empty, meaning 'take the run's language'", () => {
+    expect(stt.params.parse({}).language).toBe("");
   });
 
   test("can be set for a narration that is not English", () => {
@@ -46,5 +46,17 @@ describe("looksTransliterated", () => {
 
   test("passes an empty string rather than treating absence as corruption", () => {
     expect(looksTransliterated("")).toBe(false);
+  });
+});
+
+describe("the run's language wins over the provider default", () => {
+  test("an empty provider setting means 'use the run's'", () => {
+    // Default "" rather than "en": a provider that hardcodes en would silently
+    // override a French run, which is the drift this whole change exists to stop.
+    expect(stt.params.parse({}).language).toBe("");
+  });
+
+  test("an explicit provider setting still overrides the run", () => {
+    expect(stt.params.parse({ language: "ja" }).language).toBe("ja");
   });
 });
