@@ -175,3 +175,22 @@ describe("artifact paths are provider-scoped", () => {
     expect(tts).toContain("/tts/mock-tts/");
   });
 });
+
+describe("artifact paths are safe on any filesystem", () => {
+  test("a provider id with a colon does not become a directory with a colon", async () => {
+    // `pure:compose` produced artifacts/<project>/compose/pure:compose/ — legal on
+    // macOS, illegal on Windows, awkward in a URL or an archive.
+    const result = await runPipeline({
+      db: createDb(join(dir, "slug2.db")),
+      profile: await loadProfile("profiles/mock.yaml"),
+      format: await loadFormat("formats/demo.yaml"),
+      projectId: "slug2", runId: "run_slug2",
+      workDir: join(dir, "w-slug2"), artifactsDir: join(dir, "a-slug2"),
+      seed: 0, topic: "t", targetMinutes: 1,
+    });
+    const paths = [...result.artifacts].flatMap(([, rows]) => rows.flatMap((r) => r.paths));
+    expect(paths.length).toBeGreaterThan(0);
+    for (const p of paths) expect(p).not.toMatch(/[:*?"<>|]/u);
+    expect(paths.some((p) => p.includes("pure-compose"))).toBe(true);
+  });
+});
