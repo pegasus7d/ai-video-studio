@@ -150,8 +150,10 @@ async function main(): Promise<number> {
     await Bun.write(path, body);
   }
 
-  const regen = Bun.spawnSync(["bun", "run", "scripts/gen-registry.ts"]);
-  process.stdout.write(regen.stdout.toString());
+  for (const script of ["scripts/gen-registry.ts", "scripts/gen-docs.ts"]) {
+    const regen = Bun.spawnSync(["bun", "run", script]);
+    process.stdout.write(regen.stdout.toString());
+  }
 
   // stage-kinds.test.ts pins the exact set of kinds at COMPILE time, which is what
   // catches a missing module augmentation. A new stage has to be added to it, and

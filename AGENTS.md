@@ -61,9 +61,11 @@ truth, per ADR 0008.
 ## To add anything, run a generator
 
 ```bash
-bun run gen:provider   # new model behind an existing stage
-bun run gen:stage      # new pipeline step
-bun run gen:crud       # new API resource (Phase 2)
+bun run gen:provider --stage <kind> --id <backend>/<model>   # new model
+bun run gen:stage --kind <name> [--upstream a,b] [--pure]    # new pipeline step
+bun run gen:registry   # rebuild the barrel (the others call it)
+bun run gen:docs       # rebuild the provider inventory in docs/02-providers.md
+bun run gen:crud       # new API resource (Phase 2, not built)
 ```
 
 **Never hand-create files in `src/providers/` or `src/stages/`.** The generators emit the
@@ -110,10 +112,11 @@ function, not a factory. Full anti-pattern list in `docs/07-conventions.md`.
 
 ## Further reading
 
-**Written:** `00-overview` product · `01-architecture` seams · `06-build-order` ·
-`07-conventions` splitting, anti-patterns and the rules behind them · `SCHEMAS.md` the
-name registry · `experiments.md` what was tried, including what failed · `adr/`
+**Written:** `00-overview` product · `01-architecture` seams · `02-providers` the model
+seam, with a generated inventory · `06-build-order` · `07-conventions` splitting,
+anti-patterns and the rules behind them · `SCHEMAS.md` the name registry ·
+`experiments.md` what was tried, including what failed · `adr/`
 
-**Not yet written — Phase 1 deliverables, written against working code:** `02-providers` ·
-`03-pipeline` · `04-config` · `05-extending` · `08-running` · `09-codegen`. Citations to
-these are forward references, not broken links.
+**Not yet written — Phase 1 deliverables, written against working code:** `03-pipeline` ·
+`04-config` · `05-extending` · `08-running` · `09-codegen`. Citations to these are
+forward references, not broken links.

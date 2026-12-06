@@ -57,12 +57,12 @@ but no enforcement tooling yet.
 - ~~`gen:provider`, `gen:registry`, `gen:check`~~ **done**, as plain Bun scripts under
   `scripts/` rather than a `plopfile.ts`. Plop would have added a dependency and an
   interactive flow for what is two deterministic file writes; `gen-registry.ts` was
-  already a plain script, so this follows it. Still owed: `gen:docs`.
+  already a plain script, so this follows it. All four generators exist: `gen:provider`, `gen:stage`, `gen:registry`, `gen:docs`.
 - Contract tests + golden tests for the stages that now exist
 - ~~`avs trace`~~ **done** — summary per stage, `--stage`, `--unit` with parent lineage,
   `--failed`, `--json`. Still owed: `run_artifacts`, `stage_runs`.
 - ~~`07-conventions`~~ **done** — written from what actually went wrong, so every rule
-  names its scar. Remaining: 02, 03, 04, 05, 08, 09, still owed against working code.
+  names its scar. ~~02~~ done, with a generated provider inventory. Remaining: 03, 04, 05, 08, 09.
 - ~~Router fallback chains~~ **done** — unavailable providers are skipped with their
   reason, failed units retried by the next provider as a second pass, `none` terminates.
   Still owed on the Governor: budget accounting across concurrent light leases, eviction,

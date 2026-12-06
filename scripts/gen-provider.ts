@@ -131,8 +131,10 @@ async function main(): Promise<number> {
   await Bun.write(impl, implementation(args));
   await Bun.write(spec, testStub(args));
 
-  const regen = Bun.spawnSync(["bun", "run", "scripts/gen-registry.ts"]);
-  process.stdout.write(regen.stdout.toString());
+  for (const script of ["scripts/gen-registry.ts", "scripts/gen-docs.ts"]) {
+    const regen = Bun.spawnSync(["bun", "run", script]);
+    process.stdout.write(regen.stdout.toString());
+  }
 
   process.stdout.write(
     `\n  ${impl}\n  ${spec}\n  registry regenerated\n\n` +
