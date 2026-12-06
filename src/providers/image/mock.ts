@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
 import { solidPng } from "@shared/png.ts";
@@ -18,7 +18,7 @@ export default defineProvider<"image", Record<never, never>>({
     for (const unit of units) {
       const { width, height } = unit.input;
       const h = Math.abs(unit.seed) % 360;
-      const imagePath = join(ctx.workDir, "image", `${unit.unitId}.png`);
+      const imagePath = ctx.artifactPath("image", unit.unitId, unit.inputHash, "png");
       await mkdir(dirname(imagePath), { recursive: true });
       await writeFile(imagePath, solidPng(width, height, hueToRgb(h)));
       yield { unitId: unit.unitId, ok: true, paths: [imagePath], out: { imagePath, width, height } };

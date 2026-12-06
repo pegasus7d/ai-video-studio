@@ -1,0 +1,70 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, relative } from "node:path";
+import { outOf } from "@core/manifest.ts";
+import { defineStage, unit } from "@core/stage.ts";
+import { BeatsOut } from "@stages/beats/schema.ts";
+import { ComposeIn, ComposeOut } from "@stages/compose/schema.ts";
+import { buildTimeline } from "@stages/compose/build.ts";
+import { ImageOut } from "@stages/image/schema.ts";
+import { SttOut } from "@stages/stt/schema.ts";
+import { TtsOut } from "@stages/tts/schema.ts";
+
+const pad = (n: number) => String(n).padStart(4, "0");
+const indexOf = (unitId: string) => Number(unitId.split("-").at(-1));
+
+export default defineStage<"compose">({
+  kind: "compose",
+  pure: true,
+  upstream: ["beats", "tts", "stt", "image"],
+  io: { in: ComposeIn, out: ComposeOut },
+
+  async plan(upstream, ctx) {
+    const beatsArtifact = upstream.find((a) => a.stage === "beats");
+    if (beatsArtifact === undefined) throw new Error("compose.plan: no beats artifact upstream");
+
+    const byIndex = <T>(stage: string, parse: (a: (typeof upstream)[number]) => T) =>
+      new Map(upstream.filter((a) => a.stage === stage).map((a) => [indexOf(a.unitId), parse(a)]));
+
+    const tts = byIndex("tts", (a) => outOf(a, TtsOut));
+    const stt = byIndex("stt", (a) => outOf(a, SttOut));
+    const image = byIndex("image", (a) => outOf(a, ImageOut));
+
+    const assets: Record<string, string> = {};
+    const beats = outOf(beatsArtifact, BeatsOut).beats.map((beat) => {
+      const audio = tts.get(beat.index);
+      const picture = image.get(beat.index);
+      if (audio === undefined) throw new Error(`compose.plan: no tts for beat ${beat.index}`);
+      if (picture === undefined) throw new Error(`compose.plan: no image for beat ${beat.index}`);
+
+      const audioAsset = `nar-${pad(beat.index)}`;
+      const imageAsset = `img-${pad(beat.index)}`;
+      // Relative to the shared artifact store, not to this run: an absolute path would
+      // put the machine's directory layout into the content hash, and a run-relative one
+      // would dangle as soon as the producing run is cleaned up.
+      assets[audioAsset] = relative(ctx.artifactsDir, audio.audioPath);
+      assets[imageAsset] = relative(ctx.artifactsDir, picture.imagePath);
+
+      return {
+        index: beat.index, text: beat.text,
+        audioAsset, audioDurationMs: audio.durationMs, imageAsset,
+        words: stt.get(beat.index)?.words ?? [],
+      };
+    });
+
+    return [unit("compose-0000", { canvas: ctx.request.canvas, beats, assets }, ctx.seed)];
+  },
+
+  async *run(units, ctx) {
+    for (const u of units) {
+      try {
+        const timeline = buildTimeline(u.input);
+        const timelinePath = ctx.artifactPath("compose", u.unitId, u.inputHash, "json");
+        await mkdir(dirname(timelinePath), { recursive: true });
+        await writeFile(timelinePath, JSON.stringify(timeline, null, 2));
+        yield { unitId: u.unitId, ok: true, paths: [timelinePath], out: { timelinePath, timeline } };
+      } catch (err) {
+        yield { unitId: u.unitId, ok: false, error: String(err) };
+      }
+    }
+  },
+});

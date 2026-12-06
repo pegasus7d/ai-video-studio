@@ -3,6 +3,7 @@ import type { StageIn, StageKind, StageOut } from "@core/stage-kinds.ts";
 import type { RunContext } from "@core/run-context.ts";
 import type { UnitResult, WorkUnit } from "@core/provider.ts";
 import type { Artifact } from "@core/db/schema.ts";
+import { hashJson } from "@core/hash.ts";
 
 /**
  * The step seam. A stage knows its upstream ARTIFACTS and never imports a provider or
@@ -15,7 +16,10 @@ export interface Stage<K extends StageKind> {
   /** Stage kinds whose artifacts `plan()` reads. Drives the pipeline's topo-sort. */
   readonly upstream: ReadonlyArray<StageKind>;
 
-  /** Phase 0's `script` is a fixture and `compose` is pure — both legal. */
+  /**
+   * A pure stage has no provider and supplies `run` itself (ADR 0005: `compose`).
+   * The pipeline routes through the profile only for stages where `pure` is not true.
+   */
   readonly pure?: boolean;
 
   readonly io: {
@@ -27,10 +31,22 @@ export interface Stage<K extends StageKind> {
    *  the same upstream must yield the same unitIds, or resume cannot match them. */
   plan(upstream: ReadonlyArray<Artifact>, ctx: RunContext): Promise<ReadonlyArray<WorkUnit<StageIn<K>>>>;
 
+  /** Pure stages only: the pipeline calls this instead of resolving a provider. */
+  run?(
+    units: ReadonlyArray<WorkUnit<StageIn<K>>>,
+    ctx: RunContext,
+  ): AsyncIterable<UnitResult<StageOut<K>>>;
+
   /** Optional fold after every unit lands — e.g. concatenating audio. */
   reduce?(results: ReadonlyArray<UnitResult<StageOut<K>>>, ctx: RunContext): Promise<void>;
 }
 
 export function defineStage<K extends StageKind>(s: Stage<K>): Stage<K> {
   return s;
+}
+
+/** Build a work unit. Centralised so inputHash is derived identically by every stage —
+ *  a stage hashing its input differently would silently break resume for that stage. */
+export function unit<T>(unitId: string, input: T, seed: number): WorkUnit<T> {
+  return { unitId, input, inputHash: hashJson(input), seed };
 }

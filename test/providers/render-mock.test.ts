@@ -10,12 +10,16 @@ import type { StageIn, StageOut } from "@core/stage-kinds.ts";
 const dir = mkdtempSync(join(tmpdir(), "avs-mockrender-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-const ctx = {
-  runId: "run_1", projectId: "p1", formatId: "long", workDir: dir, seed: 0,
+const ctx: RunContext = {
+  runId: "run_1", projectId: "p1", formatId: "long",
+  workDir: dir, artifactsDir: dir, seed: 0,
+  artifactPath: (stage, unitId, inputHash, ext) =>
+    join(dir, stage, `${unitId}-${inputHash.slice(0, 12)}.${ext}`),
   signal: new AbortController().signal,
+  request: { topic: "t", targetMinutes: 1, canvas: { width: 1920, height: 1080, fps: 30 } },
   providersFor: () => [],
   report: () => {},
-} as unknown as RunContext;
+};
 
 const timeline = {
   version: 1 as const,

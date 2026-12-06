@@ -1,0 +1,100 @@
+#!/usr/bin/env bun
+import { mkdir, readFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { createDb } from "@core/db/client.ts";
+import { loadFormat, loadProfile } from "@core/config/load.ts";
+import { runPipeline, type RunEvent } from "@pipeline/run.ts";
+
+const USAGE = `avs run <fixtureDir> [options]
+
+  --profile <id>   routing profile (default: base)
+  --format <id>    output shape    (default: demo)
+  --topic <text>   overrides <fixtureDir>/topic.txt
+  --seed <n>       default: 0
+  --project <id>   default: the fixture directory name
+`;
+
+async function main(argv: string[]): Promise<number> {
+  const [command, target, ...rest] = argv;
+  if (command !== "run" || target === undefined) {
+    process.stdout.write(USAGE);
+    return command === undefined || command === "--help" ? 0 : 2;
+  }
+
+  const flags = parseFlags(rest);
+  const fixtureDir = resolve(target);
+  const projectId = flags["project"] ?? fixtureDir.split("/").at(-1) ?? "demo";
+  const profileId = flags["profile"] ?? "base";
+  const formatId = flags["format"] ?? "demo";
+  const topic = flags["topic"] ?? (await readIfPresent(join(fixtureDir, "topic.txt"))) ?? projectId;
+
+  const profile = await loadProfile(`profiles/${profileId}.yaml`);
+  const format = await loadFormat(`formats/${formatId}.yaml`);
+
+  const runId = `run_${Date.now().toString(36)}`;
+  const workDir = resolve("runs", runId);
+  const artifactsDir = resolve("artifacts", projectId);
+  await mkdir(workDir, { recursive: true });
+  await mkdir(artifactsDir, { recursive: true });
+
+  // The fixture provider reads relative to cwd; make the fixture dir findable.
+  profile.providers["fixture"] = { fixtureDir, ...profile.providers["fixture"] };
+
+  // Durable state lives beside the artifacts, never under runs/ — that directory is
+  // disposable, and losing the manifest with it would throw away every cache hit.
+  await mkdir("artifacts", { recursive: true });
+  const db = createDb(join("artifacts", "manifest.db"));
+  const started = Date.now();
+
+  process.stdout.write(`avs run ${projectId}  profile=${profileId} format=${formatId} run=${runId}\n`);
+
+  const result = await runPipeline({
+    db, profile, format, projectId, runId, workDir, artifactsDir,
+    seed: Number(flags["seed"] ?? 0),
+    topic, targetMinutes: 1,
+    onEvent: report,
+  });
+
+  const elapsed = ((Date.now() - started) / 1000).toFixed(1);
+  if (result.failed.length > 0) {
+    for (const f of result.failed) process.stderr.write(`  FAILED ${f.stage}/${f.unitId}: ${f.error}\n`);
+    return 1;
+  }
+
+  const rendered = result.artifacts.get("render")?.[0];
+  const out = (rendered?.out as { videoPath?: string } | null)?.videoPath;
+  process.stdout.write(`\ndone in ${elapsed}s\n${out === undefined ? "(no render output)" : out}\n`);
+  return 0;
+}
+
+function report(e: RunEvent): void {
+  if (e.kind === "stage:start") {
+    process.stdout.write(
+      `  ${e.stage.padEnd(8)} ${String(e.units).padStart(3)} to run, ${e.reused} reused  [${e.providerId}]\n`,
+    );
+  } else if (e.kind === "stage:skip") {
+    process.stdout.write(`  ${e.stage.padEnd(8)} skipped (${e.reason})\n`);
+  } else if (e.kind === "unit:error") {
+    process.stderr.write(`    ! ${e.unitId}: ${e.error}\n`);
+  }
+}
+
+function parseFlags(args: ReadonlyArray<string>): Record<string, string> {
+  const flags: Record<string, string> = {};
+  for (let i = 0; i < args.length; i += 2) {
+    const key = args[i];
+    const value = args[i + 1];
+    if (key?.startsWith("--") === true && value !== undefined) flags[key.slice(2)] = value;
+  }
+  return flags;
+}
+
+async function readIfPresent(path: string): Promise<string | undefined> {
+  try {
+    return (await readFile(path, "utf8")).trim();
+  } catch {
+    return undefined;
+  }
+}
+
+process.exit(await main(process.argv.slice(2)));

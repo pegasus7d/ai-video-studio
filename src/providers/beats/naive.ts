@@ -13,13 +13,13 @@ export default defineProvider<"beats", Record<never, never>>({
   isAvailable: async () => ({ ok: true }),
   async *run(units) {
     for (const unit of units) {
-      const beats = splitIntoBeats(unit.input.body);
-      const beat = beats[0];
-      if (beat === undefined) {
+      const split = splitIntoBeats(unit.input.body);
+      if (split.length === 0) {
         yield { unitId: unit.unitId, ok: false, error: "no sentences in body" };
         continue;
       }
-      yield { unitId: unit.unitId, ok: true, paths: [], out: { index: beat.index, text: beat.text } };
+      const beats = split.map((b) => ({ index: b.index, text: b.text }));
+      yield { unitId: unit.unitId, ok: true, paths: [], out: { beats } };
     }
   },
 });
