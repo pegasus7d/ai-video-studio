@@ -46,9 +46,12 @@ output was enum-constrained — but "does what it emits mean the right edit".
 | average per turn | 7.7s |
 
 Usable means every op in the set passed `checkOp` *and* the set was a plausible reading
-of the sentence. 30% is the floor of the band that was set before running it, and the
-decision that follows is: **an agent is a clarifier, not an editor.** It may not stage
-ops from a vague sentence unseen.
+of the sentence.
+
+> **This conclusion was wrong. See round three below: the same model, the same corpus
+> and a better instruction scores 85%.** The paragraph that stood here said "an agent
+> is a clarifier, not an editor" — it was measuring the prompt, not the model. Left in
+> place because the mistake is the point.
 
 What failed is more useful than the number. The model answered **"make it punchier" with
 eleven ops — one per shot — and none of them valid**. Same for "tighten the opening",
@@ -71,3 +74,56 @@ Three caveats, in the order they should be tested:
 
 `src/shared/intent.ts` routes 36/36 of the utterances it accepts deterministically, in
 microseconds, and declines the rest. The evidence says keep that as the first pass.
+
+
+### Round two: 15%, worse, and instructive
+
+**Same model, same corpus. Three changes: the narration floor given in the catalogue,
+ops capped at three, and a way to ask a question.**
+
+| | round one | round two |
+|---|---|---|
+| usable | 30% | **15%** |
+| avg per turn | 7.7s | 1.4s |
+| asked instead | n/a | 3 |
+
+The instruction said: "if the instruction does not tell you WHICH shots to change, do
+not guess — return no ops and ask". The model obeyed, and applied it to everything.
+**Sixteen of twenty came back with zero ops and no question**, because `{"ops": []}`
+satisfied the schema. "Slow everything down" did nothing. "Turn the narration down a
+bit" did nothing. The average turn fell to 1.4s, which is what doing nothing costs.
+
+A rule written to stop a shotgun produced paralysis. Writing a better instruction by
+hand, with care, made the system twice as bad.
+
+### Round three: 85%
+
+**Two changes from round two, and nothing else.** Doing nothing was made inexpressible
+— either at least one op or a question, said in the prompt and in both field
+descriptions. And four worked examples were added: three showing a global instruction
+becoming two or three ops on the shots that matter, one showing a genuinely ambiguous
+instruction becoming a question. Zero-shot was the lever nobody had pulled.
+
+| | round one | round two | **round three** |
+|---|---|---|---|
+| shaped and valid | 40% | 20% | **90%** |
+| **usable** | 30% | 15% | **85%** |
+| avg per turn | 7.7s | 1.4s | **2.3s** |
+| asked instead | n/a | 3 | 2 |
+
+Seventeen of twenty usable. "Make it punchier" still fails, which is honest — it means
+shorten, and the vocabulary cannot. The two questions it asked were the right two:
+*"Which shot feels the dullest to you?"* and *"Which shot feels weakest to you?"*
+
+**So a local 7B can turn a vague instruction into a correct edit, and the editor agent
+is viable.** What it could not do was read the mind of whoever wrote the prompt. Three
+rounds of the same model and the same twenty sentences produced 30%, 15% and 85%; the
+only variable was the instruction, and the person who wrote all three instructions was
+confidently wrong twice.
+
+That is the argument for the eval harness in `docs/plans/01-agents.md`, not as
+ceremony but as the only thing standing between a prompt edit and a silent regression.
+An agent whose pack changes without re-running its corpus should fail the build.
+
+Three harnesses are kept, `agent-ops-eval.ts` through `agent-ops-eval3.ts`, because a
+result is only meaningful against the one before it.
