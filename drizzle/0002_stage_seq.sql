@@ -1,1 +1,1 @@
-ALTER TABLE `stage_runs` ADD `seq` integer NOT NULL;
+ALTER TABLE `stage_runs` ADD `seq` integer DEFAULT 0 NOT NULL;
