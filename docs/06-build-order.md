@@ -57,7 +57,7 @@ but no enforcement tooling yet.
 - ~~`gen:provider`, `gen:registry`, `gen:check`~~ **done**, as plain Bun scripts under
   `scripts/` rather than a `plopfile.ts`. Plop would have added a dependency and an
   interactive flow for what is two deterministic file writes; `gen-registry.ts` was
-  already a plain script, so this follows it. Still owed: `gen:docs`, `gen:stage`.
+  already a plain script, so this follows it. Still owed: `gen:docs`.
 - Contract tests + golden tests for the stages that now exist
 - ~~`avs trace`~~ **done** — summary per stage, `--stage`, `--unit` with parent lineage,
   `--failed`, `--json`. Still owed: `run_artifacts`, `stage_runs`.
