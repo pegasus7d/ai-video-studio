@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createDb, type Db } from "@core/db/client.ts";
 import { artifactId, find, isFresh, put, type ArtifactIdentity } from "@core/manifest.ts";
 
@@ -14,11 +17,17 @@ const base: ArtifactIdentity = {
   seed: 42,
 };
 
+// A REAL file: freshness checks that recorded paths still exist, so a fixture pointing
+// at a path that never existed would only ever have tested the database row.
+const fixtureDir = mkdtempSync(join(tmpdir(), "avs-manifest-"));
+const fixtureFile = join(fixtureDir, "shot-007.png");
+writeFileSync(fixtureFile, "x");
+
 const okRow = (id: ArtifactIdentity, parents: string[] = []) => ({
   ...id,
   runId: "run_001",
   status: "ok" as const,
-  paths: ["out/shot-007.png"],
+  paths: [fixtureFile],
   out: { width: 1920 },
   parents,
   durationMs: 9000,
@@ -107,11 +116,34 @@ describe("put", () => {
     put(db, okRow(base, ["parent-a", "parent-b"]));
     const got = find(db, base);
     expect(got?.parents).toEqual(["parent-a", "parent-b"]);
-    expect(got?.paths).toEqual(["out/shot-007.png"]);
+    expect(got?.paths).toEqual([fixtureFile]);
     expect(got?.out).toEqual({ width: 1920 });
   });
 
   test("find returns undefined for an unknown identity", () => {
     expect(find(db, base)).toBeUndefined();
+  });
+});
+
+describe("freshness depends on the files, not just the row", () => {
+  test("an artifact whose file has been deleted is NOT fresh", () => {
+    const dir = mkdtempSync(join(tmpdir(), "avs-fresh-"));
+    const file = join(dir, "out.png");
+    writeFileSync(file, "x");
+
+    put(db, { ...okRow(base), paths: [file] });
+    expect(isFresh(db, base)).toBe(true);
+
+    // This is the real failure: `rm -rf artifacts/` left the manifest claiming
+    // everything was fresh, so a run reported "14 reused, done in 0.1s" and wrote
+    // nothing. Resume is a promise about output, not about rows.
+    rmSync(file);
+    expect(isFresh(db, base)).toBe(false);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  test("an artifact with no paths stays fresh — nothing to lose", () => {
+    put(db, { ...okRow(base), paths: [] });
+    expect(isFresh(db, base)).toBe(true);
   });
 });
