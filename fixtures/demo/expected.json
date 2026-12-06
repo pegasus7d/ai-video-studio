@@ -1,0 +1,27 @@
+{
+  "stages": {
+    "script": 1,
+    "beats": 1,
+    "tts": 8,
+    "stt": 8,
+    "image": 8,
+    "compose": 1,
+    "render": 1
+  },
+  "beats": [
+    "In June 1924, two climbers walked into the clouds below the summit of Everest and never walked out.",
+    "George Mallory was thirty-seven, and had already failed on this mountain twice.",
+    "Andrew Irvine was twenty-two, and had been on a glacier for the first time only weeks earlier.",
+    "What Irvine had that the others did not was a talent for machinery.",
+    "The oxygen sets of 1924 leaked, jammed, and weighed more than a small child.",
+    "Irvine rebuilt them in a tent at twenty-three thousand feet, cutting their weight by five pounds.",
+    "At 12:50 on the eighth of June, a geologist below watched two dots moving up the north-east ridge.",
+    "Then the cloud closed, and the dots were gone."
+  ],
+  "timeline": {
+    "shots": 8,
+    "audioTracks": 8,
+    "cues": 117,
+    "durationMs": 46800
+  }
+}
