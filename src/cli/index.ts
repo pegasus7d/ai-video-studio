@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { mkdir, readFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createDb } from "@core/db/client.ts";
 import { loadFormat, loadProfile } from "@core/config/load.ts";
@@ -80,22 +80,30 @@ async function main(argv: string[]): Promise<number> {
 
   process.stdout.write(`avs run ${projectId}  profile=${profileId} format=${formatId} run=${runId}\n`);
 
+  // Every event goes to disk. A 40-minute render that dies at minute 39 should leave
+  // more than one manifest row, and a model's own stderr is the first thing you want.
+  const logPath = join(workDir, "run.log");
+  const log = (line: string) => void appendFile(logPath, `${line}\n`);
+
   const result = await runPipeline({
     db, profile, format, projectId, runId, workDir, artifactsDir,
     seed: Number(flags["seed"] ?? 0),
     topic, targetMinutes: 1,
-    onEvent: report,
+    onEvent: (e) => { log(`${new Date().toISOString()} ${JSON.stringify(e)}`); report(e); },
   });
 
   const elapsed = ((Date.now() - started) / 1000).toFixed(1);
   if (result.failed.length > 0) {
     for (const f of result.failed) process.stderr.write(`  FAILED ${f.stage}/${f.unitId}: ${f.error}\n`);
+    process.stderr.write(`  full event log: ${logPath}\n`);
     return 1;
   }
 
   const rendered = result.artifacts.get("render")?.[0];
   const out = (rendered?.out as { videoPath?: string } | null)?.videoPath;
-  process.stdout.write(`\ndone in ${elapsed}s\n${out === undefined ? "(no render output)" : out}\n`);
+  process.stdout.write(
+    `\ndone in ${elapsed}s\n${out === undefined ? "(no render output)" : out}\nlog: ${logPath}\n`,
+  );
   return 0;
 }
 
@@ -108,6 +116,10 @@ function report(e: RunEvent): void {
     process.stdout.write(`  ${e.stage.padEnd(8)} skipped (${e.reason})\n`);
   } else if (e.kind === "unit:error") {
     process.stderr.write(`    ! ${e.unitId}: ${e.error}\n`);
+  } else if (e.kind === "stage:note") {
+    // A model loading a 4 GB checkpoint says so on stderr. Dropping that leaves a long
+    // render looking identical to a hung one, which is exactly how this was found.
+    process.stderr.write(`    · ${e.message}\n`);
   }
 }
 

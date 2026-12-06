@@ -29,7 +29,8 @@ export default defineProvider<"image", {
      *  bundled); this is 4.6 GB and is the only part that is ever loaded. */
     modelPath: z.string().default("mflux-community/flux2-klein-4b-mflux-q4"),
     steps: z.number().int().positive().default(4),
-    smallTextEncoder: z.boolean().default(true),
+    /** Off: it downloads a separate adapter model the q4 repo does not ship. */
+    smallTextEncoder: z.boolean().default(false),
   }),
   weights: (params) => [params.modelPath],
   async isAvailable() {
