@@ -3,6 +3,8 @@ import { join } from "node:path";
 import { createDb } from "@core/db/client.ts";
 import { artifactsUsedBy } from "@core/manifest.ts";
 import { shotFacts, type TimelineLike } from "@api/edit-graph.ts";
+import { checkTimeline } from "@shared/film-check/timeline.ts";
+import { parseTimeline } from "@core/timeline.ts";
 import { replyTo, type ChatContext } from "@api/chat-reply.ts";
 import { splitNotes } from "@shared/split-notes.ts";
 import { spawnRun } from "@api/spawn-run.ts";
@@ -46,6 +48,19 @@ export function chat(): Hono {
   const app = new Hono();
   app.route("/", threads());
 
+
+  /**
+   * What is weak about this film, as numbers.
+   *
+   * Recomputed from the compose artifact on every request rather than stored:
+   * a finding is a function of the timeline, the timeline is content-addressed,
+   * and a stored report could disagree with the film it describes.
+   */
+  app.get("/runs/:id/film-check", (c) => {
+    const timeline = timelineOf(c.req.param("id"));
+    if (timeline === undefined) return c.json({ error: "no timeline for that run" }, 404);
+    return c.json({ findings: checkTimeline(parseTimeline(timeline)) });
+  });
 
   app.post("/chat", async (c) => {
     const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;

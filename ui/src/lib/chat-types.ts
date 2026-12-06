@@ -9,6 +9,7 @@ export type Reply =
   | { kind: "shots"; runId: string }
   | { kind: "head"; head: string | null }
   | { kind: "explain"; runId: string }
+  | { kind: "check"; runId: string }
   | { kind: "needs-model"; instruction: string; hint: string }
   | { kind: "refused"; reason: string }
   | { kind: "ignored" };
