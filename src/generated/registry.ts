@@ -25,6 +25,7 @@ import ttsMlxKokoro from "@providers/tts/mlx-kokoro.ts";
 import sttMock from "@providers/stt/mock.ts";
 import sttMlxWhisper from "@providers/stt/mlx-whisper.ts";
 import imageMock from "@providers/image/mock.ts";
+import imageMlxFlux2Klein from "@providers/image/mlx-flux2-klein.ts";
 import renderFfmpegKenburns from "@providers/render/ffmpeg-kenburns.ts";
 import renderMock from "@providers/render/mock.ts";
 
@@ -46,6 +47,7 @@ export const PROVIDERS = [
   sttMock,
   sttMlxWhisper,
   imageMock,
+  imageMlxFlux2Klein,
   renderFfmpegKenburns,
   renderMock,
 ] as const;

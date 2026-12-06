@@ -17,12 +17,14 @@ providers:
   mlx/kokoro:
     voice: af_heart
     speed: 1.0
+    model: prince-canuma/Kokoro-82M
   mlx/whisper-small:
-    wordTimestamps: true
+    model: mlx-community/whisper-small-mlx
   mlx/flux2-klein:
+    variant: flux2_klein_4b
+    modelPath: mflux-community/flux2-klein-4b-mflux-q4
     steps: 4
-    width: 1920
-    height: 1080
+    smallTextEncoder: true
   ffmpeg/kenburns:
     crf: 18
     preset: medium
