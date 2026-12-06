@@ -27,15 +27,22 @@ export default defineProvider<"script", {
 }>({
   meta: {
     id: "ollama/qwen", stage: "script", backend: "ollama",
-    // qwen2.5:14b measured resident at 9.48 GB via /api/ps — the heaviest thing in the
-    // pipeline, FLUX included (6.5). It fits the 11 GB budget alone and nothing else
-    // may be resident beside it, which is precisely what ADR 0006 and the Governor's
-    // one-heavy-model rule exist to guarantee. 7b measured 4.8 GB and was removed: it
-    // wrote fluent, confident, wrong history (see docs/experiments.md).
-    ramGB: 9.5, heavy: true, costPerUnit: 0, quality: 0.8, version: "1.1.0",
+    // qwen2.5:7b measured resident at 4.8 GB via /api/ps, against an 11 GB budget.
+    //
+    // 14b was tried and reverted. It measured 9.48 GB — it fits, but it leaves 1.5 GB
+    // of headroom instead of 6.2, so nothing survives a mistake: one orphaned sidecar
+    // and the machine is in swap. That is not theoretical. An evening of it ended with
+    // ~1 GB free, four stranded FLUX processes and a model Ollama would not release,
+    // because a killed run never reaches the Governor's finally block and never sends
+    // evict. 7b leaks 4.8 GB in that situation; 14b leaks 9.5.
+    //
+    // The accuracy argument for 14b still stands (docs/experiments.md), so this is a
+    // headroom decision, not a quality one. Raise `model` in a profile when the machine
+    // is otherwise idle and the take matters.
+    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.2.0",
   },
   params: z.strictObject({
-    model: z.string().default("qwen2.5:14b-instruct"),
+    model: z.string().default("qwen2.5:7b-instruct"),
     temperature: z.number().min(0).max(2).default(0.8),
     wordsPerMinute: z.number().positive().default(150),
     /** The critique-and-revise pass. Roughly doubles the time; skip it while iterating. */

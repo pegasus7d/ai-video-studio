@@ -45,7 +45,7 @@ export default defineProvider<"beats", { model: string; style: string; temperatu
     ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.0.0",
   },
   params: z.strictObject({
-    model: z.string().default("qwen2.5:14b-instruct"),
+    model: z.string().default("qwen2.5:7b-instruct"),
     /** Appended to every image prompt so a run looks like one film, not twelve. */
     style: z.string().default(
       "cinematic still, muted colour grade, shallow depth of field, natural light",

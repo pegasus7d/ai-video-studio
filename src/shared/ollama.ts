@@ -36,7 +36,23 @@ export interface ChatOptions {
   }) => void;
   /** Which step of the caller's loop this is; recorded for debugging. */
   readonly purpose?: string;
+  /** Override how long the model stays resident after this call. */
+  readonly keepAlive?: string;
 }
+
+/**
+ * How long Ollama keeps a model resident after a request.
+ *
+ * Stated on EVERY call rather than left to the daemon's default, because the Governor's
+ * evict runs in a finally block and a killed process never reaches it. An evening of
+ * interrupted renders left 9.5 GB resident with nothing running and the machine at
+ * ~1 GB free. With a bounded TTL the weights go on their own and there is no cleanup
+ * path left to miss.
+ *
+ * Two minutes: long enough that consecutive calls inside one stage do not pay to
+ * reload several GB, short enough that an abandoned model is gone soon.
+ */
+export const KEEP_ALIVE = "2m";
 
 export async function chat(opts: ChatOptions): Promise<string> {
   const started = Date.now();
@@ -48,6 +64,7 @@ export async function chat(opts: ChatOptions): Promise<string> {
       { role: "user", content: opts.prompt },
     ],
     options: { temperature: opts.temperature ?? 0.8 },
+    keep_alive: opts.keepAlive ?? KEEP_ALIVE,
   };
   if (opts.schema !== undefined) body["format"] = opts.schema;
 
@@ -113,7 +130,7 @@ export async function embed(
   const res = await fetch(`${host()}/api/embed`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ model, input }),
+    body: JSON.stringify({ model, input, keep_alive: KEEP_ALIVE }),
     ...(signal === undefined ? {} : { signal }),
   });
   if (!res.ok) throw new Error(`ollama embed ${res.status}: ${(await res.text()).slice(0, 200)}`);
