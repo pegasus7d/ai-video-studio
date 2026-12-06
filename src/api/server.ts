@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { allStages } from "@core/registry.ts";
-import { artifactsUsedBy, listRun, latestRun } from "@core/manifest.ts";
+import { artifactsUsedBy, listRun, latestRun, runById } from "@core/manifest.ts";
 import { createDb } from "@core/db/client.ts";
 import { join } from "node:path";
 import { topoSort } from "@pipeline/topo.ts";
@@ -28,7 +28,21 @@ import { submitEdit } from "@api/submit-edit.ts";
 export function createServer(): Hono {
   const app = new Hono();
 
-  app.get("/api/runs", (c) => c.json({ runs: live.list() }));
+  /**
+   * The run list, with each run's topic from the manifest.
+   *
+   * `live` knows what a run is DOING; only the manifest knows what it is ABOUT. A
+   * history of `run_mxc57ki5` tells a person nothing; "The Antikythera mechanism"
+   * tells them everything.
+   */
+  app.get("/api/runs", (c) => {
+    const db = createDb(join("artifacts", "manifest.db"));
+    const runs = live.list().map((run) => {
+      const row = runById(db, run.runId);
+      return { ...run, ...(row?.topic === undefined ? {} : { topic: row.topic }) };
+    });
+    return c.json({ runs });
+  });
 
   app.get("/api/runs/:id", (c) => {
     const run = live.get(c.req.param("id"));
