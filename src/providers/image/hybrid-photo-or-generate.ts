@@ -27,6 +27,7 @@ const IMAGE_EXT = /\.(png|jpe?g|webp|avif)$/iu;
 export default defineProvider<"image", {
   dir: string; photoProvider: string; generateProvider: string;
   match: "lexical" | "embedding"; embedModel: string; threshold: number;
+  reusePenalty: number;
 }>({
   meta: {
     id: "hybrid/photo-or-generate", stage: "image", backend: "mock",
@@ -48,6 +49,14 @@ export default defineProvider<"image", {
     /** Cosine floor. Short phrases embed close together, so too low routes everything
      *  to photographs; 0.6 is a starting point, not a measured optimum. */
     threshold: z.number().min(0).max(1).default(0.6),
+    /**
+     * Subtracted from an image's cosine for each beat that already used it. Without it
+     * every beat is scored alone and the strongest portrait wins repeatedly: a real run
+     * put peter-parker.jpg in three of fourteen shots at 0.66, 0.64 and 0.62. At 0.05 a
+     * photo survives one repeat if it is clearly the best and is handed to the generator
+     * by the third. Set 0 to score every beat independently again.
+     */
+    reusePenalty: z.number().min(0).max(1).default(0.05),
   }),
 
   async isAvailable() {
@@ -77,22 +86,31 @@ export default defineProvider<"image", {
       );
       const imageVectors = described.map((image, i) => ({ image, vector: vectors[i] ?? [] }));
 
+      // How many beats have already spent each photograph, so the next beat prefers a
+      // different one. Scoring each beat independently is what let one portrait win
+      // three times in a fourteen-shot run.
+      const used = new Map<string, number>();
       for (const [i, unit] of units.entries()) {
         const hit = bestByEmbedding(
           vectors[described.length + i] ?? [], imageVectors, cosine, params.threshold,
+          { used, reusePenalty: params.reusePenalty },
         );
         if (hit === undefined) forGenerate.push(unit);
         else {
+          used.set(hit.image.path, (used.get(hit.image.path) ?? 0) + 1);
           assign[unit.unitId] = hit.image.path;
           forPhoto.push(unit);
-          ctx.report(unit.unitId, `photo ${basename(hit.image.path)} (${hit.score.toFixed(2)})`);
+          const repeat = hit.raw === hit.score ? "" : ` after ${hit.raw.toFixed(2)}`;
+          ctx.report(unit.unitId, `photo ${basename(hit.image.path)} (${hit.score.toFixed(2)}${repeat})`);
         }
       }
     } else {
+      const spent = new Set<string>();
       for (const unit of units) {
-        const hit = matchImage(unit.input.prompt, supplied);
+        const hit = matchImage(unit.input.prompt, supplied, spent);
         if (hit === undefined) forGenerate.push(unit);
         else {
+          spent.add(hit.path);
           assign[unit.unitId] = hit.path;
           forPhoto.push(unit);
         }

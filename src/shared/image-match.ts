@@ -51,11 +51,18 @@ export function keysFor(fileName: string): string[] {
 export function matchImage(
   text: string,
   supplied: ReadonlyArray<SuppliedImage>,
+  /**
+   * Paths already spent on earlier beats. Skipping them is what stops one strong
+   * portrait claiming every beat that names the same person — the next-longest key
+   * wins instead, and if nothing else matches the beat is generated.
+   */
+  exclude: ReadonlySet<string> = new Set(),
 ): SuppliedImage | undefined {
   const haystack = ` ${text.toLowerCase().replace(/[^a-z0-9]+/gu, " ")} `;
   let best: { image: SuppliedImage; length: number } | undefined;
 
   for (const image of supplied) {
+    if (exclude.has(image.path)) continue;
     for (const key of image.keys) {
       if (!haystack.includes(` ${key} `)) continue;
       if (best === undefined || key.length > best.length) {
@@ -74,7 +81,18 @@ export interface DescribedImage extends SuppliedImage {
 
 export interface EmbeddingMatch {
   readonly image: DescribedImage;
+  /** Cosine after the reuse penalty — what ranking and the threshold both use. */
   readonly score: number;
+  /** Cosine before the penalty, so a report can show what the image actually scored. */
+  readonly raw: number;
+}
+
+/** How a repeat of the same photograph is discouraged. */
+export interface ReuseOptions {
+  /** Path -> how many earlier beats already used it. */
+  readonly used?: ReadonlyMap<string, number>;
+  /** Subtracted from cosine once per previous use. 0 restores the old behaviour. */
+  readonly reusePenalty?: number;
 }
 
 /**
@@ -90,11 +108,20 @@ export function bestByEmbedding(
   images: ReadonlyArray<{ image: DescribedImage; vector: ReadonlyArray<number> }>,
   cosine: (a: ReadonlyArray<number>, b: ReadonlyArray<number>) => number,
   threshold: number,
+  reuse: ReuseOptions = {},
 ): EmbeddingMatch | undefined {
+  const used = reuse.used ?? new Map<string, number>();
+  const penalty = reuse.reusePenalty ?? 0;
+
   let best: EmbeddingMatch | undefined;
   for (const { image, vector } of images) {
-    const score = cosine(beatVector, vector);
-    if (best === undefined || score > best.score) best = { image, score };
+    const raw = cosine(beatVector, vector);
+    // Each previous use costs the image `penalty`. Ranking AND the threshold both see
+    // the discounted number, so a photograph already spent twice can fall below the
+    // bar and hand the beat to the generator — which is the point. The same face three
+    // times in fourteen shots reads as a bug to a viewer however good each match was.
+    const score = raw - penalty * (used.get(image.path) ?? 0);
+    if (best === undefined || score > best.score) best = { image, score, raw };
   }
   return best !== undefined && best.score >= threshold ? best : undefined;
 }
