@@ -37,7 +37,8 @@
     "ui:check": "cd ui && bun run check",
     "gen:diagram": "bun run scripts/gen-diagram.ts",
     "schemas:check": "bun run scripts/schemas-check.ts",
-    "agents:check": "bun run scripts/agents-check.ts"
+    "agents:check": "bun run scripts/agents-check.ts",
+    "hooks:install": "git config core.hooksPath .githooks"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
