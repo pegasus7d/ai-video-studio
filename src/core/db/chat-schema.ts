@@ -18,6 +18,16 @@ export const threads = sqliteTable("threads", {
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   /** Bumped on every message, so the rail can order by recency. */
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  /**
+   * A tombstone, not a DROP.
+   *
+   * The rail adopts any run it can see into a conversation so nothing the machine
+   * made is invisible, and adoption decides a run is already spoken for by finding
+   * a message naming it. Erasing the messages would therefore resurrect a deleted
+   * conversation on the next poll, seconds later, under a new id. Marking the
+   * thread dead and keeping its messages is what makes delete stick.
+   */
+  deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
 });
 export type Thread = typeof threads.$inferSelect;
 

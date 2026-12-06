@@ -29,6 +29,8 @@ export interface UseThread {
   record: (turn: Turn) => void;
   setPosition: (next: { runId?: string | undefined; head?: string | undefined }) => void;
   refreshThreads: () => void;
+  rename: (id: string, title: string) => void;
+  remove: (id: string) => void;
 }
 
 /** Rebuild where the thread stands from what was said in it. */
@@ -95,5 +97,29 @@ export function useThread(): UseThread {
     record: (turn) => setTurns((t) => [...t, turn]),
     setPosition: (next) => setPos((p) => ({ ...p, ...next })),
     refreshThreads,
+
+    // Both update the rail optimistically and then refetch. The rail is the thing
+    // being acted on, so it has to move under the press; the refetch is what makes
+    // the server the truth a second later.
+    rename: (id, title) => {
+      setThreads((ts) => ts.map((t) => (t.id === id ? { ...t, title } : t)));
+      void fetch(`/api/threads/${id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ title }),
+      }).then(refreshThreads).catch(refreshThreads);
+    },
+
+    remove: (id) => {
+      setThreads((ts) => ts.filter((t) => t.id !== id));
+      // Deleting the conversation you are reading leaves the page on it otherwise:
+      // a thread that is gone from the rail but still on screen.
+      if (id === threadId) {
+        localStorage.removeItem(OPEN_KEY);
+        setThreadId(undefined);
+      }
+      void fetch(`/api/threads/${id}`, { method: "DELETE" })
+        .then(refreshThreads).catch(refreshThreads);
+    },
   };
 }
