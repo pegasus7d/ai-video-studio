@@ -18,6 +18,7 @@ const ctx: RunContext = {
   signal: new AbortController().signal,
   request: { topic: "t", targetMinutes: 1, sources: "", canvas: { width: 1920, height: 1080, fps: 30 } },
   providersFor: () => [],
+  paramsFor: () => ({}),
   report: () => {},
   recordLlm: () => {},
 };

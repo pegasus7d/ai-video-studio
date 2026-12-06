@@ -4,11 +4,13 @@ import { putLlmCall } from "@core/manifest.ts";
 import { providersFor } from "@core/registry.ts";
 import type { RunContext } from "@core/run-context.ts";
 import type { Db } from "@core/db/client.ts";
-import type { Format } from "@core/config/profile.schema.ts";
+import { paramsFor } from "@core/config/load.ts";
+import type { Format, Profile } from "@core/config/profile.schema.ts";
 
 /** What building a context needs, without dragging in the whole RunOptions. */
 export interface ContextInput {
   readonly db: Db;
+  readonly profile: Profile;
   readonly runId: string;
   readonly projectId: string;
   readonly format: Format;
@@ -52,6 +54,7 @@ export function makeContext(opts: ContextInput, hooks: ContextHooks): RunContext
       canvas: opts.format.canvas,
     },
     providersFor,
+    paramsFor: (providerId) => paramsFor(opts.profile, providerId),
     report: (unitId, message) => hooks.note(hooks.stage(), unitId, message),
     recordLlm: (call) => {
       putLlmCall(opts.db, {
