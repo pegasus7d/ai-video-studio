@@ -97,7 +97,9 @@ async function main(argv: string[]): Promise<number> {
   const profile = await loadProfile(`profiles/${profileId}.yaml`);
   const format = await loadFormat(`formats/${formatId}.yaml`);
 
-  const runId = `run_${Date.now().toString(36)}`;
+  // --run-id lets a supervisor name the run before the process starts, so it knows
+  // which runs/<id>/run.log to follow without racing the child for the answer.
+  const runId = flags["run-id"] ?? `run_${Date.now().toString(36)}`;
   const workDir = resolve("runs", runId);
   const artifactsDir = resolve("artifacts", projectId);
   await mkdir(workDir, { recursive: true });
@@ -127,6 +129,20 @@ async function main(argv: string[]): Promise<number> {
   });
 
   const elapsed = ((Date.now() - started) / 1000).toFixed(1);
+
+  // A terminal record, so the log says how the run ended rather than merely stopping.
+  // Without it a reader cannot tell a finished run from a killed one, and a supervisor
+  // rebuilding state after a restart would leave every stage spinning forever.
+  const outputs = [...result.artifacts.values()]
+    .flat()
+    .map((a) => (a.out as { videoPath?: string } | null)?.videoPath)
+    .filter((v): v is string => v !== undefined);
+  log(`${new Date().toISOString()} ${JSON.stringify({
+    kind: "run:end",
+    status: result.failed.length > 0 ? "failed" : "done",
+    outputs,
+  })}`);
+
   if (result.failed.length > 0) {
     for (const f of result.failed) process.stderr.write(`  FAILED ${f.stage}/${f.unitId}: ${f.error}\n`);
     process.stderr.write(`  full event log: ${logPath}\n`);
