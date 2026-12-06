@@ -1,18 +1,20 @@
-# A watchable Spider-Man demo: real script and real narration, mock images, real render.
-# Images are the only expensive stage (~24s each) and rank LAST for perceived quality in
-# 00-overview, so this is the honest trade for a demo.
+# Everything real: LLM script, LLM beats WITH image prompts, Kokoro narration, Whisper
+# alignment, FLUX images, ffmpeg render. Images cost ~24s each, so this is the slow one.
 id: spiderman
 
 route:
   script: [ollama/qwen, fixture]
-  beats:  [naive]
+  beats:  [ollama/qwen-beats, naive]
   tts:    [mlx/kokoro, mock/tts]
   stt:    [mlx/whisper-small, mock/stt]
-  image:  [mock/image]
+  image:  [mlx/flux2-klein, mock/image]
   video:  [none]
   render: [ffmpeg/kenburns]
 
 providers:
   ollama/qwen: { model: qwen2.5:7b-instruct, temperature: 0.7, revise: true }
+  ollama/qwen-beats:
+    style: cinematic still from a modern superhero film, rain-slick New York at night, muted teal and amber grade, shallow depth of field
+  mlx/flux2-klein: { steps: 4 }
   mlx/kokoro: { voice: af_heart, speed: 1.0 }
   ffmpeg/kenburns: { crf: 28, preset: veryfast, captions: true }

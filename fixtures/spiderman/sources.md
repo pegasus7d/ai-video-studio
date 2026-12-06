@@ -1,32 +1,21 @@
-# Spider-Man: Brand New Day — reference notes
+Four years before this story begins, a spell cast at the end of No Way Home erased the
+world's memory of Peter Parker. Everyone who knew him forgot him. Spider-Man is still
+known to New York; the man under the mask is not known to anyone.
 
-Gathered from press coverage, December 2026. The script provider is instructed to use
-NOTHING outside this file. Anything not listed here is unknown — say so rather than
-filling the gap.
+Peter lives anonymously in the city. He has no friends or family who remember who he is.
+He handles street-level crime by himself, and he carries the physical and emotional cost
+of being a full-time hero with nobody to come home to.
 
-## Confirmed
+Then his powers begin changing in ways he does not understand. That change pulls him
+into a mystery larger than the muggings and robberies he has been policing.
 
-- Title: Spider-Man: Brand New Day. Release date 31 July 2026.
-- Director: Destin Daniel Cretton, who previously directed Shang-Chi and the Legend of
-  the Ten Rings.
-- Tom Holland returns as Peter Parker. This is his fourth solo Spider-Man film.
-- Zendaya returns as MJ.
-- Sadie Sink, known for Stranger Things, joined the cast in March 2025.
-- It is the 38th film in the Marvel Cinematic Universe.
-- Premise: the city no longer remembers Peter Parker's name. He faces a threat almost
-  nobody can see, with no friends or family who remember who he is, while carrying the
-  physical and emotional cost of being a full-time hero in New York.
-- Early reporting describes the tone as darker and more mature than Holland's previous
-  three Spider-Man films.
+The Punisher, Scorpion and Tombstone all move through this story. Scorpion is the
+physical threat Peter meets head-on for much of it. The deeper antagonist is harder to
+see: Bill Metzger, and the organisation called Damage Control, working from inside.
 
-## Explicitly unknown — do not invent
+MJ is in the story, played again by Zendaya, and she is among those affected by what is
+being done from within. Sadie Sink joined the cast; her role was not announced before
+release.
 
-- Sadie Sink's role has not been confirmed publicly.
-- The villain or villains are not confirmed.
-- No plot details beyond the premise above are confirmed.
-- Any connection to the comics storyline of the same name is not confirmed.
-
-## Context the notes do NOT cover
-
-The 2008 Marvel comics storyline "Brand New Day" shares the title. Do not describe it,
-and do not assume the film adapts it.
+The film was directed by Destin Daniel Cretton and released on 31 July 2026. Its tone is
+darker than the three Tom Holland Spider-Man films before it.

@@ -1,0 +1,106 @@
+import { z } from "zod";
+import { defineProvider } from "@core/provider.ts";
+import { chat, evict, isUp, type JsonSchema } from "@shared/ollama.ts";
+import { splitIntoBeats } from "@stages/beats/split.ts";
+import "@stages/beats/schema.ts";
+
+/**
+ * Splits the script into beats AND writes an image prompt for each.
+ *
+ * The image stage sends `beat.imagePrompt ?? beat.text`, and nothing ever set
+ * imagePrompt — so FLUX received raw narration. "He has no friends or family who
+ * remember who he is" is a sentence, not a picture: a diffusion model given it produces
+ * something arbitrary. A beat needs a VISUAL description, which is a different sentence
+ * about the same moment.
+ */
+const BEATS_SCHEMA: JsonSchema = {
+  type: "object",
+  properties: {
+    beats: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          text: { type: "string", description: "The narration sentence, unchanged." },
+          imagePrompt: {
+            type: "string",
+            description:
+              "What the viewer SEES during this line: subject, setting, light, framing. " +
+              "No names, no text, no speech, no abstractions.",
+          },
+        },
+        required: ["text", "imagePrompt"],
+      },
+    },
+  },
+  required: ["beats"],
+};
+
+export default defineProvider<"beats", { model: string; style: string; temperature: number }>({
+  meta: {
+    id: "ollama/qwen-beats", stage: "beats", backend: "ollama",
+    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.0.0",
+  },
+  params: z.strictObject({
+    model: z.string().default("qwen2.5:7b-instruct"),
+    /** Appended to every image prompt so a run looks like one film, not twelve. */
+    style: z.string().default(
+      "cinematic still, muted colour grade, shallow depth of field, natural light",
+    ),
+    temperature: z.number().min(0).max(2).default(0.6),
+  }),
+  async isAvailable() {
+    return (await isUp())
+      ? { ok: true }
+      : { ok: false, reason: "ollama is not responding — start it with `ollama serve`" };
+  },
+  async unload() {
+    await evict("qwen2.5:7b-instruct");
+  },
+
+  async *run(units, params, ctx) {
+    for (const unit of units) {
+      try {
+        // Split deterministically first. Letting the model choose sentence boundaries
+        // too would make the unit count wobble between runs, and resume matches units
+        // by id — a wobbling split silently re-runs every downstream stage.
+        const sentences = splitIntoBeats(unit.input.body);
+        if (sentences.length === 0) {
+          yield { unitId: unit.unitId, ok: false, error: "no sentences in body" };
+          continue;
+        }
+
+        ctx.report(unit.unitId, `writing image prompts for ${sentences.length} beats`);
+        const raw = await chat({
+          model: params.model,
+          temperature: params.temperature,
+          signal: ctx.signal,
+          schema: BEATS_SCHEMA,
+          system:
+            "You turn narration into shot descriptions for a documentary editor. " +
+            "Each description says what is ON SCREEN — subject, setting, light, framing. " +
+            "Never include names, dialogue, on-screen text, or abstract ideas.",
+          prompt:
+            `For each numbered line below, describe the single image shown while it is ` +
+            `spoken. Return the line unchanged as "text" and the shot as "imagePrompt".\n\n` +
+            sentences.map((b, i) => `${i + 1}. ${b.text}`).join("\n"),
+        });
+
+        const parsed = JSON.parse(raw) as { beats?: Array<{ text?: unknown; imagePrompt?: unknown }> };
+        const prompts = Array.isArray(parsed.beats) ? parsed.beats : [];
+
+        // Pair by POSITION and keep our own sentence text: the model is asked to echo it
+        // back, and a paraphrase there would desynchronise narration from captions.
+        const beats = sentences.map((b, i) => {
+          const written = prompts[i]?.imagePrompt;
+          const visual = typeof written === "string" && written.trim() !== "" ? written.trim() : b.text;
+          return { index: b.index, text: b.text, imagePrompt: `${visual}. ${params.style}` };
+        });
+
+        yield { unitId: unit.unitId, ok: true, paths: [], out: { beats } };
+      } catch (err) {
+        yield { unitId: unit.unitId, ok: false, error: String(err) };
+      }
+    }
+  },
+});

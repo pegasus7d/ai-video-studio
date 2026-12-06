@@ -23,6 +23,7 @@ import renderStage from "@stages/render/stage.ts";
 import scriptFixture from "@providers/script/fixture.ts";
 import scriptOllamaQwen from "@providers/script/ollama-qwen.ts";
 import beatsNaive from "@providers/beats/naive.ts";
+import beatsOllamaQwenBeats from "@providers/beats/ollama-qwen-beats.ts";
 import ttsMlxKokoro from "@providers/tts/mlx-kokoro.ts";
 import ttsMock from "@providers/tts/mock.ts";
 import sttMlxWhisper from "@providers/stt/mlx-whisper.ts";
@@ -46,6 +47,7 @@ export const PROVIDERS = [
   scriptFixture,
   scriptOllamaQwen,
   beatsNaive,
+  beatsOllamaQwenBeats,
   ttsMlxKokoro,
   ttsMock,
   sttMlxWhisper,
