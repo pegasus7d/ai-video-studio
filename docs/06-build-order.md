@@ -59,8 +59,11 @@ but no enforcement tooling yet.
   interactive flow for what is two deterministic file writes; `gen-registry.ts` was
   already a plain script, so this follows it. All four generators exist: `gen:provider`, `gen:stage`, `gen:registry`, `gen:docs`.
 - Contract tests + golden tests for the stages that now exist
-- ~~`avs trace`~~ **done** — summary per stage, `--stage`, `--unit` with parent lineage,
-  `--failed`, `--json`. Still owed: `run_artifacts`, `stage_runs`.
+- ~~`avs trace`, `run_artifacts`, `stage_runs`~~ **done.** The two tables exist because
+  `artifacts.runId` records only which run first CREATED a row: filtering by it showed a
+  resumed run as the handful of units it recomputed, and a fully-reused run as nothing
+  at all. `run_artifacts` records what a run USED; `stage_runs` gives per-stage wall
+  clock including lease waits, and makes a run that wrote nothing still findable.
 - ~~`07-conventions`~~ **done** — written from what actually went wrong, so every rule
   names its scar. **all done** — 02 with a generated provider inventory, and every one written against code that runs.
 - ~~Router fallback chains~~ **done** — unavailable providers are skipped with their

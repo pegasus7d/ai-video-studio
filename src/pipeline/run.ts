@@ -1,13 +1,16 @@
 import { join } from "node:path";
 import type { Db } from "@core/db/client.ts";
 import type { Artifact } from "@core/db/schema.ts";
-import { find, isFresh, outOf, put, type ArtifactIdentity } from "@core/manifest.ts";
+import {
+  find, isFresh, linkRunArtifact, outOf, putStageRun, type ArtifactIdentity,
+} from "@core/manifest.ts";
 import { assertRegistryIsSound, allStages, providersFor } from "@core/registry.ts";
 import type { RunContext } from "@core/run-context.ts";
 import type { StageIn, StageKind } from "@core/stage-kinds.ts";
-import type { UnitResult, WorkUnit } from "@core/provider.ts";
+import type { WorkUnit } from "@core/provider.ts";
 import type { Format, Profile } from "@core/config/profile.schema.ts";
 import { topoSort } from "@pipeline/topo.ts";
+import { pathsFor, persist } from "@pipeline/persist.ts";
 import { resolveChain } from "@pipeline/resolve.ts";
 import { Governor } from "@core/governor.ts";
 
@@ -76,12 +79,18 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
 
     const upstream = stage.upstream.flatMap((k) => produced.get(k) ?? []);
     const rows: Artifact[] = [];
+    const stageStarted = Date.now();
+    let plannedCount = 0;
+    let reusedCount = 0;
+    let lastProvider = chain[0]?.id ?? "-";
     // Units not yet satisfied. Each provider in the chain gets a pass at what is left.
     let outstanding = await stage.plan(upstream, { ...ctx, ...pathsFor(opts, chain[0]!.id) });
     let lastError: string | undefined;
 
     for (const runner of chain) {
       if (outstanding.length === 0) break;
+      plannedCount = Math.max(plannedCount, outstanding.length + rows.length);
+      lastProvider = runner.id;
       const stageCtx: RunContext = { ...ctx, ...pathsFor(opts, runner.id) };
 
       const available = await runner.isAvailable();
@@ -103,6 +112,8 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
         if (cached === undefined) pending.push(u);
         else {
           rows.push(cached);
+          reusedCount++;
+          linkRunArtifact(opts.db, opts.runId, cached, true);
           emit({ kind: "unit:done", stage: stage.kind, unitId: u.unitId, reused: true });
         }
       }
@@ -126,6 +137,7 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
           started = Date.now();
           if (result.ok) {
             rows.push(row);
+            linkRunArtifact(opts.db, opts.runId, row, false);
             emit({ kind: "unit:done", stage: stage.kind, unitId: result.unitId, reused: false });
           } else {
             lastError = result.error;
@@ -137,6 +149,13 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
 
       outstanding = retry;
     }
+
+    putStageRun(opts.db, {
+      runId: opts.runId, stage: stage.kind, providerId: lastProvider,
+      planned: plannedCount, reused: reusedCount,
+      produced: rows.length - reusedCount, failed: outstanding.length,
+      durationMs: Date.now() - stageStarted, startedAt: new Date(stageStarted),
+    });
 
     for (const u of outstanding) {
       failed.push({ stage: stage.kind, unitId: u.unitId, error: lastError ?? "no provider in the chain could run it" });
@@ -155,31 +174,4 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
   }
 
   return { artifacts: produced, failed };
-}
-
-/** Artifact paths are scoped to the producing provider, so two providers in one chain
- *  cannot overwrite each other's output for the same unit. */
-function pathsFor(opts: RunOptions, providerId: string): Pick<RunContext, "artifactPath"> {
-  const slug = providerId.replace(/\//gu, "-");
-  return {
-    artifactPath: (stage, unitId, inputHash, ext) =>
-      join(opts.artifactsDir, stage, slug, `${unitId}-${inputHash.slice(0, 12)}.${ext}`),
-  };
-}
-
-function persist(
-  opts: RunOptions, identity: ArtifactIdentity, upstream: ReadonlyArray<Artifact>,
-  result: UnitResult<unknown>, durationMs: number,
-): Artifact {
-  return put(opts.db, {
-    ...identity,
-    runId: opts.runId,
-    status: result.ok ? "ok" : "error",
-    paths: result.ok ? [...result.paths] : [],
-    out: result.ok ? result.out : null,
-    parents: upstream.map((a) => a.id),
-    durationMs,
-    costUsd: 0,
-    error: result.ok ? null : result.error,
-  });
 }

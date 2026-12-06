@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 /**
  * THE trace. There is no separate trace file — this table serves caching, resume,
@@ -57,3 +57,49 @@ export const artifacts = sqliteTable(
 
 export type Artifact = typeof artifacts.$inferSelect;
 export type NewArtifact = typeof artifacts.$inferInsert;
+
+/**
+ * Every artifact a run USED, produced or reused.
+ *
+ * `artifacts.runId` records only which run first created a row, so a resumed run's
+ * trace shows the handful of units it recomputed and silently omits everything it
+ * reused — reporting "image: 4 units" for a video with 8 shots. This table is what a
+ * run actually consumed.
+ */
+export const runArtifacts = sqliteTable(
+  "run_artifacts",
+  {
+    runId: text("run_id").notNull(),
+    artifactId: text("artifact_id").notNull(),
+    stage: text("stage").notNull(),
+    unitId: text("unit_id").notNull(),
+    /** False when this run produced it, true when it came from the manifest. */
+    reused: integer("reused", { mode: "boolean" }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.runId, t.artifactId] }),
+    index("run_artifacts_run").on(t.runId, t.stage),
+  ],
+);
+
+/** One row per stage per run: what was planned, reused, produced and how long it took. */
+export const stageRuns = sqliteTable(
+  "stage_runs",
+  {
+    runId: text("run_id").notNull(),
+    stage: text("stage").notNull(),
+    /** The provider that ended up doing the work — the last one tried in the chain. */
+    providerId: text("provider_id").notNull(),
+    planned: integer("planned").notNull(),
+    reused: integer("reused").notNull(),
+    produced: integer("produced").notNull(),
+    failed: integer("failed").notNull(),
+    /** Wall clock for the stage, including waiting on a Governor lease. */
+    durationMs: integer("duration_ms").notNull(),
+    startedAt: integer("started_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.runId, t.stage] })],
+);
+
+export type RunArtifact = typeof runArtifacts.$inferSelect;
+export type StageRun = typeof stageRuns.$inferSelect;

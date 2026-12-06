@@ -1,6 +1,6 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import type { Db } from "@core/db/client.ts";
-import { artifacts, type Artifact } from "@core/db/schema.ts";
+import { artifacts, runArtifacts, stageRuns, type Artifact, type StageRun } from "@core/db/schema.ts";
 import type { z } from "zod";
 import { hashJson, type Hash } from "@core/hash.ts";
 
@@ -85,13 +85,30 @@ export function outOf<T>(artifact: Artifact, schema: z.ZodType<T>): T {
   return parsed.data;
 }
 
-/** Most recent runId for a project, or across all projects when none is given. */
+/**
+ * Most recent runId. Read from `stage_runs`, which has a row for every run — a run that
+ * reused everything creates no artifacts, so ordering the artifacts table by createdAt
+ * returns the last run that happened to WRITE something, not the last one that ran.
+ */
 export function latestRun(db: Db, projectId?: string): string | undefined {
-  const rows = projectId === undefined
+  const latest = db.select().from(stageRuns).orderBy(desc(stageRuns.startedAt)).all();
+  for (const row of latest) {
+    if (projectId === undefined) return row.runId;
+    const any = db.select().from(artifacts)
+      .where(and(eq(artifacts.runId, row.runId), eq(artifacts.projectId, projectId))).get();
+    if (any !== undefined) return row.runId;
+    // A fully-reused run writes no artifacts of its own; fall back to the link table.
+    const link = db.select().from(runArtifacts).where(eq(runArtifacts.runId, row.runId)).get();
+    if (link !== undefined) {
+      const art = db.select().from(artifacts).where(eq(artifacts.id, link.artifactId)).get();
+      if (art?.projectId === projectId) return row.runId;
+    }
+  }
+  const fallback = projectId === undefined
     ? db.select().from(artifacts).orderBy(desc(artifacts.createdAt)).limit(1).all()
     : db.select().from(artifacts).where(eq(artifacts.projectId, projectId))
         .orderBy(desc(artifacts.createdAt)).limit(1).all();
-  return rows[0]?.runId;
+  return fallback[0]?.runId;
 }
 
 /** Every artifact a run touched, oldest first — the order the pipeline produced them. */
@@ -103,4 +120,36 @@ export function listRun(db: Db, runId: string): Artifact[] {
 /** One artifact by id, for walking a unit's lineage through `parents`. */
 export function byId(db: Db, id: string): Artifact | undefined {
   return db.select().from(artifacts).where(eq(artifacts.id, id)).get();
+}
+
+/** Record that a run used an artifact, whether it produced it or reused it. */
+export function linkRunArtifact(
+  db: Db, runId: string, artifact: Artifact, reused: boolean,
+): void {
+  db.insert(runArtifacts)
+    .values({ runId, artifactId: artifact.id, stage: artifact.stage, unitId: artifact.unitId, reused })
+    .onConflictDoNothing()
+    .run();
+}
+
+export function putStageRun(db: Db, row: StageRun): void {
+  db.insert(stageRuns).values(row)
+    .onConflictDoUpdate({ target: [stageRuns.runId, stageRuns.stage], set: row })
+    .run();
+}
+
+/** Every artifact a run USED — the honest answer, unlike filtering artifacts by runId. */
+export function artifactsUsedBy(db: Db, runId: string): Array<Artifact & { reused: boolean }> {
+  const links = db.select().from(runArtifacts).where(eq(runArtifacts.runId, runId)).all();
+  const out: Array<Artifact & { reused: boolean }> = [];
+  for (const link of links) {
+    const artifact = db.select().from(artifacts).where(eq(artifacts.id, link.artifactId)).get();
+    if (artifact !== undefined) out.push({ ...artifact, reused: link.reused });
+  }
+  return out;
+}
+
+export function stageRunsFor(db: Db, runId: string): StageRun[] {
+  return db.select().from(stageRuns).where(eq(stageRuns.runId, runId))
+    .orderBy(asc(stageRuns.startedAt)).all();
 }

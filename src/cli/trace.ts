@@ -1,6 +1,6 @@
 import type { Db } from "@core/db/client.ts";
-import type { Artifact } from "@core/db/schema.ts";
-import { byId, latestRun, listRun } from "@core/manifest.ts";
+import type { Artifact, StageRun } from "@core/db/schema.ts";
+import { artifactsUsedBy, byId, latestRun, listRun, stageRunsFor } from "@core/manifest.ts";
 
 /**
  * Reads the manifest back (ADR 0010: the trace IS the manifest, and `--json` is an
@@ -20,7 +20,12 @@ export function trace(db: Db, opts: TraceOptions): { text: string; found: boolea
   const runId = opts.runId ?? latestRun(db, opts.projectId);
   if (runId === undefined) return { text: "no runs recorded yet\n", found: false };
 
-  let rows = listRun(db, runId);
+  // What the run USED, not what it happened to create. Filtering artifacts by runId
+  // omits everything reused from an earlier run, so a resumed run reported "image: 4
+  // units" for a video with 8 shots. Falls back for runs recorded before this existed.
+  const used = artifactsUsedBy(db, runId);
+  let rows: Array<Artifact & { reused?: boolean }> =
+    used.length > 0 ? used : listRun(db, runId);
   if (opts.stage !== undefined) rows = rows.filter((r) => r.stage === opts.stage);
   if (opts.unitId !== undefined) rows = rows.filter((r) => r.unitId === opts.unitId);
   if (opts.failedOnly === true) rows = rows.filter((r) => r.status === "error");
@@ -30,24 +35,42 @@ export function trace(db: Db, opts: TraceOptions): { text: string; found: boolea
 
   // A single unit is the debugging case: show everything, including lineage.
   if (opts.unitId !== undefined) return { text: detail(db, rows), found: true };
-  return { text: summary(runId, rows), found: true };
+
+  // The stage timings must honour the same filter, or a --stage view seeds empty rows
+  // for every other stage and reports providers the filter was meant to exclude.
+  const stages = stageRunsFor(db, runId)
+    .filter((st) => opts.stage === undefined || st.stage === opts.stage);
+  return { text: summary(runId, rows, stages), found: true };
 }
 
-function summary(runId: string, rows: ReadonlyArray<Artifact>): string {
+function summary(
+  runId: string,
+  rows: ReadonlyArray<Artifact & { reused?: boolean }>,
+  stages: ReadonlyArray<StageRun>,
+): string {
   const out: string[] = [`run ${runId}`, ""];
-  const byStage = new Map<string, Artifact[]>();
+  const byStage = new Map<string, Array<Artifact & { reused?: boolean }>>();
+  // Seed in execution order: run_artifacts is keyed on (runId, artifactId), so iterating
+  // it yields stages in hash order, which reads as alphabetical noise.
+  for (const s of stages) byStage.set(s.stage, []);
   for (const r of rows) byStage.set(r.stage, [...(byStage.get(r.stage) ?? []), r]);
+  const timing = new Map(stages.map((s) => [s.stage, s]));
 
   let total = 0;
-  out.push("  stage     units  ok  err      ms  provider");
+  out.push("  stage     units  new  reused  err       ms  provider");
   for (const [stage, group] of byStage) {
-    const ms = group.reduce((t, r) => t + r.durationMs, 0);
+    // Prefer the stage's own wall clock: it includes lease waits and reused units,
+    // which summing per-artifact durations cannot see.
+    const recorded = timing.get(stage);
+    const ms = recorded?.durationMs ?? group.reduce((t, r) => t + r.durationMs, 0);
     total += ms;
     const errors = group.filter((r) => r.status === "error").length;
+    const reused = group.filter((r) => r.reused === true).length;
     out.push(
       `  ${stage.padEnd(9)} ${String(group.length).padStart(5)} ` +
-        `${String(group.length - errors).padStart(3)} ${String(errors).padStart(3)} ` +
-        `${String(ms).padStart(7)}  ${group[0]?.providerId ?? "-"}`,
+        `${String(group.length - reused).padStart(4)} ${String(reused).padStart(7)} ` +
+        `${String(errors).padStart(4)} ${String(ms).padStart(8)}  ` +
+        `${recorded?.providerId ?? group[0]?.providerId ?? "-"}`,
     );
   }
   out.push("", `  total ${total} ms across ${rows.length} units`);
@@ -61,7 +84,7 @@ function summary(runId: string, rows: ReadonlyArray<Artifact>): string {
   return `${out.join("\n")}\n`;
 }
 
-function detail(db: Db, rows: ReadonlyArray<Artifact>): string {
+function detail(db: Db, rows: ReadonlyArray<Artifact & { reused?: boolean }>): string {
   const out: string[] = [];
   for (const r of rows) {
     out.push(
