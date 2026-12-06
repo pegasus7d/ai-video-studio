@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { toComposition, unsupported } from "@shared/composition.ts";
+import { contractProblems } from "@shared/composition/contract.ts";
 import { parseTimeline } from "@core/timeline.ts";
 
 /**
@@ -105,5 +106,65 @@ describe("what the IR cannot express", () => {
   test("every gap names what would have to change, not just what is missing", () => {
     // A gap list is only useful if it is a specification.
     for (const g of unsupported(timeline)) expect(g.length).toBeGreaterThan(40);
+  });
+});
+
+describe("the composition obeys the contract it claims to", () => {
+  /**
+   * These assertions are new because the HTML was never rendered by anything, so
+   * nothing had ever disagreed with it. Every one of them failed the first time.
+   */
+  const timeline = parseTimeline({
+    version: 1,
+    canvas: { width: 1920, height: 1080, fps: 30 },
+    assets: { "img-0": "images/a.png", "img-1": "images/b.png", "aud-0": "audio/a.wav" },
+    segments: [{
+      id: "body", kind: "body", startMs: 0, durationMs: 8000,
+      shots: [
+        { id: "shot-0000", assetId: "img-0", startMs: 0, durationMs: 4000,
+          from: { x: 0, y: 0, w: 1, h: 1 }, to: { x: 0.1, y: 0.1, w: 0.8, h: 0.8 } },
+        { id: "shot-0001", assetId: "img-1", startMs: 4000, durationMs: 4000,
+          from: { x: 0, y: 0, w: 1, h: 1 }, to: { x: 0, y: 0, w: 1, h: 1 } },
+      ],
+      captions: [
+        { text: "one", startMs: 0, endMs: 500 },
+        { text: "two", startMs: 500, endMs: 1000 },
+      ],
+    }],
+    audio: [{ id: "nar-0", assetId: "aud-0", role: "narration", startMs: 0, gainDb: 0 }],
+  });
+
+  const html = toComposition(timeline, { assetBase: "." });
+
+  test("passes its own contract lint", () => {
+    expect(contractProblems(html)).toEqual([]);
+  });
+
+  test("every caption is a clip of its own, so they do not all show at once", () => {
+    // They were class="cue", which the contract does not time: all 192 cues of a
+    // real video would have been on screen together, over every shot.
+    const timed = [...html.matchAll(/data-start=/gu)].length;
+    expect(timed).toBe(4);
+  });
+
+  test("the root's duration is the segment's, which is what the renderer seeks to", () => {
+    expect(html).toContain('data-duration="8"');
+  });
+
+  test("a moving shot gets a tween and a still one does not", () => {
+    expect(html).toContain("#shot-0000 img");
+    expect(html).not.toContain("#shot-0001 img\",\n        { transform");
+  });
+
+  test("no element GSAP transforms carries a CSS transform of its own", () => {
+    // Rule 6. An inline transform and a tween on one element fight, and which wins
+    // depends on load order.
+    const inlineTransforms = [...html.matchAll(/style="[^"]*transform:/gu)].length;
+    expect(inlineTransforms).toBe(0);
+  });
+
+  test("GSAP is vendored, not fetched", () => {
+    expect(html).toContain("vendor/gsap.min.js");
+    expect(html).not.toContain("http");
   });
 });

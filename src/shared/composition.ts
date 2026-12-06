@@ -1,4 +1,5 @@
-import type { Timeline, Shot } from "@core/timeline.ts";
+import type { Timeline } from "@core/timeline.ts";
+import { kenBurnsTransform } from "@shared/composition/transform.ts";
 
 /**
  * Our Timeline IR, as a HyperFrames composition.
@@ -28,13 +29,7 @@ function escapeHtml(s: string): string {
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] ?? c));
 }
 
-/** Ken Burns as a CSS transform: the inverse of the normalised source rect. */
-function transformFor(r: Shot["from"]): string {
-  const scale = 1 / r.w;
-  return `translate(${(-r.x * 100).toFixed(3)}%, ${(-r.y * 100).toFixed(3)}%) scale(${scale.toFixed(4)})`;
-}
-
-const same = (a: Shot["from"], b: Shot["to"]): boolean =>
+const same = (a: { x: number; y: number; w: number; h: number }, b: typeof a): boolean =>
   a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 
 export function toComposition(timeline: Timeline, opts: CompositionOptions): string {
@@ -44,51 +39,79 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
 
   const asset = (id: string): string => `${opts.assetBase}/${timeline.assets[id] ?? id}`;
 
+  // No inline transform: GSAP owns every transform it touches (contract rule 6).
+  // An inline one and a tween on the same element fight, and which wins depends on
+  // load order.
   const clips = seg.shots.map((shot) => `
       <section id="${shot.id}" class="clip" data-start="${secs(shot.startMs)}"
                data-duration="${secs(shot.durationMs)}" data-track-index="1">
-        <img src="${asset(shot.assetId)}" alt=""
-             style="transform: ${transformFor(shot.from)}" />
+        <img src="${asset(shot.assetId)}" alt="" />
       </section>`).join("");
 
+  // A caption is a CLIP, with the text as a child. They were class="cue", which
+  // the contract does not time at all: every cue in a real video — 192 of them —
+  // would have been on screen at once, over every shot, for the whole film.
+  // The child exists because rule 5 forbids animating a clip's own visibility.
   const cues = seg.captions.map((cue, i) => `
-      <div id="cue-${i}" class="cue" data-start="${secs(cue.startMs)}"
+      <div id="cue-${i}" class="clip cue" data-start="${secs(cue.startMs)}"
            data-duration="${secs(cue.endMs - cue.startMs)}" data-track-index="2"
-        >${escapeHtml(cue.text)}</div>`).join("");
+        ><span>${escapeHtml(cue.text)}</span></div>`).join("");
 
   // A tween per moving shot. A shot whose from and to match gets none: a no-op tween
   // is work for the engine and noise for anyone reading the output.
-  const tweens = seg.shots.filter((s) => !same(s.from, s.to)).map((s) => `
+  const tweens = seg.shots.map((s) => {
+    const start = secs(s.startMs);
+    const end = secs(s.startMs + s.durationMs);
+    // Visibility is on the timeline too, so a seek to any time fully determines
+    // the frame — the property the whole frame-by-frame approach rests on.
+    const show = `
+      timeline.set("#${s.id}", { autoAlpha: 1 }, ${start});
+      timeline.set("#${s.id}", { autoAlpha: 0 }, ${end});`;
+    if (same(s.from, s.to)) {
+      return `${show}
+      timeline.set("#${s.id} img", { transform: "${kenBurnsTransform(s.from)}" }, ${start});`;
+    }
+    return `${show}
       timeline.fromTo("#${s.id} img",
-        { transform: "${transformFor(s.from)}" },
-        { transform: "${transformFor(s.to)}", duration: ${secs(s.durationMs)}, ease: "none" },
-        ${secs(s.startMs)});`).join("");
+        { transform: "${kenBurnsTransform(s.from)}" },
+        { transform: "${kenBurnsTransform(s.to)}", duration: ${secs(s.durationMs)}, ease: "none" },
+        ${start});`;
+  }).join("");
+
+  const cueTweens = seg.captions.map((cue, i) => `
+      timeline.set("#cue-${i} span", { autoAlpha: 1 }, ${secs(cue.startMs)});
+      timeline.set("#cue-${i} span", { autoAlpha: 0 }, ${secs(cue.endMs)});`).join("");
 
   return `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=${width}, height=${height}" />
-    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <script src="vendor/gsap.min.js"></script>
     <style>
       body { margin: 0; background: #000; }
       #root { position: relative; width: ${width}px; height: ${height}px; overflow: hidden; }
-      .clip { position: absolute; inset: 0; overflow: hidden; }
+      .clip { position: absolute; inset: 0; overflow: hidden; visibility: hidden; }
       .clip img { width: 100%; height: 100%; object-fit: cover; transform-origin: 0 0; }
-      .cue {
-        position: absolute; left: 0; right: 0; bottom: ${Math.round(height * 0.11)}px;
-        text-align: center; font: 700 ${Math.round(height * 0.059)}px system-ui, sans-serif;
+      .cue { display: flex; align-items: flex-end; justify-content: center;
+             padding-bottom: ${Math.round(height * 0.11)}px; }
+      .cue span {
+        visibility: hidden;
+        font: 700 ${Math.round(height * 0.059)}px ui-sans-serif, sans-serif;
         color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.85);
       }
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0"
+    <!-- The root is the composition, not a clip: it declares the video's length
+         and never starts or stops. Giving it data-start made the contract lint
+         read it as a timed element that nothing shows or hides. -->
+    <div id="root" data-composition-id="main"
          data-duration="${secs(seg.durationMs)}" data-width="${width}" data-height="${height}">${clips}${cues}
     </div>
     <script>
       window.__timelines = window.__timelines || {};
-      const timeline = gsap.timeline({ paused: true });${tweens}
+      const timeline = gsap.timeline({ paused: true });${tweens}${cueTweens}
       window.__timelines.main = timeline;
     </script>
   </body>
