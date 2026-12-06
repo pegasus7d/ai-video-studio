@@ -14,11 +14,10 @@ tooling that does not exist yet. Until Phase 1 lands:
 - `bun run check` is now the full gate: typecheck, eslint, dependency-cruiser boundaries,
   conventions, drizzle migration check, tests. It was a subset during early Phase 0 and
   is not any more.
-- **`gen:registry` exists**; `gen:provider` and `gen:stage` do not yet. So
-  `src/generated/registry.ts` is generated — never hand-edit it, run `bun run gen:registry`
-  — but a new provider or stage file itself is still written by hand. `bun run check`
-  includes `gen:check`, which fails if the barrel is stale.
-  **Delete this section when the remaining generators land.**
+- **`gen:provider` and `gen:registry` exist; `gen:stage` does not yet.** Use
+  `bun run gen:provider --stage <kind> --id <backend>/<model>`. A new *stage* is still
+  written by hand until `gen:stage` lands. Never hand-edit `src/generated/registry.ts`.
+  **Delete this section when gen:stage lands.**
 
 ## Working here
 

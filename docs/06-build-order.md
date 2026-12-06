@@ -54,8 +54,10 @@ but no enforcement tooling yet.
   an `interface` in `stages/*/schema.ts`, but module augmentation *must* be an interface,
   so the rule exempts `declare module` blocks. Guessing that in advance was unlikely.
   `check` is now typecheck + lint + boundaries + conventions + db:check + tests.
-- `plopfile.ts`: `gen:provider` first (used far more than CRUD), then `gen:registry`,
-  `gen:docs`, `gen:check`, then `gen:stage`
+- ~~`gen:provider`, `gen:registry`, `gen:check`~~ **done**, as plain Bun scripts under
+  `scripts/` rather than a `plopfile.ts`. Plop would have added a dependency and an
+  interactive flow for what is two deterministic file writes; `gen-registry.ts` was
+  already a plain script, so this follows it. Still owed: `gen:docs`, `gen:stage`.
 - Contract tests + golden tests for the stages that now exist
 - `avs trace`, `run_artifacts`, `stage_runs`
 - Remaining docs (02, 03, 04, 05, 07, 08, 09) **written against working code**

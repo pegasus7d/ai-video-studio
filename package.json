@@ -26,7 +26,8 @@
     "boundaries": "bun --bun node_modules/dependency-cruiser/bin/dependency-cruiser.mjs src test --config .dependency-cruiser.cjs",
     "conventions": "bun run scripts/conventions.ts",
     "gen:registry": "bun run scripts/gen-registry.ts",
-    "gen:check": "bun run scripts/gen-registry.ts --check"
+    "gen:check": "bun run scripts/gen-registry.ts --check",
+    "gen:provider": "bun run scripts/gen-provider.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
