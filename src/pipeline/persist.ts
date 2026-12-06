@@ -15,7 +15,10 @@ export interface PersistTarget {
 /** Artifact paths are scoped to the producing provider, so two providers in one chain
  *  cannot overwrite each other's output for the same unit. */
 export function pathsFor(opts: PersistTarget, providerId: string): Pick<RunContext, "artifactPath"> {
-  const slug = providerId.replace(/\//gu, "-");
+  // Every character that is not plainly safe in a path becomes '-'. `pure:compose`
+  // produced a directory with a colon in it: legal on macOS, illegal on Windows, and
+  // awkward in a URL or a zip. Replacing only '/' was not enough.
+  const slug = providerId.replace(/[^a-zA-Z0-9._-]+/gu, "-");
   return {
     artifactPath: (stage, unitId, inputHash, ext) =>
       join(opts.artifactsDir, stage, slug, `${unitId}-${inputHash.slice(0, 12)}.${ext}`),
