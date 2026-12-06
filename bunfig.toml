@@ -1,0 +1,5 @@
+# `bun test` with no path swept up ui/, whose tests need the happy-dom preload
+# registered by ui/bunfig.toml — 63 failures that mean nothing except "wrong
+# directory". The UI suite runs from ui/, and `bun run check` runs both.
+[test]
+root = "test"

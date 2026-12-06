@@ -53,7 +53,11 @@ but no enforcement tooling yet.
   written after the seams existed and immediately caught a real conflict — ADR 0008 bans
   an `interface` in `stages/*/schema.ts`, but module augmentation *must* be an interface,
   so the rule exempts `declare module` blocks. Guessing that in advance was unlikely.
-  `check` is now typecheck + lint + boundaries + conventions + db:check + tests.
+  `check` is now TWELVE gates: typecheck, lint, boundaries, conventions, `gen:check`,
+  `gen:docs --check`, `gen:diagram --check`, `agents:check`, `schemas:check`, `db:check`,
+  the test suite and the UI's own. A pre-commit hook runs the lot — added after three
+  commits went in red, twice because `bun run check | grep pass` prints the passing
+  lines of a failing run.
 - ~~`gen:provider`, `gen:registry`, `gen:check`~~ **done**, as plain Bun scripts under
   `scripts/` rather than a `plopfile.ts`. Plop would have added a dependency and an
   interactive flow for what is two deterministic file writes; `gen-registry.ts` was
@@ -68,8 +72,10 @@ but no enforcement tooling yet.
   names its scar. **all done** — 02 with a generated provider inventory, and every one written against code that runs.
 - ~~Router fallback chains~~ **done** — unavailable providers are skipped with their
   reason, failed units retried by the next provider as a second pass, `none` terminates.
-  Still owed on the Governor: budget accounting across concurrent light leases, eviction,
-  and Ollama `keep_alive: 0` (no Ollama provider exists yet to need it).
+  Still owed on the Governor: budget accounting across concurrent light leases and
+  eviction. Ollama `keep_alive: 0` is **done** — `ollama/qwen` and `ollama/qwen-beats`
+  both implement `unload()`, which is what ADR 0006 asked for; the note that said no
+  Ollama provider existed yet was stale for months.
 
 ---
 
@@ -113,11 +119,28 @@ bytes it names, and that drift already cost a run — `isFresh` trusted a row wh
 were gone and reported "14 reused" while producing nothing. Reversing this needs an ADR,
 not a ticket.
 
-**Still owed:** `styles/` · thermal pacing (this machine is a fanless M4 and nothing
-notices throttling) · `avs compare` · `bench` + `benchmarks/` (recorded baselines; the
-absence of these is why a per-frame timing was misreported twice) · `compositions/`
-(the directory exists and is empty) + `render/hyperframes` · `music` stage · `upscale` ·
-`quality-paid.yaml` · Wan video — the last two optional under ADR 0014.
+**`render/hyperframes` is done** — the browser renderer, and with it the first real
+test of the renderer seam. It cost one provider, four files under `shared/`, two
+profiles and nothing in `core/` or `pipeline/`. It brought blur-swap transitions,
+caption lines with the spoken word lit, and a grain-and-vignette look layer, all of
+which the ffmpeg path cannot do. `compositions/` is still empty and may stay that way:
+a composition is written per run into `runs/<id>/composition-*/`, because it is
+generated from the Timeline rather than authored.
+
+**Also done, out of order, because the chat needed them:** the brief is read from the
+sentence (`animated`, how long, how many images) · uploads from the UI, with attached
+images beating the profile's own directory · threads and messages as tables, with
+rename and a soft delete · agent packs (`agents/*/AGENT.md`), a prompt manager, and
+`Provider.identity()` so a changed instruction invalidates what it produced.
+
+**Still owed:** `styles/` — now the most important item on this list, and renamed in
+the planning to `Direction`: every adjective in our art direction turned into a number
+(`docs/plans/03-direction.md`) · a **film check**, which does not exist in any form:
+nothing in this project has ever measured its own output · thermal pacing (this machine
+is a fanless M4 and nothing notices throttling) · `avs compare` · `bench` +
+`benchmarks/` (recorded baselines; the absence of these is why a per-frame timing was
+misreported twice) · `music` stage · `upscale` · `quality-paid.yaml` · Wan video — the
+last two optional under ADR 0014.
 
 ---
 
