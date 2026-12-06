@@ -15,7 +15,7 @@ const SCRIPT = resolve("sidecars/mlx_image.py");
 
 export default defineProvider<"image", {
   variant: string; modelPath: string; steps: number; smallTextEncoder: boolean;
-  referenceDir: string; imageStrength: number;
+  referenceDir: string; imageStrength: number; genScale: number;
 }>({
   meta: {
     id: "mlx/flux2-klein", stage: "image", backend: "mlx",
@@ -44,6 +44,24 @@ export default defineProvider<"image", {
     referenceDir: z.string().default(""),
     /** 0 keeps the reference almost unchanged; 1 ignores it. */
     imageStrength: z.number().min(0).max(1).default(0.55),
+    /**
+     * Generate at a FRACTION of the canvas, then let the renderer scale up.
+     *
+     * Cost is superlinear in pixels, not linear — attention is quadratic in token count
+     * and tokens track area. Measured on this machine: 0.52 MP (960x540) takes ~24 s and
+     * 2.07 MP (1920x1080) takes ~180 s. Four times the pixels, seven and a half times the
+     * time, so halving the area buys back more than half the wall clock.
+     *
+     * Upscaling costs nothing structurally: `shared/ffmpeg.ts` already pre-scales every
+     * source to twice the canvas before zoompan, because zoompan samples at integer steps
+     * and a larger source hides the jitter. A smaller generation is simply scaled further
+     * by a filter that was always going to run.
+     *
+     * It is not free in QUALITY: 0.67 means a 1280x720 image stretched to a 1920x1080
+     * canvas, and detail that was never generated cannot come back. Default 1 — the
+     * canvas size, unchanged — so a profile has to ask for the trade.
+     */
+    genScale: z.number().min(0.1).max(1).default(1),
   }),
   weights: (params) => [params.modelPath],
   async isAvailable() {
@@ -77,12 +95,19 @@ export default defineProvider<"image", {
             imageStrength: params.imageStrength,
           }),
       prompt: unit.input.prompt,
-      width: unit.input.width,
-      height: unit.input.height,
+      ...scaled(unit.input.width, unit.input.height, params.genScale),
       seed: unit.seed,
       steps: params.steps,
       outPath: ctx.artifactPath("image", unit.unitId, unit.inputHash, "png"),
     }));
+
+    if (params.genScale !== 1) {
+      const first = jobs[0];
+      if (first !== undefined) {
+        ctx.report("-", `generating at ${first.width}x${first.height} for a ` +
+          `${units[0]?.input.width}x${units[0]?.input.height} canvas (genScale ${params.genScale})`);
+      }
+    }
 
     const events = streamJsonl(PYTHON, ["-I", SCRIPT], jobs, {
       env: {
@@ -110,3 +135,15 @@ export default defineProvider<"image", {
     }
   },
 });
+
+/**
+ * Canvas size scaled down for generation, floored to a multiple of 16.
+ *
+ * FLUX rounds both dimensions down to a multiple of 16 itself — a 960x540 request comes
+ * back 960x528 — so doing it here means the number in the log is the number produced,
+ * and a scale that would round to nothing still yields a usable frame.
+ */
+function scaled(width: number, height: number, scale: number): { width: number; height: number } {
+  const floor16 = (n: number): number => Math.max(256, Math.floor((n * scale) / 16) * 16);
+  return { width: floor16(width), height: floor16(height) };
+}

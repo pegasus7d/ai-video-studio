@@ -1,0 +1,33 @@
+# hybrid, but generating images at two thirds of the canvas.
+#
+# Measured on this machine: FLUX costs ~24 s at 0.52 MP and ~180 s at 2.07 MP. Four
+# times the pixels, seven and a half times the time — the cost is superlinear, so a
+# 1280x720 generation upscaled to a 1920x1080 canvas is roughly 2.5x faster per image
+# rather than 1.5x.
+#
+# The trade is real: detail that was never generated cannot be recovered by scaling.
+# Use this while iterating on prompts, script or pacing, where turnaround matters more
+# than the last of the sharpness, and `hybrid` for the version anyone watches.
+id: hybrid-fast
+
+route:
+  script: [ollama/qwen, fixture]
+  beats:  [ollama/qwen-beats, naive]
+  tts:    [mlx/kokoro, mock/tts]
+  stt:    [mlx/whisper-small, mock/stt]
+  image:  [hybrid/photo-or-generate]
+  video:  [none]
+  render: [ffmpeg/kenburns]
+
+providers:
+  hybrid/photo-or-generate:
+    dir: fixtures/spiderman/images
+    photoProvider: local/folder
+    generateProvider: mlx/flux2-klein
+    match: embedding
+    embedModel: nomic-embed-text
+    threshold: 0.62
+  ollama/qwen-beats:
+    style: cinematic still, rain-slick New York at night, muted teal and amber grade
+  mlx/flux2-klein: { steps: 4, genScale: 0.67 }
+  ffmpeg/kenburns: { crf: 28, preset: veryfast, captions: true, fit: blur }
