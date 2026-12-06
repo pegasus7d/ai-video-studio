@@ -130,7 +130,6 @@ describe("hit rate", () => {
     const routable = CORPUS.filter(([, , kind]) => kind !== "unknown");
     const hits = routable.filter(([u, c, kind]) => routeIntent(u, c).kind === kind);
     const rate = hits.length / routable.length;
-    // eslint-disable-next-line no-console
     console.log(
       `\n  deterministic hit rate: ${hits.length}/${routable.length} ` +
       `(${(rate * 100).toFixed(0)}%) of routable utterances; ` +

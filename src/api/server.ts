@@ -9,7 +9,8 @@ import { join } from "node:path";
 import { topoSort } from "@pipeline/topo.ts";
 import * as live from "@api/live.ts";
 import { spawnRun } from "@api/supervise.ts";
-import { editor, submitEdit } from "@api/editor.ts";
+import { editor } from "@api/editor.ts";
+import { submitEdit } from "@api/submit-edit.ts";
 
 /**
  * A read-mostly HTTP view of the pipeline, plus job submission.
