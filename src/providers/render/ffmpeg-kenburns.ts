@@ -1,0 +1,79 @@
+import { mkdir, stat, writeFile } from "node:fs/promises";
+import { dirname, isAbsolute, join } from "node:path";
+import { z } from "zod";
+import { defineProvider } from "@core/provider.ts";
+import { runOrThrow } from "@core/sidecar.ts";
+import { buildAss, DEFAULT_ASS_STYLE } from "@shared/ass.ts";
+import { buildRenderArgs } from "@shared/ffmpeg.ts";
+import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
+import "@stages/render/schema.ts";
+
+/**
+ * Stills + Ken Burns + burned ASS captions, straight out of ffmpeg. This ships the
+ * long-form body; the browser renderer stays deferred because it only improves shorts
+ * and intros (06-build-order, Deferred).
+ */
+export default defineProvider<"render", { crf: number; preset: string; captions: boolean }>({
+  meta: {
+    id: "ffmpeg/kenburns", stage: "render", backend: "ffmpeg",
+    ramGB: 0.5, heavy: false, costPerUnit: 0, quality: 0.7, version: "1.0.0",
+  },
+  params: z.strictObject({
+    crf: z.number().int().min(0).max(51).default(18),
+    preset: z.string().default("medium"),
+    captions: z.boolean().default(true),
+  }),
+  async isAvailable() {
+    try {
+      const bin = await resolveFfmpeg();
+      return bin.hasLibass
+        ? { ok: true }
+        : { ok: false, reason: `${bin.path} has no libass; burned captions need \`brew install ffmpeg-full\`` };
+    } catch (err) {
+      return { ok: false, reason: String(err) };
+    }
+  },
+  async *run(units, params, ctx) {
+    const bin = await resolveFfmpeg();
+
+    for (const unit of units) {
+      const started = Date.now();
+      try {
+        const { timeline } = unit.input;
+        const outPath = join(ctx.workDir, "render", `${unit.unitId}.mp4`);
+        await mkdir(dirname(outPath), { recursive: true });
+
+        const assetPaths = new Map(
+          Object.entries(timeline.assets).map(([id, rel]) => [
+            id, isAbsolute(rel) ? rel : join(ctx.workDir, rel),
+          ]),
+        );
+
+        let assPath: string | undefined;
+        const cues = timeline.segments.flatMap((s) => s.captions);
+        if (params.captions && cues.length > 0) {
+          if (!bin.hasLibass) throw new Error(`${bin.path} cannot burn captions: built without libass`);
+          assPath = join(ctx.workDir, "render", `${unit.unitId}.ass`);
+          await writeFile(assPath, buildAss(cues, {
+            ...DEFAULT_ASS_STYLE, playResX: timeline.canvas.width, playResY: timeline.canvas.height,
+          }));
+        }
+
+        const args = buildRenderArgs({
+          timeline, assetPaths, assPath, outPath, crf: params.crf, preset: params.preset,
+        });
+        await runOrThrow(bin.path, args, { signal: ctx.signal });
+
+        const { size } = await stat(outPath);
+        const durationMs = timeline.segments.reduce((t, s) => t + s.durationMs, 0);
+        yield {
+          unitId: unit.unitId, ok: true, paths: assPath === undefined ? [outPath] : [outPath, assPath],
+          out: { videoPath: outPath, durationMs, bytes: size },
+        };
+      } catch (err) {
+        ctx.report(unit.unitId, `render failed after ${Date.now() - started}ms`);
+        yield { unitId: unit.unitId, ok: false, error: String(err) };
+      }
+    }
+  },
+});
