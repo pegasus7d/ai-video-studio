@@ -75,14 +75,42 @@ but no enforcement tooling yet.
 
 ## Phase 2 — features, each via a generator
 
-~~LLM `script`/`beats` providers~~ **done**, with grounding against source notes and a
-deterministic check on what they write · ~~`redo --from-run`~~ **done** · ~~short-vertical
-format~~ **done** (`formats/short.yaml`, plus `fit: blur` so a landscape source is not
-cropped to a chin) · image routing by embedding retrieval, not agents — see
-`experiments.md` · still owed: `styles/` · thermal pacing · `compare` +
-`compare` · `bench` + `benchmarks/` · short-vertical format + `compositions/` +
-`render/hyperframes` + `hybrid` · `music` stage · Hono API + `gen:crud` · Wan video ·
-upscale · `quality-paid.yaml`
+**Done.** LLM `script`/`beats` providers, with grounding against source notes and a
+deterministic check on what they write · `redo --from-run` · short-vertical format
+(`formats/short.yaml`, plus `fit: blur` so a 2:3 portrait is not cropped to a chin) ·
+image routing by embedding retrieval rather than agents (see `experiments.md`) ·
+`hybrid/photo-or-generate`, which splits a batch between supplied photographs and
+generated scenes.
+
+**Done, and not in the original plan.** These came out of using the thing:
+
+- `genScale` — generate below canvas size and let the renderer scale up. Cost is
+  superlinear in pixels, so 0.67 is ~2x faster per frame (87 s against 180 s, measured
+  over a full run).
+- A **reuse penalty** in image selection. Scoring each beat alone put the same portrait
+  in three of fourteen shots.
+- **Face avoidance** in shot prompts. A diffusion model cannot be asked for a specific
+  person, so every generated beat invented a different one. Framing away from faces is
+  the mitigation; identity conditioning (FLUX Kontext) is the fix and is not built —
+  the q4 weights are 9.62 GB and would not fit the Governor's budget.
+- **Run-level `language`**, ISO 639-1, reaching script, TTS voice and Whisper together.
+  Whisper detects per clip and put Chinese into a finished video's captions.
+- The **Hono API and a UI** (Vite + React + Tailwind + shadcn). Deferred until a
+  consumer existed; one does now.
+- A **run supervisor**: renders spawn detached and are followed through their log, so
+  restarting the server no longer kills them.
+
+**`gen:crud` is dropped, not owed.** Every table here is append-only and
+content-addressed. Generated write endpoints would let a manifest row drift from the
+bytes it names, and that drift already cost a run — `isFresh` trusted a row whose files
+were gone and reported "14 reused" while producing nothing. Reversing this needs an ADR,
+not a ticket.
+
+**Still owed:** `styles/` · thermal pacing (this machine is a fanless M4 and nothing
+notices throttling) · `avs compare` · `bench` + `benchmarks/` (recorded baselines; the
+absence of these is why a per-frame timing was misreported twice) · `compositions/`
+(the directory exists and is empty) + `render/hyperframes` · `music` stage · `upscale` ·
+`quality-paid.yaml` · Wan video — the last two optional under ADR 0014.
 
 ---
 
