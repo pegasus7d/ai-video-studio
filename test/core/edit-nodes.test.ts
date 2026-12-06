@@ -96,3 +96,50 @@ describe("round trip through the in-memory graph", () => {
     expect(foldTo(rebuilt, g.head)).toEqual(before);
   });
 });
+
+describe("evidence: how the op was arrived at", () => {
+  /**
+   * We computed `evidence: "deterministic"`, returned it to the client, and dropped
+   * it. ADR 0010's whole stance is that what is not recorded did not happen — and
+   * when the model tier lands, "a regex read this" and "a 7B guessed this" will be
+   * the first thing anyone wants to know about an edit that produced a bad video.
+   */
+  const node = (id: string, evidence?: string) => ({
+    id, rootRunId: "run_e",
+    op: JSON.stringify({ op: "cut", shot: "shot-0000" }),
+    instruction: "cut shot 1",
+    ...(evidence === undefined ? {} : { evidence }),
+    createdAt: new Date(),
+  });
+
+  test("is stored and read back", () => {
+    const db = freshDb();
+    putEditNode(db, node("e1", "deterministic"));
+    expect(editNodesFor(db, "run_e")[0]?.evidence).toBe("deterministic");
+  });
+
+  test("defaults to 'unknown' rather than null, so every row answers the question", () => {
+    // A null here would mean "we never asked", which is indistinguishable from a bug.
+    const db = freshDb();
+    putEditNode(db, node("e2"));
+    expect(editNodesFor(db, "run_e")[0]?.evidence).toBe("unknown");
+  });
+
+  test("a row written before the column existed still reads", () => {
+    const db = freshDb();
+    db.run(
+      "insert into edit_nodes (id, root_run_id, op, instruction, created_at)" +
+        " values ('old','run_e','{}','x',0)",
+    );
+    expect(editNodesFor(db, "run_e")[0]?.evidence).toBe("unknown");
+  });
+
+  test("distinguishes a model-produced op from a parsed one", () => {
+    const db = freshDb();
+    putEditNode(db, node("e3", "deterministic"));
+    putEditNode(db, { ...node("e4", "model:qwen2.5:7b-instruct"), parentId: "e3" });
+    const kinds = editNodesFor(db, "run_e").map((r) => r.evidence);
+    expect(kinds).toContain("deterministic");
+    expect(kinds).toContain("model:qwen2.5:7b-instruct");
+  });
+});

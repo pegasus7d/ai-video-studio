@@ -131,7 +131,11 @@ export function editor(): Hono {
       putEditNode(db(), {
         id, rootRunId: runId,
         ...(parent === undefined ? {} : { parentId: parent }),
-        op: JSON.stringify(each), instruction, createdAt: new Date(),
+        op: JSON.stringify(each), instruction,
+        // Written, not merely returned. Once a model tier exists this is how you
+        // tell a regex's op from a 7B's guess when a video comes out wrong.
+        evidence: "deterministic",
+        createdAt: new Date(),
       });
       nodes.push({ id, op: each });
       parent = id;

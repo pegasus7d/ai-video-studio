@@ -1,0 +1,1 @@
+ALTER TABLE `edit_nodes` ADD `evidence` text DEFAULT 'unknown' NOT NULL;
