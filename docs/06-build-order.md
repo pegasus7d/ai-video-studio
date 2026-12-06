@@ -46,11 +46,12 @@ but no enforcement tooling yet.
 ## Phase 1 — harden what exists
 
 - `bun run demo` + `demo:mock` + `test/e2e/demo.test.ts` + `fixtures/demo/expected.json`
-- eslint (`no-explicit-any`, `max-lines: 200`), `.dependency-cruiser.cjs`, and widening
-  `bun run check` to tie them together
-  *(the tsconfig strict set moved to Phase 0 — retrofitting strict onto ~20 finished files
-  costs more than starting strict, and unlike the lint and boundary gates it needs no
-  tuning against working code)*
+- ~~eslint, `.dependency-cruiser.cjs`, widening `bun run check`~~ **done, early.** They
+  were meant to be tuned against working code, and they were: the boundary rules were
+  written after the seams existed and immediately caught a real conflict — ADR 0008 bans
+  an `interface` in `stages/*/schema.ts`, but module augmentation *must* be an interface,
+  so the rule exempts `declare module` blocks. Guessing that in advance was unlikely.
+  `check` is now typecheck + lint + boundaries + conventions + db:check + tests.
 - `plopfile.ts`: `gen:provider` first (used far more than CRUD), then `gen:registry`,
   `gen:docs`, `gen:check`, then `gen:stage`
 - Contract tests + golden tests for the stages that now exist

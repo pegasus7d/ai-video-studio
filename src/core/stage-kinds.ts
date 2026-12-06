@@ -5,7 +5,10 @@
  * stays closed while the set of stages stays open and `route("tts")` is still fully typed.
  * An enum here would make "add a stage" a core edit. See docs/01-architecture.md.
  */
-// eslint-disable-next-line @typescript-eslint/no-empty-interface
+// Intentionally empty: this is the extension point. Each stage adds its kind by
+// augmenting this interface from its own schema.ts, which is what keeps core closed
+// while the set of stages stays open.
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface StageKinds {}
 
 export type StageKind = keyof StageKinds & string;

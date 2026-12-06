@@ -7,7 +7,7 @@ export type Backend = z.infer<typeof Backend>;
 
 export const ProviderMeta = z.object({
   /** `<backend>/<model>`, e.g. `mlx/flux2-klein`. Unique across the registry. */
-  id: z.string().regex(/^[a-z0-9]+(?:\/[a-z0-9][a-z0-9.\-]*)?$/),
+  id: z.string().regex(/^[a-z0-9]+(?:\/[a-z0-9][a-z0-9.-]*)?$/),
   stage: z.string(),
   backend: Backend,
   /** Peak resident memory. The Governor's only input — an honest number or it overcommits. */
