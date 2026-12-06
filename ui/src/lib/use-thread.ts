@@ -1,51 +1,99 @@
-import { useEffect, useState } from "react";
-import type { Turn } from "@/lib/chat-types";
+import { useCallback, useEffect, useState } from "react";
+import type { Reply, Turn } from "@/lib/chat-types";
 
 /**
- * The conversation, kept across reloads.
+ * The conversation, on the server.
  *
- * localStorage rather than a table, deliberately and for now: a turn holds only
- * references (a runId, a node id), and everything they point at already lives in the
- * manifest. So a reload rebuilds the real state from the server and the browser only
- * remembers the ORDER things were said in. When threads need to be shared between
- * machines or survive a cleared browser, this becomes a table — and the shape does
- * not change, because it is already references.
+ * It was localStorage, which gave one conversation per browser — not history. A
+ * thread owns many messages and spans many runs: a generate, several edits, several
+ * renders. The browser remembers only WHICH thread is open; everything said in it
+ * comes back from the server, and every card inside rebuilds its own live state
+ * from the manifest.
  */
-const KEY = "avs.thread.v1";
+const OPEN_KEY = "avs.thread.open";
 
-export interface Thread {
+export interface ThreadSummary {
+  id: string;
+  title: string;
+  updatedAt: number;
+}
+
+export interface UseThread {
+  threadId: string | undefined;
   turns: Turn[];
-  runId?: string;
-  head?: string;
+  runId: string | undefined;
+  head: string | undefined;
+  threads: ThreadSummary[];
+  open: (id: string) => void;
+  start: () => Promise<string>;
+  record: (turn: Turn) => void;
+  setPosition: (next: { runId?: string | undefined; head?: string | undefined }) => void;
+  refreshThreads: () => void;
 }
 
-function read(): Thread {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw === null) return { turns: [] };
-    const parsed = JSON.parse(raw) as Thread;
-    return Array.isArray(parsed.turns) ? parsed : { turns: [] };
-  } catch {
-    // A corrupt or foreign value should cost an empty chat, never a blank screen.
-    return { turns: [] };
+/** Rebuild where the thread stands from what was said in it. */
+function positionOf(turns: Turn[]): { runId?: string | undefined; head?: string | undefined } {
+  let runId: string | undefined;
+  let head: string | undefined;
+  for (const t of turns) {
+    if (t.role !== "studio") continue;
+    const r = t.reply;
+    if (r.kind === "run") { runId = r.runId; head = undefined; }
+    if (r.kind === "staged") head = r.head;
+    if (r.kind === "head") head = r.head ?? undefined;
   }
+  return { ...(runId === undefined ? {} : { runId }), ...(head === undefined ? {} : { head }) };
 }
 
-export function useThread(): [Thread, (next: Thread) => void, () => void] {
-  const [thread, setThread] = useState<Thread>(read);
+export function useThread(): UseThread {
+  const [threadId, setThreadId] = useState<string | undefined>(
+    () => localStorage.getItem(OPEN_KEY) ?? undefined,
+  );
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [threads, setThreads] = useState<ThreadSummary[]>([]);
+  const [position, setPos] = useState<{ runId?: string | undefined; head?: string | undefined }>({});
 
+  const refreshThreads = useCallback(() => {
+    void fetch("/api/threads")
+      .then((r) => r.json() as Promise<{ threads: ThreadSummary[] }>)
+      .then((b) => setThreads(b.threads))
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(refreshThreads, [refreshThreads]);
+
+  // Replay whichever thread is open.
   useEffect(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(thread));
-    } catch {
-      // Quota or private mode: losing persistence is not worth losing the session.
-    }
-  }, [thread]);
+    if (threadId === undefined) { setTurns([]); setPos({}); return; }
+    localStorage.setItem(OPEN_KEY, threadId);
+    void fetch(`/api/threads/${threadId}/messages`)
+      .then((r) => r.json() as Promise<{ messages: Array<{ role: string; payload: unknown }> }>)
+      .then((b) => {
+        const replayed: Turn[] = b.messages.map((m) =>
+          m.role === "you"
+            ? { role: "you", text: (m.payload as { text: string }).text }
+            : { role: "studio", reply: m.payload as Reply });
+        setTurns(replayed);
+        setPos(positionOf(replayed));
+      })
+      .catch(() => undefined);
+  }, [threadId]);
 
-  const clear = (): void => {
-    setThread({ turns: [] });
-    try { localStorage.removeItem(KEY); } catch { /* as above */ }
+  return {
+    threadId, turns, threads,
+    runId: position.runId, head: position.head,
+    open: setThreadId,
+    start: async () => {
+      const res = await fetch("/api/threads", { method: "POST" });
+      const { id } = await res.json() as { id: string };
+      setThreadId(id);
+      setTurns([]);
+      setPos({});
+      refreshThreads();
+      return id;
+    },
+    record: (turn) => setTurns((t) => [...t, turn]),
+    setPosition: (next) => setPos((p) => ({ ...p, ...next })),
+    refreshThreads,
   };
-
-  return [thread, setThread, clear];
 }

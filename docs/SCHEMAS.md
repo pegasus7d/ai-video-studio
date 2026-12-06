@@ -65,6 +65,10 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `llmCalls` / `LlmCall` | drizzle table | `src/core/db/schema.ts` | — | defined |
 | `LlmCallRecord` | interface | `src/core/run-context.ts` | — | defined |
 | `editNodes` / `EditNodeRow` | drizzle table | `src/core/db/edits-schema.ts` | — | defined |
+| `threads` / `Thread` | drizzle table | `src/core/db/chat-schema.ts` | — | defined |
+| `messages` / `Message` | drizzle table | `src/core/db/chat-schema.ts` | — | defined |
+| `NewMessage` | interface | `src/core/thread-store.ts` | `messages` | defined |
+| `ThreadSummary` / `UseThread` | interface | `ui/src/lib/use-thread.ts` | mirrors `Thread` | defined |
 | `OpRefusal` | type | `src/shared/edit-check.ts` | — | defined |
 | `Intent` | type | `src/shared/intent.ts` | `EditOp` | defined |
 | `ChatMessage` | type | `src/api/chat-reply.ts` | `EditOp` | defined |

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Clapperboard, Loader2, Search } from "lucide-react";
 import { Sidebar } from "@/components/sidebar";
+import { useThread } from "@/lib/use-thread";
 import { cn } from "@/lib/utils";
 import type { RunView } from "@/lib/types";
 
@@ -38,6 +39,7 @@ function took(run: RunView): string {
 }
 
 export function HistoryPage() {
+  const thread = useThread();
   const [runs, setRuns] = useState<RunView[]>([]);
   const [query, setQuery] = useState("");
 
@@ -72,7 +74,11 @@ export function HistoryPage() {
 
   return (
     <div className="flex h-screen">
-      <Sidebar onNew={() => { window.location.hash = ""; }} onPick={(r) => open(r.runId)} />
+      <Sidebar
+        threads={thread.threads}
+        onNew={() => { void thread.start().then(() => { window.location.hash = ""; }); }}
+        onPick={(id) => { thread.open(id); window.location.hash = ""; }}
+      />
       <main className="min-h-0 flex-1 overflow-y-auto px-6 pb-24 pt-6">
       <div className="mx-auto max-w-2xl">
       <header className="mb-5">

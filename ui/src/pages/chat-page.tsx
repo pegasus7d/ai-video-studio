@@ -5,8 +5,7 @@ import { Composer } from "@/components/composer";
 import { Sidebar } from "@/components/sidebar";
 import { cn } from "@/lib/utils";
 import { useThread } from "@/lib/use-thread";
-import type { Reply } from "@/lib/chat-types";
-import type { RunView } from "@/lib/types";
+import type { Reply, Turn } from "@/lib/chat-types";
 
 /**
  * The whole product, from one box.
@@ -24,87 +23,53 @@ const STARTERS = [
 ];
 
 export function ChatPage() {
-  const [thread, setThread, clearThread] = useThread();
-  const { turns, runId, head } = thread;
+  const thread = useThread();
+  const { threadId, turns, runId, head, threads } = thread;
   const [busy, setBusy] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
 
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth" }); }, [turns]);
 
-  useEffect(() => {
-    void fetch("/api/runs")
-      .then((r) => r.json() as Promise<{ runs: RunView[] }>)
-      .then((b) => {
-        // History hands a run over through one key rather than a route param, so
-        // the chat stays the only page that owns thread state.
-        const pending = localStorage.getItem("avs.resume");
-        if (pending === null) return;
-        localStorage.removeItem("avs.resume");
-        const run = b.runs.find((r) => r.runId === pending);
-        if (run !== undefined) {
-          setThread({
-            turns: [{ role: "studio", reply: { kind: "run", runId: run.runId } }],
-            runId: run.runId,
-          });
-        }
-      })
-      .catch(() => undefined);
-    // setThread is stable enough for a mount-only effect; resuming twice would
-    // overwrite a conversation the person had already started.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  /** Pick up an earlier run: its card goes in the stream and the thread stands on it. */
-  const resume = (run: RunView): void => {
-    setThread({
-      turns: [{ role: "studio", reply: { kind: "run", runId: run.runId } }],
-      runId: run.runId,
-    });
-  };
-
   const send = useCallback(async (text: string) => {
-    setThread({ ...thread, turns: [...thread.turns, { role: "you", text }] });
+    // A thread exists before the first word, so every message has somewhere to live.
+    const id = threadId ?? await thread.start();
+    thread.record({ role: "you", text });
     setBusy(true);
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          text,
+          text, threadId: id,
           ...(runId === undefined ? {} : { runId }),
           ...(head === undefined ? {} : { head }),
         }),
       });
       const reply = await res.json() as Reply;
-      // Where the thread now stands. Only references are kept; the run card
-      // re-subscribes on reload and shows the current truth, not a snapshot.
-      setThread({
-        turns: [...thread.turns, { role: "you", text }, { role: "studio", reply }],
-        ...(reply.kind === "run" ? { runId: reply.runId } : runId === undefined ? {} : { runId }),
-        ...(reply.kind === "staged" ? { head: reply.head }
-          : reply.kind === "head" ? (reply.head === null ? {} : { head: reply.head })
-          : reply.kind === "run" ? {}
-          : head === undefined ? {} : { head }),
-      });
+      thread.record({ role: "studio", reply });
+      if (reply.kind === "run") thread.setPosition({ runId: reply.runId, head: undefined });
+      if (reply.kind === "staged") thread.setPosition({ head: reply.head });
+      if (reply.kind === "head") thread.setPosition({ head: reply.head ?? undefined });
+      thread.refreshThreads();
     } catch {
-      setThread({
-        ...thread,
-        turns: [...thread.turns, { role: "you", text },
-          { role: "studio", reply: { kind: "refused", reason: "The studio did not answer. Is `bun run ui` still running?" } }],
+      thread.record({
+        role: "studio",
+        reply: { kind: "refused", reason: "The studio did not answer. Is `bun run ui` still running?" },
       });
     } finally {
       setBusy(false);
     }
-  }, [thread, runId, head, setThread]);
+  }, [thread, threadId, runId, head]);
 
   const empty = turns.length === 0;
 
   return (
     <div className="flex h-screen">
       <Sidebar
-        {...(runId === undefined ? {} : { currentRunId: runId })}
-        onNew={clearThread}
-        onPick={resume}
+        threads={threads}
+        {...(threadId === undefined ? {} : { currentId: threadId })}
+        onNew={() => void thread.start()}
+        onPick={thread.open}
       />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <header className="flex items-center justify-end px-6 py-4">
@@ -113,14 +78,6 @@ export function ChatPage() {
             <span className="mono text-[11px] text-muted-foreground">
               {runId}{head === undefined ? "" : " · edited"}
             </span>
-          )}
-          {turns.length > 0 && (
-            <button
-              onClick={clearThread}
-              className="text-xs text-muted-foreground hover:text-foreground"
-            >
-              New
-            </button>
           )}
           <a href="#/history" className="text-xs text-muted-foreground hover:text-foreground">
             History
@@ -163,7 +120,7 @@ export function ChatPage() {
         <>
           <main className="flex-1 px-6">
             <div className="mx-auto flex max-w-3xl flex-col gap-5 py-4">
-              {turns.map((t, i) => <ChatTurn key={i} turn={t} />)}
+              {turns.map((t: Turn, i: number) => <ChatTurn key={i} turn={t} />)}
               <div ref={bottom} className="h-2" />
             </div>
           </main>
