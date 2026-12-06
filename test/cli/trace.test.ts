@@ -72,3 +72,38 @@ describe("avs trace", () => {
     expect(trace(empty, {}).text).toContain("no runs");
   });
 });
+
+describe("a resumed run reports what it USED, not what it wrote", () => {
+  test("every unit appears as reused, and the run is found at all", async () => {
+    // The bug this fixes: artifacts.runId records only which run first CREATED a row,
+    // so filtering by it showed a resumed run as a handful of recomputed units —
+    // "image: 4 units" for a video with 8 shots — and a fully-reused run as nothing.
+    const second = await runPipeline({
+      db,
+      profile: await loadProfile("profiles/mock.yaml"),
+      format: await loadFormat("formats/demo.yaml"),
+      projectId: "tr", runId: "run_tr2",
+      workDir: join(dir, "w2"), artifactsDir: join(dir, "a"),
+      seed: 0, topic: "t", targetMinutes: 1,
+    });
+    expect(second.failed).toEqual([]);
+
+    const { text } = trace(db, { runId: "run_tr2" });
+    expect(text).toContain("run run_tr2");
+    // 1 script + 1 beats + 8 tts + 8 stt + 8 image + 1 compose + 1 render
+    expect(text).toContain("28 units");
+    expect(text).toMatch(/tts\s+8\s+0\s+8/);
+  });
+
+  test("the latest run is the last one that RAN, not the last that wrote", () => {
+    // run_tr2 reused everything and created no artifacts of its own.
+    expect(trace(db, {}).text).toContain("run run_tr2");
+  });
+
+  test("stages are listed in execution order, not hash order", () => {
+    const { text } = trace(db, { runId: "run_tr2" });
+    const order = ["script", "beats", "tts", "stt", "image", "compose", "render"]
+      .map((s) => text.indexOf(`  ${s.padEnd(9)}`));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+});
