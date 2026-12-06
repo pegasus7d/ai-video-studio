@@ -1,4 +1,4 @@
-import { asc, desc, eq, max } from "drizzle-orm";
+import { asc, desc, eq, isNull, max } from "drizzle-orm";
 import type { Db } from "@core/db/client.ts";
 import { messages, threads, type Message, type Thread } from "@core/db/chat-schema.ts";
 
@@ -15,17 +15,31 @@ export function createThread(db: Db, title: string): string {
  *
  * A thread is created when the page opens, before the first word is typed, so
  * listing every row would litter a person's history with the times they looked and
- * left. Only threads with a message in them are history.
+ * left. Only threads with a message in them are history. Deleted ones are gone from
+ * here and nowhere else — see `deleteThread`.
  */
 export function listThreads(db: Db, limit = 50): Thread[] {
   const spokenIn = new Set(db.select({ id: messages.threadId }).from(messages).all()
     .map((m) => m.id));
-  return db.select().from(threads).orderBy(desc(threads.updatedAt)).limit(limit).all()
+  return db.select().from(threads).where(isNull(threads.deletedAt))
+    .orderBy(desc(threads.updatedAt)).limit(limit).all()
     .filter((t) => spokenIn.has(t.id));
 }
 
+/**
+ * A blank title is refused rather than stored: the empty string already means
+ * "not named yet", and the chat route fills that in from the first thing asked.
+ * Renaming to nothing would hand the row back to the machine to name.
+ */
 export function renameThread(db: Db, id: string, title: string): void {
-  db.update(threads).set({ title }).where(eq(threads.id, id)).run();
+  const next = title.trim();
+  if (next === "") return;
+  db.update(threads).set({ title: next }).where(eq(threads.id, id)).run();
+}
+
+/** Remove a conversation from the rail. Its messages stay — they are the tombstone. */
+export function deleteThread(db: Db, id: string, at: Date = new Date()): void {
+  db.update(threads).set({ deletedAt: at }).where(eq(threads.id, id)).run();
 }
 
 /** For tests and for ordering; production callers get this via appendMessage. */

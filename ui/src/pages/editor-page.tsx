@@ -96,7 +96,7 @@ export function EditorPage({ runId, onBack, onRendering }: {
 
       <PromptBox onSubmit={(i) => void stage(i)} busy={busy} />
       {note !== undefined && (
-        <Card className="mt-3 border-warning/40 px-3 py-2 text-xs text-muted-foreground">{note}</Card>
+        <Card className="mt-3 border-accent/40 px-3 py-2 text-xs text-muted-foreground">{note}</Card>
       )}
 
       <section className="mt-7 grid gap-6 md:grid-cols-[1fr_320px]">

@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { MessageSquare, PanelLeft, Plus, Search } from "lucide-react";
+import { PanelLeft, Plus, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Logo } from "@/components/logo";
+import { ThreadRow } from "@/components/thread-row";
 import type { ThreadSummary } from "@/lib/use-thread";
 
 /**
@@ -16,12 +18,14 @@ import type { ThreadSummary } from "@/lib/use-thread";
  * is a second place to look for one thing.
  */
 export function Sidebar({
-  threads, currentId, onNew, onPick,
+  threads, currentId, onNew, onPick, onRename, onDelete,
 }: {
   threads: ThreadSummary[];
   currentId?: string | undefined;
   onNew: () => void;
   onPick: (id: string) => void;
+  onRename: (id: string, title: string) => void;
+  onDelete: (id: string) => void;
 }) {
   const [open, setOpen] = useState(true);
   const [query, setQuery] = useState("");
@@ -31,10 +35,11 @@ export function Sidebar({
       <button
         onClick={() => setOpen(true)}
         aria-label="Show sidebar"
-        className="fixed left-3 top-3.5 z-20 grid h-8 w-8 place-items-center rounded-lg
-                   text-muted-foreground transition hover:bg-muted hover:text-foreground"
+        className="group fixed left-3 top-3.5 z-20 grid h-8 w-8 place-items-center rounded-lg
+                   text-primary transition hover:bg-muted"
       >
-        <PanelLeft className="h-4 w-4" />
+        <Logo className="group-hover:hidden" />
+        <PanelLeft className="hidden h-4 w-4 text-foreground group-hover:block" />
       </button>
     );
   }
@@ -45,7 +50,10 @@ export function Sidebar({
   return (
     <aside className="flex w-[260px] shrink-0 flex-col border-r border-border bg-card/30">
       <div className="flex items-center justify-between px-3 py-3">
-        <span className="text-sm font-semibold tracking-tight">ai video studio</span>
+        <span className="flex items-center gap-2">
+          <Logo className="text-primary" />
+          <span className="text-sm font-semibold tracking-tight">ai video studio</span>
+        </span>
         <button
           onClick={() => setOpen(false)}
           aria-label="Hide sidebar"
@@ -91,23 +99,14 @@ export function Sidebar({
           </p>
         ) : (
           shown.map((t) => (
-            <button
+            <ThreadRow
               key={t.id}
-              onClick={() => onPick(t.id)}
-              title={t.title === "" ? "New video" : t.title}
-              className={cn(
-                "flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left transition",
-                t.id === currentId ? "bg-muted" : "hover:bg-muted/60",
-              )}
-            >
-              <MessageSquare className="h-3 w-3 shrink-0 text-muted-foreground" />
-              <span className={cn(
-                "min-w-0 flex-1 truncate text-[13px]",
-                t.title === "" && "text-muted-foreground",
-              )}>
-                {t.title === "" ? "New video" : t.title}
-              </span>
-            </button>
+              thread={t}
+              active={t.id === currentId}
+              onPick={onPick}
+              onRename={onRename}
+              onDelete={onDelete}
+            />
           ))
         )}
       </nav>

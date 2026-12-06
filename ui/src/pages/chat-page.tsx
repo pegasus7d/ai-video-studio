@@ -70,6 +70,8 @@ export function ChatPage() {
         {...(threadId === undefined ? {} : { currentId: threadId })}
         onNew={() => void thread.start()}
         onPick={thread.open}
+        onRename={thread.rename}
+        onDelete={thread.remove}
       />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <header className="flex items-center justify-end px-6 py-4">
