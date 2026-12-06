@@ -29,3 +29,8 @@ out/
 
 # NOTE: benchmarks/results/ is intentionally NOT ignored —
 # recorded baselines are the point of the benchmark suite.
+
+# Built UI output and its dependencies
+public/assets/
+public/index.html
+ui/node_modules/

@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+/* shadcn's token layer, dark-first: this is a tool that runs beside a terminal. */
+@theme {
+  --color-background: oklch(0.145 0.004 265);
+  --color-foreground: oklch(0.92 0.005 265);
+  --color-card: oklch(0.185 0.005 265);
+  --color-muted: oklch(0.26 0.006 265);
+  --color-muted-foreground: oklch(0.65 0.012 265);
+  --color-border: oklch(0.27 0.007 265);
+  --color-primary: oklch(0.72 0.14 254);
+  --color-primary-foreground: oklch(0.16 0.02 254);
+  --color-success: oklch(0.76 0.13 165);
+  --color-destructive: oklch(0.68 0.17 22);
+  --color-warning: oklch(0.80 0.12 85);
+  --radius: 0.6rem;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+* { border-color: var(--color-border); }
+body {
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+}
