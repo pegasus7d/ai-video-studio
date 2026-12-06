@@ -20,7 +20,66 @@ export const DEFAULT_ASS_STYLE: AssStyle = {
   playResY: 1080,
 };
 
-export function buildAss(cues: ReadonlyArray<CaptionCue>, style: AssStyle = DEFAULT_ASS_STYLE): string {
+/** How captions are presented. Plain is one cue at a time; karaoke lights each word. */
+export type CaptionMode = "plain" | "karaoke";
+
+export interface Line {
+  readonly words: ReadonlyArray<CaptionCue>;
+  readonly startMs: number;
+  readonly endMs: number;
+}
+
+export interface LineOptions {
+  /** Break before a line grows past what fits on screen. */
+  readonly maxChars: number;
+  /** A silence this long reads as a new sentence. */
+  readonly maxGapMs: number;
+}
+
+/**
+ * Gather word cues into lines.
+ *
+ * Karaoke needs a LINE on screen with the current word lit — one word alone gives
+ * the reader nothing to read ahead to, which is the whole point of captions.
+ */
+export function groupIntoLines(
+  cues: ReadonlyArray<CaptionCue>,
+  opts: LineOptions,
+): Line[] {
+  const lines: Line[] = [];
+  let current: CaptionCue[] = [];
+
+  const flush = (): void => {
+    if (current.length === 0) return;
+    lines.push({
+      words: current,
+      startMs: current[0]!.startMs,
+      endMs: current[current.length - 1]!.endMs,
+    });
+    current = [];
+  };
+
+  for (const cue of cues) {
+    const previous = current[current.length - 1];
+    const gap = previous === undefined ? 0 : cue.startMs - previous.endMs;
+    const width = [...current, cue].map((c) => c.text).join(" ").length;
+    if (previous !== undefined && (gap > opts.maxGapMs || width > opts.maxChars)) flush();
+    current.push(cue);
+  }
+  flush();
+  return lines;
+}
+
+/** ASS counts karaoke durations in CENTIseconds. */
+const centis = (ms: number): number => Math.max(1, Math.round(ms / 10));
+
+const DEFAULT_LINES: LineOptions = { maxChars: 42, maxGapMs: 400 };
+
+export function buildAss(
+  cues: ReadonlyArray<CaptionCue>,
+  style: AssStyle = DEFAULT_ASS_STYLE,
+  mode: CaptionMode = "plain",
+): string {
   const header = [
     "[Script Info]",
     "ScriptType: v4.00+",
@@ -38,9 +97,18 @@ export function buildAss(cues: ReadonlyArray<CaptionCue>, style: AssStyle = DEFA
     "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
   ];
 
-  const events = cues.map(
-    (c) => `Dialogue: 0,${assTime(c.startMs)},${assTime(c.endMs)},Narration,,0,0,0,,${escapeAss(c.text)}`,
-  );
+  const events = mode === "karaoke"
+    ? groupIntoLines(cues, DEFAULT_LINES).map((line) => {
+        // \k<centis> before each word: libass lights it for that long, so the
+        // highlight tracks the voice Whisper already timed.
+        const text = line.words
+          .map((w) => `{\\k${centis(w.endMs - w.startMs)}}${escapeAss(w.text)}`)
+          .join(" ");
+        return `Dialogue: 0,${assTime(line.startMs)},${assTime(line.endMs)},Narration,,0,0,0,,${text}`;
+      })
+    : cues.map(
+        (c) => `Dialogue: 0,${assTime(c.startMs)},${assTime(c.endMs)},Narration,,0,0,0,,${escapeAss(c.text)}`,
+      );
 
   return [...header, ...events, ""].join("\n");
 }

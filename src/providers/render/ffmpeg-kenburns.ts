@@ -3,7 +3,7 @@ import { dirname, isAbsolute, join } from "node:path";
 import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
 import { runOrThrow } from "@core/sidecar.ts";
-import { buildAss, DEFAULT_ASS_STYLE } from "@shared/ass.ts";
+import { buildAss, DEFAULT_ASS_STYLE, type CaptionMode } from "@shared/ass.ts";
 import { buildRenderArgs } from "@shared/ffmpeg.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
 import "@stages/render/schema.ts";
@@ -13,15 +13,26 @@ import "@stages/render/schema.ts";
  * long-form body; the browser renderer stays deferred because it only improves shorts
  * and intros (06-build-order, Deferred).
  */
-export default defineProvider<"render", { crf: number; preset: string; captions: boolean; fit: "cover" | "contain" | "blur" }>({
+export default defineProvider<"render", {
+  crf: number; preset: string; captions: boolean;
+  fit: "cover" | "contain" | "blur"; captionMode: CaptionMode;
+}>({
   meta: {
     id: "ffmpeg/kenburns", stage: "render", backend: "ffmpeg",
-    ramGB: 0.5, heavy: false, costPerUnit: 0, quality: 0.7, version: "1.1.0",
+    ramGB: 0.5, heavy: false, costPerUnit: 0, quality: 0.7, version: "1.2.0",
   },
   params: z.strictObject({
     crf: z.number().int().min(0).max(51).default(18),
     preset: z.string().default("medium"),
     captions: z.boolean().default(true),
+    /**
+     * plain shows one cue at a time; karaoke lights each word as it is spoken,
+     * using the word timings Whisper already produces.
+     *
+     * Default plain: every video so far used it, and a caption style is a taste
+     * decision rather than an upgrade.
+     */
+    captionMode: z.enum(["plain", "karaoke"]).default("plain"),
     /** cover crops to fill, contain letterboxes, blur fills the margins with a
      *  blurred enlargement. Supplied photos want contain or blur; generated images
      *  made at canvas size want cover. */
@@ -60,7 +71,7 @@ export default defineProvider<"render", { crf: number; preset: string; captions:
           assPath = join(ctx.workDir, `${unit.unitId}.ass`);
           await writeFile(assPath, buildAss(cues, {
             ...DEFAULT_ASS_STYLE, playResX: timeline.canvas.width, playResY: timeline.canvas.height,
-          }));
+          }, params.captionMode));
         }
 
         const args = buildRenderArgs({
