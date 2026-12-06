@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { topoSort } from "@pipeline/topo.ts";
 import * as live from "@api/live.ts";
 import { spawnRun } from "@api/supervise.ts";
+import { editor, submitEdit } from "@api/editor.ts";
 
 /**
  * A read-mostly HTTP view of the pipeline, plus job submission.
@@ -116,6 +117,14 @@ export function createServer(): Hono {
     const fixtureDir = String(body["fixtures"] ?? "fixtures/demo");
     const minutes = Number(body["minutes"] ?? 4);
 
+    // A body naming `fromRun` is a re-render of that run with edits. Same endpoint
+    // because both are job submission, not a resource create.
+    const fromRun = body["fromRun"];
+    if (typeof fromRun === "string" && fromRun !== "") {
+      const { status, body: out } = await submitEdit(fromRun, body["edits"] ?? {});
+      return c.json(out, status as 200);
+    }
+
     const runId = `run_${Date.now().toString(36)}`;
     // Spawned detached, never run here: a render must outlive a server restart.
     spawnRun({
@@ -124,6 +133,8 @@ export function createServer(): Hono {
     });
     return c.json({ runId }, 202);
   });
+
+  app.route("/api", editor());
 
   return app;
 }
