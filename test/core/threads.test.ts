@@ -22,23 +22,27 @@ const freshDb = (): ReturnType<typeof createDb> =>
   createDb(join(mkdtempSync(join(tmpdir(), "avs-thread-")), "m.db"));
 
 describe("createThread", () => {
-  test("returns an id and the thread is listed", () => {
+  test("returns an id, and the thread is listed once something is said in it", () => {
     const db = freshDb();
     const id = createThread(db, "The Antikythera mechanism");
+    appendMessage(db, { threadId: id, role: "you", payload: "{}" });
     expect(listThreads(db).map((t) => t.id)).toEqual([id]);
   });
 
   test("keeps the title, which is what a person recognises", () => {
     const db = freshDb();
-    createThread(db, "The Antikythera mechanism");
+    const id = createThread(db, "The Antikythera mechanism");
+    appendMessage(db, { threadId: id, role: "you", payload: "{}" });
     expect(listThreads(db)[0]?.title).toBe("The Antikythera mechanism");
   });
 
   test("newest first, so the rail reads the way people expect", () => {
     const db = freshDb();
     const older = createThread(db, "older");
+    appendMessage(db, { threadId: older, role: "you", payload: "{}" });
     touchThread(db, older, new Date(1000));
     const newer = createThread(db, "newer");
+    appendMessage(db, { threadId: newer, role: "you", payload: "{}" });
     touchThread(db, newer, new Date(9000));
     expect(listThreads(db).map((t) => t.title)).toEqual(["newer", "older"]);
   });
@@ -88,6 +92,7 @@ describe("renameThread", () => {
     // the best title anyone will write.
     const db = freshDb();
     const id = createThread(db, "");
+    appendMessage(db, { threadId: id, role: "you", payload: "{}" });
     renameThread(db, id, "the fall of Constantinople");
     expect(listThreads(db)[0]?.title).toBe("the fall of Constantinople");
   });

@@ -10,8 +10,18 @@ export function createThread(db: Db, title: string): string {
   return id;
 }
 
+/**
+ * Conversations that were actually had, newest first.
+ *
+ * A thread is created when the page opens, before the first word is typed, so
+ * listing every row would litter a person's history with the times they looked and
+ * left. Only threads with a message in them are history.
+ */
 export function listThreads(db: Db, limit = 50): Thread[] {
-  return db.select().from(threads).orderBy(desc(threads.updatedAt)).limit(limit).all();
+  const spokenIn = new Set(db.select({ id: messages.threadId }).from(messages).all()
+    .map((m) => m.id));
+  return db.select().from(threads).orderBy(desc(threads.updatedAt)).limit(limit).all()
+    .filter((t) => spokenIn.has(t.id));
 }
 
 export function renameThread(db: Db, id: string, title: string): void {
@@ -44,4 +54,32 @@ export function appendMessage(db: Db, m: NewMessage): number {
 export function messagesFor(db: Db, threadId: string): Message[] {
   return db.select().from(messages).where(eq(messages.threadId, threadId))
     .orderBy(asc(messages.seq)).all();
+}
+
+/**
+ * Give a run a conversation, if it has none.
+ *
+ * The rail lists threads, so a run started from the CLI — or before threads
+ * existed — was invisible: the machine had made a video and the product could not
+ * show it. This makes everything reachable from one place.
+ *
+ * Idempotent, because the rail polls: a per-poll thread would breed.
+ */
+export function adoptRun(db: Db, runId: string, topic: string): string {
+  const needle = `"runId":"${runId}"`;
+  const existing = db.select().from(messages).all()
+    .find((m) => m.payload.includes(needle));
+  if (existing !== undefined) return existing.threadId;
+
+  const titled = topic.trim() === "" ? runId : topic.trim();
+  const id = createThread(db, titled);
+  // The question first. Adopting produced the answer with nothing above it saying
+  // what had been asked, and a conversation that starts mid-answer is not one.
+  // A run with no topic gets its id rather than an invented question.
+  appendMessage(db, {
+    threadId: id, role: "you",
+    payload: JSON.stringify({ text: topic.trim() === "" ? runId : `make a video about ${titled}` }),
+  });
+  appendMessage(db, { threadId: id, role: "studio", payload: JSON.stringify({ kind: "run", runId }) });
+  return id;
 }

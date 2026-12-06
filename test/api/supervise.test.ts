@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { isStale, markInterrupted } from "@api/supervise.ts";
+import { isStale, markInterrupted, withLogs } from "@api/supervise.ts";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { applyLog, parseLogLine } from "@api/run-log-parse.ts";
 import * as live from "@api/live.ts";
 
@@ -121,5 +124,38 @@ describe("isStale", () => {
 
   test("a log written seconds ago is not — FLUX is silent for 65s at a time", () => {
     expect(isStale(Date.now() - 30_000, 120_000)).toBe(false);
+  });
+});
+
+describe("rehydrate picks runs, not directories", () => {
+  /**
+   * It took the last 20 directories alphabetically and THEN skipped those without
+   * a log. Forty empty dirs — left by a test that spawns a child with a bogus
+   * profile — crowded out every real run, and the rail went blank while 17 logs
+   * sat on disk. Filter first, then take.
+   */
+  test("a directory with no log does not consume a slot", async () => {
+    const root = mkdtempSync(join(tmpdir(), "avs-rehydrate-"));
+    const runs = join(root, "runs");
+    mkdirSync(runs, { recursive: true });
+    // 25 empty dirs that sort AFTER the one real run.
+    mkdirSync(join(runs, "run_aaaa"), { recursive: true });
+    writeFileSync(join(runs, "run_aaaa", "run.log"),
+      `2026-01-01T00:00:00.000Z ${JSON.stringify({ kind: "run:end", status: "done", outputs: [] })}\n`);
+    for (let i = 0; i < 25; i++) mkdirSync(join(runs, `run_zzz${i}`), { recursive: true });
+
+    expect(withLogs(runs, 20)).toEqual(["run_aaaa"]);
+  });
+
+  test("and still caps how many it takes", () => {
+    const root = mkdtempSync(join(tmpdir(), "avs-rehydrate2-"));
+    const runs = join(root, "runs");
+    mkdirSync(runs, { recursive: true });
+    for (let i = 0; i < 30; i++) {
+      const d = join(runs, `run_${String(i).padStart(3, "0")}`);
+      mkdirSync(d, { recursive: true });
+      writeFileSync(join(d, "run.log"), "\n");
+    }
+    expect(withLogs(runs, 20)).toHaveLength(20);
   });
 });
