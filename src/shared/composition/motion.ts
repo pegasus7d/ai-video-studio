@@ -1,0 +1,97 @@
+import type { Segment } from "@core/timeline.ts";
+import { kenBurnsTransform } from "@shared/composition/transform.ts";
+
+/**
+ * What moves, and how — the half of a composition that makes a browser worth
+ * the wall clock.
+ *
+ * Split from the document itself at the 200-line budget, on a seam worth
+ * having: one file decides what is on the page, this one decides what it does
+ * over time. Changing the look of a transition should not mean reading CSS.
+ *
+ * The values are measured, not invented. HyperFrames publishes a transition
+ * table taken from its own finished films
+ * (`skills/hyperframes/references/motion.md`): the blur swap is "out: opacity →
+ * 0 with ~8 px blur in 0.13-0.2 s; in: blur → 0 in 0.13 s; the ground never
+ * cuts". OpenMotion's `animate` skill supplies the curves, and one rule worth
+ * repeating — entrances ease OUT, never in, because ease-in delays the exact
+ * moment a viewer is watching.
+ *
+ * Everything here goes on the paused timeline rather than into CSS animation,
+ * so a seek to any moment fully determines the frame. That is the property the
+ * whole frame-by-frame approach rests on.
+ */
+const SWAP = { outS: 0.18, inS: 0.13, blurPx: 8 } as const;
+
+/** Their schema counts in seconds; ours in milliseconds. */
+const secs = (ms: number): string => String(Math.round(ms) / 1000);
+
+const same = (a: { x: number; y: number; w: number; h: number }, b: typeof a): boolean =>
+  a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+
+export function motionScript(
+  seg: Segment, motion: "none" | "standard",
+): { tweens: string; cueTweens: string } {
+  const moving = motion !== "none";
+  const ease = moving ? "power2.inOut" : "none";
+
+  const tweens = seg.shots.map((s, i) => {
+    const startMs = s.startMs;
+    const endMs = s.startMs + s.durationMs;
+    const start = secs(startMs);
+    const end = secs(endMs);
+
+    // Visibility is on the timeline, so a seek to any time fully determines the
+    // frame — the property the whole frame-by-frame approach rests on.
+    //
+    // With motion, a seam is a blur swap instead of a cut: the arriving shot
+    // begins before the leaving one is gone, so the ground never cuts. The
+    // FIRST shot has nothing to arrive from, and fading it up from black would
+    // be a different decision than the one asked for.
+    const arrive = !moving || i === 0
+      ? `
+      timeline.set("#${s.id} img", { autoAlpha: 1, filter: "none" }, ${start});`
+      : `
+      timeline.fromTo("#${s.id} img",
+        { autoAlpha: 0, filter: "blur(${SWAP.blurPx}px)" },
+        { autoAlpha: 1, filter: "blur(0px)", duration: ${SWAP.inS}, ease: "power3.out" },
+        ${secs(startMs - SWAP.inS * 1000)});`;
+
+    const isLast = i === seg.shots.length - 1;
+    const leave = !moving || isLast
+      ? `
+      timeline.set("#${s.id} img", { autoAlpha: 0 }, ${end});`
+      : `
+      timeline.to("#${s.id} img",
+        { autoAlpha: 0, filter: "blur(${SWAP.blurPx}px)", duration: ${SWAP.outS}, ease: "power2.in" },
+        ${secs(endMs - SWAP.outS * 1000)});
+      timeline.set("#${s.id} img", { autoAlpha: 0 }, ${end});`;
+
+    const move = same(s.from, s.to)
+      ? `
+      timeline.set("#${s.id} img", { transform: "${kenBurnsTransform(s.from)}" }, ${start});`
+      : `
+      timeline.fromTo("#${s.id} img",
+        { transform: "${kenBurnsTransform(s.from)}" },
+        { transform: "${kenBurnsTransform(s.to)}", duration: ${secs(s.durationMs)}, ease: "${ease}" },
+        ${start});`;
+
+    return `${move}${arrive}${leave}`;
+  }).join("");
+
+  // A word that appears is a subtitle; a word that arrives is a title. The rise
+  // is small on purpose — at this size anything more reads as a bounce.
+  const cueTweens = seg.captions.map((cue, i) => (moving
+    ? `
+      timeline.fromTo("#cue-${i} span",
+        { autoAlpha: 0, y: 14 },
+        { autoAlpha: 1, y: 0, duration: 0.13, ease: "power3.out" },
+        ${secs(cue.startMs)});
+      timeline.set("#cue-${i} span", { autoAlpha: 0 }, ${secs(cue.endMs)});`
+    : `
+      timeline.set("#cue-${i} span", { autoAlpha: 1 }, ${secs(cue.startMs)});
+      timeline.set("#cue-${i} span", { autoAlpha: 0 }, ${secs(cue.endMs)});`)).join("");
+
+
+  return { tweens, cueTweens };
+}

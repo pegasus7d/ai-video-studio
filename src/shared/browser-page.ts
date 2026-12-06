@@ -8,6 +8,9 @@ import type { FrameSource } from "@shared/frame-loop.ts";
  * lib here would make every other file think it had a document.
  */
 declare const window: { __timelines?: Record<string, { seek(t: number): void }> };
+declare const document: { querySelector(s: string): Element | null };
+declare function getComputedStyle(el: Element): { getPropertyValue(p: string): string };
+interface Element { readonly nodeName: string }
 
 /**
  * A Chrome holding one composition, behind the smallest interface the frame loop
@@ -33,6 +36,14 @@ export interface CompositionPage extends FrameSource {
    * composition photographed from the corner. Both are obvious as numbers.
    */
   rect(selector: string): Promise<{ x: number; y: number; width: number; height: number } | undefined>;
+  /**
+   * One computed style value, for asserting things a screenshot cannot show.
+   *
+   * A crossfade between two images of the same colour is invisible in pixels and
+   * obvious in opacity — and the mock image provider emits one flat red, so
+   * pixels could never have proved the transition works.
+   */
+  style(selector: string, property: string): Promise<string | undefined>;
 }
 
 export interface OpenOptions {
@@ -110,6 +121,15 @@ export async function openComposition(opts: OpenOptions): Promise<CompositionPag
     async rect(selector) {
       const el = await page.$(selector);
       return (await el?.boundingBox()) ?? undefined;
+    },
+    async style(selector, property) {
+      return page.evaluate(
+        ([sel, prop]) => {
+          const el = document.querySelector(sel);
+          return el === null ? undefined : getComputedStyle(el).getPropertyValue(prop);
+        },
+        [selector, property] as [string, string],
+      );
     },
     async close() {
       await browser.close();
