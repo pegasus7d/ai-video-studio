@@ -173,6 +173,8 @@ here so the next person finds the owner instead of writing a second one.
 | `ChatOptions` | interface | `src/shared/ollama.ts` | `JsonSchema` | defined |
 | `GroundingOptions` / `GroundedReviseOptions` | interface | `src/shared/grounding.ts` | — | defined |
 | `SectionPrompt` | interface | `src/shared/script-prompts.ts` | — | defined |
+| `SectionsInput` | interface | `src/shared/write-sections.ts` | `SectionPrompt` | defined |
+| `Brief` | interface | `src/cli/apply-brief.ts` | — | defined |
 | `KenBurnsOptions` | interface | `src/shared/kenburns.ts` | `KenBurnsRect` | defined |
 | `RenderArgsOptions` | interface | `src/shared/ffmpeg.ts` | `Timeline` | defined |
 | `FfmpegBin` | interface | `src/shared/ffmpeg-bin.ts` | — | defined |
