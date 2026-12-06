@@ -16,7 +16,15 @@ export interface RunContext {
    */
   readonly artifactsDir: string;
 
-  /** Content-addressed output path for a unit. Same input, same provider, same file. */
+  /**
+   * Content-addressed output path for a unit.
+   *
+   * Keyed on the PROVIDER as well as the input: two providers given identical input
+   * produce different bytes, and the manifest already distinguishes them because
+   * providerId is part of the artifact id. Leaving the provider out of the path let
+   * `mlx/flux2-klein` overwrite `mock/image`'s file, after which a mock run happily
+   * reused its own "fresh" artifact and got a FLUX image back.
+   */
   artifactPath(stage: string, unitId: string, inputHash: string, ext: string): string;
   /** Deterministic base seed; a unit derives its own seed from this plus its unitId. */
   readonly seed: number;
