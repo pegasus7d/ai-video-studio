@@ -21,6 +21,7 @@ import renderStage from "@stages/render/stage.ts";
 import scriptFixture from "@providers/script/fixture.ts";
 import beatsNaive from "@providers/beats/naive.ts";
 import ttsMock from "@providers/tts/mock.ts";
+import ttsMlxKokoro from "@providers/tts/mlx-kokoro.ts";
 import sttMock from "@providers/stt/mock.ts";
 import imageMock from "@providers/image/mock.ts";
 import renderFfmpegKenburns from "@providers/render/ffmpeg-kenburns.ts";
@@ -40,6 +41,7 @@ export const PROVIDERS = [
   scriptFixture,
   beatsNaive,
   ttsMock,
+  ttsMlxKokoro,
   sttMock,
   imageMock,
   renderFfmpegKenburns,

@@ -73,3 +73,67 @@ export async function runOrThrow(
   if (result.code !== 0) throw new CommandError(cmd, result);
   return result;
 }
+
+/** A line of the sidecar protocol (ADR 0002). `result` carries the stage's own fields. */
+export type SidecarEvent =
+  | { readonly type: "ready"; readonly loadMs: number }
+  | { readonly type: "fatal"; readonly error: string }
+  | ({ readonly type: "result"; readonly unitId: string } & (
+      | { readonly ok: true; readonly durationMs: number; readonly [k: string]: unknown }
+      | { readonly ok: false; readonly error: string }
+    ));
+
+export interface JsonlOptions {
+  readonly cwd?: string;
+  readonly env?: Readonly<Record<string, string>>;
+  readonly signal?: AbortSignal;
+  /** Model chatter. The sidecar keeps stdout clean, so stderr is purely diagnostic. */
+  readonly onLog?: (line: string) => void;
+}
+
+/**
+ * Spawn a sidecar once for a whole batch, stream jobs in and events out.
+ *
+ * Yields each result as it arrives rather than collecting: the caller persists
+ * incrementally, so a crash at image 117 of 180 loses image 117 and nothing else.
+ */
+export async function* streamJsonl(
+  cmd: string,
+  args: ReadonlyArray<string>,
+  jobs: ReadonlyArray<unknown>,
+  opts: JsonlOptions = {},
+): AsyncGenerator<SidecarEvent> {
+  const proc = Bun.spawn([cmd, ...args], {
+    ...(opts.cwd === undefined ? {} : { cwd: opts.cwd }),
+    ...(opts.env === undefined ? {} : { env: { ...process.env, ...opts.env } }),
+    stdin: "pipe",
+    stdout: "pipe",
+    stderr: "pipe",
+    ...(opts.signal === undefined ? {} : { signal: opts.signal }),
+  });
+
+  const stderr = opts.onLog === undefined
+    ? Promise.resolve()
+    : new Response(proc.stderr).text().then((text) => {
+        for (const line of text.split("\n")) if (line !== "") opts.onLog?.(line);
+      });
+
+  const writer = proc.stdin;
+  for (const job of jobs) writer.write(`${JSON.stringify(job)}\n`);
+  await writer.end();
+
+  let buffered = "";
+  for await (const bytes of proc.stdout) {
+    buffered += new TextDecoder().decode(bytes as Uint8Array);
+    const lines = buffered.split("\n");
+    buffered = lines.pop() ?? "";
+    for (const line of lines) {
+      if (line.trim() !== "") yield JSON.parse(line) as SidecarEvent;
+    }
+  }
+  if (buffered.trim() !== "") yield JSON.parse(buffered) as SidecarEvent;
+
+  await stderr;
+  const code = await proc.exited;
+  if (code !== 0) throw new CommandError(cmd, { code, stdout: "", stderr: "sidecar exited non-zero" });
+}

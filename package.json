@@ -19,7 +19,8 @@
     "sidecar:freeze": "uv pip freeze --python sidecars/.venv > sidecars/requirements.txt",
     "db:generate": "drizzle-kit generate",
     "db:check": "drizzle-kit check",
-    "demo:fast": "bun run src/cli/index.ts run fixtures/demo --profile fast"
+    "demo:fast": "bun run src/cli/index.ts run fixtures/demo --profile fast",
+    "demo:voiced": "bun run src/cli/index.ts run fixtures/demo --profile voiced"
   },
   "devDependencies": {
     "@types/bun": "latest",

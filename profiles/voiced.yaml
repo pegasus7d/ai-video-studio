@@ -1,0 +1,17 @@
+# Real narration, mock images. The fastest way to hear the pipeline: Kokoro is 82M
+# params and loads in seconds, while FLUX is the part that costs minutes.
+id: voiced
+
+route:
+  script: [fixture]
+  beats:  [naive]
+  tts:    [mlx/kokoro]
+  stt:    [mock/stt]
+  image:  [mock/image]
+  video:  [none]
+  upscale: [none]
+  render: [ffmpeg/kenburns]
+
+providers:
+  mlx/kokoro: { voice: af_heart, speed: 1.0 }
+  ffmpeg/kenburns: { crf: 28, preset: veryfast, captions: true }
