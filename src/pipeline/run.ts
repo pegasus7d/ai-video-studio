@@ -8,7 +8,7 @@ import type { StageIn, StageKind } from "@core/stage-kinds.ts";
 import type { UnitResult, WorkUnit } from "@core/provider.ts";
 import type { Format, Profile } from "@core/config/profile.schema.ts";
 import { topoSort } from "@pipeline/topo.ts";
-import { resolve } from "@pipeline/resolve.ts";
+import { resolveChain } from "@pipeline/resolve.ts";
 import { Governor } from "@core/governor.ts";
 
 export interface RunOptions {
@@ -68,63 +68,55 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
 
   for (const stage of topoSort(allStages())) {
     current = stage.kind;
-    const runner = resolve(stage, opts.profile);
-    if (runner === undefined) {
+    const chain = resolveChain(stage, opts.profile);
+    if (chain.length === 0) {
       emit({ kind: "stage:skip", stage: stage.kind, reason: "routed to none or unrouted" });
       continue;
     }
 
-    // Scope the artifact path to this stage's provider, so two providers cannot write
-    // to one file. `pure:compose` and `mlx/flux2-klein` both become path segments.
-    const slug = runner.id.replace(/\//gu, "-");
-    const stageCtx: RunContext = {
-      ...ctx,
-      artifactPath: (s_, unitId, inputHash, ext) =>
-        join(opts.artifactsDir, s_, slug, `${unitId}-${inputHash.slice(0, 12)}.${ext}`),
-    };
-
     const upstream = stage.upstream.flatMap((k) => produced.get(k) ?? []);
-    const units = await stage.plan(upstream, stageCtx);
-
-    const identityOf = (u: WorkUnit<StageIn<StageKind>>): ArtifactIdentity => ({
-      projectId: opts.projectId, formatId: opts.format.id, stage: stage.kind, unitId: u.unitId,
-      inputHash: u.inputHash, providerId: runner.id, providerVersion: runner.version,
-      paramsHash: runner.paramsHash, seed: u.seed,
-    });
-
-    const pending: WorkUnit<StageIn<StageKind>>[] = [];
     const rows: Artifact[] = [];
-    for (const u of units) {
-      const identity = identityOf(u);
-      const cached = isFresh(opts.db, identity) ? find(opts.db, identity) : undefined;
-      if (cached === undefined) pending.push(u);
-      else {
-        rows.push(cached);
-        emit({ kind: "unit:done", stage: stage.kind, unitId: u.unitId, reused: true });
-      }
-    }
+    // Units not yet satisfied. Each provider in the chain gets a pass at what is left.
+    let outstanding = await stage.plan(upstream, { ...ctx, ...pathsFor(opts, chain[0]!.id) });
+    let lastError: string | undefined;
 
-    emit({
-      kind: "stage:start", stage: stage.kind,
-      units: pending.length, reused: rows.length, providerId: runner.id,
-    });
+    for (const runner of chain) {
+      if (outstanding.length === 0) break;
+      const stageCtx: RunContext = { ...ctx, ...pathsFor(opts, runner.id) };
 
-    if (pending.length > 0) {
-      // Ask BEFORE spending a lease. Every provider already writes a usable reason —
-      // ffmpeg/kenburns says which brew formula supplies libass — and until now nothing
-      // read it, so a missing dependency surfaced as a cryptic failure mid-render.
-      const availability = await runner.isAvailable();
-      if (!availability.ok) {
-        const error = `${runner.id} is unavailable: ${availability.reason}`;
-        failed.push({ stage: stage.kind, unitId: "-", error });
-        emit({ kind: "unit:error", stage: stage.kind, unitId: "-", error });
-        break;
+      const available = await runner.isAvailable();
+      if (!available.ok) {
+        lastError = `${runner.id}: ${available.reason}`;
+        emit({ kind: "stage:note", stage: stage.kind, unitId: "-", message: `skipping ${lastError}` });
+        continue;
       }
 
+      const identityOf = (u: WorkUnit<StageIn<StageKind>>): ArtifactIdentity => ({
+        projectId: opts.projectId, formatId: opts.format.id, stage: stage.kind,
+        unitId: u.unitId, inputHash: u.inputHash, providerId: runner.id,
+        providerVersion: runner.version, paramsHash: runner.paramsHash, seed: u.seed,
+      });
+
+      const pending: WorkUnit<StageIn<StageKind>>[] = [];
+      for (const u of outstanding) {
+        const cached = isFresh(opts.db, identityOf(u)) ? find(opts.db, identityOf(u)) : undefined;
+        if (cached === undefined) pending.push(u);
+        else {
+          rows.push(cached);
+          emit({ kind: "unit:done", stage: stage.kind, unitId: u.unitId, reused: true });
+        }
+      }
+
+      emit({
+        kind: "stage:start", stage: stage.kind,
+        units: pending.length, reused: rows.length, providerId: runner.id,
+      });
+      if (pending.length === 0) { outstanding = []; break; }
+
+      // Fallback is a SECOND PASS over what failed, never inline per unit: swapping
+      // models per unit is forbidden by the memory budget (ADR 0004).
+      const retry: WorkUnit<StageIn<StageKind>>[] = [];
       const byId = new Map(pending.map((u) => [u.unitId, u]));
-      // One lease for the whole batch: the model stays resident for the batch and is
-      // unloaded at the stage boundary, which is what makes batch-by-model (ADR 0004)
-      // a property of the kernel rather than each provider's problem.
       await governor.lease(runner.meta, async () => {
         let started = Date.now();
         for await (const result of runner.run(pending, stageCtx)) {
@@ -136,29 +128,43 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
             rows.push(row);
             emit({ kind: "unit:done", stage: stage.kind, unitId: result.unitId, reused: false });
           } else {
-            failed.push({ stage: stage.kind, unitId: result.unitId, error: result.error });
+            lastError = result.error;
+            retry.push(source);
             emit({ kind: "unit:error", stage: stage.kind, unitId: result.unitId, error: result.error });
           }
         }
       }, runner.hooks(stageCtx));
+
+      outstanding = retry;
     }
 
+    for (const u of outstanding) {
+      failed.push({ stage: stage.kind, unitId: u.unitId, error: lastError ?? "no provider in the chain could run it" });
+    }
     if (failed.length > 0) break; // downstream has nothing coherent to plan from
     produced.set(stage.kind, rows);
 
     if (stage.reduce !== undefined) {
-      // Re-parsed through the stage's CURRENT out schema rather than trusting the row
-      // (ADR 0008) — which also makes this type-safe without a cast.
       await stage.reduce(
         rows.map((r) => ({
           unitId: r.unitId, ok: true as const, paths: r.paths, out: outOf(r, stage.io.out),
         })),
-        stageCtx,
+        { ...ctx, ...pathsFor(opts, chain[0]!.id) },
       );
     }
   }
 
   return { artifacts: produced, failed };
+}
+
+/** Artifact paths are scoped to the producing provider, so two providers in one chain
+ *  cannot overwrite each other's output for the same unit. */
+function pathsFor(opts: RunOptions, providerId: string): Pick<RunContext, "artifactPath"> {
+  const slug = providerId.replace(/\//gu, "-");
+  return {
+    artifactPath: (stage, unitId, inputHash, ext) =>
+      join(opts.artifactsDir, stage, slug, `${unitId}-${inputHash.slice(0, 12)}.${ext}`),
+  };
 }
 
 function persist(

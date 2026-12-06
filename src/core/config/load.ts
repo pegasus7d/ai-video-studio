@@ -10,9 +10,14 @@ export async function loadFormat(path: string): Promise<Format> {
   return Format.parse(parse(await readFile(path, "utf8")));
 }
 
-/** First entry wins in Phase 0 — no fallback chains yet (06-build-order). */
+/** The ordered provider chain for a stage. `none` is a legal terminal (ADR 0014). */
+export function chainFor(profile: Profile, stage: string): ReadonlyArray<string> {
+  return profile.route[stage] ?? [];
+}
+
+/** First entry, for callers that do not care about fallback. */
 export function routeFor(profile: Profile, stage: string): string | undefined {
-  return profile.route[stage]?.[0];
+  return chainFor(profile, stage)[0];
 }
 
 export function paramsFor(profile: Profile, providerId: string): Record<string, unknown> {
