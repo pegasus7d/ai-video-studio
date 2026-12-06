@@ -1,7 +1,9 @@
+import { useEffect, useState } from "react";
 import {
   AlertCircle, Clapperboard, Film, Image as ImageIcon, Lightbulb, ListVideo, Music, Undo2,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { FilmCheck, type Finding } from "@/components/film-check";
 import { FrameGrid } from "@/components/frame-grid";
 import { Hero } from "@/components/hero";
 import { StageRow } from "@/components/stage-row";
@@ -57,6 +59,7 @@ export function ChatTurn({ turn }: { turn: Turn }) {
       </Card>
     );
     case "frames": return <FramesTurn runId={r.runId} />;
+    case "check": return <CheckTurn runId={r.runId} />;
     case "shots": return (
       <Card className="flex items-center gap-2 px-3.5 py-2 text-sm text-muted-foreground">
         <ListVideo className="h-3.5 w-3.5" /> shots for {r.runId}
@@ -115,4 +118,26 @@ function RunTurn({ runId, topic }: { runId: string; topic?: string | undefined }
 function FramesTurn({ runId }: { runId: string }) {
   const frames = useFrames(runId, false);
   return <FrameGrid frames={frames} expected={frames.length} />;
+}
+
+/**
+ * The film check, asked for when the card renders rather than stored on the
+ * message.
+ *
+ * Same rule as every other card here: a message carries a REFERENCE. Reading
+ * the conversation back tomorrow should show what is weak about the film as it
+ * stands then, not as it stood when the words were typed — an edit since will
+ * have changed the answer.
+ */
+function CheckTurn({ runId }: { runId: string }) {
+  const [findings, setFindings] = useState<Finding[] | undefined>(undefined);
+
+  useEffect(() => {
+    void fetch(`/api/runs/${runId}/film-check`)
+      .then((r) => r.json() as Promise<{ findings?: Finding[] }>)
+      .then((b) => setFindings(b.findings ?? []))
+      .catch(() => setFindings([]));
+  }, [runId]);
+
+  return <FilmCheck findings={findings} />;
 }

@@ -35,6 +35,7 @@ export type Intent =
   | { kind: "frames" }
   | { kind: "shots" }
   | { kind: "undo" }
+  | { kind: "check" }
   | { kind: "explain" }
   | { kind: "unknown" };
 
@@ -76,6 +77,14 @@ const ANIMATED = /\b(animated|moving|kinetic|animation|motion\s+graphics)\b/iu;
 
 const SHOW_FRAMES = /^\/frames$|\b(?:show|see|view)\b.*\bframes?\b/iu;
 const SHOW_SHOTS = /^\/shots$|\b(?:show|see|list|view)\b.*\bshots?\b/iu;
+/**
+ * "What is wrong with it" — the film check, in the box.
+ *
+ * A measurement nobody sees is worth nothing, and the person watching the
+ * video is in a chat window, not a terminal.
+ */
+const CHECK = /^\/check$|^(?:check|review)\b(?!\s+(?:out|back))|what(?:'s| is| is wrong|s wrong)\b.*\b(?:wrong|up)\b|^how is it\b/iu;
+
 const RENDER = /^\/render$|^(?:render|go ahead|do it|ship it)\b|^render it\b/iu;
 const UNDO = /^\/undo$|^undo\b/iu;
 const EXPLAIN = /^\/why$|\b(?:why|how long)\b.*\b(?:slow|take|took)\b|\bwhy is this slow\b/iu;
@@ -129,6 +138,7 @@ export function routeIntent(input: string, ctx: IntentContext): Intent {
   // "render it" with nothing to render is a misunderstanding, not a command.
   if (!ctx.hasRun) return { kind: "unknown" };
 
+  if (CHECK.test(t)) return { kind: "check" };
   if (UNDO.test(t)) return { kind: "undo" };
   if (RENDER.test(t)) return { kind: "render" };
   if (SHOW_FRAMES.test(t)) return { kind: "frames" };

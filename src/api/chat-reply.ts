@@ -36,6 +36,7 @@ export type ChatMessage =
   | { kind: "undo" }
   | { kind: "explain"; runId: string }
   | { kind: "needs-model"; instruction: string; hint: string }
+  | { kind: "check"; runId: string }
   | { kind: "refused"; reason: string }
   | { kind: "ignored" };
 
@@ -90,6 +91,14 @@ export function replyTo(input: string, ctx: ChatContext): ChatMessage {
 
     case "undo":
       return { kind: "undo" };
+
+    case "check":
+      // A reference, like every other message: the card asks the server for the
+      // findings, so a check read later reflects the film as it stands now
+      // rather than as it stood when the words were typed.
+      return ctx.runId === undefined
+        ? { kind: "refused", reason: "There is no video to check yet." }
+        : { kind: "check", runId: ctx.runId };
 
     case "explain":
       return ctx.runId === undefined
