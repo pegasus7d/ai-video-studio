@@ -67,10 +67,12 @@ describe("the composition it emits", () => {
     expect(html).toMatch(/scale|transform/u);
   });
 
-  test("a still shot gets no pointless tween", () => {
-    // shot-0001's from and to are identical.
-    const clips = html.split('id="shot-0001"')[1] ?? "";
-    expect(clips).not.toContain("fromTo(\"#shot-0001 img\"");
+  test("a still shot gets no pointless MOVE", () => {
+    // shot-0001's from and to are identical, so its transform is set once and
+    // never tweened. It may still have an arrival tween — a shot that does not
+    // move can still dissolve in, and that is a transition, not a move.
+    expect(html).toContain('timeline.set("#shot-0001 img", { transform:');
+    expect(html).not.toMatch(/fromTo\("#shot-0001 img",\s*\{\s*transform/u);
   });
 
   test("captions are escaped, because narration is model output", () => {

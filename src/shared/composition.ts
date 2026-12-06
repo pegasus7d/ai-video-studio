@@ -1,5 +1,5 @@
 import type { Timeline } from "@core/timeline.ts";
-import { kenBurnsTransform } from "@shared/composition/transform.ts";
+import { motionScript } from "@shared/composition/motion.ts";
 
 /**
  * Our Timeline IR, as a HyperFrames composition.
@@ -18,7 +18,15 @@ import { kenBurnsTransform } from "@shared/composition/transform.ts";
 export interface CompositionOptions {
   /** URL prefix the rendered page resolves assets against. */
   readonly assetBase: string;
+  /**
+   * How much the picture moves. `"none"` renders what ffmpeg renders — a Ken
+   * Burns push and a hard cut — which is the honest comparison and the fallback
+   * if motion ever makes a render unwatchable.
+   */
+  readonly motion?: "none" | "standard";
 }
+
+
 
 /** Their schema counts in seconds; ours in milliseconds. */
 const secs = (ms: number): string => String(Math.round(ms) / 1000);
@@ -28,9 +36,6 @@ function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/gu, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] ?? c));
 }
-
-const same = (a: { x: number; y: number; w: number; h: number }, b: typeof a): boolean =>
-  a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 
 export function toComposition(timeline: Timeline, opts: CompositionOptions): string {
   const { width, height } = timeline.canvas;
@@ -59,28 +64,7 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
 
   // A tween per moving shot. A shot whose from and to match gets none: a no-op tween
   // is work for the engine and noise for anyone reading the output.
-  const tweens = seg.shots.map((s) => {
-    const start = secs(s.startMs);
-    const end = secs(s.startMs + s.durationMs);
-    // Visibility is on the timeline too, so a seek to any time fully determines
-    // the frame — the property the whole frame-by-frame approach rests on.
-    const show = `
-      timeline.set("#${s.id} img", { autoAlpha: 1 }, ${start});
-      timeline.set("#${s.id} img", { autoAlpha: 0 }, ${end});`;
-    if (same(s.from, s.to)) {
-      return `${show}
-      timeline.set("#${s.id} img", { transform: "${kenBurnsTransform(s.from)}" }, ${start});`;
-    }
-    return `${show}
-      timeline.fromTo("#${s.id} img",
-        { transform: "${kenBurnsTransform(s.from)}" },
-        { transform: "${kenBurnsTransform(s.to)}", duration: ${secs(s.durationMs)}, ease: "none" },
-        ${start});`;
-  }).join("");
-
-  const cueTweens = seg.captions.map((cue, i) => `
-      timeline.set("#cue-${i} span", { autoAlpha: 1 }, ${secs(cue.startMs)});
-      timeline.set("#cue-${i} span", { autoAlpha: 0 }, ${secs(cue.endMs)});`).join("");
+  const { tweens, cueTweens } = motionScript(seg, opts.motion ?? "standard");
 
   return `<!doctype html>
 <html lang="en">
