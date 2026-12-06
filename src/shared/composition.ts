@@ -74,7 +74,26 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
 
   // A tween per moving shot. A shot whose from and to match gets none: a no-op tween
   // is work for the engine and noise for anyone reading the output.
-  const { tweens, cueTweens } = motionScript(seg, opts.motion ?? "standard", lines);
+  const moving = (opts.motion ?? "standard") !== "none";
+  const { tweens, cueTweens, lookTweens } = motionScript(seg, opts.motion ?? "standard", lines);
+
+  // The LOOK, over everything: grain and a vignette.
+  //
+  // Reading HyperFrames' own warm-grain example, what separates their films
+  // from ours is not only motion — their composition is layers, and one is a
+  // grain texture at 15% over the whole frame. A 1280px generation upscaled to
+  // 1920 is clean, flat and faintly plastic; grain and a vignette are what make
+  // it read as film rather than as a render. It costs nothing and needs no IR.
+  //
+  // Their grain runs on `animation: ... steps(1) infinite`. Ours cannot: a CSS
+  // animation is driven by wall-clock time and we render by SEEKING a paused
+  // timeline, so it would freeze on one frame or — worse — depend on how long
+  // the screenshot took. Ours is stepped from the timeline.
+  const look = moving ? `
+      <div data-look="" id="look">
+        <div id="look-grain"></div>
+        <div id="look-vignette"></div>
+      </div>` : "";
 
   return `<!doctype html>
 <html lang="en">
@@ -105,6 +124,21 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
       /* The line is readable; the word being spoken is the one lit. Dimmed
          rather than hidden, so the sentence is there to be read ahead. */
       .cue b { font-weight: 700; color: rgba(255,255,255,.55); }
+
+      /* Over everything, never timed: the look is not a clip because it is
+         never not there. */
+      #look { position: absolute; inset: 0; pointer-events: none; z-index: 50; }
+      #look-grain {
+        position: absolute; inset: -50%; opacity: .14;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1 0 0 0 -.4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      }
+      /* A vignette does most of the work of a grade: it puts the subject in the
+         middle of a frame instead of in the middle of a rectangle. */
+      #look-vignette {
+        position: absolute; inset: 0;
+        background: radial-gradient(ellipse at center,
+          rgba(0,0,0,0) 45%, rgba(0,0,0,.28) 78%, rgba(0,0,0,.52) 100%);
+      }
     </style>
   </head>
   <body>
@@ -112,11 +146,11 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
          and never starts or stops. Giving it data-start made the contract lint
          read it as a timed element that nothing shows or hides. -->
     <div id="root" data-composition-id="main"
-         data-duration="${secs(seg.durationMs)}" data-width="${width}" data-height="${height}">${clips}${cues}
+         data-duration="${secs(seg.durationMs)}" data-width="${width}" data-height="${height}">${clips}${cues}${look}
     </div>
     <script>
       window.__timelines = window.__timelines || {};
-      const timeline = gsap.timeline({ paused: true });${tweens}${cueTweens}
+      const timeline = gsap.timeline({ paused: true });${tweens}${cueTweens}${lookTweens}
       window.__timelines.main = timeline;
     </script>
   </body>
