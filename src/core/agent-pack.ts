@@ -34,6 +34,17 @@ export const AgentPackFront = z.strictObject({
   variables: z.record(z.string(), VariableSpec),
   references: z.array(z.string()).default([]),
   rules: z.array(z.string()).default([]),
+  /**
+   * Named prose the provider may select between, by a decision it makes in code.
+   *
+   * A template has no conditionals on purpose — a template with logic is code that
+   * nothing tests. But some instructions genuinely have a switch in them: the shot
+   * designer's no-faces rule is in or out depending on whether the run supplies its
+   * own portraits. The TEXT belongs in the pack, where it is reviewed and hashed;
+   * the CHOICE belongs in TypeScript, where a test can reach it. A snippet is that
+   * seam.
+   */
+  snippets: z.record(z.string(), z.string()).default({}),
 });
 
 export interface AgentPack {
@@ -42,6 +53,8 @@ export interface AgentPack {
   readonly description: string;
   readonly model: z.infer<typeof AgentModel>;
   readonly template: PromptTemplate;
+  /** Named prose the provider selects between; see `snippets` in the front matter. */
+  readonly snippets: Readonly<Record<string, string>>;
   /** Of every byte that shapes the call — AGENT.md and each reference. */
   readonly hash: string;
 }
@@ -78,6 +91,7 @@ export function parsePack(text: string, folder: string): AgentPack {
 
   return {
     id: front.id, kind: front.kind, description: front.description, model: front.model,
+    snippets: front.snippets,
     template: PromptTemplate.parse({ system, user, variables: front.variables }),
     hash: hashBytes(text),
   };
