@@ -6,26 +6,14 @@ architecture, the seams, the generators and the gates lives there and in `docs/`
 This file holds only Claude-Code-specific operating notes. It deliberately duplicates no
 facts from `AGENTS.md`, so the two cannot drift apart.
 
-## Phase 0 caveat — read before the two rules below
-
-The repo is in **Phase 0** (`docs/06-build-order.md`). Two rules in this file describe
-tooling that does not exist yet. Until Phase 1 lands:
-
-- `bun run check` is now the full gate: typecheck, eslint, dependency-cruiser boundaries,
-  conventions, drizzle migration check, tests. It was a subset during early Phase 0 and
-  is not any more.
-- **`gen:provider` and `gen:registry` exist; `gen:stage` does not yet.** Use
-  `bun run gen:provider --stage <kind> --id <backend>/<model>`. A new *stage* is still
-  written by hand until `gen:stage` lands. Never hand-edit `src/generated/registry.ts`.
-  **Delete this section when gen:stage lands.**
-
 ## Working here
 
 - **Run `bun run check` before claiming anything is done.** Green is the only definition.
   Do not report success on a red check, and do not narrow the check to make it pass.
 - **Never hand-create files in `src/providers/` or `src/stages/`.** Use `bun run gen:provider`
   or `bun run gen:stage`. Hand-creation silently skips the registry entry, the test stub
-  and the doc entry. *(Suspended for Phase 0 — see the caveat above.)*
+  and — for a stage — the module augmentation, after which `route("<kind>")` quietly is
+  not typed. Never hand-edit `src/generated/registry.ts`; run `bun run gen:registry`.
 - **Renders cost real wall-clock minutes.** Before a full run, prefer `--profile mock`
   (seconds) or `avs redo <stage> --from-run <id>` to re-run a single stage against frozen
   input. A 40-minute render to test a one-line prompt change is waste.
