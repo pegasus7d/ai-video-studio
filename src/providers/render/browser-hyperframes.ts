@@ -142,8 +142,8 @@ export default defineProvider<"render", {
         });
 
         try {
-          // Frames for every video element, extracted into this run's scratch: about
-          // 300 KB a frame at 1080p, so only the ranges the Timeline uses.
+          // Frames for every video element, extracted into this run's scratch: ~120 KB
+          // a frame at 1080p (measured), so only the ranges the Timeline uses.
           const footage: Footage | undefined = timeline.version === 2
             ? await extractFootage(timeline, (id) => assetPath(ctx.artifactsDir, timeline.assets[id] ?? id),
               join(ctx.workDir, "frames", unit.unitId), params.scale)

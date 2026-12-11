@@ -48,7 +48,7 @@ README covering both routes.
 
 For `--profile footage`, put clips (`.mp4 .mov .m4v .webm`) in `<dir>/video/`; they play
 in name order. Nothing else in the directory is needed. The render's notes say how many
-frames were extracted and how long that took; extraction writes about 300 KB a frame at
+frames were extracted and how long that took; extraction writes about 120 KB a frame at
 1080p into `runs/<id>/frames/`, scratch like the rest of `runs/`.
 
 Output lands in `artifacts/<project>/render/<provider>/`, not in `runs/`. `runs/` is

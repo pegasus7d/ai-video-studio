@@ -5,7 +5,7 @@ import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
 
 /**
  * Corpus `footage` (plan 07 §3.2, slice S6): five clips, each frame painting its own
- * index as a flat colour (red = n mod 16, green = n div 16, in steps of 16, which
+ * index as a flat colour (red, green, blue = its base-16 digits, in steps of 16, which
  * survives JPEG and h264), with a 1 kHz tone that starts at exactly 1.000 s. So any
  * frame of any render says which source frame it is, and the tone says where the
  * sound is. Synthetic, not phone footage: the five shapes the plan names are made
@@ -27,10 +27,11 @@ export const CLIPS: ReadonlyArray<Clip> = [
   { name: "sparse", fps: 30, seconds: 10, extra: ["-g", "1000", "-keyint_min", "1000", "-sc_threshold", "0"] },
 ];
 
-export const indexColour = "geq=r='mod(N,16)*16+8':g='mod(floor(N/16),16)*16+8':b=128";
+export const indexColour = "geq=r='mod(N,16)*16+8':g='mod(floor(N/16),16)*16+8':b='floor(N/256)*16+8'";
 
-/** The source frame a colour names. */
-export const frameOf = (r: number, g: number): number => Math.round((r - 8) / 16) + 16 * Math.round((g - 8) / 16);
+/** The source frame a colour names. Three base-16 digits: two wrapped the 300-frame clip at 256. */
+export const frameOf = (r: number, g: number, b: number): number =>
+  Math.round((r - 8) / 16) + 16 * Math.round((g - 8) / 16) + 256 * Math.round((b - 8) / 16);
 
 export async function makeClips(dir: string): Promise<string[]> {
   mkdirSync(dir, { recursive: true });

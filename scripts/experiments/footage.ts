@@ -50,7 +50,7 @@ async function shown(path: string): Promise<number[]> {
   const raw = new Uint8Array(await new Response(proc.stdout).arrayBuffer());
   const per = 16 * 9 * 3;
   const at = (4 * 16 + 8) * 3;
-  return Array.from({ length: raw.length / per }, (_, n) => frameOf(raw[n * per + at]!, raw[n * per + at + 1]!));
+  return Array.from({ length: raw.length / per }, (_, n) => frameOf(raw[n * per + at]!, raw[n * per + at + 1]!, raw[n * per + at + 2]!));
 }
 
 async function toneAt(path: string): Promise<number | undefined> {
@@ -74,12 +74,14 @@ for (const [i, c] of CLIPS.entries()) {
   const offs = got.map((f, n) => f - expectedFrame(times, n / FPS));
   const right = offs.filter((o) => o === 0).length;
   const worst = Math.max(...offs.map(Math.abs));
+  // Against the SOURCE's own onset, so the encoder's priming in the clip is not counted.
   const tone = await toneAt(a.path);
-  const audioFrames = tone === undefined ? Number.NaN : (tone - 1) * FPS;
+  const source = await toneAt(clip);
+  const audioFrames = tone === undefined || source === undefined ? Number.NaN : (tone - source) * FPS;
   allIdentical += d.identical; allFrames += Math.min(...d.frames); allRight += right;
   worstOff = Math.max(worstOff, worst); worstAudio = Math.max(worstAudio, Math.abs(audioFrames));
   console.log(`${c.name.padEnd(8)} identical ${d.identical}/${Math.min(...d.frames)}  right frame ${right}/${got.length}` +
-    `  worst off ${worst}  tone at ${tone?.toFixed(3)} s (${audioFrames.toFixed(2)} frames)  ${(a.wallS / a.filmS).toFixed(2)} s/s`);
+    `  worst off ${worst}  tone at ${tone?.toFixed(3)} s, source ${source?.toFixed(3)} s (${audioFrames.toFixed(2)} frames)  ${(a.wallS / a.filmS).toFixed(2)} s/s`);
 }
 console.log(`ALL identical ${allIdentical}/${allFrames}  right ${allRight}  worst frame off ${worstOff}  worst audio ${worstAudio.toFixed(2)} frames`);
 
