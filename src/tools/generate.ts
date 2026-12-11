@@ -32,9 +32,9 @@ export default defineTool({
       .describe("Reference notes. Without them a local model invents history."),
   }),
   output: z.strictObject({ runId: z.string() }),
-  run: ({ topic, minutes, images, animated, sources }, ctx) => {
+  run: async ({ topic, minutes, images, animated, sources }, ctx) => {
     if (ctx.spawn === undefined) throw new Error("this caller cannot start runs");
-    const runId = ctx.spawn({
+    const runId = await ctx.spawn({
       kind: "generate",
       topic,
       profileId: animated ? "fast-animated" : "hybrid-fast",
