@@ -6,9 +6,11 @@
 import type { Tool } from "@core/tool.ts";
 
 import checkFilm from "@tools/check_film.ts";
+import probeVideo from "@tools/probe_video.ts";
 import readTimeline from "@tools/read_timeline.ts";
 
 export const TOOLS: ReadonlyArray<Tool<never, unknown>> = [
   checkFilm as unknown as Tool<never, unknown>,
+  probeVideo as unknown as Tool<never, unknown>,
   readTimeline as unknown as Tool<never, unknown>,
 ];

@@ -184,6 +184,8 @@ persisted: they are the shapes of a run in memory.
 | `ToolBudget` | interface | `src/core/tool.ts` | how many minutes-costing calls are left; the loop's stop | defined |
 | `AnyTool` | type | `src/core/tool-registry.ts` | `Tool` — reads the generated barrel, like `AnyProvider` | defined |
 | `ComposeOut` | interface | `src/core/timeline-read.ts` | the compose artifact's `out`, inline or by path | defined |
+| `VideoProbe` | interface | `src/shared/video-probe.ts` | ffprobe's JSON — the file, not the Timeline | defined |
+| `Loudness` | interface | `src/shared/video-probe.ts` | `volumedetect` stderr; catches a silent film | defined |
 
 ## Helpers
 
