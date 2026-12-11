@@ -67,6 +67,32 @@ export interface ToolContext {
    * behaving differently depending on who ran first.
    */
   readonly dbPath?: string;
+  /**
+   * Start a run. A capability rather than an import, for the same reason `busy` is:
+   * a tool may not reach into `api/` (it is the surface `api/` calls), and a context
+   * without this is a read-only caller that cannot start work BY CONSTRUCTION —
+   * which is a stronger guarantee than a rule saying it should not.
+   */
+  readonly spawn?: (req: RunRequest) => string;
+}
+
+/**
+ * What a tool asks for when it wants a render. Deliberately the brief, not a command
+ * line: the caller decides how to start work, so the CLI and the server can differ
+ * without the tool knowing.
+ */
+export interface RunRequest {
+  readonly kind: "generate" | "render" | "redo";
+  readonly topic?: string;
+  readonly sources?: string;
+  readonly minutes?: number;
+  readonly images?: number;
+  readonly profileId?: string;
+  readonly formatId?: string;
+  readonly fromRun?: string;
+  readonly atNode?: string;
+  readonly stage?: string;
+  readonly set?: ReadonlyArray<string>;
 }
 
 export const MANIFEST = "artifacts/manifest.db";

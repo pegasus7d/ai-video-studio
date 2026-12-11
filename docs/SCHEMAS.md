@@ -186,6 +186,9 @@ persisted: they are the shapes of a run in memory.
 | `ComposeOut` | interface | `src/core/timeline-read.ts` | the compose artifact's `out`, inline or by path | defined |
 | `VideoProbe` | interface | `src/shared/video-probe.ts` | ffprobe's JSON — the file, not the Timeline | defined |
 | `Loudness` | interface | `src/shared/video-probe.ts` | `volumedetect` stderr; catches a silent film | defined |
+| `RunRequest` | interface | `src/core/tool.ts` | the brief a tool hands its caller; not a command line | defined |
+| `toolCalls` / `ToolCallRow` | drizzle table | `src/core/db/tool-schema.ts` | every call a director made, refusals included | defined |
+| `ToolCallIn` / `ToolCall` | interface | `src/core/tool-log.ts` | `toolCalls` — values at the boundary, JSON in the table | defined |
 
 ## Helpers
 

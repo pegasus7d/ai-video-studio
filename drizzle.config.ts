@@ -15,6 +15,7 @@ export default defineConfig({
     "./src/core/db/edits-schema.ts",
     "./src/core/db/chat-schema.ts",
     "./src/core/db/uploads-schema.ts",
+    "./src/core/db/tool-schema.ts",
   ],
   out: "./drizzle",
   strict: true,
