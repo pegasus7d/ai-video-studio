@@ -1,0 +1,9 @@
+{
+  "runs": 5,
+  "min": 15,
+  "median": 15,
+  "max": 16,
+  "corpusHash": "310138db8a0fa3bb39b3831ff3ab6246d61e2c8f227007d800c10fa6b8493ff5",
+  "model": "qwen2.5:7b-instruct",
+  "ran": "2026-12-12"
+}

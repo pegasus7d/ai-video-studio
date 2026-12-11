@@ -142,6 +142,10 @@ artifacts the old wording produced.
 | `InvokeOptions` / `InvokeResult` | — | `src/core/agent-run.ts` | — | reserved (A2) |
 | `Ask` / `Refuse` | — | `src/core/agent.ts` | — | reserved (A2) |
 | `EvalCase` / `EvalResult` | — | `src/core/agent-eval.ts` | — | reserved (A2) |
+| `EvalResult` (scripts) / `EvalScore` / `FailureKind` / `Spread` / `Baseline` | interface + type | `scripts/eval-record.ts` | — | defined (plan 07 S1; the A2 `EvalResult` above is a separate, unbuilt reservation) |
+| `Corpus` / `RunOptions` | interface | `scripts/eval-corpora.ts` | `EvalScore` | defined (plan 07 S1) |
+| `EditRunOptions` / `Give` | interface + type | `scripts/eval-editor.ts` | — | defined (plan 07 S1) |
+| `EditCase` / `EditOpLike` / `OracleAnswer` | interface | `evals/edit/cases.ts` | — | defined (plan 07 S1) |
 | `agentCalls` / `AgentCall` | drizzle table | `src/core/db/agents-schema.ts` | — | reserved (A3) |
 | `agentSteps` / `AgentStep` | drizzle table | `src/core/db/agents-schema.ts` | — | reserved (A3) |
 | `REFUSALS` | const | `src/shared/edit-check.ts` | `OpRefusal` | reserved (A1) |

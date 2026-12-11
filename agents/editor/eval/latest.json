@@ -1,6 +1,19 @@
 {
   "packHash": "cd085e64f0f68c2ba08e9a7b64c15129d4b99a162bc8a272676a6decc5f3ca3d",
-  "score": "14/20 (70%)",
-  "ran": "2026-12-11",
-  "note": "the frozen 20-utterance corpus, through the shipping loop"
+  "score": "15/20 (75%)",
+  "ran": "2026-12-12",
+  "note": "the frozen 20-utterance corpus, through the shipping loop",
+  "passed": 15,
+  "total": 20,
+  "runs": 5,
+  "min": 15,
+  "median": 15,
+  "max": 16,
+  "model": "qwen2.5:7b-instruct",
+  "wallMs": 947072,
+  "remaining": [
+    "one 14-shot film",
+    "20 utterances",
+    "oracle answers converted from the 2026-12-11 host run, not yet re-read by a person"
+  ]
 }
