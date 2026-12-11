@@ -30,6 +30,10 @@ facts from `AGENTS.md`, so the two cannot drift apart.
   or `bun run gen:stage`. Hand-creation silently skips the registry entry, the test stub
   and — for a stage — the module augmentation, after which `route("<kind>")` quietly is
   not typed. Never hand-edit `src/generated/registry.ts`; run `bun run gen:registry`.
+- **Debugging a run starts with `avs timeline`** (`--failed`, `--json`). It is every
+  stage, unit and model call of one run in order, with the first failure and the
+  slowest step on top and the exact `avs trace` command for each line's detail. Read it
+  before reading code or re-running anything.
 - **Renders cost real wall-clock minutes.** Before a full run, prefer `--profile mock`
   (seconds) or `avs redo <stage> --from-run <id>` to re-run a single stage against frozen
   input. A 40-minute render to test a one-line prompt change is waste.
