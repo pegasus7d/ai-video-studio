@@ -1,0 +1,48 @@
+import { z } from "zod";
+import { defineTool } from "@core/tool.ts";
+
+/**
+ * Make a new film from a topic.
+ *
+ * The brief travels as values, not as a command line: how many images, how long, and
+ * whether it moves. The caller turns that into a process, so the server and the CLI
+ * can start work differently without this tool knowing either of them.
+ *
+ * It costs minutes, so it draws on the budget. Nothing asks permission — the run is
+ * one `undo` and a re-render away from undone — but a director that has spent its
+ * budget cannot start a fifth film while you are asleep.
+ */
+export default defineTool({
+  meta: {
+    name: "generate",
+    mutates: true,
+    costs: "minutes",
+    local: true,
+    summary: "Make a new film about a topic. Costs real minutes of GPU.",
+  },
+  input: z.strictObject({
+    topic: z.string().min(1).describe("What the film is about, in the person's words."),
+    minutes: z.number().positive().max(30).optional()
+      .describe("Spoken length. 0.5 is a thirty-second reel."),
+    images: z.number().int().positive().max(40).optional()
+      .describe("How many shots; one generated image each."),
+    animated: z.boolean().default(false)
+      .describe("Motion over the stills, rendered in a browser, rather than hard cuts."),
+    sources: z.string().optional()
+      .describe("Reference notes. Without them a local model invents history."),
+  }),
+  output: z.strictObject({ runId: z.string() }),
+  run: ({ topic, minutes, images, animated, sources }, ctx) => {
+    if (ctx.spawn === undefined) throw new Error("this caller cannot start runs");
+    const runId = ctx.spawn({
+      kind: "generate",
+      topic,
+      profileId: animated ? "fast-animated" : "hybrid-fast",
+      formatId: "long",
+      ...(minutes === undefined ? {} : { minutes }),
+      ...(images === undefined ? {} : { images }),
+      ...(sources === undefined ? {} : { sources }),
+    });
+    return { runId };
+  },
+});
