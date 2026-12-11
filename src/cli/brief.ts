@@ -26,8 +26,13 @@ export interface Brief {
 /** The small model every profile with an Ollama provider already has resident. */
 const ERA_MODEL = "qwen2.5:7b-instruct";
 
+/** The era steers image prompts only; a profile that writes none (footage) asks nothing. */
+export const needsEra = (profile: Profile): boolean =>
+  ["beats", "image"].some((stage) => (profile.route[stage]?.[0] ?? "none") !== "none");
+
 export async function brief(profile: Profile, opts: Brief): Promise<string[]> {
   const notes = applyBrief(profile, { images: opts.images, fixtureDir: opts.fixtureDir });
+  if (!needsEra(profile)) return notes;
 
   // One short call. A film with no era is exactly today's behaviour, so this can
   // fail silently — `eraFor` returns "" for a dead daemon — without costing a run.
