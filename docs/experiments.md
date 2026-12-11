@@ -95,6 +95,29 @@ editor agent is for: the check names the fault, a person or a director picks the
 
 ---
 
+## How noisy is the editor eval?
+
+**2026-12-12 · same pack `cd085e64`, same corpus, same model, two runs**
+
+| run | usable | asked | per turn |
+|---|---|---|---|
+| first | 16/20 (80%) | 10 | 10.9 s |
+| second | **14/20 (70%)** | 11 | 6.6 s |
+
+**Nothing changed but the sampling.** Temperature is 0.2, not 0, and twenty cases
+means one case is five points — so the run-to-run spread is about two cases.
+
+**So 70, 80 and round three's 85 are one number, not three.** Any claim that a change
+to this pack helped or hurt needs a margin wider than ten points, or more cases, or
+both. Recording this is the point: a measurement whose noise nobody has quantified is
+a measurement that will be used to justify whatever the last run happened to say.
+
+The eval record stores a single score because that is what the gate needs — the number
+is stale when the pack changes — but reading one as evidence of improvement is a
+mistake this file now refuses to let anyone make quietly.
+
+---
+
 ## The editor agent through the real loop
 
 **2026-12-11 · qwen2.5:7b-instruct · pack `cd085e64` · 20 utterances, 14-shot film ·
