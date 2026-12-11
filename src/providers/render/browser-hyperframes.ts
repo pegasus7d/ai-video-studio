@@ -1,11 +1,10 @@
-import { mkdir, stat, writeFile, copyFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { mkdir, stat } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
 import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
 import { spawnStdinPipe } from "@core/spawn-pipe.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
-import { toComposition } from "@shared/composition.ts";
+import { stageComposition } from "@shared/composition/stage.ts";
 import { contractProblems } from "@shared/composition/contract.ts";
 import { renderFrames } from "@shared/frame-loop.ts";
 import { audioFilter } from "@shared/audio-graph.ts";
@@ -86,19 +85,14 @@ export default defineProvider<"render", {
 
         // The page is written beside the run, not into the artifact store: it is
         // scratch, and recording it would leave a dangling path after `rm -rf runs/`.
-        const dir = join(ctx.workDir, `composition-${unit.unitId}`);
-        await mkdir(join(dir, "vendor"), { recursive: true });
-        await copyFile(gsapPath(), join(dir, "vendor", "gsap.min.js"));
-
-        const html = toComposition(timeline, { assetBase: assetBase(ctx.artifactsDir) });
+        const { page, html } = await stageComposition(
+          join(ctx.workDir, `composition-${unit.unitId}`), timeline, assetBase(ctx.artifactsDir));
         const problems = contractProblems(html);
         if (problems.length > 0) {
           // Refused, not rendered. A composition that breaks the contract produces
           // a video that is subtly different every time, which is worse than none.
           throw new Error(`composition breaks its contract:\n  ${problems.join("\n  ")}`);
         }
-        const page = join(dir, "index.html");
-        await writeFile(page, html);
 
         // One filtergraph, not -vf alongside -filter_complex: ffmpeg refuses to
         // take both for the same stream, and says so in a sentence the provider
@@ -173,13 +167,6 @@ export default defineProvider<"render", {
     }
   },
 });
-
-/** The vendored copy, from the dependency rather than a CDN. */
-function gsapPath(): string {
-  const path = join(process.cwd(), "node_modules", "gsap", "dist", "gsap.min.js");
-  if (!existsSync(path)) throw new Error("gsap is not installed: bun add gsap");
-  return path;
-}
 
 const assetBase = (artifactsDir: string): string =>
   `file://${isAbsolute(artifactsDir) ? artifactsDir : join(process.cwd(), artifactsDir)}`;

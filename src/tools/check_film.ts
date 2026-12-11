@@ -1,3 +1,6 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { z } from "zod";
 import { createDb } from "@core/db/client.ts";
 import { artifactsUsedBy, latestRun } from "@core/manifest.ts";
@@ -5,6 +8,8 @@ import { timelineFromArtifact } from "@core/timeline-read.ts";
 import { defineTool, MANIFEST } from "@core/tool.ts";
 import { checkTimeline, TIMELINE_RULES } from "@shared/film-check/timeline.ts";
 import { Evidence, evidenceOf, FilmRule } from "@shared/film-check/rules.ts";
+import { checkPixels } from "@shared/pixel-check/check.ts";
+import { PIXEL_RULES } from "@shared/pixel-check/findings.ts";
 
 /**
  * What is wrong with the film, as numbers.
@@ -23,6 +28,8 @@ export default defineTool({
   },
   input: z.strictObject({
     run: z.string().optional().describe("Run id; omit for the most recent run."),
+    source: z.enum(["timeline", "pixels"]).default("timeline")
+      .describe("timeline: timing and pacing, instant. pixels: open the film in Chrome and audit what is drawn."),
   }),
   output: z.strictObject({
     runId: z.string(),
@@ -30,11 +37,13 @@ export default defineTool({
     counts: z.strictObject({
       P0: z.number(), P1: z.number(), P2: z.number(), info: z.number(),
     }),
+    source: z.enum(["timeline", "pixels"]),
     /** Per rule: `not_run` is what this source cannot see, and is never a pass. */
     evidence: z.record(FilmRule, Evidence),
   }),
-  run: ({ run }, ctx) => {
-    const db = createDb(ctx.dbPath ?? MANIFEST);
+  run: async ({ run, source }, ctx) => {
+    const dbPath = ctx.dbPath ?? MANIFEST;
+    const db = createDb(dbPath);
     const runId = run ?? latestRun(db);
     if (runId === undefined) throw new Error("no runs recorded yet");
 
@@ -44,9 +53,15 @@ export default defineTool({
       throw new Error(`run ${runId}: no compose artifact — it never reached a timeline`);
     }
 
-    const findings = checkTimeline(timeline);
+    // The film's own assets live beside the manifest, as the renderer resolves them.
+    const findings = source === "timeline" ? checkTimeline(timeline)
+      : (await checkPixels(timeline, {
+        dir: mkdtempSync(join(tmpdir(), "avs-pixels-")),
+        assetBase: `file://${resolve(dirname(dbPath))}`,
+      })).findings;
     const counts = { P0: 0, P1: 0, P2: 0, info: 0 };
     for (const f of findings) counts[f.level] += 1;
-    return { runId, findings, counts, evidence: evidenceOf(TIMELINE_RULES, findings) };
+    return { runId, findings, counts, source,
+      evidence: evidenceOf(source === "timeline" ? TIMELINE_RULES : PIXEL_RULES, findings) };
   },
 });
