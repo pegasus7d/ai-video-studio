@@ -11,7 +11,7 @@ import { splitNotes } from "@shared/split-notes.ts";
 import { contextFor as toolContext } from "@api/tool-context.ts";
 import { shouldDirect } from "@api/editor-door.ts";
 import { doGenerate, doStage } from "@api/chat-actions.ts";
-import { directorOf, runDirector } from "@api/run-director.ts";
+import { directorOf, startDirector } from "@api/run-director.ts";
 import { runTool } from "@core/tool-run.ts";
 import renderTool from "@tools/render.ts";
 import { editNodesFor } from "@core/edit-store.ts";
@@ -166,15 +166,16 @@ export function chat(): Hono {
           remember(out);
           return c.json(out);
         }
-        const out = await runDirector({
+        // Answered at once with an id; the work goes on behind it and the browser
+        // watches. Eight seconds of a blank screen is the whole complaint.
+        const turnId = startDirector({
           director: door.director as string,
           request: reply.instruction,
           runId: runId as string,
           shots: chatContext.shots,
           ...(head === undefined ? {} : { head }),
         });
-        remember(out);
-        return c.json(out, out.kind === "staged" ? 201 : 200);
+        return c.json({ kind: "thinking", turnId }, 202);
       }
 
       default:

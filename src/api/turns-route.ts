@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { createDb } from "@core/db/client.ts";
 import { toolCallsFor } from "@core/tool-log.ts";
 import { MANIFEST } from "@core/tool.ts";
+import { get } from "@api/director-turns.ts";
 
 /**
  * One director turn, for the browser.
@@ -15,7 +16,20 @@ export function turns(opts: { dbPath?: string } = {}): Hono {
   const app = new Hono();
 
   app.get("/:id", (c) => {
-    const calls = toolCallsFor(createDb(opts.dbPath ?? MANIFEST), c.req.param("id"));
+    const id = c.req.param("id");
+    // A turn still running has no finished rows to read yet, so the live view comes
+    // first: steps as they happen, then the reply.
+    const live = get(id);
+    if (live !== undefined) {
+      return c.json({
+        status: live.status,
+        steps: live.steps,
+        ...(live.reply === undefined ? {} : { reply: live.reply }),
+        calls: toolCallsFor(createDb(opts.dbPath ?? MANIFEST), id),
+      });
+    }
+
+    const calls = toolCallsFor(createDb(opts.dbPath ?? MANIFEST), id);
     // 404, not an empty list: an empty list reads as "the director did nothing",
     // which is a different and more alarming claim than "that turn is not here".
     if (calls.length === 0) return c.json({ error: `no turn ${c.req.param("id")}` }, 404);

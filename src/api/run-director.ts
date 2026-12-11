@@ -5,6 +5,7 @@ import { createDb } from "@core/db/client.ts";
 import { budgetOf, erase, MANIFEST } from "@core/tool.ts";
 import { nextSeq, putToolCall } from "@core/tool-log.ts";
 import { localModel } from "@shared/local-director.ts";
+import { begin, describeCall, finish, step } from "@api/director-turns.ts";
 import type { ShotFacts } from "@shared/edit-parse.ts";
 import proposeEdit from "@tools/propose_edit.ts";
 import checkFilm from "@tools/check_film.ts";
@@ -34,10 +35,32 @@ export async function directorOf(profileId: string): Promise<string | undefined>
   }
 }
 
-export async function runDirector(req: DirectorRequest): Promise<Record<string, unknown>> {
+/**
+ * Start a turn and answer at once with its id.
+ *
+ * The work keeps going behind the response, and the browser watches it. Blocking
+ * for eight seconds and then producing a finished card hides the only part of this
+ * that is reassuring: that it is reading the film before it changes it.
+ */
+export function startDirector(req: DirectorRequest): string {
+  const turnId = `turn_${Date.now().toString(36)}`;
+  begin(turnId, req.director);
+  void runDirector(req, turnId)
+    .then((reply) => finish(turnId, reply))
+    .catch((err: unknown) => finish(turnId, {
+      kind: "refused",
+      reason: err instanceof Error ? err.message : String(err),
+      turnId,
+    }));
+  return turnId;
+}
+
+export async function runDirector(
+  req: DirectorRequest, existingTurn?: string,
+): Promise<Record<string, unknown>> {
   const pack = loadPack("agents", req.director);
   const kit = [erase(proposeEdit), erase(checkFilm)];
-  const turnId = `turn_${Date.now().toString(36)}`;
+  const turnId = existingTurn ?? `turn_${Date.now().toString(36)}`;
   const db = createDb(MANIFEST);
   let seq = nextSeq(db, turnId);
 
@@ -57,7 +80,13 @@ export async function runDirector(req: DirectorRequest): Promise<Record<string, 
       // because a tool that becomes costly later must not silently become unbounded.
       budget: budgetOf(1),
       turnId,
-      onCall: (c) => { putToolCall(db, { ...c, turnId, seq }); seq += 1; },
+      onCall: (c) => {
+        putToolCall(db, { ...c, turnId, seq });
+        seq += 1;
+        // Said in the person's terms, not the log's: "reading the film", not
+        // "read_timeline ok". The log is for debugging; this is for waiting.
+        step(turnId, describeCall(c.tool, c.ok));
+      },
     },
     turnId,
     maxCalls: 4,
