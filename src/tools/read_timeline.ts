@@ -3,7 +3,7 @@ import { artifactsUsedBy, latestRun } from "@core/manifest.ts";
 import { createDb } from "@core/db/client.ts";
 import { defineTool, MANIFEST } from "@core/tool.ts";
 import { timelineFromArtifact } from "@core/timeline-read.ts";
-import type { Timeline } from "@core/timeline.ts";
+import type { TimelineV1 as Timeline } from "@core/timeline.ts";
 
 /**
  * What the film currently is.

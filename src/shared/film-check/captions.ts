@@ -1,4 +1,4 @@
-import type { Segment, Timeline } from "@core/timeline.ts";
+import type { Segment, TimelineV1 as Timeline } from "@core/timeline.ts";
 import { groupIntoLines } from "@shared/composition/caption-lines.ts";
 import { line, readingWords, THRESHOLDS, type FilmFinding } from "@shared/film-check/rules.ts";
 

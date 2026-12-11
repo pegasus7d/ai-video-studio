@@ -1,4 +1,4 @@
-import type { Timeline, Shot, Segment } from "@core/timeline.ts";
+import type { TimelineV1 as Timeline, Shot, Segment } from "@core/timeline.ts";
 import { line, ranked, THRESHOLDS, type FilmFinding } from "@shared/film-check/rules.ts";
 import { captions, sound } from "@shared/film-check/captions.ts";
 import { repeats } from "@shared/film-check/repeats.ts";

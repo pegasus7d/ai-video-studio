@@ -6,6 +6,8 @@ import { defineProvider } from "@core/provider.ts";
 import { spawnStdinPipe } from "@core/spawn-pipe.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
 import { toComposition } from "@shared/composition.ts";
+import { toCompositionV2 } from "@shared/composition/v2.ts";
+import { downgrade, requirements } from "@core/timeline-upgrade.ts";
 import { contractProblems } from "@shared/composition/contract.ts";
 import { renderFrames } from "@shared/frame-loop.ts";
 import { audioFilter } from "@shared/audio-graph.ts";
@@ -44,10 +46,11 @@ export default defineProvider<"render", {
     // A headless Chrome holding one 1080p page. Measured at ~0.5 GB; it is not
     // heavy, but it is not free either, and the Governor's only input is this
     // number.
-    ramGB: 0.8, heavy: false, costPerUnit: 0, quality: 0.85, // 1.2.0: captions are lines with the spoken word lit, and seams blur-swap
+    ramGB: 0.8, heavy: false, costPerUnit: 0, quality: 0.85, // 1.3.0: draws IR v2 — elements,
+    // overlays, transitions, caption styles, trimmed audio (ADR 0017); a v1 is the same page. 1.2.0: captions are lines with the spoken word lit, and seams blur-swap
     // instead of cutting. 1.1.0: the composition's transform order, caption
     // timing and visibility were all wrong — the HTML had never been rendered.
-    version: "1.2.0",
+    version: "1.3.0",
   },
   params: z.strictObject({
     crf: z.number().int().min(0).max(51).default(23),
@@ -90,7 +93,13 @@ export default defineProvider<"render", {
         await mkdir(join(dir, "vendor"), { recursive: true });
         await copyFile(gsapPath(), join(dir, "vendor", "gsap.min.js"));
 
-        const html = toComposition(timeline, { assetBase: assetBase(ctx.artifactsDir) });
+        // A film that needs nothing v2 adds is drawn as the v1 it is, so a still
+        // film is the same page whichever version carried it. The v2 builder
+        // refuses, by name, what it cannot draw yet (video, blocks).
+        const opts = { assetBase: assetBase(ctx.artifactsDir) };
+        const html = timeline.version === 2 && requirements(timeline).size > 0
+          ? toCompositionV2(timeline, opts)
+          : toComposition(downgrade(timeline), opts);
         const problems = contractProblems(html);
         if (problems.length > 0) {
           // Refused, not rendered. A composition that breaks the contract produces

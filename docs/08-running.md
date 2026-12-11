@@ -89,6 +89,15 @@ produced it.
 Every run also writes `runs/<id>/run.log`: one timestamped JSON line per event,
 including each sidecar's stderr. If a model is slow or stuck, that is where it says so.
 
+### "this timeline needs transitions, which ffmpeg/kenburns cannot draw"
+
+A render refused a film it cannot draw rather than flattening it (ADR 0017). The
+Timeline is v2 and asks for something the renderer lacks — `elements`, `transitions`,
+`captionMotion`, `audioTrim`, `video` or `blocks`. Route `render:` to
+`browser/hyperframes` (it draws the first four); `video` and `blocks` have no renderer
+yet (plan 07 S6, S5). A reader of a recorded film (`avs check-film`, the editor) says the
+same thing, because it reads v1 and will not read a richer film with its layers lost.
+
 ### It looks hung
 
 Check in this order:
