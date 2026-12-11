@@ -12,4 +12,4 @@ const hasFfmpeg = await resolveFfmpeg().then(() => true, () => false);
 (hasFfmpeg ? test : test.skip)("verify_render catches 8/8 seeded faults with 0/4 false alarms", async () => {
   const rows = await score();
   expect(tally(rows, "verify")).toEqual({ caught: 8, falseAlarms: 0 });
-}, 60_000);
+}, 240_000); // ~6 s alone; parallel builders + a render can make ffmpeg 10x slower
