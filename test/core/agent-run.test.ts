@@ -90,8 +90,7 @@ describe("doing nothing is not an answer", () => {
     let i = 0;
     const script: Answer[] = [
       { done: true },                   // nothing done yet: must be rejected
-      { tool: "act", args: { n: 1 } },  // the retry acts
-      { done: true },                   // now legal
+      { tool: "act", args: { n: 1 } },  // the retry acts, which ends the turn
     ];
     const model = (prompt: string) => {
       seen.push(prompt);
@@ -101,7 +100,7 @@ describe("doing nothing is not an answer", () => {
       request: "x", system: "s", tools: KIT, model, ctx: ctx(), turnId: "t2",
     });
     expect(out.kind).toBe("acted");
-    expect(seen).toHaveLength(3);
+    expect(seen).toHaveLength(2);
     expect(seen[1]).toContain("done");
   });
 
@@ -113,6 +112,31 @@ describe("doing nothing is not an answer", () => {
 });
 
 describe("the limits that stop a loop", () => {
+  /**
+   * Found by reading a real trace, not by thinking. "slow it down a bit" through the
+   * chat staged FOUR separate edit chains for one instruction, because staging costs
+   * milliseconds and nothing stopped the loop. A turn is one decision; a second
+   * staging is the model arguing with itself at the person's expense.
+   */
+  test("a successful mutating call ends the turn — a director stages once", async () => {
+    const out = await run(scripted(
+      { tool: "act", args: { n: 1 } },
+      { tool: "act", args: { n: 2 } },
+      { tool: "act", args: { n: 3 } },
+    ));
+    expect(out.kind).toBe("acted");
+    expect(out.calls.filter((c) => c.tool === "act" && c.ok)).toHaveLength(1);
+  });
+
+  test("a REFUSED mutating call does not end it, so a mistake can be corrected", async () => {
+    const out = await run(scripted(
+      { tool: "act", args: { n: "no" } },
+      { tool: "act", args: { n: 2 } },
+    ));
+    expect(out.kind).toBe("acted");
+    expect(out.calls).toHaveLength(2);
+  });
+
   test("a tool that costs minutes ends the turn — a person sees it before more is spent", async () => {
     const out = await run(scripted(
       { tool: "spend", args: {} },
@@ -148,8 +172,7 @@ describe("the limits that stop a loop", () => {
       prompts.push(p);
       const script: Answer[] = [
         { tool: "act", args: { n: "two" } },  // refused: wrong type
-        { tool: "act", args: { n: 2 } },
-        { done: true },
+        { tool: "act", args: { n: 2 } },      // succeeds, which ends the turn
       ];
       return Promise.resolve(script[Math.min(i++, script.length - 1)] as Answer);
     };
