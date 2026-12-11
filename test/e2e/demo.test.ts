@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { createDb, type Db } from "@core/db/client.ts";
 import { loadFormat, loadProfile } from "@core/config/load.ts";
 import { runPipeline, type RunResult } from "@pipeline/run.ts";
-import { parseTimeline } from "@core/timeline.ts";
+import { TimelineV1 } from "@core/timeline.ts";
 
 /**
  * The whole pipeline, mock providers only — no models, no ffmpeg, so this runs anywhere
@@ -88,7 +88,7 @@ describe("avs run fixtures/demo --profile mock", () => {
   });
 
   test("the timeline validates and has the expected structure", () => {
-    const timeline = parseTimeline(outOf("compose")["timeline"]);
+    const timeline = TimelineV1.parse(outOf("compose")["timeline"]);
     expect(timeline.segments).toHaveLength(1);
     expect(timeline.segments[0]?.shots).toHaveLength(expected.timeline.shots);
     expect(timeline.audio).toHaveLength(expected.timeline.audioTracks);
@@ -97,7 +97,7 @@ describe("avs run fixtures/demo --profile mock", () => {
   });
 
   test("shots tile the segment with no gap or overlap", () => {
-    const segment = parseTimeline(outOf("compose")["timeline"]).segments[0];
+    const segment = TimelineV1.parse(outOf("compose")["timeline"]).segments[0];
     let cursor = 0;
     for (const shot of segment?.shots ?? []) {
       expect(shot.startMs).toBe(cursor);

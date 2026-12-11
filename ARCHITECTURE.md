@@ -544,11 +544,11 @@ a diagram in this document.
 - **Thermal pacing** in the Governor, and budget accounting across concurrent light
   leases.
 - **`upscale`, `video` and `music` stages**; `avs compare`; `bench`.
-- **Timeline IR v2** — layers, per-element motion, boundary transitions as IR rather
-  than as a renderer choice, and an audio out-point so "it is too long" has an answer
-  other than deleting a whole scene. Designed in `docs/plans/02-animation.md`, not
-  built. Everything the browser renderer does today it does WITHOUT v2, which is why
-  it shipped first.
+- **A producer of Timeline IR v2.** The IR exists (ADR 0017: base track plus
+  overlays, text/solid/video/block elements, transitions, caption styles, audio
+  in/out-points, linked source audio), `ffmpeg/kenburns` refuses it by name and the
+  browser draws all of it but video and blocks. Nothing emits it yet: compose still
+  emits v1 for every film, which is what keeps every existing artifact a cache hit.
 - **Editing narration text.** `BeatsOut` is read by four `plan()` calls; change the
   script through `sources.md` and re-run instead.
 

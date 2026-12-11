@@ -3,6 +3,8 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Timeline } from "@core/timeline.ts";
 import { toComposition } from "@shared/composition.ts";
+import { toCompositionV2 } from "@shared/composition/v2.ts";
+import { downgrade, requirements } from "@core/timeline-upgrade.ts";
 
 /**
  * A composition on disk, ready for a browser: `index.html` plus the vendored GSAP.
@@ -12,7 +14,13 @@ export async function stageComposition(dir: string, timeline: Timeline, assetBas
   patch: (html: string) => string = (h) => h): Promise<{ page: string; html: string }> {
   await mkdir(join(dir, "vendor"), { recursive: true });
   await copyFile(gsapPath(), join(dir, "vendor", "gsap.min.js"));
-  const html = patch(toComposition(timeline, { assetBase }));
+  // A film that needs nothing v2 adds is drawn as the v1 it is, so a still film is the
+  // same page whichever version carried it. The v2 builder refuses, by name, what it
+  // cannot draw yet (video, blocks).
+  const opts = { assetBase };
+  const html = patch(timeline.version === 2 && requirements(timeline).size > 0
+    ? toCompositionV2(timeline, opts)
+    : toComposition(downgrade(timeline), opts));
   const page = join(dir, "index.html");
   await writeFile(page, html);
   return { page, html };

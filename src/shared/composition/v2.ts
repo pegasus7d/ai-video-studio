@@ -1,0 +1,144 @@
+import type { TimelineV2 } from "@core/timeline.ts";
+import type { Element } from "@core/timeline-elements.ts";
+import { requirements, type Requirement } from "@core/timeline-upgrade.ts";
+import { escapeHtml, type CompositionOptions } from "@shared/composition.ts";
+import { groupIntoLines } from "@shared/composition/caption-lines.ts";
+import { captionTweens, elementTweens, shotTweens, type Placed, type ShotPlan } from "@shared/composition/v2-motion.ts";
+
+/**
+ * Timeline v2 as a HyperFrames composition (ADR 0017, ADR 0018).
+ *
+ * The base track is one clip per shot, holding its elements; a shot the next one
+ * transitions into stays on screen under it for the transition's length. Overlays
+ * are clips of their own above the base. Captions are lines, as in v1.
+ *
+ * DOM ids are generated (`s0`, `e3`) and the IR's ids ride along escaped in
+ * `data-shot` / `data-el`: an id is model-reachable text, and a quote in one would
+ * otherwise break out of an attribute or a GSAP selector.
+ *
+ * A v2 that needs nothing new never comes here — the renderer draws it as the v1 it
+ * is, so a still film is the same HTML whichever version carried it.
+ */
+export const BROWSER_DRAWS: ReadonlySet<Requirement> = new Set(["elements", "transitions", "captionMotion", "audioTrim"]);
+
+const secs = (ms: number): string => String(Math.round(ms) / 1000);
+const pct = (v: number): string => `${(v * 100).toFixed(4)}%`;
+
+export function toCompositionV2(t: TimelineV2, opts: CompositionOptions): string {
+  const cannot = [...requirements(t)].filter((r) => !BROWSER_DRAWS.has(r));
+  if (cannot.length > 0) {
+    throw new Error(`this timeline needs ${cannot.join(", ")}, which browser/hyperframes cannot draw yet: ` +
+      "video waits on frame extraction (plan 07 S6), blocks on the block directory (S5)");
+  }
+  const [seg, ...more] = t.segments;
+  if (seg === undefined || more.length > 0) throw new Error("toCompositionV2: draws exactly one segment");
+  const { width, height } = t.canvas;
+  const asset = (id: string): string => escapeHtml(`${opts.assetBase}/${t.assets[id] ?? id}`);
+
+  let n = 0;
+  const placed: Placed[] = [];
+  const element = (e: Element, startMs: number, endMs: number): string => {
+    const dom = `e${n++}`;
+    placed.push({ dom, element: e, startMs, endMs });
+    const f = e.frame;
+    return `
+        <div class="el" id="${dom}" data-el="${escapeHtml(e.id)}"
+             style="left:${pct(f.x)};top:${pct(f.y)};width:${pct(f.w)};height:${pct(f.h)};z-index:${e.z}"
+          ><div class="in" id="${dom}i">${content(e, asset)}</div></div>`;
+  };
+
+  const shots = [...seg.shots].sort((a, b) => a.startMs - b.startMs);
+  const plans: ShotPlan[] = [];
+  const base = shots.map((s, i) => {
+    const into = shots[i + 1]?.transitionIn;
+    const holdMs = into === undefined || into.kind === "cut" ? 0 : into.durationMs;
+    const startMs = seg.startMs + s.startMs;
+    const endMs = startMs + s.durationMs + holdMs;
+    plans.push({ dom: `s${i}`, startMs, endMs, into: s.transitionIn });
+    // An element that lasts to its shot's end lasts through the hold too.
+    const els = s.elements.map((e) => {
+      const end = e.startMs + e.durationMs === s.durationMs ? endMs : startMs + e.startMs + e.durationMs;
+      return element(e, startMs + e.startMs, end);
+    }).join("");
+    return `
+      <section id="s${i}" class="clip" data-shot="${escapeHtml(s.id)}" data-start="${secs(startMs)}"
+               data-duration="${secs(endMs - startMs)}" data-track-index="1" style="z-index:${i + 1}">
+        <div class="body" id="s${i}b">${els}
+        </div>
+      </section>`;
+  }).join("");
+
+  const overlays = seg.overlays.map((e) => {
+    const startMs = seg.startMs + e.startMs;
+    return `
+      <section class="clip" data-start="${secs(startMs)}" data-duration="${secs(e.durationMs)}"
+               data-track-index="3" style="z-index:${1000 + e.z}">${element(e, startMs, startMs + e.durationMs)}
+      </section>`;
+  }).join("");
+
+  const { style, placement, groupWords } = seg.captions;
+  const lines = groupIntoLines(seg.captions.cues, { maxWords: groupWords });
+  const cues = lines.map((line, i) => `
+      <div id="cue-${i}" class="clip cue ${placement} ${style}" data-start="${secs(line.startMs)}"
+           data-duration="${secs(line.endMs - line.startMs)}" data-track-index="2"
+        ><span>${line.words.map((w, j) => `<b id="cue-${i}-w${j}">${escapeHtml(w.text)}</b>`).join(" ")}</span></div>`).join("");
+
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=${width}, height=${height}" />
+    <script src="vendor/gsap.min.js"></script>
+    <style>
+      body { margin: 0; background: #000; }
+      #root { position: relative; width: ${width}px; height: ${height}px; overflow: hidden; }
+      .clip { position: absolute; inset: 0; overflow: hidden; }
+      /* Visibility on children, never on a clip (contract rule 5). */
+      .body { position: absolute; inset: 0; visibility: hidden; }
+      .el { position: absolute; overflow: hidden; visibility: hidden; }
+      .in { position: absolute; inset: 0; }
+      .in img { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 0 0; }
+      .fit-cover { object-fit: cover; } .fit-contain { object-fit: contain; }
+      .in img.bg { object-fit: cover; filter: blur(24px) brightness(.7); transform: scale(1.1); }
+      .solid { position: absolute; inset: 0; }
+      .text { margin: 0; height: 100%; display: flex; align-items: center; justify-content: center; text-align: center;
+              color: #fff; font: 700 ${Math.round(height * 0.06)}px ui-sans-serif, sans-serif; text-shadow: 0 2px 10px rgba(0,0,0,.8); }
+      .text.title { font-size: ${Math.round(height * 0.09)}px; }
+      .text.label, .text.lowerThird { font-size: ${Math.round(height * 0.045)}px; justify-content: flex-start; }
+      .cue { display: flex; justify-content: center; align-items: flex-end; padding-bottom: ${Math.round(height * 0.11)}px; z-index: 2000; }
+      .cue.lowerThird { padding-bottom: ${Math.round(height * 0.24)}px; }
+      .cue.center { align-items: center; padding-bottom: 0; }
+      .cue span { visibility: hidden; max-width: 80%; text-align: center; line-height: 1.25;
+                  font: 700 ${Math.round(height * 0.052)}px ui-sans-serif, sans-serif; text-shadow: 0 2px 10px rgba(0,0,0,.9); }
+      .cue b { display: inline-block; color: #fff; }
+      .cue.karaoke b { color: rgba(255,255,255,.55); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main"
+         data-duration="${secs(seg.durationMs)}" data-width="${width}" data-height="${height}">${base}${overlays}${cues}
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const timeline = gsap.timeline({ paused: true });${shotTweens(plans)}${elementTweens(placed, t.canvas)}${captionTweens(lines, style)}
+      window.__timelines.main = timeline;
+    </script>
+  </body>
+</html>
+`;
+}
+
+function content(e: Element, asset: (id: string) => string): string {
+  switch (e.kind) {
+    case "image": {
+      const src = asset(e.assetId);
+      // "blur" is contain over a blurred, darkened cover of the same picture.
+      return e.fit === "blur"
+        ? `<img class="bg" src="${src}" alt="" /><img class="kb fit-contain" src="${src}" alt="" />`
+        : `<img class="kb fit-${e.fit}" src="${src}" alt="" />`;
+    }
+    case "text": return `<p class="text ${e.role}">${escapeHtml(e.text)}</p>`;
+    case "solid": return `<div class="solid" style="background:${e.color};opacity:${e.opacity}"></div>`;
+    default: throw new Error(`toCompositionV2: cannot draw a ${e.kind} element`);
+  }
+}

@@ -20,7 +20,8 @@ import { pixelFindings, type PixelSample } from "@shared/pixel-check/findings.ts
 export function sampleTimes(t: Timeline): number[] {
   const seg = t.segments[0];
   if (seg === undefined) return [];
-  const lines = groupIntoLines(seg.captions, {});
+  const cues = Array.isArray(seg.captions) ? seg.captions : seg.captions.cues; // v1 list or v2 track
+  const lines = groupIntoLines(cues, {});
   const at = [
     ...lines.flatMap((l) => [0.25, 0.5, 0.75].map((f) => l.startMs + f * (l.endMs - l.startMs))),
     ...seg.shots.flatMap((s) => [0.25, 0.5, 0.75].map((f) => s.startMs + f * s.durationMs)),

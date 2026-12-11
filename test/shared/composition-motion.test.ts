@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parseTimeline } from "@core/timeline.ts";
+import { TimelineV1 } from "@core/timeline.ts";
 import { toComposition } from "@shared/composition.ts";
 import { contractProblems } from "@shared/composition/contract.ts";
 
@@ -17,7 +17,7 @@ import { contractProblems } from "@shared/composition/contract.ts";
  * 0.13s, the ground never cutting. Entrances ease OUT, never in — ease-in delays
  * the exact moment a viewer is watching.
  */
-const timeline = parseTimeline({
+const timeline = TimelineV1.parse({
   version: 1,
   canvas: { width: 1920, height: 1080, fps: 30 },
   assets: { a: "a.png", b: "b.png", c: "c.png" },

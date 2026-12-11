@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parseTimeline, type Timeline } from "@core/timeline.ts";
+import { TimelineV1, type TimelineV1 as Timeline } from "@core/timeline.ts";
 import { checkTimeline } from "@shared/film-check/timeline.ts";
 
 /**
@@ -22,7 +22,7 @@ const shot = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const film = (over: Record<string, unknown> = {}): Timeline => parseTimeline({
+const film = (over: Record<string, unknown> = {}): Timeline => TimelineV1.parse({
   version: 1,
   canvas: { width: 1920, height: 1080, fps: 30 },
   assets: { a: "a.png" },
@@ -159,7 +159,7 @@ describe("the shape of the film", () => {
   });
 
   test("a silent film is a fault — a viewer notices it before any frame", () => {
-    const t = parseTimeline({ ...JSON.parse(JSON.stringify(film())), audio: [] });
+    const t = TimelineV1.parse({ ...JSON.parse(JSON.stringify(film())), audio: [] });
     expect(rules(t)).toContain("film_silent");
   });
 });

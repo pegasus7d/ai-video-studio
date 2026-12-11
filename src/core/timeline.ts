@@ -1,108 +1,62 @@
 import { z } from "zod";
+import { Canvas, TimelineV1 } from "@core/timeline-v1.ts";
+import { AudioTrackV2, SegmentV2, placedElements } from "@core/timeline-elements.ts";
 
 /**
- * The renderer seam (ADR 0005). `compose` emits this; render providers consume only this
- * and know nothing about each other. Parsing is STRICT: a field a renderer does not
- * understand is a failure, not something to ignore — silent tolerance is how a seam leaks.
+ * The renderer seam (ADR 0005, extended by ADR 0017). `compose` emits this; render
+ * providers consume only this and know nothing about each other.
+ *
+ * A union on `version`, so no field of v1 moves: every persisted compose artifact is
+ * v1 and still parses, and compose still emits v1 for every film it makes today. v2
+ * is what a film needs once it has more than one picture at a time (see
+ * timeline-elements.ts). A renderer takes either, asks `requirements()` what the film
+ * needs, and refuses — naming what — anything it cannot draw.
  */
+export * from "@core/timeline-v1.ts";
 
-const ms = z.number().int().nonnegative();
-const evenPx = z.number().int().positive().refine((n) => n % 2 === 0, "must be even (yuv420p)");
-
-export const Canvas = z.strictObject({
-  width: evenPx,
-  height: evenPx,
-  fps: z.number().positive(),
-});
-
-/** Normalised source rect. Ken Burns interpolates `from` -> `to` across the shot. */
-export const KenBurnsRect = z
+export const TimelineV2 = z
   .strictObject({
-    x: z.number().min(0).max(1),
-    y: z.number().min(0).max(1),
-    w: z.number().gt(0).max(1),
-    h: z.number().gt(0).max(1),
-  })
-  .refine((r) => r.x + r.w <= 1 && r.y + r.h <= 1, "rect extends past the source frame");
-
-export const Shot = z.strictObject({
-  id: z.string().min(1),
-  assetId: z.string().min(1),
-  startMs: ms,
-  durationMs: z.number().int().positive(),
-  from: KenBurnsRect,
-  to: KenBurnsRect,
-});
-
-export const CaptionCue = z
-  .strictObject({ text: z.string().min(1), startMs: ms, endMs: ms })
-  .refine((c) => c.endMs > c.startMs, "cue ends before it starts");
-
-export const AudioTrack = z.strictObject({
-  id: z.string().min(1),
-  assetId: z.string().min(1),
-  role: z.enum(["narration", "music", "sfx"]),
-  startMs: ms,
-  gainDb: z.number(),
-});
-
-export const Segment = z
-  .strictObject({
-    id: z.string().min(1),
-    kind: z.enum(["intro", "body", "outro"]),
-    startMs: ms,
-    durationMs: z.number().int().positive(),
-    shots: z.array(Shot),
-    captions: z.array(CaptionCue),
-  })
-  .superRefine((seg, ctx) => {
-    const shots = [...seg.shots].sort((a, b) => a.startMs - b.startMs);
-    for (const [i, shot] of shots.entries()) {
-      const end = shot.startMs + shot.durationMs;
-      if (end > seg.durationMs) {
-        ctx.addIssue({ code: "custom", message: `shot ${shot.id} runs past the end of segment ${seg.id}` });
-      }
-      const next = shots[i + 1];
-      if (next && next.startMs < end) {
-        ctx.addIssue({ code: "custom", message: `shots ${shot.id} and ${next.id} overlap` });
-      }
-    }
-    for (const [i, cue] of seg.captions.entries()) {
-      const prev = seg.captions[i - 1];
-      if (prev && cue.startMs < prev.endMs) {
-        ctx.addIssue({ code: "custom", message: `caption cues overlap or are out of order at index ${i}` });
-      }
-    }
-  });
-
-export const Timeline = z
-  .strictObject({
-    version: z.literal(1),
+    version: z.literal(2),
     canvas: Canvas,
-    /** assetId -> path, relative to the run workspace. */
+    /** assetId -> path, relative to the artifact store. */
     assets: z.record(z.string().min(1), z.string().min(1)),
-    segments: z.array(Segment),
-    audio: z.array(AudioTrack),
+    segments: z.array(SegmentV2),
+    audio: z.array(AudioTrackV2),
   })
   .superRefine((t, ctx) => {
+    const issue = (message: string) => ctx.addIssue({ code: "custom", message });
     const known = new Set(Object.keys(t.assets));
-    const miss = (id: string, where: string) =>
-      ctx.addIssue({ code: "custom", message: `${where} references unknown asset ${id}` });
+    const need = (id: string, where: string) => { if (!known.has(id)) issue(`${where} references unknown asset ${id}`); };
 
-    for (const seg of t.segments) {
-      for (const shot of seg.shots) if (!known.has(shot.assetId)) miss(shot.assetId, `shot ${shot.id}`);
+    const placed = t.segments.flatMap(placedElements);
+    for (const { element: e } of placed) {
+      if (e.kind === "image" || e.kind === "video") need(e.assetId, `element ${e.id}`);
+      if (e.kind === "block") for (const id of Object.values(e.tracks)) need(id, `block ${e.id}`);
     }
-    for (const track of t.audio) {
-      if (!known.has(track.assetId)) miss(track.assetId, `audio track ${track.id}`);
+    for (const a of t.audio) need(a.assetId, `audio track ${a.id}`);
+
+    // Linked audio: the sound of a video is a track that must sit exactly under it.
+    // Checked here, not left to an edit op, so an edit that moves one and forgets
+    // the other is refused by the parse — whoever made it.
+    for (const { element: v, atMs } of placed) {
+      if (v.kind !== "video" || !v.keepAudio) continue;
+      const linked = t.audio.filter((a) => a.linkId === v.id);
+      if (linked.length !== 1) { issue(`video ${v.id} keeps its audio, so exactly one source track must link to it`); continue; }
+      const a = linked[0]!;
+      if (a.startMs !== atMs || a.inMs !== v.inMs || a.outMs !== v.inMs + v.durationMs) {
+        issue(`source track ${a.id} has drifted from video ${v.id}: it must start at ${atMs} and play ${v.inMs}–${v.inMs + v.durationMs}`);
+      }
+    }
+    for (const a of t.audio) {
+      if (a.linkId === undefined) continue;
+      const v = placed.find((p) => p.element.id === a.linkId)?.element;
+      if (v?.kind !== "video" || !v.keepAudio) issue(`source track ${a.id} links to ${a.linkId}, which is not a video keeping its audio`);
     }
   });
 
-export type Canvas = z.infer<typeof Canvas>;
-export type KenBurnsRect = z.infer<typeof KenBurnsRect>;
-export type Shot = z.infer<typeof Shot>;
-export type CaptionCue = z.infer<typeof CaptionCue>;
-export type AudioTrack = z.infer<typeof AudioTrack>;
-export type Segment = z.infer<typeof Segment>;
+export const Timeline = z.discriminatedUnion("version", [TimelineV1, TimelineV2]);
+
+export type TimelineV2 = z.infer<typeof TimelineV2>;
 export type Timeline = z.infer<typeof Timeline>;
 
 export function parseTimeline(value: unknown): Timeline {

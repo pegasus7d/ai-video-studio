@@ -1,4 +1,4 @@
-import { parseTimeline, type Timeline } from "@core/timeline.ts";
+import { TimelineV1 } from "@core/timeline.ts";
 import { kenBurnsPair } from "@shared/kenburns.ts";
 import type { Edits } from "@core/edits.ts";
 
@@ -63,7 +63,7 @@ export interface ComposeInput {
   readonly tailMs?: number;
 }
 
-export function buildTimeline(input: ComposeInput): Timeline {
+export function buildTimeline(input: ComposeInput): TimelineV1 {
   const ordered = [...input.beats].sort((a, b) => a.index - b.index);
   if (ordered.length === 0) throw new Error("buildTimeline: no beats to compose");
 
@@ -184,7 +184,7 @@ export function buildTimeline(input: ComposeInput): Timeline {
     });
   }
 
-  return parseTimeline({
+  return TimelineV1.parse({
     version: 1,
     canvas: input.canvas,
     assets: input.assets,
