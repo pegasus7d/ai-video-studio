@@ -11,11 +11,11 @@ import type { FrameSource } from "@shared/frame-loop.ts";
  * Video elements in the browser renderer (plan 07 §4.4, ADR 0023).
  *
  * Chrome never plays or seeks the clip. Its own seek was measured first (the
- * `footage` row in docs/experiments.md): repeatable, but a third of frames one off at
- * a frame boundary and up to 257 frames off on a clip with one keyframe. So ffmpeg
- * extracts exactly the range the Timeline uses, at the film's fps, and before each
- * screenshot the frame the film is at is put into the element's <img>. Frame n of the
- * film is then a file, which is as deterministic as an image shot.
+ * `footage` row in docs/experiments.md): repeatable, but at exactly n/fps a third of
+ * frames were the previous one. ffmpeg extracts exactly the range the Timeline uses, at
+ * the film's fps, and before each screenshot the frame the film is at is put into the
+ * element's <img>, so frame n of the film is a file — as deterministic as a still, and
+ * independent of the browser's decoder.
  */
 export interface Placement {
   readonly id: string;
