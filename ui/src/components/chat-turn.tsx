@@ -3,6 +3,7 @@ import {
   AlertCircle, Clapperboard, Film, Image as ImageIcon, Lightbulb, ListVideo, Music, Undo2,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { TurnTrace } from "@/components/turn-trace";
 import { FilmCheck, type Finding } from "@/components/film-check";
 import { FrameGrid } from "@/components/frame-grid";
 import { Hero } from "@/components/hero";
@@ -56,6 +57,17 @@ export function ChatTurn({ turn }: { turn: Turn }) {
           <Clapperboard className="h-3 w-3" /> staged — say "render" when ready
         </p>
         {r.described.map((d) => <p key={d} className="text-sm">{d}</p>)}
+        {/* Only when a director made it. A person's own "make shot 2 seven seconds"
+            needs no explanation; an agent's choice does. */}
+        {r.turnId !== undefined && <TurnTrace turnId={r.turnId} />}
+      </Card>
+    );
+    case "ask": return (
+      <Card className="px-3.5 py-3">
+        <p className="mb-1 flex items-center gap-2 text-sm">
+          <Lightbulb className="h-3.5 w-3.5 text-accent" /> {r.question}
+        </p>
+        {r.turnId !== undefined && <TurnTrace turnId={r.turnId} />}
       </Card>
     );
     case "frames": return <FramesTurn runId={r.runId} />;
