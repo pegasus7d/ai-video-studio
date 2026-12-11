@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Start ai-video-studio: Ollama + the UI/API server on http://127.0.0.1:${AVS_PORT:-4321}
+# First run also does the one-time setup from docs/08-running.md. `./start.sh --build` forces a UI rebuild.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+# Ollama: the LLM (script) and embeddings
+ollama list >/dev/null 2>&1 || { brew services start ollama; until ollama list >/dev/null 2>&1; do sleep 1; done; }
+for m in qwen2.5:7b-instruct nomic-embed-text; do
+  ollama list | grep -q "^$m" || ollama pull "$m"
+done
+
+# One-time setup (ponytail: existence checks only; re-run the commands by hand after a deps change)
+[ -d node_modules ] || bun install
+[ -d ui/node_modules ] || (cd ui && bun install)
+if ! sidecars/.venv/bin/python -c "import mlx_whisper" 2>/dev/null; then
+  [ -d sidecars/.venv ] || uv venv sidecars/.venv --python 3.12
+  UV_HTTP_TIMEOUT=300 bun run sidecar:install
+fi
+if [ ! -f public/index.html ] || [ "${1:-}" = "--build" ]; then bun run ui:build; fi
+
+# One render at a time (CLAUDE.md): just warn, the UI itself is safe to start
+pgrep -f "src/cli/index.ts run" >/dev/null && echo "note: an avs render is already running"
+
+exec bun run ui
