@@ -80,28 +80,28 @@ export function ThreadRow({
         active || open ? "bg-muted" : "hover:bg-muted/60",
       )}
     >
-      <MessageSquare className="h-3 w-3 shrink-0 text-muted-foreground" />
-      <span
-        title={shown}
-        className={cn(
-          "min-w-0 flex-1 truncate text-[13px]",
-          thread.title === "" && "text-muted-foreground",
-        )}
-      >
-        {shown}
-      </span>
+      <MessageSquare className="mt-0.5 h-3 w-3 shrink-0 self-start text-muted-foreground" />
 
-      {/* What tells nine identical titles apart. Hidden while the row's menu is open,
-          where the buttons need the space more than the clock does. */}
-      <span
-        data-thread-time
-        className={cn(
-          "shrink-0 text-[10px] tabular-nums text-muted-foreground/60",
-          "group-hover:hidden",
-          open && "hidden",
-        )}
-      >
-        {shortTime(thread.updatedAt, Date.now())}
+      {/* Title over time, as one block. Beside the title the stamp sits against the
+          far edge — at a wide rail that is a hand's width from the words it belongs
+          to, and reads as a separate column rather than as part of the row. */}
+      <span className="min-w-0 flex-1">
+        <span
+          data-thread-title
+          title={shown}
+          className={cn(
+            "block truncate text-[13px] leading-tight",
+            thread.title === "" && "text-muted-foreground",
+          )}
+        >
+          {shown}
+        </span>
+        <span
+          data-thread-time
+          className="block text-[10px] leading-tight tabular-nums text-muted-foreground/50"
+        >
+          {shortTime(thread.updatedAt, Date.now())}
+        </span>
       </span>
 
       <DropdownMenu

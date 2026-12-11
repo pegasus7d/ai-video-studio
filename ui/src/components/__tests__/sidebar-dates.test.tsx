@@ -55,6 +55,24 @@ describe("dated headings", () => {
 });
 
 describe("telling two identical titles apart", () => {
+  /**
+   * Under the title, not beside it. Beside it, the time sits against the far edge —
+   * at 430px wide that is a hand's width from the words it belongs to, and reads as
+   * a separate column rather than as part of the row.
+   */
+  test("the time sits under the title, in the same block", () => {
+    const { container } = draw();
+    const stamp = container.querySelector("[data-thread-time]");
+    const title = container.querySelector("[data-thread-title]");
+    expect(stamp).not.toBeNull();
+    expect(title).not.toBeNull();
+    // Same parent, title first: that is what "under" means in the DOM.
+    expect(stamp?.parentElement).toBe(title?.parentElement as HTMLElement);
+    const after = (title as HTMLElement)
+      .compareDocumentPosition(stamp as Node) & Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(after).toBeGreaterThan(0);
+  });
+
   test("each row carries its own time", () => {
     const { container } = draw();
     const stamps = container.querySelectorAll("[data-thread-time]");
