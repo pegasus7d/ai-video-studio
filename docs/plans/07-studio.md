@@ -64,7 +64,7 @@ Plans 01–06 were written against older commits. Checked against `b767510`:
 | `Direction` (03 D2) | **partly** — `Look` only | `src/core/direction.ts`; no `styles/` directory |
 | Measurement on its row (06 S0), `avs timeline` | **built** | commits `c21573d`, `05c1765`, `30c6463` |
 | Decisions as rows, chatter out of the stream, `/why` card (06 S1–S4) | **not built** | no `run_decisions`, `decide(`, `chatter(` under `src/` (grep) |
-| IR v2 (02 B2), IR v1.5 (04 §2) | **not built** | `Shot` has six fields, `Timeline.version` is `z.literal(1)` (`src/core/timeline.ts`) |
+| IR v2 (02 B2, 07 S4); IR v1.5 (04 §2) dropped | **built** (S4, commit `4fbdf8a`) — the IR, `requirements/upgrade/downgrade`, ffmpeg's refusal, browser draws v2 except video (S6) and blocks (S5); nothing emits v2 yet | `src/core/timeline{,-v1,-elements,-upgrade}.ts`, `src/shared/composition/v2*.ts`, ADRs 0017–0018, `ir-compat` row in `docs/experiments.md` |
 | Trim, split, reorder, replace image (04 F2, F5, F7) | **not built** | `EditOp` is five variants (`src/core/edits.ts`) |
 | Review stage with a vision model (03 D4) | **not built** | no `src/stages/review/` |
 | `compositions/`, `styles/`, templates (02 §4.3, 04 §5.3) | **not built** | neither directory exists |
