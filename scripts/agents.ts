@@ -1,6 +1,30 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { loadPack } from "@core/agent-pack.ts";
+import { staleness } from "@scripts/eval-record.ts";
+
+const STAGE_KINDS = new Set(["narrator", "shot-designer"]);
+
+/**
+ * Which packs must carry a number, and why those.
+ *
+ * A STAGE agent, because its pack hash reaches `artifactId`: changing its
+ * instruction invalidates every artifact the old wording produced, and that is a
+ * change with consequences and no number beside it.
+ *
+ * A director a PROFILE drives, because the local loop runs it against real work.
+ * The signal is the profile rather than the kind — `agents/director` is read by a
+ * host agent and has no local corpus, and demanding a number for it would mean
+ * inventing one, which makes a gate pass and means nothing.
+ */
+function mustBeMeasured(id: string, kind: string): boolean {
+  if (STAGE_KINDS.has(kind)) return true;
+  if (!existsSync("profiles")) return false;
+  return readdirSync("profiles")
+    .filter((f) => f.endsWith(".yaml"))
+    .some((f) => new RegExp(`^director:\\s*${id}\\s*$`, "mu")
+      .test(readFileSync(join("profiles", f), "utf8")));
+}
 
 /**
  * The gate for instructions, now that they are source code.
@@ -44,6 +68,13 @@ export function checkAgents(root = "agents"): string[] {
       problems.push(`${id}: ${message}${hint}`);
       continue;
     }
+
+    // An instruction that changed since its last measurement is the shape of change
+    // that looks finished and is not — especially for a stage agent, whose pack hash
+    // reaches `artifactId` and so silently invalidates everything the old wording
+    // produced. A director read only by a host has no local corpus and is exempt.
+    const stale = staleness(root, id, pack.hash, { expected: mustBeMeasured(id, pack.kind) });
+    if (stale !== undefined) problems.push(stale);
 
     const declared = new Set(Object.keys(pack.template.variables));
     const inSystem = used(pack.template.system);
