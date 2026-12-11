@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { Direction, directionPrompt } from "@core/direction.ts";
 import { loadPack } from "@core/agent-pack.ts";
 import { compose } from "@core/prompt.ts";
 import { defineProvider } from "@core/provider.ts";
@@ -69,10 +70,14 @@ export default defineProvider<"beats", {
   },
   params: z.strictObject({
     model: z.string().default("qwen2.5:7b-instruct"),
-    /** Appended to every image prompt so a run looks like one film, not twelve. */
-    style: z.string().default(
-      "cinematic still, muted colour grade, shallow depth of field, natural light",
-    ),
+    /**
+     * Appended to every image prompt so a run looks like one film, not twelve.
+     *
+     * The default comes from `Direction`, which is the one place the look is
+     * written down. Two copies of a style string is how a profile and a provider
+     * start disagreeing about what a film looks like.
+     */
+    style: z.string().default(directionPrompt(Direction.parse({}))),
     temperature: z.number().min(0).max(2).default(0.6),
     /**
      * How many beats to end up with; 0 means one a sentence.

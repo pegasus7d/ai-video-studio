@@ -203,6 +203,7 @@ persisted: they are the shapes of a run in memory.
 | `Verdict` | interface | `src/cli/review.ts` | whether the counts fell, so whether to keep going | defined |
 | `Film` / `Comparison` | interface | `src/cli/compare.ts` | two runs' findings, and whether it got better | defined |
 | `Breach` | interface | `src/core/pack-rules.ts` | a stage agent's output against its own pack's prohibitions | defined |
+| `Direction` / `Look` | zod | `src/core/direction.ts` | the film's look as numbers; defaults ARE today's behaviour | defined |
 | `Answered` | interface | `src/api/chat-actions.ts` | what an intent DOES, apart from how the route answers | defined |
 | `AnyTool` | type | `src/core/tool.ts` | `Tool` with its parameters erased; `erase()` is the one cast | defined |
 
