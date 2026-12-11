@@ -23,6 +23,51 @@ re-discover them. Required before changing a default in `profiles/base.yaml`.
 | 2026-12-06 | A provider may report the image size it was asked for | sidecar reads the produced file instead | — | **False.** FLUX rounds both dimensions down to a multiple of 16, so a 960x540 request returns 960x528. The manifest had been recording the request, which is a false value in a column ADR 0010 says must be the truth. | — |
 | 2026-12-06 | zoompan's `d` sets a shot's length | — | shots were 24x too long | **False.** `d` is output frames PER INPUT FRAME; `-loop 1 -t 1` fed it fps frames. One input frame per shot now. | — |
 
+## The editor agent through the real loop
+
+**2026-12-11 · qwen2.5:7b-instruct · pack `cd085e64` · 20 utterances, 14-shot film ·
+`scripts/eval-editor.ts`**
+
+The first number measured through what SHIPS — the pack, `localModel`, `direct()`,
+`propose_edit`, `checkOp` — rather than through a bespoke script. Every earlier round
+called `chat()` directly with its own prompt.
+
+| | first attempt | after the fix |
+|---|---|---|
+| usable | 7/20 (35%) | **16/20 (80%)** |
+| refused | 7 | **0** |
+| asked | 13 | 10 |
+| per turn | 8.1 s | 10.9 s |
+
+**The 35% was a fact about the schema, not the model.** `propose_edit` requires `ops`
+and `facts`; `decisionSchema` offered neither. The editor could not make one valid
+call in twenty, so it asked thirteen times and gave up seven — which is what anyone
+does when every action they try is refused. The fix is
+`test/core/decision-covers-tools.test.ts`: every required argument of every local tool
+must be sayable by the model or injected by the loop, or the build fails.
+
+**Not comparable to round three's 85%**, and the difference is not a regression. Round
+three asked for an ops array in one constrained call. This chooses a TOOL, then fills
+its arguments, then is held to `checkOp` — one more level of indirection, and a real
+`propose_edit` behind it. 80% is the figure for the product; 85% was the figure for a
+script.
+
+**The cost of the loop is real.** 10.9 s a turn against round three's 2.3 s, because a
+turn is now several model calls rather than one.
+
+**The failure mode is specific and nameable.** Three of the four failures are the same
+thing: it ASKED when the instruction already named its target — "give the first shot
+more room", "the ending feels rushed", "too much zooming". The pack says to ask only
+when it genuinely cannot tell which shots are meant, and over-asking is the safe
+direction to be wrong in, but it is wrong. The fourth acted on the wrong shot.
+
+**Deliberately not tuned further.** Editing the instruction and re-running until the
+number rises is overfitting a twenty-case corpus, which is how a harness starts
+measuring itself. The next change to this pack should be made for a reason, and this
+number re-read afterwards — not the other way round.
+
+---
+
 ## Can a host agent direct a film through our tools?
 
 **2026-12-11 · host agent (Claude Code) · the same 20 utterances, the same 14-shot film,
