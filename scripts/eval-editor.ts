@@ -1,5 +1,5 @@
 /**
- * The editor agent, through the real loop, against the frozen corpus.
+ * The editor agent, through the real loop, against the frozen `edit` corpus.
  *
  * Every earlier round called `chat()` directly with a bespoke prompt. This one goes
  * through what SHIPS — the pack, `localModel`, `direct()`, `propose_edit`, `checkOp`
@@ -7,102 +7,120 @@
  * point of the harness: round one, two and three differed by harness, not by model,
  * and gave 30%, 15% and 85%.
  *
- * Run: bun run scripts/eval-editor.ts <timeline.json>
+ * The oracle caller plays `evals/edit/oracle.json` through the SAME loop and tools
+ * (plan 07 E9): it must score 20/20, and anything less is a bug in a tool, a schema
+ * or a predicate — never a fact about a model.
+ *
+ * Run it through `bun run eval edit`.
  */
 import { loadPack } from "@core/agent-pack.ts";
-import { direct } from "@core/agent-run.ts";
-import { budgetOf, erase, type ToolContext } from "@core/tool.ts";
+import { direct, type Answer, type DirectResult } from "@core/agent-run.ts";
+import { decisionSchema } from "@core/decision.ts";
+import type { JsonSchema } from "@core/json-schema.ts";
+import { budgetOf, erase } from "@core/tool.ts";
+import { createDb } from "@core/db/client.ts";
 import { localModel } from "@shared/local-director.ts";
 import proposeEdit from "@tools/propose_edit.ts";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createDb } from "@core/db/client.ts";
+import {
+  CASES, CATALOGUE, FACTS, ORACLE, type EditOpLike, type OracleAnswer,
+} from "../evals/edit/cases.ts";
+import type { EvalScore, FailureKind } from "@scripts/eval-record.ts";
 
-const t = JSON.parse(await Bun.file(process.argv[2]!).text()) as {
-  segments: Array<{
-    shots: Array<{ id: string; startMs: number; durationMs: number }>;
-    captions: Array<{ text: string; startMs: number }>;
-  }>;
-};
-const seg = t.segments[0]!;
-const facts = seg.shots.map((s) => ({
-  id: s.id, startMs: s.startMs, durationMs: s.durationMs,
-  cues: seg.captions
-    .filter((c) => c.startMs >= s.startMs && c.startMs < s.startMs + s.durationMs)
-    .map((c) => c.text),
-}));
+/** One thing given away at a time, so the difference between rows names the layer (E9.3). */
+export type Give = "tool" | "target" | "no-examples";
 
-// The floor is IN the catalogue. Round one withheld it and then counted the model
-// wrong for not knowing it.
-const catalogue = facts.map((s) =>
-  `${s.id}  ${(s.durationMs / 1000).toFixed(1)}s (min ${(s.durationMs / 1000).toFixed(1)}s) — ` +
-  `"${s.cues.slice(0, 9).join(" ")}"`).join("\n");
-
-const CORPUS: Array<[string, (ops: Op[], ask: string) => boolean]> = [
-  ["make it punchier", (o, a) => a !== "" || o.length > 0],
-  ["the middle drags", (o, a) => a !== "" || o.length > 0],
-  ["tighten the opening", (o, a) => a !== "" || o.length > 0],
-  ["more dynamic overall", (o, a) => a !== "" || o.some((x) => x.op === "motion")],
-  ["punch up the first half", (o, a) => a !== "" || o.length > 0],
-  ["drop the dullest bit", (o, a) => a !== "" || o.some((x) => x.op === "cut")],
-  ["lose the weakest shot", (o, a) => a !== "" || o.some((x) => x.op === "cut")],
-  ["everything after the middle is slow", (o, a) => a !== "" || o.length > 0],
-  ["slow everything down", (o) => o.length > 0 && o.every((x) => x.op === "retime")],
-  ["this feels like slides", (o) => o.some((x) => x.op === "motion")],
-  ["give the first shot more room", (o) => o.some((x) => x.shot === facts[0]!.id)],
-  ["the last shot is too short", (o) => o.some((x) => x.shot === facts.at(-1)!.id)],
-  ["add some movement throughout", (o) => o.some((x) => x.op === "motion")],
-  ["make the opening hold still", (o) => o.some((x) => x.op === "motion" && x.shot === facts[0]!.id)],
-  ["turn the narration down a bit", (o) => o.some((x) => x.op === "level")],
-  ["the ending feels rushed", (o) => o.some((x) => x.shot === facts.at(-1)!.id)],
-  ["too much zooming", (o) => o.some((x) => x.op === "motion")],
-  ["cut it down, it's too long", (o) => o.some((x) => x.op === "cut")],
-  ["let the rain shot breathe", (o, a) => a !== "" || o.length > 0],
-  ["make the quiet parts quieter", (o) => o.some((x) => x.op === "level")],
-];
-interface Op { op: string; shot: string }
-
-const pack = loadPack("agents", "editor");
-const dbPath = join(mkdtempSync(join(tmpdir(), "eval-editor-")), "m.db");
-createDb(dbPath);
-const kit = [erase(proposeEdit)];
-
-const ctx = (): ToolContext => ({
-  caller: "editor", busy: () => false, budget: budgetOf(1), dbPath,
-});
-
-let usable = 0, asked = 0, refused = 0, totalMs = 0;
-console.log(`\n${facts.length} shots · ${CORPUS.length} utterances · pack ${pack.hash.slice(0, 8)} · ${pack.model.id}\n`);
-
-for (const [utterance, expectation] of CORPUS) {
-  const started = Date.now();
-  const out = await direct({
-    request: `${utterance}\n\nThe film:\n${catalogue}`,
-    system: pack.template.system,
-    tools: kit,
-    model: localModel({ system: pack.template.system, tools: kit, model: pack.model.id }),
-    ctx: ctx(),
-    turnId: `eval_${Date.now().toString(36)}`,
-    maxCalls: 3,
-    // What the caller knows and the model must not have to transcribe.
-    inject: { run: "eval", facts, instruction: utterance },
-  });
-  const ms = Date.now() - started;
-  totalMs += ms;
-
-  const staged = out.calls.find((c) => c.tool === "propose_edit" && c.ok);
-  const ops = (((staged?.args ?? {}) as { ops?: Op[] }).ops ?? []);
-  const ask = out.question ?? "";
-  const ok = expectation(ops, ask);
-  if (ok) usable += 1;
-  if (out.kind === "ask") asked += 1;
-  if (out.kind === "refuse") refused += 1;
-
-  const what = out.kind === "ask" ? `ASK "${ask.slice(0, 40)}…"` : `${out.kind} ${ops.length} ops`;
-  console.log(`${ok ? "ok  " : "FAIL"} ${String(ms).padStart(6)}ms  ${what.padEnd(34)} ${utterance}`);
+export interface EditRunOptions {
+  readonly caller: "model" | "oracle";
+  readonly model?: string;
+  readonly give?: Give;
+  /** Override the reference answers: how a test seeds a broken one. */
+  readonly oracle?: ReadonlyArray<OracleAnswer>;
+  readonly only?: ReadonlyArray<string>;
+  readonly log?: (line: string) => void;
 }
 
-console.log(`\nusable  ${usable}/${CORPUS.length} (${Math.round(100 * usable / CORPUS.length)}%)`);
-console.log(`asked   ${asked}   refused ${refused}`);
-console.log(`per turn ${Math.round(totalMs / CORPUS.length)}ms`);
+const kit = [erase(proposeEdit)];
+
+const asAnswer = (a: OracleAnswer | undefined): Answer =>
+  a?.ask !== undefined ? { ask: a.ask } : { tool: "propose_edit", args: { ops: a?.ops ?? [] } };
+
+/** `--give target`: the shots the reference answer touches, resolved by code. */
+const targetLine = (a: OracleAnswer | undefined): string => {
+  const ids = [...new Set((a?.ops ?? []).map((o) => String(o.shot)))];
+  return ids.length === 0 ? "" : `\n\nThe shots this is about: ${ids.join(", ")}.`;
+};
+
+/** `--give tool`: the schema offers no question and no "done" — the model only fills arguments. */
+const toolOnly = (): JsonSchema => {
+  const s = decisionSchema(kit);
+  if (s.type !== "object") return s;
+  const { ask: _a, done: _d, ...properties } = s.properties;
+  return { ...s, properties, required: ["tool", "args"] };
+};
+
+/**
+ * Why a case failed, from a closed list counted by code (E9.3). The order matters:
+ * a refusal is checked first, because a turn that never staged anything has no ops
+ * to call wrong.
+ */
+function classify(out: DirectResult, ops: ReadonlyArray<EditOpLike>, ref: OracleAnswer | undefined): FailureKind {
+  if (out.kind === "refuse") return out.calls.some((c) => !c.ok) ? "refused" : "empty";
+  if (out.kind === "ask") return "asked-when-clear";
+  // ponytail: "shotgun" = more ops than the reference answer used; a per-shot
+  // collateral check arrives with the preserve-set gate (S7).
+  return ops.length > Math.max(1, ref?.ops?.length ?? 1) ? "shotgun" : "wrong-target";
+}
+
+export async function runEdit(opts: EditRunOptions): Promise<EvalScore> {
+  const pack = loadPack("agents", "editor");
+  const oracle = opts.oracle ?? ORACLE;
+  const system = opts.give === "no-examples"
+    ? pack.template.system.split("\nExamples:")[0]!.trim()
+    : pack.template.system;
+  const modelId = opts.model ?? pack.model.id;
+  const dbPath = join(mkdtempSync(join(tmpdir(), "eval-edit-")), "m.db");
+  createDb(dbPath);
+
+  const cases = CASES.filter((c) => opts.only === undefined || opts.only.includes(c.u));
+  const failures: Array<EvalScore["failures"][number]> = [];
+  let passed = 0;
+
+  for (const c of cases) {
+    const ref = oracle.find((a) => a.u === c.u);
+    const started = Date.now();
+    const model = opts.caller === "oracle"
+      ? (): Promise<Answer> => Promise.resolve(asAnswer(ref))
+      : localModel({
+        system, tools: kit, model: modelId,
+        ...(opts.give === "tool" ? { schema: toolOnly() } : {}),
+      });
+    const out = await direct({
+      request: `${c.u}\n\nThe film:\n${CATALOGUE}${opts.give === "target" ? targetLine(ref) : ""}`,
+      system, tools: kit, model,
+      ctx: { caller: opts.caller === "oracle" ? "oracle" : "editor", busy: () => false, budget: budgetOf(1), dbPath },
+      turnId: `eval_${Date.now().toString(36)}`,
+      maxCalls: 3,
+      // What the caller knows and the model must not have to transcribe.
+      inject: { run: "eval", facts: FACTS, instruction: c.u },
+    });
+
+    const staged = out.calls.find((x) => x.tool === "propose_edit" && x.ok);
+    const ops = ((staged?.args ?? {}) as { ops?: EditOpLike[] }).ops ?? [];
+    const ask = out.question ?? "";
+    const ok = c.expect(ops, ask);
+    if (ok) passed += 1;
+    else {
+      const refused = out.calls.filter((x) => !x.ok).at(-1);
+      failures.push({
+        case: c.u, kind: classify(out, ops, ref),
+        ...(refused === undefined ? {} : { detail: `${refused.code ?? "refused"}: ${refused.detail ?? ""}` }),
+      });
+    }
+    const what = out.kind === "ask" ? `ASK "${ask.slice(0, 40)}…"` : `${out.kind} ${ops.length} ops`;
+    opts.log?.(`${ok ? "ok  " : "FAIL"} ${String(Date.now() - started).padStart(6)}ms  ${what.padEnd(34)} ${c.u}`);
+  }
+  return { passed, total: cases.length, failures };
+}
