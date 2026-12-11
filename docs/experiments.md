@@ -23,6 +23,41 @@ re-discover them. Required before changing a default in `profiles/base.yaml`.
 | 2026-12-06 | A provider may report the image size it was asked for | sidecar reads the produced file instead | — | **False.** FLUX rounds both dimensions down to a multiple of 16, so a 960x540 request returns 960x528. The manifest had been recording the request, which is a false value in a column ADR 0010 says must be the truth. | — |
 | 2026-12-06 | zoompan's `d` sets a shot's length | — | shots were 24x too long | **False.** `d` is output frames PER INPUT FRAME; `-loop 1 -t 1` fed it fps frames. One input frame per shot now. | — |
 
+## Can a 7B say what period a film is set in?
+
+**2026-12-12 · qwen2.5:7b-instruct, temperature 0 · six real topics from this repo**
+
+The gap was measured the hard way: "How a Roman aqueduct carried water" produced men
+in modern hard hats, because the era lived in the topic and never reached the image
+prompt. Setting it by hand fixed that film and left the next one to whoever remembered.
+
+| topic | answer |
+|---|---|
+| How a Roman aqueduct carried water | `Roman Period` |
+| The last climb of Mallory and Irvine | `1920s` |
+| How a lighthouse works | `""` |
+| why volcanoes erupt | `""` |
+| The story of Spider-Man | `""` |
+| the deep sea | `""` |
+
+**Six for six**, and four of those six are the answer that matters more: nothing. A
+documentary about the deep sea given "Victorian" would be worse than one given no
+anchor at all, because every shot obeys it — a wrong anchor is more damaging than a
+missing one.
+
+"The last climb of Mallory and Irvine" → `1920s` is the one worth noting. It was 1924,
+the topic does not say so, and that film's own shots have been drawn period-free until
+now.
+
+**It is a parameter, not a prompt.** Derived inside a provider it would never reach
+`paramsHash`, so two runs of one topic could draw different centuries and the manifest
+would call them the same artifact. In the params it hashes like anything else.
+
+**It only rewrites an untouched default.** A style set by hand is a decision, and
+prefixing a derived era onto it would override a person with a guess.
+
+---
+
 ## Do the stage agents obey their own packs?
 
 **2026-12-11 · every recorded call in the manifest · `scripts/eval-packs.ts`**

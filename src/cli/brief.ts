@@ -1,0 +1,35 @@
+import type { Profile } from "@core/config/profile.schema.ts";
+import { applyBrief } from "@cli/apply-brief.ts";
+import { applyEra } from "@cli/apply-era.ts";
+import { eraFor } from "@shared/era.ts";
+
+/**
+ * Everything a person's sentence decides, turned into provider params.
+ *
+ * One place, because every one of these must happen BEFORE anything is hashed: how
+ * many images, which fixture images to use, and what century the film is set in.
+ * Anything derived after that point is invisible to `paramsHash`, and two runs that
+ * drew different centuries would be recorded as the same artifact.
+ */
+export interface Brief {
+  readonly images: number;
+  readonly fixtureDir: string;
+  readonly topic: string;
+  /** Given explicitly, nothing is asked. A person's answer beats a derived one. */
+  readonly era?: string;
+}
+
+/** The small model every profile with an Ollama provider already has resident. */
+const ERA_MODEL = "qwen2.5:7b-instruct";
+
+export async function brief(profile: Profile, opts: Brief): Promise<string[]> {
+  const notes = applyBrief(profile, { images: opts.images, fixtureDir: opts.fixtureDir });
+
+  // One short call. A film with no era is exactly today's behaviour, so this can
+  // fail silently — `eraFor` returns "" for a dead daemon — without costing a run.
+  const era = opts.era ?? await eraFor(opts.topic, ERA_MODEL);
+  const note = applyEra(profile, era);
+  if (note !== undefined) notes.push(note);
+
+  return notes;
+}
