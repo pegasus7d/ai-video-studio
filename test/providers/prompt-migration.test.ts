@@ -47,33 +47,36 @@ describe("agents/narrator", () => {
 });
 
 describe("agents/shot-designer", () => {
-  test("with faces allowed, byte-identical to shotSystemPrompt(false)", () => {
+  test("with faces allowed, the original instruction opens it unchanged", () => {
     // The empty rule carries no space of its own, so the sentence ends where it
     // always did. A trailing space would be invisible in review and would change
     // every hash downstream.
     const p = compose(loadPack("agents", "shot-designer").template, {
-      run: { facesRule: "" }, turn: { task: "1. x" },
+      run: { facesRule: "", subject: "a test film" }, turn: { task: "1. x" },
     });
-    expect(p.system).toBe(SHOTS_BASE);
+    expect(p.system.startsWith(SHOTS_BASE)).toBe(true);
   });
 
-  test("with faces avoided, byte-identical to shotSystemPrompt(true)", () => {
+  test("with faces avoided, the original instruction opens it unchanged", () => {
     const p = compose(loadPack("agents", "shot-designer").template, {
       run: {
         facesRule: " No identifiable face is ever the subject. Frame people from behind, in " +
           "silhouette, cropped at the shoulders, as hands or as a figure at distance — or " +
           "show the place and the objects instead of the person. Vary it: a run of empty " +
           "streets is as monotonous as a run of portraits.",
+        subject: "a test film",
       },
       turn: { task: "1. x" },
     });
-    expect(p.system).toBe(SHOTS_NO_FACES);
+    expect(p.system.startsWith(SHOTS_NO_FACES)).toBe(true);
   });
 
   test("the two instructions hash differently, so a run says which one it used", () => {
     const pack = loadPack("agents", "shot-designer").template;
-    const a = compose(pack, { run: { facesRule: "" }, turn: { task: "x" } });
-    const b = compose(pack, { run: { facesRule: " No identifiable face." }, turn: { task: "x" } });
+    const a = compose(pack, { run: { facesRule: "", subject: "s" }, turn: { task: "x" } });
+    const b = compose(pack, {
+      run: { facesRule: " No identifiable face.", subject: "s" }, turn: { task: "x" },
+    });
     expect(a.instructionHash).not.toBe(b.instructionHash);
   });
 });
@@ -91,8 +94,25 @@ describe("the provider's own composition", () => {
    * The clause is a snippet in the pack now, selected in code. These are the two
    * strings this provider has sent since before any of this existed.
    */
-  test("the two variants are exactly the two the provider always sent", () => {
-    expect(shotDesignerSystem(false)).toBe(SHOTS_BASE);
-    expect(shotDesignerSystem(true)).toBe(SHOTS_NO_FACES);
+  /**
+   * The byte-identity guard is retired HERE and only here, deliberately.
+   *
+   * It existed to prove the move into a pack changed nothing. That migration is
+   * done, and the instruction has since changed on purpose: a film about a Roman
+   * aqueduct was drawn with men in hard hats because the shot designer never saw
+   * the topic. `meta.version` went 1.1.0 → 1.2.0, so every beat the old wording
+   * produced is correctly stale.
+   *
+   * What is still guarded is that the ORIGINAL instruction is intact inside the new
+   * one — the period rule is an addition, not a rewrite, and a silent rewrite is
+   * what this file was built to catch.
+   */
+  test("the original instruction is still there, with the period rule added", () => {
+    for (const [avoidFaces, original] of [[false, SHOTS_BASE], [true, SHOTS_NO_FACES]] as const) {
+      const now = shotDesignerSystem(avoidFaces, "How a Roman aqueduct carried water");
+      expect(now.startsWith(original)).toBe(true);
+      expect(now).toContain("Roman aqueduct");
+      expect(now.toLowerCase()).toContain("period");
+    }
   });
 });

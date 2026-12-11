@@ -16,31 +16,31 @@ import { shotDesignerSystem } from "@providers/beats/ollama-qwen-beats.ts";
  */
 describe("the shot designer's instruction", () => {
   test("tells the model to keep identifiable faces out of the frame", () => {
-    const p = shotDesignerSystem(true).toLowerCase();
+    const p = shotDesignerSystem(true, "a test film").toLowerCase();
     expect(p).toContain("face");
   });
 
   test("offers concrete alternatives, not just a prohibition", () => {
     // "no faces" alone yields empty streets. The model needs somewhere to go.
-    const p = shotDesignerSystem(true).toLowerCase();
+    const p = shotDesignerSystem(true, "a test film").toLowerCase();
     expect(["silhouette", "from behind", "hands", "over-the-shoulder"].some((w) => p.includes(w)))
       .toBe(true);
   });
 
   test("still forbids names and on-screen text, which was already true", () => {
-    const p = shotDesignerSystem(true).toLowerCase();
+    const p = shotDesignerSystem(true, "a test film").toLowerCase();
     expect(p).toContain("names");
     expect(p).toContain("text");
   });
 
   test("the constraint can be turned off for a run using supplied portraits", () => {
     // With local/folder supplying every beat there is no invented face to worry about.
-    expect(shotDesignerSystem(false).toLowerCase()).not.toContain("silhouette");
+    expect(shotDesignerSystem(false, "a test film").toLowerCase()).not.toContain("silhouette");
   });
 
   test("both variants still describe what is on screen", () => {
     for (const on of [true, false]) {
-      expect(shotDesignerSystem(on).toLowerCase()).toContain("on screen");
+      expect(shotDesignerSystem(on, "a test film").toLowerCase()).toContain("on screen");
     }
   });
 });
