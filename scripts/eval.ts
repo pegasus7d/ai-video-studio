@@ -44,7 +44,8 @@ if (corpus === undefined || !["model", "oracle"].includes(caller)
 const pack = loadPack("agents", corpus.agent);
 const model = values.model ?? pack.model.id;
 const repeat = Number(values.repeat ?? (corpus.kind === "sampled" && caller === "model" ? 3 : 1));
-const today = new Date().toISOString().slice(0, 10);
+// Local, not UTC: a run at 03:00 IST belongs to the date the person sees.
+const today = new Date().toLocaleDateString("sv");
 const log = (line: string): void => { process.stdout.write(`${line}\n`); };
 
 const started = Date.now();

@@ -68,6 +68,7 @@ Plans 01–06 were written against older commits. Checked against `b767510`:
 | Trim, split, reorder, replace image (04 F2, F5, F7) | **not built** | `EditOp` is five variants (`src/core/edits.ts`) |
 | Review stage with a vision model (03 D4) | **not built** | no `src/stages/review/` |
 | `compositions/`, `styles/`, templates (02 §4.3, 04 §5.3) | **not built** | neither directory exists |
+| Eval spine: corpus table, numeric record, oracle caller, `--give`, ratcheting baseline (07 S1) | **built** (branch `s1-eval`, `df5cc60`) | `scripts/eval-corpora.ts`, `evals/edit/`, `test/scripts/eval-record.test.ts`; numbers in `docs/experiments.md` |
 | `bun run bench`, `avs bench:compare` | **not built** | named in `AGENTS.md` and `docs/experiments.md`; no such script in `package.json` |
 
 Three more facts the plan leans on:
