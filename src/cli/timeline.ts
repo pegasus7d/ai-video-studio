@@ -9,6 +9,9 @@
  * Pure, and handed its facts — the command gathers them (timeline-command.ts).
  * No new table: every line here is a row ADR 0010 already keeps.
  */
+import {
+  originLine, turnSteps, type RunOrigin, type TimelineStep, type TurnCallFact,
+} from "@cli/timeline-steps.ts";
 export interface TimelineFacts {
   readonly runId: string;
   readonly topic: string;
@@ -26,23 +29,15 @@ export interface TimelineFacts {
     stage: string; unitId: string; purpose: string; model: string; seq: number;
     durationMs: number; endedAt: number;
   }>;
-}
-
-/** One line of the timeline. `next` is the command that shows its full detail. */
-export interface TimelineStep {
-  depth: number;
-  kind: "stage" | "unit" | "call" | "reused";
-  name: string;
-  atMs: number;
-  durationMs: number;
-  ok: boolean;
-  detail: string;
-  next?: string;
+  /** Director tool calls that concern this run, and the origin node's turn. */
+  readonly turns?: ReadonlyArray<TurnCallFact>;
+  readonly origin?: RunOrigin;
 }
 
 export function timelineSteps(f: TimelineFacts): TimelineStep[] {
   const at = (endedAt: number, durationMs: number): number => endedAt - durationMs - f.startedAt;
-  const steps: TimelineStep[] = [];
+  const turns = turnSteps(f.turns ?? [], f.startedAt);
+  const steps: TimelineStep[] = [...turns.before];
   const known = new Set(f.stages.map((s) => s.stage));
 
   const callsOf = (stage: string, unitId: string | undefined, depth: number): void => {
@@ -101,7 +96,7 @@ export function timelineSteps(f: TimelineFacts): TimelineStep[] {
       owned.add(c.unitId);
     }
   }
-  return steps;
+  return [...steps, ...turns.after];
 }
 
 export interface TimelineOptions { failedOnly?: boolean; json?: boolean }
@@ -114,7 +109,7 @@ export function renderTimeline(f: TimelineFacts, opts: TimelineOptions): string 
   const all = timelineSteps(f);
   if (opts.json === true) return `${JSON.stringify({ runId: f.runId, steps: all }, null, 2)}\n`;
 
-  const out = [`${f.runId} · ${f.profileId} · "${f.topic}"`];
+  const out = [`${f.runId} · ${f.profileId} · "${f.topic}"`, originLine(f.origin)];
   const fail = all.find((s) => s.kind === "unit" && !s.ok);
   out.push(fail === undefined
     ? "first failure  no failures"
@@ -130,7 +125,7 @@ export function renderTimeline(f: TimelineFacts, opts: TimelineOptions): string 
     const hint = s.next === undefined ? "" : `  → ${s.next}`;
     out.push(
       `${offset(s.atMs).padStart(9)} ${secs(s.durationMs).padStart(7)}  ${mark} ` +
-      `${"  ".repeat(s.depth)}${s.kind === "call" ? "call " : ""}${s.name}  ${s.detail}${hint}`,
+      `${"  ".repeat(s.depth)}${s.kind === "call" || s.kind === "tool" || s.kind === "turn" ? `${s.kind} ` : ""}${s.name}  ${s.detail}${hint}`.trimEnd(),
     );
   }
   return `${out.join("\n")}\n`;
@@ -144,7 +139,7 @@ function failurePath(all: ReadonlyArray<TimelineStep>): TimelineStep[] {
   for (const s of all) {
     if (s.depth === 0) { stage = s; inFailedUnit = false; continue; }
     if (s.kind === "unit") inFailedUnit = !s.ok;
-    if (s.kind === "unit" ? !s.ok : inFailedUnit && s.kind === "call") {
+    if (s.kind === "unit" || s.kind === "tool" ? !s.ok : inFailedUnit && s.kind === "call") {
       if (stage !== undefined && !keep.includes(stage)) keep.push(stage);
       keep.push(s);
     }

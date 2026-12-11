@@ -31,7 +31,8 @@ facts from `AGENTS.md`, so the two cannot drift apart.
   and — for a stage — the module augmentation, after which `route("<kind>")` quietly is
   not typed. Never hand-edit `src/generated/registry.ts`; run `bun run gen:registry`.
 - **Debugging a run starts with `avs timeline`** (`--failed`, `--json`). It is every
-  stage, unit and model call of one run in order, with the first failure and the
+  stage, unit and model call of one run in order — plus the director turns and the
+  parent run/edit that led to it — with the first failure and the
   slowest step on top and the exact `avs trace` command for each line's detail. Read it
   before reading code or re-running anything.
 - **Renders cost real wall-clock minutes.** Before a full run, prefer `--profile mock`

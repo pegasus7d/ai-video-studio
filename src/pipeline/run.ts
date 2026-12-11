@@ -32,6 +32,8 @@ export interface RunOptions {
   readonly edits?: Edits;
   /** Where the fixtures came from, recorded so a redo reproduces the same params. */
   readonly fixtureDir?: string;
+  /** A re-render's parent run and the edit node it rendered at (runs.from_run/from_node). */
+  readonly fromRun?: string; readonly fromNode?: string;
   readonly signal?: AbortSignal;
   readonly onEvent?: (e: RunEvent) => void;
   /**
@@ -82,7 +84,7 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
     // `avs run` injects it into the fixture provider's params, and the edits because
     // a rendered edit must be replayable.
     fixtureDir: opts.fixtureDir ?? "",
-    edits: JSON.stringify(opts.edits ?? {}),
+    edits: JSON.stringify(opts.edits ?? {}), fromRun: opts.fromRun ?? "", fromNode: opts.fromNode ?? "",
     startedAt: new Date(),
   });
 

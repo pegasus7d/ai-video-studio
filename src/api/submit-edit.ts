@@ -63,7 +63,7 @@ export async function submitEdit(
   live.begin(runId, topoSort(allStages()).map((s) => s.kind));
   // stderr to a file, not /dev/null: a child that dies before writing its own
   // run.log otherwise leaves no trace at all.
-  const child = spawn("bun", argvForRedo({ fromRun, runId, editsPath }), {
+  const child = spawn("bun", argvForRedo({ fromRun, runId, editsPath, ...(atNode === undefined ? {} : { atNode }) }), {
     cwd: process.cwd(), detached: true,
     stdio: ["ignore", "ignore", openSync(join(workDir, "spawn.err"), "a")],
   });

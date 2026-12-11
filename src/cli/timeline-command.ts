@@ -2,6 +2,8 @@ import { join } from "node:path";
 import { createDb } from "@core/db/client.ts";
 import { artifactsUsedBy, latestRun, runById, stageRunsFor } from "@core/manifest.ts";
 import { llmCallsFor } from "@core/llm-log.ts";
+import { toolCallsFor, toolCallsForRun, type ToolCall } from "@core/tool-log.ts";
+import { editNodesFor } from "@core/edit-store.ts";
 import { renderTimeline } from "@cli/timeline.ts";
 
 /**
@@ -20,6 +22,23 @@ export function timelineCommand(flags: Record<string, string>): number {
   const run = runById(db, runId);
   const stages = stageRunsFor(db, runId);
   const ms = (d: Date): number => d.getTime();
+
+  // Why this run exists: the node it rendered, and the turn that staged that node.
+  const node = run === undefined || run.fromNode === ""
+    ? undefined
+    : editNodesFor(db, run.fromRun).find((n) => n.id === run.fromNode);
+  const originTurn = node?.turnId ?? undefined;
+  // A call can come back from both queries (the origin turn may also name this run).
+  const unique = new Map<string, ToolCall>();
+  for (const c of [...toolCallsForRun(db, runId), ...(originTurn === undefined ? [] : toolCallsFor(db, originTurn))]) {
+    unique.set(`${c.turnId}/${c.seq}`, c);
+  }
+  const turns = [...unique.values()].map((c) => ({
+      turnId: c.turnId, seq: c.seq, tool: c.tool, caller: c.caller, ok: c.ok,
+      ...(c.code === undefined ? {} : { code: c.code }),
+      ...(c.detail === undefined ? {} : { detail: c.detail }),
+      durationMs: c.durationMs, endedAt: ms(c.createdAt),
+    }));
   const firstStage = Math.min(...stages.map((s) => ms(s.startedAt)));
 
   process.stdout.write(renderTimeline({
@@ -27,6 +46,13 @@ export function timelineCommand(flags: Record<string, string>): number {
     topic: run?.topic ?? "(not recorded)",
     profileId: run?.profileId ?? "(not recorded)",
     startedAt: run === undefined ? firstStage : ms(run.startedAt),
+    turns,
+    ...(run === undefined || run.fromRun === "" ? {} : {
+      origin: {
+        fromRun: run.fromRun, fromNode: run.fromNode,
+        ...(node === undefined ? {} : { instruction: node.instruction, evidence: node.evidence, turnId: node.turnId }),
+      },
+    }),
     stages: stages.map((s) => ({ ...s, startedAt: ms(s.startedAt) })),
     units: artifactsUsedBy(db, runId).map((a) => ({
       stage: a.stage, unitId: a.unitId, providerId: a.providerId, ok: a.status === "ok",

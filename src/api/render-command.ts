@@ -10,6 +10,8 @@ export interface RedoArgs {
   readonly fromRun: string;
   readonly runId: string;
   readonly editsPath: string;
+  /** The edit node rendered at, so the new run row can say where it came from. */
+  readonly atNode?: string;
 }
 
 export function argvForRedo(args: RedoArgs): string[] {
@@ -20,5 +22,6 @@ export function argvForRedo(args: RedoArgs): string[] {
     "--from-run", args.fromRun,
     "--run-id", args.runId,
     "--edits", args.editsPath,
+    ...(args.atNode === undefined ? [] : ["--at-node", args.atNode]),
   ];
 }
