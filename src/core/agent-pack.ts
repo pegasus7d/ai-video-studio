@@ -55,6 +55,14 @@ export interface AgentPack {
   readonly template: PromptTemplate;
   /** Named prose the provider selects between; see `snippets` in the front matter. */
   readonly snippets: Readonly<Record<string, string>>;
+  /**
+   * How a HOST agent calls: the command line, the loop, the JSON.
+   *
+   * Present only on a director pack. A local caller never sees it — it is handed a
+   * tool name from an enum and has no shell — so putting this in the system half
+   * would teach a 7B about a command line it cannot run.
+   */
+  readonly host?: string;
   /** Of every byte that shapes the call — AGENT.md and each reference. */
   readonly hash: string;
 }
@@ -89,9 +97,17 @@ export function parsePack(text: string, folder: string): AgentPack {
   if (system === undefined || system === "") throw new Error(`agent pack ${folder}: no "# System" half`);
   if (user === undefined || user === "") throw new Error(`agent pack ${folder}: no "# User" half`);
 
+  const host = section(body, "Host");
+  if (host !== undefined && front.kind !== "director") {
+    throw new Error(
+      `agent pack ${folder}: has a "# Host" half but is kind "${front.kind}". ` +
+        "Only a director is read by a host agent; a stage agent is called by a provider.",
+    );
+  }
+
   return {
     id: front.id, kind: front.kind, description: front.description, model: front.model,
-    snippets: front.snippets,
+    snippets: front.snippets, ...(host === undefined ? {} : { host }),
     template: PromptTemplate.parse({ system, user, variables: front.variables }),
     hash: hashBytes(text),
   };

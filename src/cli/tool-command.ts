@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { allTools, toolNamed } from "@core/tool-registry.ts";
 import { budgetOf, runTool, type ToolContext } from "@core/tool.ts";
+import { hostSkill } from "@core/host-skill.ts";
 
 /**
  * `avs tool <name> [--json '<args>'] [--budget n]` and `avs tools [--json]`.
@@ -75,4 +76,25 @@ export async function toolCommand(
   }
   process.stdout.write(`${JSON.stringify(res.value, null, 2)}\n`);
   return 0;
+}
+
+/**
+ * `avs skill <id>` — a director pack as a host agent reads it.
+ *
+ * The same bytes a local director gets for the craft rules, plus how to call. Piping
+ * it into `.claude/skills/` is how a host is briefed; printing it is how a person
+ * checks what the host was told.
+ */
+export function skillCommand(id: string | undefined): number {
+  if (id === undefined) {
+    process.stderr.write("usage: avs skill <agent-id>\n");
+    return 2;
+  }
+  try {
+    process.stdout.write(hostSkill(id));
+    return 0;
+  } catch (err) {
+    process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
+    return 2;
+  }
 }
