@@ -168,8 +168,11 @@ export function stageRunsFor(db: Db, runId: string): StageRun[] {
     .orderBy(asc(stageRuns.seq)).all();
 }
 
-/** Record what a run was asked for, so it can be replayed or read back later. */
-export function putRun(db: Db, row: Run): void {
+/**
+ * Record what a run was asked for, so it can be replayed or read back later.
+ * The insert shape, so a column added with a default does not break every caller.
+ */
+export function putRun(db: Db, row: typeof runs.$inferInsert): void {
   db.insert(runs).values(row).onConflictDoUpdate({ target: runs.runId, set: row }).run();
 }
 

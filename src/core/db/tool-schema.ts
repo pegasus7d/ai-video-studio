@@ -1,4 +1,4 @@
-import { integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /**
  * Every tool call a director made.
@@ -24,6 +24,13 @@ export const toolCalls = sqliteTable(
     tool: text("tool").notNull(),
     /** Which director: a pack id, `cli`, or the host. */
     caller: text("caller").notNull(),
+    /**
+     * The run this call concerns: the run it STARTED if it started one (render,
+     * redo_stage, generate), otherwise the run it read or changed. Without it a turn
+     * was findable only by its id, so "which turns led to this run" had no answer.
+     * Null for a call about no run.
+     */
+    runId: text("run_id"),
     /** JSON, as sent — including the shape that was refused. */
     args: text("args").notNull(),
     ok: integer("ok", { mode: "boolean" }).notNull(),
@@ -33,7 +40,7 @@ export const toolCalls = sqliteTable(
     durationMs: integer("duration_ms").notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   },
-  (t) => [primaryKey({ columns: [t.turnId, t.seq] })],
+  (t) => [primaryKey({ columns: [t.turnId, t.seq] }), index("tool_calls_run").on(t.runId)],
 );
 
 export type ToolCallRow = typeof toolCalls.$inferSelect;

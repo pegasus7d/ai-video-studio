@@ -123,3 +123,64 @@ describe("what an agent reads first", () => {
     expect(clean).toContain("no failures");
   });
 });
+
+/**
+ * Lineage: the turn that asked for a run, the edit it rendered, the run it came from.
+ * A run's own stages say what happened INSIDE it; these say why it exists at all.
+ */
+describe("why the run exists", () => {
+  const withTurns: TimelineFacts = {
+    ...facts,
+    origin: { fromRun: "run_parent", fromNode: "node_1", instruction: "slow it down",
+      evidence: "editor", turnId: "turn_a" },
+    turns: [
+      // Before the run: the editor read the film, was refused once, then staged.
+      { turnId: "turn_a", seq: 0, tool: "check_film", caller: "editor", ok: true,
+        durationMs: 300, endedAt: t0 - 9000 },
+      { turnId: "turn_a", seq: 1, tool: "propose_edit", caller: "editor", ok: false,
+        code: "bad-input", detail: "ops: too small", durationMs: 5, endedAt: t0 - 8000 },
+      { turnId: "turn_a", seq: 2, tool: "propose_edit", caller: "editor", ok: true,
+        durationMs: 20, endedAt: t0 - 7000 },
+      // After it: a person's render request, filed under the run it started.
+      { turnId: "turn_b", seq: 0, tool: "check_film", caller: "cli", ok: true,
+        durationMs: 100, endedAt: t0 + 60_000 },
+    ],
+  };
+  const text = renderTimeline(withTurns, {});
+
+  test("the header names the parent run, the node, the instruction and the turn", () => {
+    const head = text.split("\n\n")[0] ?? "";
+    expect(head).toContain("run_parent");
+    expect(head).toContain("node_1");
+    expect(head).toContain("slow it down");
+    expect(head).toContain("turn_a");
+    expect(head).toContain("avs timeline --run run_parent");
+  });
+
+  test("a turn before the run leads the timeline, one after it follows the stages", () => {
+    const names = timelineSteps(withTurns).map((s) => `${s.kind}:${s.name}`);
+    expect(names.indexOf("turn:turn_a")).toBeLessThan(names.indexOf("stage:brief"));
+    expect(names.indexOf("turn:turn_b")).toBeGreaterThan(names.indexOf("stage:image"));
+  });
+
+  test("each tool call nests under its turn, in seq order, refusals included", () => {
+    const names = timelineSteps(withTurns).map((s) => `${s.kind}:${s.name}`);
+    const at = names.indexOf("turn:turn_a");
+    expect(names.slice(at + 1, at + 4)).toEqual(["tool:check_film", "tool:propose_edit", "tool:propose_edit"]);
+    expect(text).toContain("bad-input: ops: too small");
+  });
+
+  test("a turn says how to read every call it made", () => {
+    expect(text).toContain("avs trace --tools --turn turn_a");
+  });
+
+  test("--failed keeps a refused call: the refusals are the interesting half", () => {
+    const failed = renderTimeline(withTurns, { failedOnly: true }).split("\n\n")[1] ?? "";
+    expect(failed).toContain("ops: too small");
+    expect(failed).not.toContain("check_film");
+  });
+
+  test("a run made from a topic says so", () => {
+    expect(renderTimeline(facts, {})).toContain("came from      a topic");
+  });
+});

@@ -70,7 +70,7 @@ export default defineTool({
       const id = hashJson(parent === undefined ? { op } : { parent, op });
       putEditNode(db, {
         id, rootRunId: run, ...(parent === undefined ? {} : { parentId: parent }),
-        op: JSON.stringify(op), instruction, evidence: ctx.caller, createdAt: new Date(),
+        op: JSON.stringify(op), instruction, evidence: ctx.caller, turnId: ctx.turnId ?? null, createdAt: new Date(),
       });
       nodes.push({ id, op });
       parent = id;

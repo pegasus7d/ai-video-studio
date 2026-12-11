@@ -76,6 +76,12 @@ tree, leads with the first failure and the slowest step, and ends every line wit
 command that shows its full detail. It records nothing new (ADR 0010); `--json` is the
 same steps, verbatim.
 
+It also says why a run exists. A re-render's header names the run it came from, the
+edit node it rendered at, the instruction and the director turn that staged it
+(`runs.from_run`/`from_node`, `edit_nodes.turn_id`). Director turns that concern the run
+(`tool_calls.run_id`: the run a call started, else the one it read or changed) appear
+in time order, before the stages or after them, with every tool call and refusal.
+
 `--unit` is the one to learn. It resolves `parents` to `stage/unit`, and because an
 artifact id *is* the content hash of its input, that walks the exact lineage of what
 produced it.

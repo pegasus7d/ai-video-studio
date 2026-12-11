@@ -33,6 +33,12 @@ export const editNodes = sqliteTable("edit_nodes", {
    * which is indistinguishable from a bug.
    */
   evidence: text("evidence").notNull().default("unknown"),
+  /**
+   * The director turn that staged this node, when one did. `evidence` says WHO; this
+   * says which turn, so the calls it made before staging can be read back. Null for
+   * a person's edit.
+   */
+  turnId: text("turn_id"),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 });
 export type EditNodeRow = typeof editNodes.$inferSelect;

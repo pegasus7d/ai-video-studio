@@ -137,6 +137,13 @@ export const runs = sqliteTable("runs", {
   fixtureDir: text("fixture_dir").notNull().default(""),
   /** The folded edit document this run rendered. "{}" for a clean render. */
   edits: text("edits").notNull().default("{}"),
+  /**
+   * The run this one re-rendered, and the edit node it rendered at. A re-render was
+   * otherwise a run with no past: its edits were recorded, not where they came from.
+   * "" for a run made from a topic.
+   */
+  fromRun: text("from_run").notNull().default(""),
+  fromNode: text("from_node").notNull().default(""),
   targetMinutes: real("target_minutes").notNull(),
   seed: integer("seed").notNull(),
   startedAt: integer("started_at", { mode: "timestamp_ms" }).notNull(),

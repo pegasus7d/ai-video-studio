@@ -23,7 +23,7 @@ export async function redoCommand(
   const [stage, ...rest] = tail;
   if (stage === undefined) {
     process.stderr.write(
-      "usage: avs redo <stage> --from-run <id> [--run-id <id>] [--edits <path>] [--set k=v]\n",
+      "usage: avs redo <stage> --from-run <id> [--run-id <id>] [--edits <path>] [--at-node <id>] [--set k=v]\n",
     );
     return 2;
   }
@@ -96,6 +96,7 @@ export async function redoCommand(
     seed: prior.seed, topic: prior.topic, sources: prior.sources,
     targetMinutes: prior.targetMinutes,
     edits, fixtureDir: prior.fixtureDir,
+    fromRun, ...(flags["at-node"] === undefined ? {} : { fromNode: flags["at-node"] }),
     force: [stage],
     onEvent: (e) => { log.event(e); report(e); },
   });

@@ -23,6 +23,7 @@ export interface ToolCallIn {
 }
 
 export interface ToolCall extends Omit<ToolCallIn, "args" | "result"> {
+  readonly runId: string | null;
   readonly args: unknown;
   readonly result?: unknown;
   readonly createdAt: Date;
@@ -34,6 +35,7 @@ export function putToolCall(db: Db, call: ToolCallIn): void {
     seq: call.seq,
     tool: call.tool,
     caller: call.caller,
+    runId: runOf(call),
     args: JSON.stringify(call.args),
     ok: call.ok,
     result: call.result === undefined ? null : JSON.stringify(call.result),
@@ -42,6 +44,20 @@ export function putToolCall(db: Db, call: ToolCallIn): void {
     durationMs: call.durationMs,
     createdAt: new Date(),
   }).onConflictDoNothing().run();
+}
+
+/**
+ * Which run a call concerns, derived HERE so no caller can forget it: the run it
+ * started (a `runId` in the result) beats the run it was pointed at (`run` in the
+ * args) — render(run_a) belongs to the run_b it made, and run_b's own row says it
+ * came from run_a. Every tool names its run `run` in and `runId` out.
+ */
+function runOf(call: ToolCallIn): string | null {
+  const field = (v: unknown, k: string): string | undefined => {
+    const x = typeof v === "object" && v !== null ? (v as Record<string, unknown>)[k] : undefined;
+    return typeof x === "string" && x !== "" ? x : undefined;
+  };
+  return field(call.result, "runId") ?? field(call.args, "run") ?? null;
 }
 
 /**
@@ -62,8 +78,22 @@ export function toolCallsFor(db: Db, turnId: string): ToolCall[] {
     .where(eq(toolCalls.turnId, turnId))
     .orderBy(asc(toolCalls.seq))
     .all()
-    .map((r) => ({
+    .map(fromRow);
+}
+
+/** Every call, from any turn, that concerns a run — in the order they were made. */
+export function toolCallsForRun(db: Db, runId: string): ToolCall[] {
+  return db.select().from(toolCalls)
+    .where(eq(toolCalls.runId, runId))
+    .orderBy(asc(toolCalls.createdAt), asc(toolCalls.seq))
+    .all()
+    .map(fromRow);
+}
+
+function fromRow(r: typeof toolCalls.$inferSelect): ToolCall {
+  return {
       turnId: r.turnId,
+      runId: r.runId,
       seq: r.seq,
       tool: r.tool,
       caller: r.caller,
@@ -74,5 +104,5 @@ export function toolCallsFor(db: Db, turnId: string): ToolCall[] {
       ...(r.detail === null ? {} : { detail: r.detail }),
       durationMs: r.durationMs,
       createdAt: r.createdAt,
-    }));
+  };
 }
