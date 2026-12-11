@@ -23,6 +23,43 @@ re-discover them. Required before changing a default in `profiles/base.yaml`.
 | 2026-12-06 | A provider may report the image size it was asked for | sidecar reads the produced file instead | — | **False.** FLUX rounds both dimensions down to a multiple of 16, so a 960x540 request returns 960x528. The manifest had been recording the request, which is a false value in a column ADR 0010 says must be the truth. | — |
 | 2026-12-06 | zoompan's `d` sets a shot's length | — | shots were 24x too long | **False.** `d` is output frames PER INPUT FRAME; `-loop 1 -t 1` fed it fps frames. One input frame per shot now. | — |
 
+## Do the stage agents obey their own packs?
+
+**2026-12-11 · every recorded call in the manifest · `scripts/eval-packs.ts`**
+
+Three of four agents shipped instructions with no number beside them, and two of those
+have pack hashes that reach `artifactId` — editing the narrator's voice invalidates
+every script the old wording wrote, with nothing measuring whether the new wording is
+better.
+
+These are not judgements of prose. They are each pack's OWN prohibitions, which is the
+only reason they can be automated: a model told "no bullet points" either used them or
+did not.
+
+| pack | calls | clean |
+|---|---|---|
+| narrator | 63 | **63 (100%)** |
+| shot-designer | 13 | **13 (100%)** |
+
+**The corpus is the manifest**, deliberately. It is what the model actually wrote, on
+real topics, at the lengths people asked for — and unlike a hand-written corpus it
+cannot drift away from the product.
+
+**The first run said 73%, and it was wrong.** It reported 27 `no-bullets` breaches by
+the narrator; every one was a `critique` call, which is *asked* for a bulleted list of
+faults. `outline` returns JSON. Both use the narrator's pack and both are different
+TASKS, so the mapping is by purpose now, not by pack. That is the fifth time in one
+evening that the harness rather than the thing was the fault — 30/15/85 on one
+instruction, 35 from an unsayable schema, and now 73 from a misrouted corpus.
+
+**What this does not say.** Nothing here judges whether narration is GOOD. It is a
+floor and a regression gate: if a pack edit makes the model start emitting headings or
+addressing the viewer, this catches it on the next run. Whether the prose is worth
+hearing is still a person's job, and pretending otherwise would turn a measurement into
+a scoreboard.
+
+---
+
 ## Does the pipeline repeat itself, and how often?
 
 **2026-12-11 · `repeats_itself`, a new film-check rule**
