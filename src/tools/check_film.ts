@@ -1,9 +1,8 @@
-import { join } from "node:path";
 import { z } from "zod";
 import { createDb } from "@core/db/client.ts";
 import { artifactsUsedBy, latestRun } from "@core/manifest.ts";
 import { timelineFromArtifact } from "@core/timeline-read.ts";
-import { defineTool } from "@core/tool.ts";
+import { defineTool, MANIFEST } from "@core/tool.ts";
 import { checkTimeline } from "@shared/film-check/timeline.ts";
 
 /**
@@ -31,8 +30,8 @@ export default defineTool({
       P0: z.number(), P1: z.number(), P2: z.number(), info: z.number(),
     }),
   }),
-  run: ({ run }) => {
-    const db = createDb(join("artifacts", "manifest.db"));
+  run: ({ run }, ctx) => {
+    const db = createDb(ctx.dbPath ?? MANIFEST);
     const runId = run ?? latestRun(db);
     if (runId === undefined) throw new Error("no runs recorded yet");
 

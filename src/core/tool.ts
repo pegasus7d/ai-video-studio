@@ -60,7 +60,16 @@ export interface ToolContext {
   /** A render is already going; one at a time on this machine. */
   readonly busy: () => boolean;
   readonly budget: ToolBudget;
+  /**
+   * Which manifest to read and write. Passed rather than opened inside each tool so
+   * a test can point at a temp file — the alternative was a module-level setter, and
+   * hidden global state in the one surface two callers share is how a tool starts
+   * behaving differently depending on who ran first.
+   */
+  readonly dbPath?: string;
 }
+
+export const MANIFEST = "artifacts/manifest.db";
 
 export interface Tool<I, O> {
   readonly meta: ToolMeta;
