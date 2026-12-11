@@ -3,7 +3,8 @@ import { z } from "zod";
 import { createDb } from "@core/db/client.ts";
 import { allTools, toolNamed } from "@core/tool-registry.ts";
 import { nextSeq, putToolCall } from "@core/tool-log.ts";
-import { MANIFEST, runTool } from "@core/tool.ts";
+import { MANIFEST } from "@core/tool.ts";
+import { runTool } from "@core/tool-run.ts";
 import { contextFor } from "@api/tool-context.ts";
 
 /**

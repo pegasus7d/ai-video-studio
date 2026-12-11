@@ -1,30 +1,6 @@
-/**
- * Enough of JSON Schema to constrain a model's output, and no more. `Record<string,
- * unknown>` would have been a name with no safety behind it — it accepts `{foo: 1}`.
- * This at least requires a `type`, and makes a misspelled `propertys` an error.
- */
-export type JsonSchema =
-  | {
-      type: "string" | "number" | "integer" | "boolean";
-      description?: string;
-      /**
-       * A closed set of permitted values.
-       *
-       * Without it a model cannot be constrained to pick FROM something, which blocks
-       * every structured-output plan here: an intent router choosing one of eight
-       * kinds, an edit op one of five verbs, a motion preset one of five names.
-       * Ollama's `format` has always accepted full JSON Schema — this type was the
-       * only thing too narrow to say it.
-       */
-      enum?: ReadonlyArray<string>;
-    }
-  | { type: "array"; items: JsonSchema; description?: string }
-  | {
-      type: "object";
-      properties: Readonly<Record<string, JsonSchema>>;
-      required?: ReadonlyArray<string>;
-      description?: string;
-    };
+import type { JsonSchema } from "@core/json-schema.ts";
+export type { JsonSchema };
+
 
 /**
  * Minimal Ollama client. Ollama is a daemon we do not own (ADR 0006): it has its own

@@ -3,7 +3,8 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createDb } from "@core/db/client.ts";
-import { budgetOf, runTool, type ToolContext } from "@core/tool.ts";
+import { budgetOf, type ToolContext } from "@core/tool.ts";
+import { runTool } from "@core/tool-run.ts";
 import proposeEdit from "@tools/propose_edit.ts";
 
 /**

@@ -182,7 +182,6 @@ persisted: they are the shapes of a run in memory.
 | `ToolResult` | type | `src/core/tool.ts` | a value or a typed refusal — tools never throw at a caller | defined |
 | `ToolRefusalCode` | type | `src/core/tool.ts` | `ToolResult` | defined |
 | `ToolBudget` | interface | `src/core/tool.ts` | how many minutes-costing calls are left; the loop's stop | defined |
-| `AnyTool` | type | `src/core/tool-registry.ts` | `Tool` — reads the generated barrel, like `AnyProvider` | defined |
 | `ComposeOut` | interface | `src/core/timeline-read.ts` | the compose artifact's `out`, inline or by path | defined |
 | `VideoProbe` | interface | `src/shared/video-probe.ts` | ffprobe's JSON — the file, not the Timeline | defined |
 | `Loudness` | interface | `src/shared/video-probe.ts` | `volumedetect` stderr; catches a silent film | defined |
@@ -193,6 +192,9 @@ persisted: they are the shapes of a run in memory.
 | `ToolCallIn` / `ToolCall` | interface | `src/core/tool-log.ts` | `toolCalls` — values at the boundary, JSON in the table | defined |
 | `ToolCallRecord` | interface | `src/core/tool.ts` | what `runTool` hands `ctx.onCall`; becomes a `ToolCallIn` | defined |
 | `TraceToolsOptions` | interface | `src/cli/trace-tools.ts` | — reads `toolCalls` for one turn | defined |
+| `Answer` | type | `src/core/agent-run.ts` | a tool call, a question, or done — the only three | defined |
+| `DirectOptions` / `DirectResult` | interface | `src/core/agent-run.ts` | one turn of the local loop | defined |
+| `AnyTool` | type | `src/core/tool.ts` | `Tool` with its parameters erased; `erase()` is the one cast | defined |
 
 ## Helpers
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
-import { runTool } from "@core/tool.ts";
+import { runTool } from "@core/tool-run.ts";
 import { toolNamed } from "@core/tool-registry.ts";
 
 /**

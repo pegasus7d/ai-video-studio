@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
-import { budgetOf, defineTool, runTool, type ToolContext } from "@core/tool.ts";
+import { budgetOf, defineTool, type ToolContext } from "@core/tool.ts";
+import { runTool } from "@core/tool-run.ts";
 
 /**
  * A tool is the one surface a director touches.
