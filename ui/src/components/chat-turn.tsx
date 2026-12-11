@@ -4,6 +4,7 @@ import {
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { TurnTrace } from "@/components/turn-trace";
+import { ThinkingTurn } from "@/components/thinking-turn";
 import { FilmCheck, type Finding } from "@/components/film-check";
 import { FrameGrid } from "@/components/frame-grid";
 import { Hero } from "@/components/hero";
@@ -51,6 +52,9 @@ export function ChatTurn({ turn }: { turn: Turn }) {
   const r = turn.reply;
   switch (r.kind) {
     case "run": return <RunTurn runId={r.runId} topic={r.topic} />;
+    // A turn still in flight. It replaces itself with its own result, so the chat
+    // does not have to re-fetch the thread to learn what happened.
+    case "thinking": return <ThinkingTurn turnId={r.turnId} />;
     case "staged": return (
       <Card className="px-3.5 py-3">
         <p className="mb-1.5 flex items-center gap-2 text-xs text-muted-foreground">

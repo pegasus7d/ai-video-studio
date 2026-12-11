@@ -13,6 +13,7 @@ export type Reply =
   | { kind: "check"; runId: string }
   | { kind: "needs-model"; instruction: string; hint: string }
   | { kind: "ask"; question: string; turnId?: string }
+  | { kind: "thinking"; turnId: string }
   | { kind: "refused"; reason: string }
   | { kind: "ignored" };
 
