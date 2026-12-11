@@ -8,15 +8,15 @@ import { checkTimeline } from "@shared/film-check/timeline.ts";
 import { parseTimeline } from "@core/timeline.ts";
 import { replyTo, type ChatContext } from "@api/chat-reply.ts";
 import { splitNotes } from "@shared/split-notes.ts";
-import { spawnRun } from "@api/spawn-run.ts";
-import { submitEdit } from "@api/submit-edit.ts";
-import { editNodesFor, putEditNode } from "@core/edit-store.ts";
+import { contextFor as toolContext } from "@api/tool-context.ts";
+import { runTool } from "@core/tool.ts";
+import generateTool from "@tools/generate.ts";
+import proposeEditTool from "@tools/propose_edit.ts";
+import renderTool from "@tools/render.ts";
+import { editNodesFor } from "@core/edit-store.ts";
 import { consumeUploads } from "@api/upload-store.ts";
 import { appendMessage, listThreads, renameThread } from "@core/thread-store.ts";
 import { threads } from "@api/threads.ts";
-import { hashJson } from "@core/hash.ts";
-import { allStages } from "@core/registry.ts";
-import { topoSort } from "@pipeline/topo.ts";
 import * as live from "@api/live.ts";
 
 /**
@@ -82,7 +82,8 @@ export function chat(): Hono {
           (a): a is { name: string } => typeof (a as { name?: unknown })?.name === "string",
         )
       : [];
-    const reply = replyTo(text, contextFor(runId, head));
+    const chatContext = contextFor(runId, head);
+    const reply = replyTo(text, chatContext);
 
     if (threadId !== undefined) {
       appendMessage(db(), {
@@ -105,59 +106,68 @@ export function chat(): Hono {
 
     switch (reply.kind) {
       case "generate": {
-        const id = `run_${Date.now().toString(36)}`;
-        // The words choose the renderer. `fast-animated` differs from `hybrid-fast`
-        // in one line of its route — the renderer seam doing what ADR 0005 said
-        // it would — and costs about a second of wall clock per second of video
-        // against ffmpeg's near-realtime.
-        const asked = typeof body["profile"] === "string" ? body["profile"] : undefined;
-        const profileId = asked ?? (reply.animated ? "fast-animated" : "hybrid-fast");
-        spawnRun({
-          runId: id, profileId,
-          formatId: String(body["format"] ?? "long"),
-          projectId: id, fixtureDir: "fixtures/demo",
-          // The brief comes from the sentence: "a 10 second reel with three
-          // images" is a whole specification, and it is also the smallest useful
-          // test of a renderer change — three images is four minutes of GPU
-          // where fourteen is nineteen.
-          minutes: reply.minutes ?? Number(body["minutes"] ?? 4),
-          ...(reply.images === undefined ? {} : { images: reply.images }),
-          stages: topoSort(allStages()).map((s) => s.kind),
-          topic: reply.topic,
-          ...(sources === undefined ? {} : { sources }),
+        // Through the tool, so the chat box, the CLI and a director all start a film
+        // the same way — and every one of them meets the same gates.
+        const ctx = toolContext({
+          caller: "chat",
           ...(threadId === undefined
-            ? {}
-            : { threadId, attachments: attachments.map((a) => a.name) }),
+            ? {} : { threadId, attachments: attachments.map((a) => a.name) }),
+          ...(typeof body["profile"] === "string" ? { profileId: body["profile"] } : {}),
+          formatId: String(body["format"] ?? "long"),
+          minutes: reply.minutes ?? Number(body["minutes"] ?? 4),
+          ...(sources === undefined ? {} : { sources }),
         });
-        const out = { kind: "run", runId: id, topic: reply.topic };
+        const res = await runTool(generateTool as never, {
+          topic: reply.topic,
+          animated: reply.animated,
+          ...(reply.images === undefined ? {} : { images: reply.images }),
+        } as never, ctx);
+        if (!res.ok) {
+          const refused = { kind: "refused", error: res.detail, code: res.code };
+          remember(refused);
+          return c.json(refused, res.code === "busy" ? 409 : 400);
+        }
+        const out = {
+          kind: "run", runId: (res.value as { runId: string }).runId, topic: reply.topic,
+        };
         remember(out);
         return c.json(out, 202);
       }
 
       case "staged": {
-        // Committed as a chain so undo steps back through one op at a time.
-        let parent = head;
-        const nodes = [];
-        for (const op of reply.ops) {
-          const id = hashJson(parent === undefined ? { op } : { parent, op });
-          putEditNode(db(), {
-            id, rootRunId: runId ?? "", ...(parent === undefined ? {} : { parentId: parent }),
-            op: JSON.stringify(op), instruction: text.trim(),
-            evidence: "deterministic", createdAt: new Date(),
-          });
-          nodes.push({ id, op });
-          parent = id;
+        // Through the tool, which re-checks every op against the timeline before a
+        // row exists. The chat already parsed them, so this is belt and braces —
+        // and it is the ONLY check a director gets, so it has to live here.
+        const ctx = toolContext({ caller: "chat" });
+        const res = await runTool(proposeEditTool as never, {
+          run: runId ?? "",
+          facts: chatContext.shots,
+          ops: reply.ops,
+          instruction: text.trim(),
+          ...(head === undefined ? {} : { head }),
+        } as never, ctx);
+        if (!res.ok) {
+          const refused = { kind: "refused", error: res.detail, code: res.code };
+          remember(refused);
+          return c.json(refused, 400);
         }
-        const out = { kind: "staged", nodes, head: parent, described: reply.described };
+        const v = res.value as { nodes: unknown[]; head: string; described: string[] };
+        const out = { kind: "staged", nodes: v.nodes, head: v.head, described: v.described };
         remember(out);
         return c.json(out, 201);
       }
 
       case "render": {
-        const { status, body: out } = await submitEdit(reply.fromRun, {}, reply.atNode);
-        const msg = { kind: status === 202 ? "run" : "refused", ...out };
+        const ctx = toolContext({ caller: "chat" });
+        const res = await runTool(renderTool as never, {
+          run: reply.fromRun,
+          ...(reply.atNode === undefined ? {} : { head: reply.atNode }),
+        } as never, ctx);
+        const msg = res.ok
+          ? { kind: "run", ...(res.value as Record<string, unknown>) }
+          : { kind: "refused", error: res.detail, code: res.code };
         remember(msg);
-        return c.json(msg, status as 200);
+        return c.json(msg, (res.ok ? 202 : res.code === "busy" ? 409 : 400) as 200);
       }
 
       case "undo": {

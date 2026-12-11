@@ -21,7 +21,10 @@ const ctx = (over: Partial<ToolContext> = {}): ToolContext => ({
   caller: "test",
   busy: () => false,
   budget: budgetOf(2),
-  spawn: (req) => { started.push(req as unknown as Record<string, unknown>); return "run_fake"; },
+  spawn: async (req) => {
+    started.push(req as unknown as Record<string, unknown>);
+    return "run_fake";
+  },
   ...over,
 });
 

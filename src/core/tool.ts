@@ -73,7 +73,7 @@ export interface ToolContext {
    * without this is a read-only caller that cannot start work BY CONSTRUCTION —
    * which is a stronger guarantee than a rule saying it should not.
    */
-  readonly spawn?: (req: RunRequest) => string;
+  readonly spawn?: (req: RunRequest) => Promise<string>;
 }
 
 /**

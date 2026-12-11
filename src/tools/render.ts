@@ -23,9 +23,9 @@ export default defineTool({
       .describe("Render at this edit node; omit for the history's current head."),
   }),
   output: z.strictObject({ runId: z.string() }),
-  run: ({ run, head }, ctx) => {
+  run: async ({ run, head }, ctx) => {
     if (ctx.spawn === undefined) throw new Error("this caller cannot start runs");
-    const runId = ctx.spawn({
+    const runId = await ctx.spawn({
       kind: "render",
       fromRun: run,
       ...(head === undefined ? {} : { atNode: head }),
