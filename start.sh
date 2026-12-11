@@ -4,8 +4,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# Ollama: the LLM (script) and embeddings
-ollama list >/dev/null 2>&1 || { brew services start ollama; until ollama list >/dev/null 2>&1; do sleep 1; done; }
+# Ollama: the LLM (script) and embeddings. Runs as ~/Library/LaunchAgents/local.ollama.plist
+# (a copy of brew's with OLLAMA_MAX_LOADED_MODELS=1 — brew rewrites its own plist, ADR 0006).
+export OLLAMA_MAX_LOADED_MODELS=1   # what `avs doctor` checks
+ollama list >/dev/null 2>&1 || { launchctl kickstart "gui/$(id -u)/local.ollama"; until ollama list >/dev/null 2>&1; do sleep 1; done; }
 for m in qwen2.5:7b-instruct nomic-embed-text; do
   ollama list | grep -q "^$m" || ollama pull "$m"
 done
