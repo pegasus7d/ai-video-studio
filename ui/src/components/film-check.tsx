@@ -22,6 +22,21 @@ export interface Finding {
   message: string;
 }
 
+export type EvidenceState = "passed" | "failed" | "not_run";
+
+/** "12 passed · not run: text_below_floor, …" — so a clean card is never read as a full one. */
+function EvidenceLine({ evidence }: { evidence: Record<string, EvidenceState> | undefined }) {
+  if (evidence === undefined) return null;
+  const all = Object.entries(evidence);
+  const passed = all.filter(([, s]) => s === "passed").length;
+  const notRun = all.filter(([, s]) => s === "not_run").map(([r]) => r);
+  return (
+    <p className="mt-1.5 text-[11px] text-muted-foreground/80">
+      {passed} passed{notRun.length > 0 && ` · not run: ${notRun.join(", ")}`}
+    </p>
+  );
+}
+
 /**
  * The server already ranks, in `film-check/rules.ts`. This repeats it because
  * the card renders whatever JSON it is handed, and a P2 displayed above a P0
@@ -37,7 +52,10 @@ const TONE: Record<Finding["level"], string> = {
   info: "text-muted-foreground",
 };
 
-export function FilmCheck({ findings }: { findings: Finding[] | undefined }) {
+export function FilmCheck({ findings, evidence }: {
+  findings: Finding[] | undefined;
+  evidence?: Record<string, EvidenceState> | undefined;
+}) {
   if (findings === undefined) {
     return (
       <Card className="flex items-center gap-2 px-3.5 py-2 text-sm text-muted-foreground">
@@ -58,6 +76,7 @@ export function FilmCheck({ findings }: { findings: Finding[] | undefined }) {
           It measures timing, pacing and whether the words can be read. It cannot see a
           frame, so it cannot tell you the pictures are right.
         </p>
+        <EvidenceLine evidence={evidence} />
       </Card>
     );
   }
@@ -90,6 +109,7 @@ export function FilmCheck({ findings }: { findings: Finding[] | undefined }) {
           </li>
         ))}
       </ul>
+      <EvidenceLine evidence={evidence} />
     </Card>
   );
 }
