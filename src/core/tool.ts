@@ -20,9 +20,8 @@ export interface ToolMeta {
   readonly name: string;
   /** Writes rows or spawns work. Read-only tools skip every gate. */
   readonly mutates: boolean;
+  /** `minutes` draws on the caller's budget; `ms` is free. */
   readonly costs: ToolCost;
-  /** Needs a person's explicit yes before it runs. */
-  readonly approval: boolean;
   /** Offerable to the local 7B: its input must be flat and enum-constrained. */
   readonly local: boolean;
   /** One line, shown to a caller choosing between tools. */
@@ -30,18 +29,37 @@ export interface ToolMeta {
 }
 
 /**
- * What the caller knows that the tool does not.
+ * How many minutes-costing calls this caller has left.
  *
- * `approved` is set by the chat only on an explicit render intent and by the CLI only
- * on `--approve`. The local loop never sets it, which is the mechanism behind "a render
- * needs a person's yes" rather than a sentence in a prompt that a model may ignore.
+ * Nothing here asks a person's permission. The acts a director performs are
+ * reversible — edit rows are append-only, undo moves the head, no tool deletes
+ * anything — so a prompt before each one would be friction without safety.
+ *
+ * Time is the thing that is not reversible. A render is twenty to forty minutes of
+ * GPU on a fanless 16 GB machine that can only do one at a time, so the guard against
+ * a loop that renders four times is a budget that runs out. It doubles as the loop's
+ * termination: a director cannot spin, because spinning costs.
+ *
+ * Only a successful call spends. A refusal costs nothing, or a model could starve
+ * itself out of the turn by making two mistakes.
  */
+export interface ToolBudget {
+  readonly left: () => number;
+  readonly spend: () => void;
+}
+
+export const budgetOf = (n: number): ToolBudget => {
+  let left = Math.max(0, n);
+  return { left: () => left, spend: () => { left = Math.max(0, left - 1); } };
+};
+
+/** What the caller knows that the tool does not. */
 export interface ToolContext {
   /** Recorded as the author of anything this call writes. */
   readonly caller: string;
-  readonly approved: boolean;
   /** A render is already going; one at a time on this machine. */
   readonly busy: () => boolean;
+  readonly budget: ToolBudget;
 }
 
 export interface Tool<I, O> {
@@ -51,7 +69,8 @@ export interface Tool<I, O> {
   readonly run: (args: I, ctx: ToolContext) => O | Promise<O>;
 }
 
-export type ToolRefusalCode = "bad-input" | "bad-output" | "needs-approval" | "busy" | "failed";
+export type ToolRefusalCode =
+  | "bad-input" | "bad-output" | "busy" | "budget-spent" | "failed";
 
 export type ToolResult<O> =
   | { readonly ok: true; readonly value: O }
@@ -77,16 +96,14 @@ export async function runTool<I, O>(
     return { ok: false, code: "bad-input", detail: issues(parsed.error) };
   }
 
-  if (tool.meta.mutates) {
-    if (tool.meta.approval && !ctx.approved) {
-      return {
-        ok: false, code: "needs-approval",
-        detail: `${tool.meta.name} costs ${tool.meta.costs} and needs the person's yes first`,
-      };
-    }
-    if (ctx.busy()) {
-      return { ok: false, code: "busy", detail: "a render is already going; one at a time" };
-    }
+  if (tool.meta.mutates && ctx.busy()) {
+    return { ok: false, code: "busy", detail: "a render is already going; one at a time" };
+  }
+  if (tool.meta.costs === "minutes" && ctx.budget.left() <= 0) {
+    return {
+      ok: false, code: "budget-spent",
+      detail: `no minutes left in this turn; ${tool.meta.name} would spend real GPU time`,
+    };
   }
 
   let raw: O;
@@ -100,6 +117,7 @@ export async function runTool<I, O>(
   if (!checked.success) {
     return { ok: false, code: "bad-output", detail: issues(checked.error) };
   }
+  if (tool.meta.costs === "minutes") ctx.budget.spend();
   return { ok: true, value: checked.data };
 }
 

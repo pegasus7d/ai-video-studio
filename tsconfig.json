@@ -29,7 +29,8 @@
       "@stages/*":    ["src/stages/*"],
       "@providers/*": ["src/providers/*"],
       "@shared/*":    ["src/shared/*"],
-      "@generated/*": ["src/generated/*"]
+      "@generated/*": ["src/generated/*"],
+      "@tools/*": ["src/tools/*"]
     }
   },
   "include": ["src", "test", "plopfile.ts"],

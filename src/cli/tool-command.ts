@@ -1,0 +1,78 @@
+import { z } from "zod";
+import { allTools, toolNamed } from "@core/tool-registry.ts";
+import { budgetOf, runTool, type ToolContext } from "@core/tool.ts";
+
+/**
+ * `avs tool <name> [--json '<args>'] [--budget n]` and `avs tools [--json]`.
+ *
+ * One adapter for every tool, rather than a hand-written verb each. Ten verbs would
+ * be ten places to forget a gate, and a tool added tomorrow would be unreachable
+ * until someone wrote its command; this way the barrel is the surface.
+ *
+ * `avs tools --json` is also what a host agent reads to learn the shapes — the same
+ * schemas the tools validate against, so a host cannot be told one thing and checked
+ * against another.
+ */
+const cliContext = (flags: Record<string, string>): ToolContext => ({
+  caller: "cli",
+  // The CLI is a person at a keyboard: they are the thing stopping a runaway loop.
+  busy: () => false,
+  budget: budgetOf(Number(flags["budget"] ?? 1)),
+});
+
+export async function toolsCommand(flags: Record<string, string>): Promise<number> {
+  const tools = allTools();
+  if (flags["json"] !== undefined) {
+    const payload = tools.map((t) => ({
+      name: t.meta.name,
+      summary: t.meta.summary,
+      mutates: t.meta.mutates,
+      costs: t.meta.costs,
+      local: t.meta.local,
+      input: z.toJSONSchema(t.input),
+    }));
+    process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
+    return 0;
+  }
+  const width = Math.max(...tools.map((t) => t.meta.name.length));
+  for (const t of tools) {
+    const cost = t.meta.costs === "minutes" ? "minutes" : "      ";
+    process.stdout.write(`  ${t.meta.name.padEnd(width)}  ${cost}  ${t.meta.summary}\n`);
+  }
+  return 0;
+}
+
+export async function toolCommand(
+  name: string | undefined,
+  flags: Record<string, string>,
+): Promise<number> {
+  if (name === undefined) {
+    process.stderr.write("usage: avs tool <name> [--json '<args>']\n");
+    return 2;
+  }
+  const tool = toolNamed(name);
+  if (tool === undefined) {
+    const known = allTools().map((t) => t.meta.name).join(", ");
+    process.stderr.write(`no tool named ${name}. Registered: ${known}\n`);
+    return 2;
+  }
+
+  let args: unknown = {};
+  const raw = flags["json"];
+  if (raw !== undefined && raw !== "true") {
+    try {
+      args = JSON.parse(raw);
+    } catch {
+      process.stderr.write(`--json was not valid JSON: ${raw}\n`);
+      return 2;
+    }
+  }
+
+  const res = await runTool(tool, args as never, cliContext(flags));
+  if (!res.ok) {
+    process.stderr.write(`${res.code}: ${res.detail}\n`);
+    return 1;
+  }
+  process.stdout.write(`${JSON.stringify(res.value, null, 2)}\n`);
+  return 0;
+}

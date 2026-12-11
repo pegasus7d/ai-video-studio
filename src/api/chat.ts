@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { join } from "node:path";
 import { createDb } from "@core/db/client.ts";
+import { timelineFromArtifact } from "@core/timeline-read.ts";
 import { artifactsUsedBy } from "@core/manifest.ts";
 import { shotFacts, type TimelineLike } from "@api/edit-graph.ts";
 import { checkTimeline } from "@shared/film-check/timeline.ts";
@@ -28,7 +29,7 @@ const db = (): ReturnType<typeof createDb> => createDb(join("artifacts", "manife
 
 function timelineOf(runId: string): TimelineLike | undefined {
   const compose = artifactsUsedBy(db(), runId).find((a) => a.stage === "compose");
-  return (compose?.out as { timeline?: TimelineLike } | null)?.timeline;
+  return timelineFromArtifact(compose?.out as never) as TimelineLike | undefined;
 }
 
 /** The thread stands on a run; everything else is read from it. */

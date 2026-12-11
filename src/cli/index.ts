@@ -9,6 +9,7 @@ import { diagnose, fetchWeights } from "@cli/doctor.ts";
 import { trace } from "@cli/trace.ts";
 import { diffPromptsCommand } from "@cli/diff-command.ts";
 import { checkFilmCommand } from "@cli/check-film-command.ts";
+import { toolCommand, toolsCommand } from "@cli/tool-command.ts";
 import { redoCommand } from "@cli/redo-command.ts";
 import { USAGE } from "@cli/usage.ts";
 import { parseFlags } from "@cli/flags.ts";
@@ -25,6 +26,14 @@ async function main(argv: string[]): Promise<number> {
 
   if (command === "check-film") {
     return checkFilmCommand(parseFlags(tail));
+  }
+
+  if (command === "tools") {
+    return await toolsCommand(parseFlags(tail));
+  }
+
+  if (command === "tool") {
+    return await toolCommand(tail[0], parseFlags(tail.slice(1)));
   }
 
   if (command === "diff-prompts") {
