@@ -17,7 +17,10 @@ export default defineTool({
     name: "generate",
     mutates: true,
     costs: "minutes",
-    local: true,
+    // Not offered to a local director. A topic is free-form text, and an agent that
+    // can invent one can start a forty-minute render about something nobody asked
+    // for. The chat calls this directly, with a topic parsed from a real sentence.
+    local: false,
     summary: "Make a new film about a topic. Costs real minutes of GPU.",
   },
   input: z.strictObject({

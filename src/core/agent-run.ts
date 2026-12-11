@@ -31,6 +31,15 @@ export interface DirectOptions {
   readonly turnId: string;
   /** Hard stop. Not advice — a loop that can spin is one that will. */
   readonly maxCalls?: number;
+  /**
+   * Arguments merged into every tool call, overriding whatever the model said.
+   *
+   * Which run, what the shots are, the person's own sentence: facts the caller
+   * already holds. Making a model echo a fourteen-shot array back is tokens spent
+   * on transcription, and a transcription error becomes a refusal it cannot
+   * understand. See `INJECTED` in decision.ts for what belongs here.
+   */
+  readonly inject?: Readonly<Record<string, unknown>>;
 }
 
 export interface DirectResult {
@@ -105,7 +114,8 @@ export async function direct(opts: DirectOptions): Promise<DirectResult> {
       continue;
     }
 
-    const res = await runTool(tool, answer.args, ctx);
+    const args = { ...(answer.args as Record<string, unknown>), ...(opts.inject ?? {}) };
+    const res = await runTool(tool, args, ctx);
     if (res.ok) {
       if (tool.meta.mutates) acted = true;
       log.push(`${tool.meta.name}: ${summarise(res.value)}`);
