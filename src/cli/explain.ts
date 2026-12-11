@@ -22,6 +22,8 @@ export interface RunFacts {
   }>;
   readonly stages: ReadonlyArray<{
     stage: string; providerId: string; produced: number; reused: number; durationMs: number;
+    /** The sidecar's own figure. `ps` RSS lies about MLX, so this is the only one. */
+    peakMemoryGB?: number | undefined;
   }>;
   readonly findings: ReadonlyArray<{ level: string; rule: string; message: string }>;
   readonly video?: {
@@ -58,9 +60,12 @@ export function explainRun(f: RunFacts): string {
   // stage, and a table in pipeline order buries the answer in the middle.
   out.push("where the time went:");
   for (const s of [...f.stages].sort((a, b) => b.durationMs - a.durationMs)) {
+    // Absent, not zero: "this run did not measure it" and "it used no memory" are
+    // different claims and only one of them is ever true.
+    const peak = s.peakMemoryGB === undefined ? "" : `  peak ${s.peakMemoryGB.toFixed(1)} GB`;
     out.push(
       `  ${s.stage.padEnd(8)} ${secs(s.durationMs).padStart(8)}  ` +
-      `${s.produced} made, ${s.reused} reused  [${s.providerId}]`,
+      `${s.produced} made, ${s.reused} reused  [${s.providerId}]${peak}`,
     );
   }
   out.push("");
@@ -68,8 +73,12 @@ export function explainRun(f: RunFacts): string {
   out.push("the file:");
   out.push(f.video === undefined
     ? "  no video — this run never reached a render"
-    : `  ${secs(f.video.durationMs)}  ${f.video.width}x${f.video.height}` +
-      `  audio ${f.video.peakDb ?? "?"} dB peak`);
+    // "not measured" rather than "?": a question mark reads as a missing value in
+    // the file, when it means nobody looked.
+    : `  ${secs(f.video.durationMs)}  ${f.video.width}x${f.video.height}  ` +
+      (f.video.peakDb === undefined
+        ? "audio not measured"
+        : `audio ${f.video.peakDb} dB peak`));
   out.push("");
 
   out.push("what the check says:");
