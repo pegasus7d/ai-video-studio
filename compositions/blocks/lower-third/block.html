@@ -1,0 +1,41 @@
+<!-- lower-third. Ported from HyperFrames' lt-clean-bar (Apache-2.0, ../LICENSE.hyperframes);
+     changes in block.yaml `origin`. Motion is self-contained in mount() below. -->
+<template>
+  <div class="lt3">
+    <div class="lt3-card">
+      <div class="lt3-tab"></div>
+      <div class="lt3-body">
+        <div class="lt3-name" data-var="name"></div>
+        <div class="lt3-detail" data-var="detail"></div>
+      </div>
+    </div>
+  </div>
+</template>
+<style>
+  .lt3 { position: absolute; inset: 0; container-type: size; }
+  .lt3-card { position: absolute; left: 6.25cqw; bottom: 10cqh; display: flex; align-items: stretch; border-radius: 1.5cqh;
+              overflow: hidden; box-shadow: 0 1.3cqh 4cqh rgba(15, 17, 21, .18); max-width: 70cqw; }
+  .lt3.right .lt3-card { left: auto; right: 6.25cqw; }
+  .lt3-tab { width: 1.1cqh; flex-shrink: 0; }
+  .lt3-body { background: #fff; padding: 2cqh 3.7cqh 2.2cqh 2.8cqh; display: flex; flex-direction: column; gap: .65cqh; }
+  .lt3-name { font: 700 4.8cqh "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0f1115; line-height: 1.06;
+              letter-spacing: -.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lt3-detail { font: 400 2.5cqh "Helvetica Neue", Helvetica, Arial, sans-serif; color: #5a6170; line-height: 1.2; white-space: nowrap; }
+  .lt3-detail:empty { display: none; }
+</style>
+<script>
+  window.__blocks = window.__blocks || {};
+  window.__blocks["lower-third"] = function (tl, host, p, at, dur, s) {
+    var q = function (sel) { return host.querySelector(sel); };
+    if (p.side === "right") q(".lt3").classList.add("right");
+    q(".lt3-tab").style.background = p.accent;
+    var from = p.side === "right" ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)";
+    var k = Math.min(1, dur / 1.4), out = Math.max(s.in + 0.95 * k, at + dur - 0.45 * k);
+    // Card wipes in, the tab grows, the text rises a beat behind it.
+    tl.fromTo(q(".lt3-card"), { clipPath: from }, { clipPath: "inset(0 0% 0 0%)", duration: 0.55 * k, ease: "power3.out" }, s.in + 0.1 * k);
+    tl.fromTo(q(".lt3-tab"), { scaleY: 0, transformOrigin: "50% 0%" }, { scaleY: 1, duration: 0.45 * k, ease: "power2.out" }, s.in + 0.28 * k);
+    tl.fromTo(q(".lt3-name"), { y: "2cqh", opacity: 0 }, { y: "0cqh", opacity: 1, duration: 0.5 * k, ease: "power3.out" }, s.in + 0.34 * k);
+    tl.fromTo(q(".lt3-detail"), { y: "2cqh", opacity: 0 }, { y: "0cqh", opacity: 1, duration: 0.5 * k, ease: "power3.out" }, s.in + 0.44 * k);
+    tl.to(q(".lt3-card"), { y: "1.7cqh", opacity: 0, duration: 0.35 * k, ease: "power2.in" }, out);
+  };
+</script>

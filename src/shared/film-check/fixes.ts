@@ -1,4 +1,4 @@
-import type { EditOp } from "@core/edits.ts";
+import type { ShotOp } from "@core/edits.ts";
 import type { FilmFinding, FilmRule } from "@shared/film-check/rules.ts";
 
 /**
@@ -71,7 +71,7 @@ export const MECHANICAL = ["last_line_short", "move_imperceptible", "move_lurch"
 export function fixFor(
   finding: FilmFinding,
   shots: ReadonlyArray<ShotLike>,
-): EditOp | undefined {
+): ShotOp | undefined {
   switch (finding.rule) {
     case "last_line_short": {
       // The last shot holds until the line can be read. The shortfall is added to

@@ -4,6 +4,7 @@ import { requirements, type Requirement } from "@core/timeline-upgrade.ts";
 import { escapeHtml, type CompositionOptions } from "@shared/composition.ts";
 import { groupIntoLines } from "@shared/composition/caption-lines.ts";
 import { captionTweens, elementTweens, shotTweens, type Placed, type ShotPlan } from "@shared/composition/v2-motion.ts";
+import { blockHead, blockMarkup, blockMounts, blocksFor } from "@shared/composition/v2-blocks.ts";
 
 /**
  * Timeline v2 as a HyperFrames composition (ADR 0017, ADR 0018).
@@ -19,7 +20,7 @@ import { captionTweens, elementTweens, shotTweens, type Placed, type ShotPlan } 
  * A v2 that needs nothing new never comes here — the renderer draws it as the v1 it
  * is, so a still film is the same HTML whichever version carried it.
  */
-export const BROWSER_DRAWS: ReadonlySet<Requirement> = new Set(["elements", "transitions", "captionMotion", "audioTrim"]);
+export const BROWSER_DRAWS: ReadonlySet<Requirement> = new Set(["elements", "transitions", "captionMotion", "audioTrim", "blocks"]);
 
 const secs = (ms: number): string => String(Math.round(ms) / 1000);
 const pct = (v: number): string => `${(v * 100).toFixed(4)}%`;
@@ -28,12 +29,14 @@ export function toCompositionV2(t: TimelineV2, opts: CompositionOptions): string
   const cannot = [...requirements(t)].filter((r) => !BROWSER_DRAWS.has(r));
   if (cannot.length > 0) {
     throw new Error(`this timeline needs ${cannot.join(", ")}, which browser/hyperframes cannot draw yet: ` +
-      "video waits on frame extraction (plan 07 S6), blocks on the block directory (S5)");
+      "video waits on frame extraction (plan 07 S6)");
   }
   const [seg, ...more] = t.segments;
   if (seg === undefined || more.length > 0) throw new Error("toCompositionV2: draws exactly one segment");
   const { width, height } = t.canvas;
   const asset = (id: string): string => escapeHtml(`${opts.assetBase}/${t.assets[id] ?? id}`);
+  const all = [...seg.shots.flatMap((s) => s.elements), ...seg.overlays];
+  const blocks = blocksFor(all);
 
   let n = 0;
   const placed: Placed[] = [];
@@ -44,7 +47,7 @@ export function toCompositionV2(t: TimelineV2, opts: CompositionOptions): string
     return `
         <div class="el" id="${dom}" data-el="${escapeHtml(e.id)}"
              style="left:${pct(f.x)};top:${pct(f.y)};width:${pct(f.w)};height:${pct(f.h)};z-index:${e.z}"
-          ><div class="in" id="${dom}i">${content(e, asset)}</div></div>`;
+          ><div class="in" id="${dom}i">${e.kind === "block" ? blockMarkup(e, blocks) : content(e, asset)}</div></div>`;
   };
 
   const shots = [...seg.shots].sort((a, b) => a.startMs - b.startMs);
@@ -112,7 +115,7 @@ export function toCompositionV2(t: TimelineV2, opts: CompositionOptions): string
                   font: 700 ${Math.round(height * 0.052)}px ui-sans-serif, sans-serif; text-shadow: 0 2px 10px rgba(0,0,0,.9); }
       .cue b { display: inline-block; color: #fff; }
       .cue.karaoke b { color: rgba(255,255,255,.55); }
-    </style>
+    </style>${blockHead(blocks, all)}
   </head>
   <body>
     <div id="root" data-composition-id="main"
@@ -120,7 +123,7 @@ export function toCompositionV2(t: TimelineV2, opts: CompositionOptions): string
     </div>
     <script>
       window.__timelines = window.__timelines || {};
-      const timeline = gsap.timeline({ paused: true });${shotTweens(plans)}${elementTweens(placed, t.canvas)}${captionTweens(lines, style)}
+      const timeline = gsap.timeline({ paused: true });${shotTweens(plans)}${elementTweens(placed, t.canvas)}${captionTweens(lines, style)}${blockMounts(placed, blocks)}
       window.__timelines.main = timeline;
     </script>
   </body>

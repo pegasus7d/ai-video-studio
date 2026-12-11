@@ -66,6 +66,7 @@ export function decisionSchema(tools: ReadonlyArray<AnyTool>): JsonSchema {
             },
           },
           stage: { type: "string", description: "redo_stage only: which stage." },
+          query: { type: "string", description: "find_block only: what the block is for, in a few words." },
         },
       },
       ask: {

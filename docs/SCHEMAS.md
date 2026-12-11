@@ -47,6 +47,10 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `RunContext` | interface | `src/core/run-context.ts` | — | defined |
 | `Backend` | zod + type | `src/core/provider.ts` | — | defined |
 | `EditOp` | zod + type | `src/core/edits.ts` | — | defined |
+| `ShotOp` | type | `src/core/edits.ts` | `EditOp` (all but `overlay`) | defined |
+| `BlockManifest` | zod + type | `src/core/block.ts` | `compositions/blocks/<id>/block.yaml` (ADR 0022) | defined |
+| `BlockVariable` | zod + type | `src/core/block.ts` | `BlockManifest` | defined |
+| `Block` | type | `src/core/block.ts` | `BlockManifest` + `block.html` | defined |
 | `Edits` | zod + type | `src/core/edits.ts` | `KenBurnsRect` | defined |
 | `MOTION` / `MotionPreset` | const + type | `src/core/edits.ts` | `KenBurnsRect` | defined |
 | `EditNode` | zod + type | `src/core/edit-history.ts` | `EditOp` | defined |
@@ -78,6 +82,7 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `UseUploads` | interface | `ui/src/lib/use-uploads.ts` | `Attachment` | defined |
 | `ThreadSummary` / `UseThread` | interface | `ui/src/lib/use-thread.ts` | mirrors `Thread` | defined |
 | `OpRefusal` | type | `src/shared/edit-check.ts` | — | defined |
+| `FilmFacts` | type | `src/shared/edit-check.ts` | canvas + `Block` map a block op is checked against | defined |
 | `Intent` | type | `src/shared/intent.ts` | `EditOp` | defined |
 | `ChatMessage` | type | `src/api/chat-reply.ts` | `EditOp` | defined |
 | `ChatContext` | interface | `src/api/chat-reply.ts` | `ShotFacts` | defined |
