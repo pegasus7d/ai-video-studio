@@ -42,7 +42,8 @@
     "gen:tools": "bun run scripts/gen-tools.ts",
     "tools:check": "bun run scripts/gen-tools.ts --check",
     "gen:skills": "bun run scripts/gen-skills.ts",
-    "skills:check": "bun run scripts/gen-skills.ts --check"
+    "skills:check": "bun run scripts/gen-skills.ts --check",
+    "gen:agent": "bun run scripts/gen-agent.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

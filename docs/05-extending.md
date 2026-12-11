@@ -94,3 +94,24 @@ the opposite.
 Before defining any schema, table, IR type or stage IO shape, check `docs/SCHEMAS.md` and
 add your row. It records names and owners, never fields — a second copy of a shape is the
 drift ADR 0008 exists to prevent.
+
+## Add an agent
+
+`bun run gen:agent --id <name> --role director [--tools read_timeline,propose_edit]`
+
+It writes `agents/<name>/AGENT.md` and nothing else — `git status` afterwards shows one
+new directory and no change under `src/`. Edit the TODOs, name it in a profile's
+`director:` line, and `bun run agents:check`. A director is discovered at run time, the
+way `profiles/` are; there is no registry to remember.
+
+A **stage** agent is different and is bound to its provider by nature: the provider
+composes that pack because the provider IS that agent. Its pack hash reaches
+`artifactId`, so editing its instruction invalidates what the old wording produced.
+
+## Add a tool
+
+One file in `src/tools/`, then `bun run gen:tools`. The barrel is generated and
+`tools:check` fails if it is stale, because a tool on disk but not in the barrel is a
+verb a director reads about in its pack and cannot call. Input must be `strictObject`:
+`z.object` strips unknown keys, so a model's misspelled argument would vanish and the
+tool would run on defaults.
