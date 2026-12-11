@@ -1,0 +1,27 @@
+
+14 shots · 20 utterances · pack cd085e64 · qwen2.5:7b-instruct
+
+ok    11702ms  ASK "Should we remove the redundant shots abo…" make it punchier
+ok     5610ms  ASK "Should we consider removing shot-0005, w…" the middle drags
+ok    14847ms  acted 3 ops                        tighten the opening
+ok     7701ms  ASK "Should I also make the transitions betwe…" more dynamic overall
+ok     6706ms  ASK "Should we emphasize the expedition's bac…" punch up the first half
+ok    10087ms  acted 1 ops                        drop the dullest bit
+ok     3955ms  ASK "Which shot feels weakest to you?…" lose the weakest shot
+ok     7534ms  ASK "Should the middle shots be shortened to …" everything after the middle is slow
+ok    19181ms  acted 3 ops                        slow everything down
+ok    14776ms  acted 2 ops                        this feels like slides
+FAIL   6435ms  ASK "Should the first shot be extended to 18.…" give the first shot more room
+FAIL  11099ms  acted 1 ops                        the last shot is too short
+ok    16756ms  acted 3 ops                        add some movement throughout
+ok    11038ms  acted 1 ops                        make the opening hold still
+ok    15064ms  acted 3 ops                        turn the narration down a bit
+FAIL   7896ms  ASK "Should I also adjust the length of shot-…" the ending feels rushed
+FAIL   9237ms  ASK "Do you want to reduce the zooming in on …" too much zooming
+ok    13427ms  acted 3 ops                        cut it down, it's too long
+ok     7048ms  ASK "Should the 'The mystery of Mallory and I…" let the rain shot breathe
+ok    17699ms  acted 3 ops                        make the quiet parts quieter
+
+usable  16/20 (80%)
+asked   10   refused 0
+per turn 10890ms
