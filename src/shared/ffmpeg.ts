@@ -1,4 +1,4 @@
-import type { Timeline } from "@core/timeline.ts";
+import type { TimelineV1 as Timeline } from "@core/timeline.ts";
 
 /**
  * Builds the ffmpeg invocation for a Timeline: Ken Burns over stills, concatenated,

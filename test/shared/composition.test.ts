@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { toComposition, unsupported } from "@shared/composition.ts";
 import { contractProblems } from "@shared/composition/contract.ts";
-import { parseTimeline } from "@core/timeline.ts";
+import { TimelineV1 } from "@core/timeline.ts";
 
 /**
  * Translating our Timeline IR into a HyperFrames composition.
@@ -15,7 +15,7 @@ import { parseTimeline } from "@core/timeline.ts";
  * thing that wanted to say it. That list is the specification for the IR's next
  * version, derived rather than guessed.
  */
-const timeline = parseTimeline({
+const timeline = TimelineV1.parse({
   version: 1,
   canvas: { width: 1920, height: 1080, fps: 30 },
   assets: { "img-0000": "a.png", "img-0001": "b.png", "nar-0000": "a.wav" },
@@ -76,7 +76,7 @@ describe("the composition it emits", () => {
   });
 
   test("captions are escaped, because narration is model output", () => {
-    const risky = parseTimeline({
+    const risky = TimelineV1.parse({
       ...JSON.parse(JSON.stringify(timeline)),
       segments: [{
         ...JSON.parse(JSON.stringify(timeline.segments[0])),
@@ -116,7 +116,7 @@ describe("the composition obeys the contract it claims to", () => {
    * These assertions are new because the HTML was never rendered by anything, so
    * nothing had ever disagreed with it. Every one of them failed the first time.
    */
-  const timeline = parseTimeline({
+  const timeline = TimelineV1.parse({
     version: 1,
     canvas: { width: 1920, height: 1080, fps: 30 },
     assets: { "img-0": "images/a.png", "img-1": "images/b.png", "aud-0": "audio/a.wav" },

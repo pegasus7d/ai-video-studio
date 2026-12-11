@@ -88,6 +88,8 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `Line` / `LineOptions` | interface | `src/shared/ass.ts` | `CaptionCue` | defined |
 | `CaptionLine` | interface | `src/shared/composition/caption-lines.ts` | `CaptionCue` | defined |
 | `CompositionOptions` | interface | `src/shared/composition.ts` | — | defined |
+| `ShotPlan` | interface | `src/shared/composition/v2-motion.ts` | a `ShotV2` placed in film time, with its transition hold | defined |
+| `Placed` | interface | `src/shared/composition/v2-motion.ts` | an `Element` placed in film time | defined |
 | `Rect` | type | `src/shared/composition/transform.ts` | `KenBurnsRect` | defined |
 | `FrameSource` / `FrameSink` | interface | `src/shared/frame-loop.ts` | — | defined |
 | `FrameLoopOptions` | interface | `src/shared/frame-loop.ts` | `FrameSource` + `FrameSink` | defined |
@@ -259,19 +261,34 @@ here so the next person finds the owner instead of writing a second one.
 Routing shape is `route:` (stage → ordered provider chain) plus `providers:` (per-id params
 block validated by that provider's own `params`). See `profiles/base.yaml`.
 
-## Timeline IR (ADR 0005) — the renderer seam
+## Timeline IR (ADR 0005, ADR 0017) — the renderer seam
 
-One owner, `src/core/timeline.ts`. Render providers consume these and define none of them.
+`src/core/timeline.ts` owns `Timeline` (the union on `version`), `TimelineV2` and
+`parseTimeline`, and re-exports v1. v1's shapes live in `src/core/timeline-v1.ts` and v2's
+parts in `src/core/timeline-elements.ts` — split only so v2 can reuse v1's primitives
+without an import cycle. Render providers consume these and define none of them.
 
-| Name | Kind | Status |
-|---|---|---|
-| `Timeline` | zod + type | defined |
-| `Canvas` | zod + type | defined |
-| `Segment` | zod + type | defined |
-| `Shot` | zod + type | defined |
-| `KenBurnsRect` | zod + type | defined |
-| `CaptionCue` | zod + type | defined |
-| `AudioTrack` | zod + type | defined |
+| Name | Kind | Owning file | Status |
+|---|---|---|---|
+| `Timeline` | zod + type | `timeline.ts` — `TimelineV1 \| TimelineV2` | defined |
+| `TimelineV1` | zod + type | `timeline-v1.ts` — unchanged since before v2 | defined |
+| `TimelineV2` | zod + type | `timeline.ts` | defined |
+| `Canvas` | zod + type | `timeline-v1.ts` | defined |
+| `Segment` | zod + type | `timeline-v1.ts` | defined |
+| `Shot` | zod + type | `timeline-v1.ts` | defined |
+| `KenBurnsRect` | zod + type | `timeline-v1.ts` | defined |
+| `CaptionCue` | zod + type | `timeline-v1.ts` | defined |
+| `AudioTrack` | zod + type | `timeline-v1.ts` | defined |
+| `ElementFrame` | zod + type | `timeline-elements.ts` — a normalised box on the canvas (not `Frame`: the UI owns that name) | defined |
+| `Ease`, `Tween` | zod (+ type) | `timeline-elements.ts` | defined |
+| `ImageElement`, `TextElement`, `SolidElement`, `VideoElement`, `BlockElement`, `Element` | zod (+ type for `Element`) | `timeline-elements.ts` | defined |
+| `Transition` | zod + type | `timeline-elements.ts` | defined |
+| `CaptionTrack` | zod + type | `timeline-elements.ts` — v1's `CaptionCue[]` plus style | defined |
+| `ShotV2` | zod + type | `timeline-elements.ts` — the base track | defined |
+| `SegmentV2` | zod + type | `timeline-elements.ts` — base track + `overlays: Element[]` | defined |
+| `AudioTrackV2` | zod + type | `timeline-elements.ts` — `AudioTrack` + in/out, fades, `linkId` | defined |
+| `Requirement` | type | `timeline-upgrade.ts` — what a renderer must draw; computed, never stored | defined |
+| ~~`Overlay`~~ | — | **not a type** — an overlay is an `Element` in `SegmentV2.overlays`; a second name for the same shape is drift |
 | ~~`AssetMap`~~ | — | **not a type** — inline `assets: Record<string,string>` on `Timeline`; build-two-then-generalize (ADR 0011) |
 
 ## Stage IO

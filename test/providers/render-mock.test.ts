@@ -3,6 +3,8 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import provider from "@providers/render/mock.ts";
+import { TimelineV1 } from "@core/timeline.ts";
+import { upgrade } from "@core/timeline-upgrade.ts";
 import type { RunContext } from "@core/run-context.ts";
 import type { UnitResult, WorkUnit } from "@core/provider.ts";
 import type { StageIn, StageOut } from "@core/stage-kinds.ts";
@@ -66,6 +68,23 @@ describe("mock/render", () => {
     expect(summary["shots"]).toEqual(["img-0"]);
     expect(summary["captionCount"]).toBe(1);
     expect(summary["audioTracks"]).toBe(1);
+  });
+
+  test("takes a v2 too, and records its version and what it needs", async () => {
+    const v2 = {
+      ...upgrade(TimelineV1.parse(timeline)),
+      segments: upgrade(TimelineV1.parse(timeline)).segments.map((seg) => ({
+        ...seg, captions: { ...seg.captions, style: "pop" as const },
+      })),
+    };
+    const [res] = await collect({ timeline: v2 });
+    expect(res?.ok).toBe(true);
+    if (res?.ok !== true) return;
+    const summary = JSON.parse(readFileSync(res.out.videoPath, "utf8")) as Record<string, unknown>;
+    expect(summary["version"]).toBe(2);
+    expect(summary["requirements"]).toEqual(["captionMotion"]);
+    expect(summary["shots"]).toEqual(["img-0"]);
+    expect(summary["captionCount"]).toBe(1);
   });
 
   test("FAILS on an invalid timeline — that assertion is the whole point of this provider", async () => {

@@ -1,4 +1,5 @@
 import type { AudioTrack } from "@core/timeline.ts";
+import type { AudioTrackV2 } from "@core/timeline-elements.ts";
 
 /**
  * The timeline's audio tracks as one ffmpeg filtergraph.
@@ -16,16 +17,37 @@ import type { AudioTrack } from "@core/timeline.ts";
  * Returns undefined when there is nothing to mix: an empty filtergraph is a
  * syntax error, not a no-op.
  */
-export function audioFilter(tracks: ReadonlyArray<AudioTrack>): string | undefined {
+export function audioFilter(tracks: ReadonlyArray<AudioTrack | AudioTrackV2>): string | undefined {
   if (tracks.length === 0) return undefined;
 
   const chains = tracks.map((t, i) => {
     const ms = Math.max(0, Math.round(t.startMs));
     // Input 0 is the frame pipe, so audio inputs start at 1.
     const gain = t.gainDb === 0 ? "" : `,volume=${t.gainDb}dB`;
-    return `[${i + 1}:a]adelay=${ms}|${ms}${gain}[d${i}]`;
+    return `[${i + 1}:a]${clipWindow(t)}adelay=${ms}|${ms}${gain}[d${i}]`;
   });
 
   const labels = tracks.map((_, i) => `[d${i}]`).join("");
   return `${chains.join(";")};${labels}amix=inputs=${tracks.length}:normalize=0[a]`;
+}
+
+const s = (ms: number): string => String(ms / 1000);
+
+/**
+ * A v2 track's window of its asset (ADR 0017), cut and faded BEFORE the delay, so
+ * fade times are in the clip's own clock. Empty for a v1 track — whose graph must
+ * stay exactly what it was.
+ */
+function clipWindow(t: AudioTrack | AudioTrackV2): string {
+  if (!("inMs" in t)) return "";
+  const parts: string[] = [];
+  if (t.inMs > 0 || t.outMs !== undefined) {
+    parts.push(`atrim=start=${s(t.inMs)}${t.outMs === undefined ? "" : `:end=${s(t.outMs)}`}`, "asetpts=PTS-STARTPTS");
+  }
+  if (t.fadeInMs > 0) parts.push(`afade=t=in:st=0:d=${s(t.fadeInMs)}`);
+  // A fade-out needs the clip's end, so the schema only allows one with an out-point.
+  if (t.fadeOutMs > 0 && t.outMs !== undefined) {
+    parts.push(`afade=t=out:st=${s(t.outMs - t.inMs - t.fadeOutMs)}:d=${s(t.fadeOutMs)}`);
+  }
+  return parts.map((p) => `${p},`).join("");
 }

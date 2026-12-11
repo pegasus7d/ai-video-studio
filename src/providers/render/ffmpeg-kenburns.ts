@@ -6,6 +6,7 @@ import { runOrThrow } from "@core/sidecar.ts";
 import { buildAss, DEFAULT_ASS_STYLE, type CaptionMode } from "@shared/ass.ts";
 import { buildRenderArgs } from "@shared/ffmpeg.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
+import { downgrade, requirements } from "@core/timeline-upgrade.ts";
 import "@stages/render/schema.ts";
 
 /**
@@ -19,7 +20,9 @@ export default defineProvider<"render", {
 }>({
   meta: {
     id: "ffmpeg/kenburns", stage: "render", backend: "ffmpeg",
-    ramGB: 0.5, heavy: false, costPerUnit: 0, quality: 0.7, version: "1.2.0",
+    // 1.3.0: takes the IR union (ADR 0017); a v2 asking for nothing renders as its
+    // v1, anything else is refused by name. Same output for v1 — but its logic changed.
+    ramGB: 0.5, heavy: false, costPerUnit: 0, quality: 0.7, version: "1.3.0",
   },
   params: z.strictObject({
     crf: z.number().int().min(0).max(51).default(18),
@@ -54,7 +57,14 @@ export default defineProvider<"render", {
     for (const unit of units) {
       const started = Date.now();
       try {
-        const { timeline } = unit.input;
+        // The honest refusal (ADR 0017): a film this cannot draw is a failed unit
+        // that says what it needs, so the chain falls through to a renderer that
+        // can — never a render with its crossfades silently turned into cuts.
+        const need = requirements(unit.input.timeline);
+        if (need.size > 0) {
+          throw new Error(`this timeline needs ${[...need].join(", ")}, which ffmpeg/kenburns cannot draw; route render to browser/hyperframes`);
+        }
+        const timeline = downgrade(unit.input.timeline);
         const outPath = ctx.artifactPath("render", unit.unitId, unit.inputHash, "mp4");
         await mkdir(dirname(outPath), { recursive: true });
 
