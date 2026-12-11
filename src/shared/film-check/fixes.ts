@@ -37,6 +37,11 @@ export const NO_MECHANICAL_FIX: Partial<Record<FilmRule, string>> = {
   caption_at_zero: "The fold's lead-in handles it; there is no op for the film's start.",
   first_frame_empty: "An empty first frame means a missing image, which is a redo, not an edit.",
   blank_span: "A gap means a missing shot. No op adds one.",
+  repeats_itself:
+    "Arithmetic finds the pair but cannot say WHICH of the two to cut: usually the " +
+    "later one, but not when it is the better-written of the two, and cutting loses " +
+    "its narration for good. This is the shape of thing the editor agent is for — " +
+    "the check names the fault, a person or a director picks the shot.",
   film_silent:
     "A bed comes from the music stage, not from an edit: it is a profile that routes " +
     "`music: [none]`, or an attached track.",

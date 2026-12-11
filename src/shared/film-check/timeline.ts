@@ -1,6 +1,7 @@
 import type { Timeline, Shot, Segment } from "@core/timeline.ts";
 import { line, ranked, THRESHOLDS, type FilmFinding } from "@shared/film-check/rules.ts";
 import { captions, sound } from "@shared/film-check/captions.ts";
+import { repeats } from "@shared/film-check/repeats.ts";
 
 /**
  * What is wrong with this film, as numbers, from the Timeline alone.
@@ -28,6 +29,14 @@ export function checkTimeline(timeline: Timeline): FilmFinding[] {
     ...gaps(seg, timeline.canvas.fps),
     ...captions(seg),
     ...sound(timeline),
+    // What the film SAYS, not how long it shows it. The only rule here that reads
+    // words rather than time, and the one a viewer notices first.
+    ...repeats(seg.shots.map((s) => ({
+      id: s.id, startMs: s.startMs, durationMs: s.durationMs,
+      cues: seg.captions
+        .filter((c) => c.startMs >= s.startMs && c.startMs < s.startMs + s.durationMs)
+        .map((c) => c.text),
+    }))),
   ]);
 }
 

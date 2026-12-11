@@ -23,6 +23,41 @@ re-discover them. Required before changing a default in `profiles/base.yaml`.
 | 2026-12-06 | A provider may report the image size it was asked for | sidecar reads the produced file instead | — | **False.** FLUX rounds both dimensions down to a multiple of 16, so a 960x540 request returns 960x528. The manifest had been recording the request, which is a false value in a column ADR 0010 says must be the truth. | — |
 | 2026-12-06 | zoompan's `d` sets a shot's length | — | shots were 24x too long | **False.** `d` is output frames PER INPUT FRAME; `-loop 1 -t 1` fed it fps frames. One input frame per shot now. | — |
 
+## Does the pipeline repeat itself, and how often?
+
+**2026-12-11 · `repeats_itself`, a new film-check rule**
+
+Found by hand while running the host experiment: a 14-shot film about Mallory and
+Irvine had four pairs of shots saying the same thing twice. `check_film` reported
+eighteen findings on that film and not one of them was this, because every rule it
+had measured TIME.
+
+The rule, run against every film on disk:
+
+| film | repeats |
+|---|---|
+| the 14-shot Mallory film | **4** |
+| the other eight | 0 |
+
+So it is not endemic — it is what a 7B does when asked for a long script and given a
+thin topic: it runs out of facts and restates. Shots 3 and 10 are both Odell seeing
+two figures; 5 and 12 are both Mallory's body in 1999; 6 and 13 are both the Vest
+Pocket Kodak; 7 and 14 are both whether they reached the summit.
+
+**Measured by longest common subsequence over WORDS, not characters or a word set.**
+Words so that "located" against "discovered" costs one difference rather than nine; a
+subsequence rather than a set so that order still counts — by word-set, "the
+lighthouse guides ships" and "ships guide the lighthouse" are 0.67 alike and the rule
+would fire on every film about one subject. A rule that fires constantly is a rule
+people turn off.
+
+**Deliberately not mechanically fixable.** Arithmetic finds the pair and cannot say
+which of the two to cut — usually the later one, but not when it is the better
+written, and cutting loses its narration for good. That is the shape of thing the
+editor agent is for: the check names the fault, a person or a director picks the shot.
+
+---
+
 ## The editor agent through the real loop
 
 **2026-12-11 · qwen2.5:7b-instruct · pack `cd085e64` · 20 utterances, 14-shot film ·
