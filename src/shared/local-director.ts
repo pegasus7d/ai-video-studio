@@ -1,5 +1,6 @@
 import type { Answer } from "@core/agent-run.ts";
 import { decisionSchema, readAnswer } from "@core/decision.ts";
+import type { JsonSchema } from "@core/json-schema.ts";
 import type { AnyTool } from "@core/tool.ts";
 import { chat } from "@shared/ollama.ts";
 
@@ -21,11 +22,13 @@ export interface LocalModelOptions {
   readonly tools: ReadonlyArray<AnyTool>;
   readonly model: string;
   readonly temperature?: number;
+  /** Replaces the registry's decision schema: how an eval gives the tool away (E9.3). */
+  readonly schema?: JsonSchema;
   readonly onCall?: Parameters<typeof chat>[0]["onCall"];
 }
 
 export function localModel(opts: LocalModelOptions): (prompt: string) => Promise<Answer> {
-  const schema = decisionSchema(opts.tools);
+  const schema = opts.schema ?? decisionSchema(opts.tools);
   return async (prompt: string): Promise<Answer> => {
     try {
       const text = await chat({
