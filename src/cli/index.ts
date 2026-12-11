@@ -9,7 +9,7 @@ import { diagnose, fetchWeights } from "@cli/doctor.ts";
 import { trace } from "@cli/trace.ts";
 import { diffPromptsCommand } from "@cli/diff-command.ts";
 import { checkFilmCommand } from "@cli/check-film-command.ts";
-import { toolCommand, toolsCommand } from "@cli/tool-command.ts";
+import { skillCommand, toolCommand, toolsCommand } from "@cli/tool-command.ts";
 import { redoCommand } from "@cli/redo-command.ts";
 import { USAGE } from "@cli/usage.ts";
 import { parseFlags } from "@cli/flags.ts";
@@ -30,6 +30,10 @@ async function main(argv: string[]): Promise<number> {
 
   if (command === "tools") {
     return await toolsCommand(parseFlags(tail));
+  }
+
+  if (command === "skill") {
+    return skillCommand(tail[0]);
   }
 
   if (command === "tool") {
