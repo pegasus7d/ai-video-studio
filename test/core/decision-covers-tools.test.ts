@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { z } from "zod";
 import { decisionSchema, INJECTED } from "@core/decision.ts";
 import { allTools } from "@core/tool-registry.ts";
+import { ORACLE } from "../../evals/edit/cases.ts";
 
 /**
  * A local tool's required arguments must be SAYABLE.
@@ -67,4 +68,25 @@ describe("what the loop fills in rather than asking for", () => {
         .toBe(`${field}: false`);
     }
   });
+});
+
+describe("every reference answer is sayable (plan 07 E9.2)", () => {
+  // The oracle scoring 100 % proves the tools accept its answers; this proves a model
+  // could have SAID them. An answer the schema cannot carry is the 35 % bug again.
+  const item = (decisionSchema(allTools()) as unknown as {
+    properties: { args: { properties: { ops: { items: { properties: Record<string, { enum?: unknown[] }> } } } } };
+  }).properties.args.properties.ops.items.properties;
+
+  for (const answer of ORACLE.filter((a) => a.ops !== undefined)) {
+    test(`edit: "${answer.u}"`, () => {
+      for (const op of answer.ops ?? []) {
+        for (const [field, value] of Object.entries(op)) {
+          const allowed = item[field]?.enum;
+          const sayable = field in item && (allowed === undefined || allowed.includes(value));
+          expect(`${field}=${String(value)}: ${sayable ? "sayable" : "UNSAYABLE"}`)
+            .toBe(`${field}=${String(value)}: sayable`);
+        }
+      }
+    });
+  }
 });

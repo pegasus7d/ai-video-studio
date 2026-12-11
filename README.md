@@ -170,6 +170,9 @@ docs/adr/        decisions already argued through
 bun run check    # typecheck, lint, boundaries, conventions, generators, db, tests
 ```
 
+To measure an agent: `bun run eval edit --caller oracle` (must be 100 %), then
+`bun run eval edit --repeat 5` for the model's spread — see `docs/08-running.md`.
+
 Nine gates. Read [`AGENTS.md`](AGENTS.md) first, then [`CLAUDE.md`](CLAUDE.md) — it
 carries the operating rules, each one attached to the mistake that produced it.
 
