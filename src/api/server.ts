@@ -14,6 +14,7 @@ import { chat } from "@api/chat.ts";
 import { uploads } from "@api/uploads.ts";
 import { submitEdit } from "@api/submit-edit.ts";
 import { tools } from "@api/tools-route.ts";
+import { turns } from "@api/turns-route.ts";
 
 /**
  * A read-mostly HTTP view of the pipeline, plus job submission.
@@ -176,6 +177,7 @@ export function createServer(): Hono {
   app.route("/api", chat());
   app.route("/api", uploads());
   app.route("/api/tools", tools());
+  app.route("/api/turns", turns());
 
   return app;
 }
