@@ -15,7 +15,8 @@ director-turns,turns-route,upload-kinds}.ts`; `ui/src/components/thinking-turn.t
 `docs/experiments.md`; ADRs 0001–0016 and 0021 (0017–0020 are drafts inside plans 02 and
 03 and are **not on disk**); `~/Lab/refs/reports/hyperframes.md` (HyperFrames `e10d4a3`,
 0.10.36) and `~/Lab/refs/reports/openmotion.md` (OpenMotion `e71c2b6`), cited below as
-**[HF §x]** and **[OM §x]**. A third report, `~/Lab/refs/reports/oss-gaps.md`, did not
+**[HF §x]** and **[OM §x]**; `~/Lab/refs/briefs/common.md` as amended 2026-12-12
+(strictly open-source: every gate, scorer and judge is local). A third report, `~/Lab/refs/reports/oss-gaps.md`, did not
 exist when this was written; §9 says what that leaves open.
 
 ---
@@ -31,8 +32,9 @@ real footage, VFX on real footage — is blocked today by the first of those, no
 model: the Timeline is `version: 1`, a list of stills, and nothing in it can hold a video
 clip, a block or a second layer. So this plan does four things in this order. (1) It
 makes **experiments the spine**: one eval entry point, a corpus per capability, a
-numeric record with its noise, runnable against any model, and a number that gates each
-slice. (2) It makes the harness **see pixels**, because every later gate needs it.
+numeric record with its noise, a number that gates each slice — and every one of those
+numbers produced by the local `qwen2.5:7b-instruct` or by plain code, never by a
+frontier model, with the model behind a seam so a later swap is a measured row. (2) It makes the harness **see pixels**, because every later gate needs it.
 (3) It widens **what can be said** — IR v2 with a base track plus free overlays, four
 new element kinds (text, block, video, solid), clip verbs, block manifests — so a model
 fills in typed values and never writes HTML or coordinates. (4) It adds **measurement of
@@ -52,7 +54,7 @@ Plans 01–06 were written against older commits. Checked against `b767510`:
 | Claimed "not built" in a plan | State now | Evidence |
 |---|---|---|
 | Tool surface, `tool_calls`, `avs tool` (05 S0–S1) | **built** | `src/core/tool.ts`, `src/tools/` (7), `src/core/tool-log.ts`, `src/cli/tool-command.ts` |
-| Host caller, `# Host`, generated skills (05 S2) | **built** | `src/core/host-skill.ts`, `scripts/gen-skills.ts`; 19/20 row in `docs/experiments.md` |
+| Host caller, `# Host`, generated skills (05 S2) | **built**, and **not used by this plan** (§10 Q1) | `src/core/host-skill.ts`, `scripts/gen-skills.ts` |
 | Local loop, editor pack, chat door (05 S3) | **built** | `src/core/agent-run.ts`, `decision.ts`, `src/api/run-director.ts`, `profiles/hybrid-fast.yaml:38` |
 | Review loop, fix table, compare (05 S4, 03 D3 part) | **built** | `src/cli/{review,compare}.ts`, `src/shared/film-check/fixes.ts` |
 | Pack evals and the staleness gate (05 S5) | **built** | `scripts/eval*.ts`, `agents/*/eval/latest.json`, `test/scripts/eval-staleness.test.ts` |
@@ -94,8 +96,8 @@ Three more facts the plan leans on:
 | **Model seam** | `Provider` per stage via profiles; `direct()` takes `model` as a parameter | The director's model is named in the pack, not the profile. A swap is an edit to a hashed file, not a measured profile line. |
 
 The evidence that this table, not the model, is where the work is: 30 / 15 / 85 % from
-one 7B by wording; 35 → 80 % from one missing schema field; 16/20 local against 19/20
-host through the same tools (`docs/experiments.md`). Both reference products agree by
+one 7B by wording; 35 → 80 % from one missing schema field; 73 → 100 % from one
+misrouted corpus — the same model every time (`docs/experiments.md`). Both reference products agree by
 construction — neither calls a model to orchestrate; both are a contract, a tool surface
 and checks **[HF §C] [OM §C]**.
 
@@ -128,11 +130,11 @@ is the editor eval"), and the record still stores a single score.
 if the new **min** exceeds the old **max**. Otherwise the row says `no change`. Code
 prints the verdict; nobody argues it.
 
-**E4. Any model, same harness.** `--model <id>` overrides the pack's model for the run
-and `--profile <id>` picks stage providers. The record carries which. A host or frontier
-caller is scored through the same corpus by answering from a file, as
-`scripts/experiments/host-ops-eval.ts` already does. *Why:* the owner will swap models
-per capability later; that must be a row, not a belief.
+**E4. The model is a parameter; today it has one value.** `--model <id>` overrides the
+pack's model for the run and `--profile <id>` picks stage providers; the record carries
+which. Every number in this plan is recorded with `qwen2.5:7b-instruct`. *Why keep the
+flag:* the owner will swap models per capability later, and that must be a row produced
+by this same harness, not a belief. Nothing may depend on which model is behind it.
 
 **E5. A baseline that only ratchets.** `evals/<corpus>/baseline.json` holds the accepted
 record. `bun run eval <corpus> --accept` replaces it and refuses a regression (min below
@@ -154,9 +156,45 @@ pre-commit hook.
 it ready to paste: `date · corpus · model · change · before (min/med/max) · after ·
 verdict · remaining`. Failures are rows too.
 
-**E9. Host before local, always.** For each new vocabulary, the first number read is a
-host through the tools. Under 0.8 means the tools are wrong; fix them before any 7B
-number is read (ADR 0021's reversal rule, applied forward).
+**E9. An oracle before the model, always.** The question "are the tools wrong, or is
+the 7B weak?" used to be answered with a frontier host. It is now answered locally, in
+three steps, before any 7B number is read:
+
+1. **A scripted oracle caller.** Every case in a corpus ships with a reference answer
+   written by a person (`evals/<corpus>/oracle.json`). `bun run eval <corpus> --caller
+   oracle` plays those answers through the *same* tools, `checkOp`, preserve-set gate
+   and predicates the model faces — the answers-from-a-file runner already exists
+   (`scripts/experiments/host-ops-eval.ts`); it is renamed and pointed at hand-written
+   answers. **The oracle must score 100 %.** Anything less is a bug in a tool, a schema
+   or a predicate, and it is one of three kinds this repo has already shipped: an
+   unsayable schema (35 %), a predicate that punished the honest answer (case 19), a
+   misrouted corpus (73 %).
+2. **A sayability test.** Every oracle answer must be expressible under
+   `decisionSchema` or filled by `INJECTED` — `test/core/decision-covers-tools.test.ts`
+   extended from "every required argument" to "every reference answer". Exact, in
+   `bun run check`.
+3. **Ablations that name the failing layer.** The same corpus, same model, one thing
+   given away at a time: `--give tool` (the loop names the tool, the model fills
+   arguments), `--give target` (ids resolved by code), `--no-examples`. The difference
+   between rows says whether the loss is in choosing, in pointing or in the pack — and
+   every failure is counted by code into a closed list: `refused`, `wrong-target`,
+   `asked-when-clear`, `shotgun`, `empty`.
+
+**E10. No scorer is a model.** Every gate below is a predicate, a hash, a geometry
+check or a measurement against hand labels. Where a judgement by a model is ever
+needed, it is `qwen2.5:7b-instruct` behind the same seam, and its agreement with hand
+labels is measured before its verdicts count.
+
+**E11. How a 7B gate is set.** Measure the baseline first (five runs, so the spread is
+known). The gate is the new **min** above the baseline's **max** (E3), plus an absolute
+floor only where this repo's own 7B evidence supports one. That evidence: a closed op
+vocabulary with worked examples scored 85 % in one constrained call and 70–80 % through
+the shipping loop, and those are "one number, not three" with a spread of about two
+cases in twenty (`docs/experiments.md`). So the floor for a comparable closed vocabulary
+through the loop is a **median of 70 %**, and no floor is set for anything the 7B has
+never been measured on — multi-step direction above all (ADR 0021: "open-ended
+direction is unmeasured"). There the gate is relative, plus deterministic properties
+that code enforces.
 
 ### 3.2 Corpora, baselines and gates
 
@@ -166,18 +204,18 @@ record that zero.
 
 | Corpus | Capability | Cases | Scored by | Baseline today | Gate |
 |---|---|---|---|---|---|
-| `edit` (exists) | shot edits | 20 → 40 utterances, one film; predicate 19 fixed to accept a question | `checkOp` + predicates | 14–16/20 local, 19/20 host | never below baseline min |
+| `edit` (exists) | shot edits | 20 → 40 utterances, one film; predicate 19 fixed to accept a question | `checkOp` + predicates | 14–16/20 through the loop (two runs, spread 2) | oracle 20/20; min never below baseline min; median ≥ 14/20 |
 | `render-verify` | render matches what was asked | 8 seeded broken renders (truncated, wrong fps, silent, undecodable tail, wrong size) + 4 good | detected / missed / false alarm | measured in S2 (what `probe_video` + `check_film` catch) | 8/8 caught, 0/4 false |
 | `pixels` | seeing the film | 20 compositions with one seeded fault (clipped caption, low contrast, text off frame, overlap, blank span) + 10 clean | detection rate, false positives | measured in S3 with today's timeline-only check | ≥ 18/20, 0/10 false |
 | `ir-compat` | IR v2 changes no existing film | every compose artifact in the manifest + the demo fixture | `artifactId` equal before/after; `upgrade(v1)` has zero requirements | — | 100 % |
 | `motion` | motion graphics | 10 briefs (title, list reveal, stat, quote, chart, lower third…) | block determinism (frame hash twice), pixel findings per film, share of briefs where the named block is on screen at its sync point | stills + Ken Burns on the same briefs: `nothing_new`/`monotone_seams` on every film | 100 % deterministic; P0 = 0; ≥ 9/10 on screen |
 | `footage` | footage in the renderer | 5 phone clips: 30 fps, 60 fps, variable frame rate, rotated, sparse keyframes | share of frames byte-identical across two renders; audio offset in frames; seconds of render per second of film | native `<video>` seek, measured first | 100 % identical; ≤ 1 frame; s/s recorded |
-| `clip-edit` | editing across videos | 30 instructions over 2–3 clips (splice, trim, reorder, picture-in-picture, cut fillers, match loudness) | resulting Timeline equals the expected one, by predicate; collateral changes outside the named clips | 0/30 by construction | host ≥ 27/30; local median ≥ 21/30; collateral 0 |
-| `demo` | product demos | 5 walkthrough briefs with screenshots and click targets | zoom centre within 2 % of target **[HF §B]**; cursor 4–7 % of frame; pixel findings | 0 targets (stills cannot zoom to a point) | ≥ 90 % of clicks within 2 %; P0 = 0 |
+| `clip-edit` | editing across videos | 30 instructions over 2–3 clips (splice, trim, reorder, picture-in-picture, cut fillers, match loudness) | resulting Timeline equals the expected one, by predicate; collateral changes outside the named clips | 0/30 by construction | oracle 30/30; qwen median ≥ 21/30 and min ≥ 18/30 (the 70 % floor and its spread, E11); collateral 0; `refused` 0 |
+| `demo` | product demos | 5 walkthrough briefs with screenshots and click targets | zoom centre within 2 % of target **[HF §B]**; cursor 4–7 % of frame; pixel findings | 0 targets (stills cannot zoom to a point) | given a click point: ≥ 90 % within 2 % (exact geometry); P0 = 0. `locate` by qwen: baseline measured in S8, then median ≥ 70 % of text-labelled targets, a miss must be a question, never a guess |
 | `character` | character explainers | 20 narrated sentences; 6 gestures | mouth-open change against loudness, lag in frames; gesture starts within ±3 frames of its cue; frame twice identical | none | lag ≤ 2 frames on ≥ 18/20; 100 % deterministic |
 | `track` | analysis accuracy | 10 phone clips, hand-labelled frames (§5.5) | fingertip error as % of frame width; matte IoU; marker drift in px; share of frames `measured`; s per s of footage; peak memory — **per provider** | none | fingertip median ≤ 2 %; IoU ≥ 0.90; drift ≤ 1 % of width over 5 s; analysis ≤ 2× real time |
 | `react` | effects that react | 5 clips with a labelled "reach" frame | effect fires within ±3 frames; particles inside the reach radius have left it 10 frames later; a re-style is a cache hit on every analysis artifact | none | 5/5; 100 % cache hits |
-| `orchestrate` | the loop | 15 multi-step tasks (make-and-fix, edit-until-clean, combine-two-clips-and-title) + 5 opposed bias-probe briefs **[OM §D]** | end state by predicate (P0 = 0, render verified, findings fell); turns that claim success while a relevant check is `not_run`; rounds; wall time | today's loop: one decision per turn, so multi-step tasks score 0 by construction; single-step subset measured | host ≥ 12/15; local recorded, not gated; false success claims = 0 |
+| `orchestrate` | the loop | 15 multi-step tasks (make-and-fix, edit-until-clean, combine-two-clips-and-title) + 5 opposed bias-probe briefs **[OM §D]** | end state by predicate (P0 = 0, render verified, findings fell); turns that claim success while a relevant check is `not_run`; rounds; wall time | today's loop with qwen, five runs (multi-step tasks are 0 by construction; the single-step subset is the real baseline) | oracle 15/15; qwen min above the baseline's max; no absolute floor (E11); false success claims 0; no film left with more findings than it started with |
 | `stream` | streaming chat | 6 recorded turns replayed | every `tool_calls` row appears as an event, in order; reload renders the same list from rows; first event ≤ 500 ms after the call starts | polling at 400 ms, steps not durable | 100 % of rows; reload equal |
 
 ---
@@ -201,8 +239,8 @@ clip verbs → **(b)** demos → **(e)** loop → **(f)** streaming → **(c)** 
   `passed | failed | not_run` **[OM §C.8]**. A rule that could not run is never `passed`.
 - New tool `look_film`: writes three contact sheets (one frame per shot, a strip across
   each seam, the same frames at phone width) and returns paths plus element boxes
-  **[HF §C]**. Read-only, `costs: "ms"`, `local: true` (the 7B gets the boxes and
-  numbers; a host can open the sheet).
+  **[HF §C]**. Read-only, `costs: "ms"`, `local: true`. The 7B is text-only: it gets the
+  boxes and the numbers. The sheets are for the person, in the chat card.
 - New tool `verify_render`: the expectation (size, fps, duration, audio policy) is fixed
   from the Timeline **before** rendering and compared after a full decode and three
   seeks; output lists `remaining` **[OM §E.2]**.
@@ -276,11 +314,14 @@ Names to claim in `docs/SCHEMAS.md` before writing: plan 02's list plus `VideoEl
 - **Inputs:** screenshots (already an upload kind) or a screen **recording** — which is
   footage (§4.4) with a click list. Recording an app session is out of scope: not found
   in either reference, and macOS already records the screen.
-- **Tool `locate`:** point at a named thing in an image by a numbered grid, 9×9 then
-  6×6. HyperFrames reports ~2 % error against 16–24 % for a direct guess **[HF §B]**;
-  that figure is theirs and unverified here, so the `demo` corpus measures it. Needs a
-  vision model: a host today, or a local VLM behind a provider (plan 03 D4's spike). A
-  person can also give click points; the block takes them either way.
+- **Tool `locate`:** HyperFrames narrows a point with a numbered grid read by a vision
+  model **[HF §B]**. `qwen2.5:7b-instruct` cannot see, so ours is built for a text
+  model: a local OCR pass over the screenshot (an `ocr` analysis stage, open-source
+  provider, cached like every other analysis artifact) yields labelled boxes; the 7B
+  picks **one id from that closed list** for "the Export button" — the shape of task it
+  scores 70–85 % on — or asks. An unlabelled target (an icon) is a click point the
+  person gives; the block takes points either way. A local open-source vision model is
+  a later provider behind the same tool, adopted only on a `demo` row.
 - **Sync:** compose resolves each `syncPoint` to the start of a narration word from the
   `stt` timings, so a click lands on the word that names it.
 - **Packs:** `agents/director/references/demo.md` (real UI only; establish → isolate at
@@ -387,8 +428,9 @@ Names to claim in `docs/SCHEMAS.md` before writing: plan 02's list plus `VideoEl
   pack's front matter (`scope → references`) **[OM §C.2]** — data the loop applies, not
   advice the model follows.
 - **Model seam:** profiles gain `director: { pack, model }` (the string form still
-  parses). `direct()` already takes `model` as a function; a frontier caller is a second
-  adapter beside `localModel` on the day one is wanted, not before (ADR 0011).
+  parses). `direct()` already takes `model` as a function, which is the seam: a different
+  model later is a second adapter beside `localModel` and a profile line, built on the
+  day the owner swaps and not before (ADR 0011). Until then one value: qwen.
 - **No sub-agents.** One heavy model is resident at a time; the director reaches stage
   agents only through `generate` and `redo_stage`, as now.
 - **ADR:** new **0024 — A director turn may take several steps under a measure that
@@ -514,22 +556,22 @@ recorded. S1 is one sitting.
 
 | # | What | Test written first | Experiment · gate | Size |
 |---|---|---|---|---|
-| **S1** | **The eval spine.** `scripts/eval-corpora.ts` (table); numeric `EvalResult` with `runs/min/median/max/model/remaining`; `--model`, `--repeat`, `--accept`; `evals/edit/` holds the corpus; predicate 19 accepts a question; the row printer | `test/scripts/eval-record.test.ts`: *"three runs of 14, 16, 15 record min 14, median 15, max 16; a new min of 15 against an old max of 16 is `no change`"*; *"`--accept` refuses a min below the baseline's"*; *"'let the rain shot breathe' answered with a question passes"* | `edit` × 3 on qwen · records the first baseline with a spread; no gate to clear | ½ |
+| **S1** | **The eval spine.** `scripts/eval-corpora.ts` (table); numeric `EvalResult` with `runs/min/median/max/model/remaining`; `--model`, `--repeat`, `--accept`, `--caller oracle`, `--give`; `evals/edit/` holds the corpus; predicate 19 accepts a question; the row printer | `test/scripts/eval-record.test.ts`: *"three runs of 14, 16, 15 record min 14, median 15, max 16; a new min of 15 against an old max of 16 is `no change`"*; *"`--accept` refuses a min below the baseline's"*; *"'let the rain shot breathe' answered with a question passes"*; *"the oracle caller goes through `runTool` and `checkOp`, and a reference answer `checkOp` refuses fails the corpus, not the model"* | `edit`: oracle must be 20/20; then qwen × 5 records the first baseline with its spread, and the `--give` rows | 1 |
 | **S2** | `verify_render` tool; three-state evidence in `check_film` output and the chat card | `test/tools/verify-render.test.ts`: *"a file 2 s short of its Timeline is `failed: duration`; a rule that needs a file and has none is `not_run`, never `passed`"* | `render-verify` · 8/8, 0/4 | ½ |
 | **S3** | Pixel audit in the page; `check_film --source pixels`; `look_film` and the three sheets | `test/shared/pixel-check.test.ts` (skips without Chrome): *"a caption 40 px wider than the canvas yields `text_clipped` with its box and time; the same fault for one sample only is `info`"* | `pixels` · ≥ 18/20, 0/10 false; baseline = today's check on the same set | 3 |
 | **S4** | IR v2 (§4.0): elements, overlays, transitions, audio in/out, `upgrade()`, `requirements()`; ffmpeg's honest refusal; browser renders v2; ADRs 0017, 0018 on disk | `test/stages/compose-compat.test.ts`: *"the demo's compose `artifactId` is unchanged"*; `test/core/timeline-upgrade.test.ts`: *"`upgrade(v1)` needs nothing"*; *"an overlay spanning two shots parses; a shot overlapping its neighbour still does not"* | `ir-compat` · 100 % | 2½ |
 | **S5** | **(a)** Block manifest, `blocks:check`, `find_block`, ops `overlay`/`title`, six blocks, `motion.md` reference, pack byte budget; ADR 0022 | `test/scripts/blocks-check.test.ts`: *"a block reading an undeclared variable fails naming it; a block with a CDN script fails"*; `test/core/edits.test.ts`: *"`overlay` with a param out of range is refused with `param-out-of-range`"* | `motion` · deterministic 100 %, P0 = 0, ≥ 9/10 on screen | 2½ |
 | **S6** | **(d1)** `ingest` stage; footage project profile; `VideoElement` rendered from extracted frames; source audio; `avs diff`; ADR 0023. *Needs 06 S1.* | `test/providers/browser-footage.test.ts`: *"frame 45 of a 30 fps clip placed at 1 s is source frame 15, twice, byte-identical"*; `test/cli/diff.test.ts`: *"a film against itself is 1.0; one changed caption is one bad cell at the right time"* | `footage` · native seek measured first; then 100 % identical, ≤ 1 frame, s/s recorded | 3½ |
-| **S7** | **(d2)** `transcribe` stage; clip ops; preserve-set gate; stable-id listing; `agents/cutter` with its corpus | `test/shared/edit-check.test.ts`: *"a `trim` that would overlap its neighbour is refused; `cut_words` inside a word is refused; an op batch that moves an unnamed clip is refused as collateral"* | `clip-edit` · host ≥ 27/30 **first**; then local median ≥ 21/30, collateral 0; one-pack against two-pack recorded | 3 |
-| **S8** | **(b)** Demo block set; `locate`; sync points resolved to words; `demo.md`; rules `zoom_off_target`, `cursor_size` | `test/shared/sync-points.test.ts`: *"a click cued to 'Export' lands on that word's start ± 1 frame"*; browser golden: *"at the zoom's hold the target is within 2 % of centre"* | `demo` · ≥ 90 % clicks within 2 %, P0 = 0; `locate` error recorded for host | 3 |
-| **S9** | **(e)** Loop v2: goal + measure, `look`, repair, final gate, `plan` tool, scoped references, `director: { pack, model }`; ADR 0024 **if** the numbers clear | `test/core/agent-run.test.ts`: *"a second mutation with no intervening look is refused"*; *"a second mutation after a look whose measure did not fall ends the turn"*; *"an index where an id was wanted is repaired and the row says so"*; *"the four-chains trace now stages one"* | `edit`: one-shot vs +repair vs +look (must beat the spread to ship); `orchestrate` · host ≥ 12/15, false success claims 0 | 3 |
+| **S7** | **(d2)** `transcribe` stage; clip ops; preserve-set gate; stable-id listing; `agents/cutter` with its corpus | `test/shared/edit-check.test.ts`: *"a `trim` that would overlap its neighbour is refused; `cut_words` inside a word is refused; an op batch that moves an unnamed clip is refused as collateral"*; `decision-covers-tools`: *"every `clip-edit` oracle answer is sayable"* | `clip-edit` · oracle 30/30 and sayability **first**; then qwen median ≥ 21/30, min ≥ 18/30, collateral 0; ablations and one-pack against two-pack recorded | 3 |
+| **S8** | **(b)** Demo block set; `locate`; sync points resolved to words; `demo.md`; rules `zoom_off_target`, `cursor_size` | `test/shared/sync-points.test.ts`: *"a click cued to 'Export' lands on that word's start ± 1 frame"*; browser golden: *"at the zoom's hold the target is within 2 % of centre"* | `demo` · ≥ 90 % clicks within 2 % from given points, P0 = 0; `locate` (OCR boxes + qwen): baseline first, then median ≥ 70 % of text targets, misses are questions | 3 |
+| **S9** | **(e)** Loop v2: goal + measure, `look`, repair, final gate, `plan` tool, scoped references, `director: { pack, model }`; ADR 0024 **if** the numbers clear | `test/core/agent-run.test.ts`: *"a second mutation with no intervening look is refused"*; *"a second mutation after a look whose measure did not fall ends the turn"*; *"an index where an id was wanted is repaired and the row says so"*; *"the four-chains trace now stages one"* | `edit`: one-shot vs +repair vs +look (must beat the spread to ship); `orchestrate` · oracle 15/15; qwen baseline on today's loop first, then min above its max; false success claims 0 | 3 |
 | **S10** | **(f)** Turn SSE, `TurnStream`, `tool_calls.why`, embedded run card | `ui/.../turn-stream.test.tsx`: *"a refused call shows its code and the next attempt beneath it"*; `test/api/turns-route.test.ts`: *"events replayed from rows equal the events that were streamed"* | `stream` · 100 % of rows, reload equal; `edit` with and without `why` recorded | 2 |
 | **S11** | **(c)** Lottie adapter; rig format; mouth track from loudness; gesture enum in the shot designer; `character.md` | `test/shared/mouth-track.test.ts`: *"silence is closed; a 200 ms word opens within one frame of its start"*; browser: *"frame n of a walking rig twice is byte-identical"* | `character` · lag ≤ 2 frames on ≥ 18/20; deterministic 100 % | 5 |
 | **S12** | **(g1)** Stages `shots`, `landmarks`, `matte` with two providers each where §4.7 names two; `analyze`, `read_tracks`; the labelled corpus. *Needs 06 S3.* | `test/stages/landmarks.test.ts`: *"one unit per clip, reused when only a block param changes"*; provider contract: *"a frame with no hand is `unresolved`, not a guessed point"* | `track` (hands, matte) per provider · fingertip ≤ 2 %, IoU ≥ 0.90, ≤ 2× real time; the default is whichever wins, recorded | 5 |
 | **S13** | **(g2)** `follows`, `bake`, a star-particle block, the matte sandwich, op `effect`, rules; ADR 0025 | `test/shared/bake-particles.test.ts`: *"the same seed bakes the same positions; particles within the radius at the reach frame are outside it ten frames later"*; browser: *"a `behind` particle under the matte is not visible; a `front` one is"* | `react` · 5/5 within ±3 frames; 100 % cache hits on re-style | 4 |
 | **S14** | **(g3)** Spike (½ day, row first): `opencv/planar` on the three moving-camera clips, and a depth model on five frames. Build `camera` (and `depth` only if the spike convinces) | `test/providers/camera-planar.test.ts`: *"a synthetic pan of 100 px yields a translation of 100 ± 1; a frame with < 12 inliers is `unresolved` with the reason"* | `track` (drift) · ≤ 1 % of width over 5 s on the pan and shake clips; the parallax clip must report `unresolved` | 3–4 |
 
-About 41 days. Dependencies: S1 → everything. S3 before any gate that counts pixel
+About 41½ days. Dependencies: S1 → everything. S3 before any gate that counts pixel
 findings (S5, S8). S4 before S5, S6, S11. S6 before S7, S8 (recordings), S12. S9 wants
 S3 and S7. S10 wants S9. S13 wants S12; S14 wants S13.
 
@@ -548,9 +590,12 @@ its unproven half (world lock, depth).
 ## 7. What is not proposed, and why
 
 - **Generating video, lip-sync or avatars by model** — ADR 0014; also paid.
-- **A model writing composition HTML** — both references do it with a frontier host
-  **[HF §F] [OM §F]**; here a wrong model must yield a refused op, not a corrupt film.
-  A host writing a new *block* under `blocks:check` is a later question.
+- **A model writing composition HTML** — both references rely on a frontier model for
+  it **[HF §F] [OM §F]**; here a wrong model must yield a refused op, not a corrupt
+  film. Blocks are written by people and gated by `blocks:check`.
+- **A frontier model anywhere in a gate, a scorer or a judgement** — owner decision,
+  §10 Q1. The `# Host` half of a pack and `gen:skills` stay in the tree as built; this
+  plan adds nothing to them and reads no number from them.
 - **Depending on the HyperFrames CLI, engine or registry** — own Chrome download, usage
   beacon, sign-in **[HF §F]**. Port the handful of blocks each goal needs.
 - **Shaders, WebGPU, `data-vfx-chain`** — slower capture on a fanless machine.
@@ -569,7 +614,9 @@ its unproven half (world lock, depth).
 |---|---|---|
 | Frame injection is too slow or too large on disk | S6's first act: one 10 s 1080p clip, measure s/s and scratch bytes at `scale` 1 and 0.5; row before more code | S6 |
 | IR v2 silently changes an existing film | the `ir-compat` gate is written before the schema | S4 |
-| Thirteen ops overwhelm a 7B | host first (E9); then one-pack against two-pack on `clip-edit` | S7 |
+| Thirteen ops overwhelm a 7B | oracle and sayability first (E9), so a low number is known to be the model or the pack; then `--give` ablations and one-pack against two-pack on `clip-edit` | S7 |
+| A corpus or tool bug is read as a weak model, with no host to expose it | the oracle must score 100 % before a 7B row is written; a corpus without `oracle.json` fails `bun run eval` | every slice |
+| The 7B misses a floor | the vocabulary still ships through the deterministic parser (`src/shared/intent.ts`, 36/36 on what it accepts); the model tier for it stays off until its number clears, as the editor's did | S7, S8, S9 |
 | Loop v2 re-creates paralysis or the four-chains failure | both are tests before the loop changes; ship only outside the spread | S9 |
 | `why` lowers the usable rate | A/B on `edit` before the UI reads it | S10 |
 | Apple Vision from a Swift sidecar is awkward or slow | half a day: hands on one clip, time it, before generating the provider | S12 |
@@ -607,19 +654,27 @@ is not a default whatever its code licence says.
 
 ## 10. Open questions for the owner
 
-1. **Is a host allowed to be the first scorer for every new vocabulary?** *Recommended:
-   yes.* It costs nothing in the render path, ADR 0021 already permits it, and it is the
-   only way to tell "the tools are wrong" from "the 7B is weak" before tuning a pack.
+1. **Is a host allowed to be the first scorer for every new vocabulary?** **Answered
+   by the owner, 2026-12-12: no. Strictly open-source.** Every gate, scorer and judge
+   uses the local `qwen2.5:7b-instruct` or plain code; no frontier model anywhere, not
+   as a first scorer and not as a judge. This plan's recommendation was the opposite
+   and is withdrawn. What replaces it: the oracle caller, the sayability test and the
+   ablations of E9; gates set as in E11. What is kept: every model sits behind a seam
+   and is named by a profile, `--model` stays on the eval, and a later swap is a row
+   from this harness. To record: **ADR 0026 — Gates, scorers and judges are local and
+   open-source**, extending 0021 (which still describes the host caller as built; this
+   narrows what may be *measured with*, not what a person may attach).
 2. **Will you shoot and label the ten `track` clips?** *Recommended: yes, ten clips of
    5–10 s and about two hours of clicking, before S12 starts.* The gate for all of (g)
    rests on them, and clips of your own rooms and hands are the only honest corpus.
 3. **Who draws the first character rig?** *Recommended: one flat SVG mascot drawn by
-   hand (or by a host agent as SVG), after the Lottie adapter proves the seam.* A
+   hand, or an openly licensed rig if §9's report names one, after the Lottie adapter
+   proves the seam.* A
    diffusion model does not produce separable, pivoted parts.
 4. **Should world lock ship if it only handles pans, tilts and shake?** *Recommended:
    yes, with `unresolved` shown as a finding.* That covers a phone held roughly in
    place, which is the footage described; a 3D solve is a different project.
 5. **Is ~41 days in this order acceptable, or should one capability jump the queue?**
-   *Recommended: keep S1–S4 fixed whatever else moves* — they are 6½ days and every
+   *Recommended: keep S1–S4 fixed whatever else moves* — they are 7 days and every
    capability stands on them. After that, (d) footage editing can trade places with (a)
    at no cost; (g) cannot move ahead of S6.
