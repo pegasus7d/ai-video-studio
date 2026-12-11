@@ -14,7 +14,7 @@ import { checkFilmCommand } from "@cli/check-film-command.ts";
 import { redoCommand } from "@cli/redo-command.ts";
 import { USAGE } from "@cli/usage.ts";
 import { parseFlags } from "@cli/flags.ts";
-import { applyBrief } from "@cli/apply-brief.ts";
+import { brief } from "@cli/brief.ts";
 import { report } from "@cli/report.ts";
 
 
@@ -119,7 +119,10 @@ async function main(argv: string[]): Promise<number> {
   // The fixture provider reads relative to cwd; make the fixture dir findable.
   profile.providers["fixture"] = { fixtureDir, ...profile.providers["fixture"] };
 
-  const briefNotes = applyBrief(profile, { images: Number(flags["images"] ?? 0), fixtureDir });
+  const briefNotes = await brief(profile, {
+    images: Number(flags["images"] ?? 0), fixtureDir, topic,
+    ...(flags["era"] === undefined ? {} : { era: flags["era"] }),
+  });
 
   // Durable state lives beside the artifacts, never under runs/ — that directory is
   // disposable, and losing the manifest with it would throw away every cache hit.
