@@ -12,6 +12,7 @@ import proposeEdit from "@tools/propose_edit.ts";
 import readTimeline from "@tools/read_timeline.ts";
 import redoStage from "@tools/redo_stage.ts";
 import render from "@tools/render.ts";
+import verifyRender from "@tools/verify_render.ts";
 
 export const TOOLS: ReadonlyArray<Tool<never, unknown>> = [
   checkFilm as unknown as Tool<never, unknown>,
@@ -21,4 +22,5 @@ export const TOOLS: ReadonlyArray<Tool<never, unknown>> = [
   readTimeline as unknown as Tool<never, unknown>,
   redoStage as unknown as Tool<never, unknown>,
   render as unknown as Tool<never, unknown>,
+  verifyRender as unknown as Tool<never, unknown>,
 ];

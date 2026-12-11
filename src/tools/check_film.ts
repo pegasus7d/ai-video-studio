@@ -3,7 +3,8 @@ import { createDb } from "@core/db/client.ts";
 import { artifactsUsedBy, latestRun } from "@core/manifest.ts";
 import { timelineFromArtifact } from "@core/timeline-read.ts";
 import { defineTool, MANIFEST } from "@core/tool.ts";
-import { checkTimeline } from "@shared/film-check/timeline.ts";
+import { checkTimeline, TIMELINE_RULES } from "@shared/film-check/timeline.ts";
+import { Evidence, evidenceOf, FilmRule } from "@shared/film-check/rules.ts";
 
 /**
  * What is wrong with the film, as numbers.
@@ -29,6 +30,8 @@ export default defineTool({
     counts: z.strictObject({
       P0: z.number(), P1: z.number(), P2: z.number(), info: z.number(),
     }),
+    /** Per rule: `not_run` is what this source cannot see, and is never a pass. */
+    evidence: z.record(FilmRule, Evidence),
   }),
   run: ({ run }, ctx) => {
     const db = createDb(ctx.dbPath ?? MANIFEST);
@@ -44,6 +47,6 @@ export default defineTool({
     const findings = checkTimeline(timeline);
     const counts = { P0: 0, P1: 0, P2: 0, info: 0 };
     for (const f of findings) counts[f.level] += 1;
-    return { runId, findings, counts };
+    return { runId, findings, counts, evidence: evidenceOf(TIMELINE_RULES, findings) };
   },
 });

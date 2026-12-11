@@ -155,6 +155,8 @@ become its defaults.
 | `FilmRule` | zod + type | `src/shared/film-check/rules.ts` | — | defined |
 | `FilmLevel` | zod + type | `src/shared/film-check/rules.ts` | — | defined |
 | `FilmFinding` | zod + type | `src/shared/film-check/rules.ts` | `FilmRule` + `FilmLevel` | defined |
+| `Evidence` | zod + type | `src/shared/film-check/rules.ts` | `passed / failed / not_run` per rule (plan 07 S2) | defined |
+| `EvidenceState` | type | `ui/src/components/film-check.tsx` | mirrors `Evidence` for the card | defined |
 | `THRESHOLDS` | const | `src/shared/film-check/rules.ts` | becomes `Direction`'s defaults | defined |
 | `Direction` | zod + type | `src/core/direction.ts` | — | reserved (D2) |
 | `FilmReport` | zod + type | `src/shared/film-check/rules.ts` | `FilmFinding` | reserved (D1b) |
@@ -184,6 +186,9 @@ persisted: they are the shapes of a run in memory.
 | `ToolBudget` | interface | `src/core/tool.ts` | how many minutes-costing calls are left; the loop's stop | defined |
 | `ComposeOut` | interface | `src/core/timeline-read.ts` | the compose artifact's `out`, inline or by path | defined |
 | `VideoProbe` | interface | `src/shared/video-probe.ts` | ffprobe's JSON — the file, not the Timeline | defined |
+| `RenderCheck` | zod + type | `src/shared/render-verify.ts` | — (plan 07 S2) | defined |
+| `RenderExpectation` | interface | `src/shared/render-verify.ts` | `Timeline.canvas` + its length and audio | defined |
+| `RenderVerdict` | interface | `src/shared/render-verify.ts` | `RenderCheck` × `Evidence` | defined |
 | `Loudness` | interface | `src/shared/video-probe.ts` | `volumedetect` stderr; catches a silent film | defined |
 | `RunRequest` | interface | `src/core/tool.ts` | the brief a tool hands its caller; not a command line | defined |
 | `ContextOptions` | interface | `src/api/tool-context.ts` | what the server adds to a tool's brief | defined |

@@ -386,3 +386,18 @@ An agent whose pack changes without re-running its corpus should fail the build.
 
 Three harnesses are kept, `agent-ops-eval.ts` through `agent-ops-eval3.ts`, because a
 result is only meaningful against the one before it.
+
+## Does a rendered file match the film that was asked for? (plan 07 S2, `render-verify`)
+
+`bun run scripts/experiments/render-verify.ts` — 8 seeded broken renders (2 s and 1 s
+short, 25 and 24 fps for 30, a silent track, no audio stream, the last 30 % of the bytes
+cut off, 640×360 for 320×180) and 4 good ones, all built from lavfi sources in ~6 s.
+Exact (no model), so it also runs as a test inside `bun run check`.
+
+| date | corpus | model | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| 2026-12-12 | render-verify (8 broken + 4 good) | none (exact) | `verify_render`: expectation fixed from the Timeline; full decode; three seeks | 1/8 caught, 0/4 false (`probe_video` flags only the silent track; `check_film` reads the Timeline, identical for good and broken) | **8/8 caught, 0/4 false** · 5.7 s wall | gate met (8/8, 0/4) | no frame compared to its shot; caption legibility (S3); A/V sync; duration tolerance 250 ms is ours, set from AAC priming, not measured on real renders |
+
+The cut tail is the case that matters: ffprobe reads the header written up front and
+reports the full four seconds, so `probe_video` calls it a good file. Only decoding it
+end to end (6 errors) and seeking past the cut (no frame at 3.0 s) shows the loss.

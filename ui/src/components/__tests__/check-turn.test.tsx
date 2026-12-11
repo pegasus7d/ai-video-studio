@@ -53,3 +53,12 @@ describe("FilmCheck", () => {
     expect(screen.getByText(/checking/iu)).toBeDefined();
   });
 });
+
+describe("FilmCheck evidence", () => {
+  test("a clean film still names the rules that were never run, so clean is not read as checked", () => {
+    render(<FilmCheck findings={[]}
+      evidence={{ shot_overlong: "passed", blank_span: "passed", text_below_floor: "not_run" }} />);
+    expect(screen.getByText(/2 passed/u)).toBeDefined();
+    expect(screen.getByText(/not run: text_below_floor/u)).toBeDefined();
+  });
+});

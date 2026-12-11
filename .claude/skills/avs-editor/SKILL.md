@@ -41,6 +41,7 @@ Instruction: "lose the weakest shot"
   read_timeline  ms       The shots, their timings and their captions, for a run (default: the latest).
   redo_stage     minutes  Re-run one stage of an existing film; everything upstream is reused.
   render         minutes  Re-render a film with the staged edits applied. Reuses whatever did not change.
+  verify_render  ms       Whether a run's rendered file matches its Timeline: size, fps, length, sound, decodes.
 ```
 
 ## Calling them
