@@ -21,7 +21,17 @@ export type JsonSchema =
        */
       enum?: ReadonlyArray<string>;
     }
-  | { type: "array"; items: JsonSchema; description?: string }
+  | {
+      type: "array";
+      items: JsonSchema;
+      description?: string;
+      /**
+       * The cap that stops a shotgun. Round one answered "make it punchier" with
+       * eleven ops, one per shot, none valid — because nothing stopped it. A
+       * sentence asking for restraint is advice; this is a wall the daemon enforces.
+       */
+      maxItems?: number;
+    }
   | {
       type: "object";
       properties: Readonly<Record<string, JsonSchema>>;

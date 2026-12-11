@@ -15,6 +15,16 @@ import type { AnyTool } from "@core/tool.ts";
  * task that failed; the tools that are offered locally all take flat, few-field
  * inputs, and `runTool` validates what arrives anyway.
  */
+/**
+ * Arguments the LOOP fills in, so the model never has to say them.
+ *
+ * Which run, and what the shots are, are facts the caller already holds. Making a 7B
+ * echo a fourteen-shot array back is tokens spent on transcription, and a
+ * transcription error becomes a refusal it cannot understand. `instruction` is the
+ * person's own sentence, which the loop has verbatim and the model can only garble.
+ */
+export const INJECTED = ["run", "facts", "instruction", "head"] as const;
+
 export function decisionSchema(tools: ReadonlyArray<AnyTool>): JsonSchema {
   const local = tools.filter((t) => t.meta.local).map((t) => t.meta.name);
   return {
@@ -28,16 +38,34 @@ export function decisionSchema(tools: ReadonlyArray<AnyTool>): JsonSchema {
       args: {
         type: "object",
         properties: {
-          run: { type: "string", description: "A run id, when a tool takes one." },
-          shot: { type: "string", description: "A shot id such as shot-0002." },
-          seconds: { type: "number", description: "retime only: the shot's NEW length." },
-          preset: {
-            type: "string",
-            enum: ["still", "zoomIn", "zoomOut", "panLeft", "panRight"],
-            description: "motion only.",
+          // The edit vocabulary, flat. This is the shape round three scored 85% on;
+          // an earlier version of this file offered `shot` and `seconds` as loose
+          // fields and no `ops` at all, so `propose_edit` could not be called and
+          // the eval measured a schema while appearing to measure a model.
+          ops: {
+            type: "array",
+            maxItems: 3,
+            description: "One to three operations. Two shots that matter beats every shot.",
+            items: {
+              type: "object",
+              properties: {
+                op: { type: "string", enum: ["retime", "cut", "motion", "level"] },
+                shot: { type: "string", description: "A shot id from the list, e.g. shot-0002." },
+                seconds: {
+                  type: "number",
+                  description: "retime only: the shot's NEW length. Never below its min.",
+                },
+                preset: {
+                  type: "string",
+                  enum: ["still", "zoomIn", "zoomOut", "panLeft", "panRight"],
+                  description: "motion only.",
+                },
+                gainDb: { type: "number", description: "level only: negative is quieter." },
+              },
+              required: ["op", "shot"],
+            },
           },
-          gainDb: { type: "number", description: "level only: negative is quieter." },
-          instruction: { type: "string", description: "The person's own words." },
+          stage: { type: "string", description: "redo_stage only: which stage." },
         },
       },
       ask: {

@@ -1,0 +1,47 @@
+import type { Answer } from "@core/agent-run.ts";
+import { decisionSchema, readAnswer } from "@core/decision.ts";
+import type { AnyTool } from "@core/tool.ts";
+import { chat } from "@shared/ollama.ts";
+
+/**
+ * The adapter between a local model and the loop.
+ *
+ * Two jobs: constrain the answer with the schema built from the registry, and read
+ * whatever comes back as an `Answer`. Everything else a model can get wrong is the
+ * loop's problem by design — the loop already refuses a `done` that follows no
+ * action, feeds refusals back, and stops on a budget.
+ *
+ * It must never throw. A throw here is a turn that produced nothing AND said
+ * nothing, which is the one outcome a person cannot act on. A daemon that is down,
+ * a reply that is prose instead of JSON, a timeout — all of them become `done`,
+ * which the loop turns into a refusal naming what happened.
+ */
+export interface LocalModelOptions {
+  readonly system: string;
+  readonly tools: ReadonlyArray<AnyTool>;
+  readonly model: string;
+  readonly temperature?: number;
+  readonly onCall?: Parameters<typeof chat>[0]["onCall"];
+}
+
+export function localModel(opts: LocalModelOptions): (prompt: string) => Promise<Answer> {
+  const schema = decisionSchema(opts.tools);
+  return async (prompt: string): Promise<Answer> => {
+    try {
+      const text = await chat({
+        model: opts.model,
+        system: opts.system,
+        prompt,
+        schema,
+        // Low, not zero: a retry after a refusal that samples identically returns the
+        // same refused answer, and the loop would spend its budget on one mistake.
+        temperature: opts.temperature ?? 0.2,
+        purpose: "direct",
+        ...(opts.onCall === undefined ? {} : { onCall: opts.onCall }),
+      });
+      return readAnswer(JSON.parse(text));
+    } catch {
+      return { done: true };
+    }
+  };
+}

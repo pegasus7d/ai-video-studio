@@ -194,6 +194,7 @@ persisted: they are the shapes of a run in memory.
 | `TraceToolsOptions` | interface | `src/cli/trace-tools.ts` | — reads `toolCalls` for one turn | defined |
 | `Answer` | type | `src/core/agent-run.ts` | a tool call, a question, or done — the only three | defined |
 | `DirectOptions` / `DirectResult` | interface | `src/core/agent-run.ts` | one turn of the local loop | defined |
+| `LocalModelOptions` | interface | `src/shared/local-director.ts` | joins `decisionSchema` to `chat`; never throws | defined |
 | `AnyTool` | type | `src/core/tool.ts` | `Tool` with its parameters erased; `erase()` is the one cast | defined |
 
 ## Helpers
