@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
+import { Database } from "bun:sqlite";
 import { runTool } from "@core/tool-run.ts";
 import { toolNamed } from "@core/tool-registry.ts";
 
@@ -18,7 +19,12 @@ import { toolNamed } from "@core/tool-registry.ts";
 const GOLDEN = "test/fixtures/check-film-golden.json";
 const RUNID = "test/fixtures/check-film-golden.runid";
 
-const have = existsSync(GOLDEN) && existsSync(RUNID) && existsSync("artifacts/manifest.db");
+const runRecorded = (): boolean => {
+  const db = new Database("artifacts/manifest.db", { readonly: true });
+  try { return db.query("SELECT 1 FROM runs WHERE run_id = ?").get(readFileSync(RUNID, "utf8").trim()) !== null; }
+  finally { db.close(); }
+};
+const have = existsSync(GOLDEN) && existsSync(RUNID) && existsSync("artifacts/manifest.db") && runRecorded();
 const withGolden = have ? test : test.skip;
 
 describe("check_film, before and after the move", () => {
