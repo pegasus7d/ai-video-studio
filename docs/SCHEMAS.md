@@ -258,6 +258,7 @@ here so the next person finds the owner instead of writing a second one.
 | Name | Kind | Owning file | Derived from | Status |
 |---|---|---|---|---|
 | `RunLog` | interface | `src/cli/run-log.ts` | `RunEvent` | defined |
+| `FilmDiff` / `Cell` | interface | `src/cli/film-diff.ts` | two rendered files: framemd5 + ffmpeg `ssim` (`avs diff`, plan 07 S6) | defined |
 | `parseFlags` | function | `src/cli/flags.ts` | — | defined |
 | `TraceOptions` | interface | `src/cli/trace.ts` | — | defined |
 | `StageStatus` | type | `src/api/live.ts` | — | defined |
