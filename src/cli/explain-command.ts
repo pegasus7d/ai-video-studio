@@ -5,7 +5,7 @@ import { llmCallsFor } from "@core/llm-log.ts";
 import { runById } from "@core/manifest.ts";
 import { timelineFromArtifact } from "@core/timeline-read.ts";
 import { checkTimeline } from "@shared/film-check/timeline.ts";
-import { probeFile } from "@shared/video-probe.ts";
+import { loudnessOf, probeFile } from "@shared/video-probe.ts";
 import { explainRun, type RunFacts } from "@cli/explain.ts";
 
 /**
@@ -34,7 +34,13 @@ export async function explainCommand(flags: Record<string, string>): Promise<num
   if (videoPath !== undefined) {
     try {
       const p = await probeFile(videoPath);
-      video = { durationMs: p.durationMs, width: p.width, height: p.height };
+      // Measured, not guessed. `audio ? dB peak` was the line this replaces, and a
+      // question mark reads as a missing value in the FILE when it meant nobody looked.
+      const heard = p.hasAudio ? await loudnessOf(videoPath) : undefined;
+      video = {
+        durationMs: p.durationMs, width: p.width, height: p.height,
+        ...(heard?.peakDb === undefined ? {} : { peakDb: heard.peakDb }),
+      };
     } catch {
       // A file the manifest knows about and ffprobe cannot read is itself worth
       // seeing: "no video" is the honest line, not a crash.
@@ -56,6 +62,9 @@ export async function explainCommand(flags: Record<string, string>): Promise<num
     stages: stageRunsFor(db, runId).map((s) => ({
       stage: s.stage, providerId: s.providerId,
       produced: s.produced, reused: s.reused, durationMs: s.durationMs,
+      // The sidecar's own figure, from the unit rows rather than a stage column:
+      // a stage's peak is the worst any of its units reached.
+      ...(peakOf(used, s.stage) === undefined ? {} : { peakMemoryGB: peakOf(used, s.stage) }),
     })),
     findings: timeline === undefined ? [] : checkTimeline(timeline).map((x) => ({
       level: x.level, rule: x.rule, message: x.message,
@@ -63,4 +72,15 @@ export async function explainCommand(flags: Record<string, string>): Promise<num
     video,
   }));
   return 0;
+}
+
+/** The worst peak any unit of a stage reached, or nothing if none reported one. */
+function peakOf(
+  used: ReadonlyArray<{ stage: string; out: unknown }>, stage: string,
+): number | undefined {
+  const peaks = used
+    .filter((a) => a.stage === stage)
+    .map((a) => (a.out as { peakMemoryGB?: unknown } | null)?.peakMemoryGB)
+    .filter((n): n is number => typeof n === "number");
+  return peaks.length === 0 ? undefined : Math.max(...peaks);
 }

@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
 import { streamJsonl } from "@core/sidecar.ts";
-import "@stages/image/schema.ts";
+import type { ImageOut } from "@stages/image/schema.ts";
 
 /**
  * FLUX.2-klein via mflux. THE heavy model of the pipeline — at ~9s an image, a 15-minute
@@ -127,10 +127,10 @@ export default defineProvider<"image", {
         yield { unitId: event.unitId, ok: false, error: event.error };
         continue;
       }
-      const imagePath = String(event["imagePath"]);
+      const out = outOfResult(event);
       yield {
-        unitId: event.unitId, ok: true, paths: [imagePath],
-        out: { imagePath, width: Number(event["width"]), height: Number(event["height"]) },
+        unitId: event.unitId, ok: true, paths: [String(out.imagePath)],
+        out: out as never,
       };
     }
   },
@@ -146,4 +146,35 @@ export default defineProvider<"image", {
 function scaled(width: number, height: number, scale: number): { width: number; height: number } {
   const floor16 = (n: number): number => Math.max(256, Math.floor((n * scale) / 16) * 16);
   return { width: floor16(width), height: floor16(height) };
+}
+
+/**
+ * What a sidecar's `result` event becomes on the artifact's row.
+ *
+ * A measurement is a column. `peakMemoryGB` is the only honest figure for what a
+ * generation cost on this machine — `ps` RSS lies about MLX, which allocates through
+ * Metal's unified memory, so a working FLUX shows ~100 MB and a dead one shows the
+ * same. The sidecar has always reported it and `ImageOut` has always declared it;
+ * the provider dropped it, so the number existed, the column existed, and nothing
+ * joined them.
+ *
+ * Exported from the provider rather than put in a module beside it: a provider may
+ * not import a sibling (`no-sibling-providers`), and the rule is right — two
+ * providers sharing a private helper is how one starts depending on the other's
+ * shape. `shotDesignerSystem` is exported from its own provider for the same reason.
+ */
+export function outOfResult(
+  event: Record<string, unknown>,
+): Partial<z.infer<typeof ImageOut>> {
+  const peak = event["peakMemoryGB"];
+  return {
+    imagePath: String(event["imagePath"]),
+    width: Number(event["width"]),
+    height: Number(event["height"]),
+    // Optional, never zero: "this run did not measure it" and "it used no memory"
+    // are different claims and only one of them is ever true.
+    ...(typeof peak === "number" && Number.isFinite(peak) && peak > 0
+      ? { peakMemoryGB: peak }
+      : {}),
+  };
 }

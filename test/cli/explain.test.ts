@@ -21,7 +21,8 @@ const facts: RunFacts = {
       instructionHash: "cccc3333", promptHash: "dddd4444" },
   ],
   stages: [
-    { stage: "image", providerId: "hybrid/photo-or-generate", produced: 4, reused: 0, durationMs: 240000 },
+    { stage: "image", providerId: "hybrid/photo-or-generate", produced: 4, reused: 0,
+      durationMs: 240000, peakMemoryGB: 5.33 },
     { stage: "render", providerId: "browser/hyperframes", produced: 1, reused: 0, durationMs: 19000 },
   ],
   findings: [{ level: "P1", rule: "shot_overlong", message: "shot-0000 on screen 10.3s" }],
@@ -60,6 +61,33 @@ describe("what it answers", () => {
   test("and what the file actually is, not what the Timeline planned", () => {
     expect(text).toContain("1920x1080");
     expect(text).toContain("-7.1");
+  });
+});
+
+describe("the measurements that were always there and never shown", () => {
+  test("a stage that reported its peak memory prints it", () => {
+    // `ps` RSS lies about MLX — a working FLUX shows ~100 MB and a dead one shows
+    // the same — so this is the only honest figure for what a generation cost.
+    expect(explainRun(facts)).toContain("5.3 GB");
+  });
+
+  test("a stage that reported none prints nothing rather than a zero", () => {
+    const text = explainRun({ ...facts, stages: [
+      { stage: "render", providerId: "browser/hyperframes", produced: 1, reused: 0,
+        durationMs: 19000 },
+    ] });
+    expect(text).not.toContain("GB");
+  });
+
+  test("the file's loudness is shown, not a question mark", () => {
+    expect(explainRun(facts)).toContain("-7.1");
+    expect(explainRun(facts)).not.toContain("? dB");
+  });
+
+  test("a file whose loudness was not measured says so rather than claiming silence", () => {
+    const text = explainRun({ ...facts,
+      video: { durationMs: 1000, width: 1920, height: 1080 } });
+    expect(text.toLowerCase()).toContain("not measured");
   });
 });
 
