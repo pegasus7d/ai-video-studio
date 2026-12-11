@@ -61,7 +61,6 @@ export async function direct(opts: DirectOptions): Promise<DirectResult> {
   // What the model is told happened. Grows by one line a step, rather than by the
   // whole result: a Timeline is thousands of tokens and the window is finite.
   const log: string[] = [];
-  let acted = false;
   let empty = 0;
 
   const ctx: ToolContext = {
@@ -85,7 +84,6 @@ export async function direct(opts: DirectOptions): Promise<DirectResult> {
     if ("done" in answer) {
       // Legal only after something was actually done. Otherwise it is the empty
       // answer wearing a different hat.
-      if (acted) return { kind: "acted", calls };
       empty += 1;
       if (empty >= MAX_EMPTY) {
         return {
@@ -117,18 +115,20 @@ export async function direct(opts: DirectOptions): Promise<DirectResult> {
     const args = { ...(answer.args as Record<string, unknown>), ...(opts.inject ?? {}) };
     const res = await runTool(tool, args, ctx);
     if (res.ok) {
-      if (tool.meta.mutates) acted = true;
       log.push(`${tool.meta.name}: ${summarise(res.value)}`);
-      // Minutes end the turn. A person should see what was spent before more is.
-      if (tool.meta.costs === "minutes") return { kind: "acted", calls };
+      // A successful mutation ends the turn. Found by reading a trace: "slow it down
+      // a bit" staged FOUR separate edit chains for one instruction, because staging
+      // costs milliseconds and nothing stopped the loop. A turn is one decision, and
+      // a second staging is the model arguing with itself at the person's expense.
+      // A REFUSED mutation does not end it — that is a mistake, and the point of
+      // feeding refusals back is that the next answer can be different.
+      if (tool.meta.mutates) return { kind: "acted", calls };
     } else {
       log.push(`${tool.meta.name} was refused (${res.code}): ${res.detail}`);
     }
   }
 
-  return acted
-    ? { kind: "acted", calls }
-    : { kind: "refuse", reason: `used all ${limit} calls without acting`, calls };
+  return { kind: "refuse", reason: `used all ${limit} calls without acting`, calls };
 }
 
 /** One line, not the whole value: the window is finite and a Timeline is not. */

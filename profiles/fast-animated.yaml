@@ -31,3 +31,7 @@ providers:
     threshold: 0.62
   mlx/flux2-klein: { steps: 4, genScale: 0.67 }
   browser/hyperframes: { crf: 23, preset: veryfast, scale: 1 }
+
+# The agent that turns a vague instruction into edits. Conversation only:
+# it never runs inside a render, and a render stays a pure function of its inputs.
+director: editor

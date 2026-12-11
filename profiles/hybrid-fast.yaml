@@ -32,3 +32,7 @@ providers:
     style: cinematic still, rain-slick New York at night, muted teal and amber grade
   mlx/flux2-klein: { steps: 4, genScale: 0.67 }
   ffmpeg/kenburns: { crf: 28, preset: veryfast, captions: true, fit: blur }
+
+# The agent that turns a vague instruction into edits. Conversation only:
+# it never runs inside a render, and a render stays a pure function of its inputs.
+director: editor

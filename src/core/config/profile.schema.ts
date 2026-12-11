@@ -20,6 +20,16 @@ export const Profile = z.strictObject({
    * in its own params block; this is the default they all see.
    */
   language: z.string().regex(/^[a-z]{2}$/u, "an ISO 639-1 code, e.g. en").default("en"),
+  /**
+   * The agent pack that turns a vague instruction into edits, if any.
+   *
+   * Absent means the feature is off for this project, which is the default: a local
+   * model in the conversation is a choice, and a profile that says nothing should
+   * behave exactly as it did before agents existed. Naming one here rather than
+   * hard-coding it is also what makes "which model is good for this" answerable
+   * later — the pack, and so the model, is config.
+   */
+  director: z.string().min(1).optional(),
 });
 export type Profile = z.infer<typeof Profile>;
 

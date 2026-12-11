@@ -9,9 +9,10 @@ import { parseTimeline } from "@core/timeline.ts";
 import { replyTo, type ChatContext } from "@api/chat-reply.ts";
 import { splitNotes } from "@shared/split-notes.ts";
 import { contextFor as toolContext } from "@api/tool-context.ts";
+import { shouldDirect } from "@api/editor-door.ts";
+import { doGenerate, doStage } from "@api/chat-actions.ts";
+import { directorOf, runDirector } from "@api/run-director.ts";
 import { runTool } from "@core/tool-run.ts";
-import generateTool from "@tools/generate.ts";
-import proposeEditTool from "@tools/propose_edit.ts";
 import renderTool from "@tools/render.ts";
 import { editNodesFor } from "@core/edit-store.ts";
 import { consumeUploads } from "@api/upload-store.ts";
@@ -106,55 +107,28 @@ export function chat(): Hono {
 
     switch (reply.kind) {
       case "generate": {
-        // Through the tool, so the chat box, the CLI and a director all start a film
-        // the same way — and every one of them meets the same gates.
-        const ctx = toolContext({
-          caller: "chat",
-          ...(threadId === undefined
-            ? {} : { threadId, attachments: attachments.map((a) => a.name) }),
-          ...(typeof body["profile"] === "string" ? { profileId: body["profile"] } : {}),
-          formatId: String(body["format"] ?? "long"),
-          minutes: reply.minutes ?? Number(body["minutes"] ?? 4),
-          ...(sources === undefined ? {} : { sources }),
-        });
-        const res = await runTool(generateTool as never, {
+        const out = await doGenerate({
           topic: reply.topic,
           animated: reply.animated,
           ...(reply.images === undefined ? {} : { images: reply.images }),
-        } as never, ctx);
-        if (!res.ok) {
-          const refused = { kind: "refused", error: res.detail, code: res.code };
-          remember(refused);
-          return c.json(refused, res.code === "busy" ? 409 : 400);
-        }
-        const out = {
-          kind: "run", runId: (res.value as { runId: string }).runId, topic: reply.topic,
-        };
-        remember(out);
-        return c.json(out, 202);
+          minutes: reply.minutes ?? Number(body["minutes"] ?? 4),
+          formatId: String(body["format"] ?? "long"),
+          ...(typeof body["profile"] === "string" ? { profileId: body["profile"] } : {}),
+          ...(sources === undefined ? {} : { sources }),
+          ...(threadId === undefined ? {} : { threadId }),
+          attachments: attachments.map((a) => a.name),
+        });
+        remember(out.body);
+        return c.json(out.body, out.status);
       }
 
       case "staged": {
-        // Through the tool, which re-checks every op against the timeline before a
-        // row exists. The chat already parsed them, so this is belt and braces —
-        // and it is the ONLY check a director gets, so it has to live here.
-        const ctx = toolContext({ caller: "chat" });
-        const res = await runTool(proposeEditTool as never, {
-          run: runId ?? "",
-          facts: chatContext.shots,
-          ops: reply.ops,
-          instruction: text.trim(),
-          ...(head === undefined ? {} : { head }),
-        } as never, ctx);
-        if (!res.ok) {
-          const refused = { kind: "refused", error: res.detail, code: res.code };
-          remember(refused);
-          return c.json(refused, 400);
-        }
-        const v = res.value as { nodes: unknown[]; head: string; described: string[] };
-        const out = { kind: "staged", nodes: v.nodes, head: v.head, described: v.described };
-        remember(out);
-        return c.json(out, 201);
+        const out = await doStage({
+          runId, shots: chatContext.shots, ops: reply.ops,
+          instruction: text.trim(), ...(head === undefined ? {} : { head }),
+        });
+        remember(out.body);
+        return c.json(out.body, out.status);
       }
 
       case "render": {
@@ -176,6 +150,31 @@ export function chat(): Hono {
         const out = { kind: "head", head: current?.parentId ?? null };
         remember(out);
         return c.json(out);
+      }
+
+      case "needs-model": {
+        // The one place a local model decides anything in this product. In the
+        // CONVERSATION, never in the render path: it changes an input, and the
+        // pipeline cannot tell an agent's edit from a person's.
+        const door = shouldDirect({
+          hasRun: chatContext.hasRun,
+          busy: chatContext.busy,
+          director: await directorOf(String(body["profile"] ?? "hybrid-fast")),
+        });
+        if (!door.run) {
+          const out = { kind: "refused", reason: door.why };
+          remember(out);
+          return c.json(out);
+        }
+        const out = await runDirector({
+          director: door.director as string,
+          request: reply.instruction,
+          runId: runId as string,
+          shots: chatContext.shots,
+          ...(head === undefined ? {} : { head }),
+        });
+        remember(out);
+        return c.json(out, out.kind === "staged" ? 201 : 200);
       }
 
       default:
