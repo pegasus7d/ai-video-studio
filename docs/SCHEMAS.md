@@ -249,6 +249,9 @@ here so the next person finds the owner instead of writing a second one.
 | `Rgb` | interface | `src/shared/png.ts` | — | defined |
 | `WavSpec` | interface | `src/shared/wav.ts` | — | defined |
 | `ComposeBeat` / `ComposeInput` | interface | `src/stages/compose/build.ts` | upstream artifacts | defined |
+| `FootageInput` | interface | `src/stages/compose/footage.ts` | `ComposeIn.clips` from `IngestOut` (ADR 0023) | defined |
+| `Placement` | interface | `src/shared/footage.ts` | a `VideoElement` at its film time (plan 07 S6) | defined |
+| `Footage` | interface | `src/shared/footage.ts` | the frames extracted for a Timeline's `Placement`s | defined |
 
 ## CLI and UI
 
@@ -320,3 +323,4 @@ IO but no provider.
 | `render` | `src/stages/render/schema.ts` | reserved |
 | `video` | `src/stages/video/schema.ts` | reserved |
 | `upscale` | `src/stages/upscale/schema.ts` | reserved |
+| `ingest` | `src/stages/ingest/schema.ts` — a supplied clip's name + sha256 in; ffprobe's reading and the clip's copy out (ADR 0023) | defined |

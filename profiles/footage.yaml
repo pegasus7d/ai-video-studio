@@ -1,0 +1,18 @@
+# A footage project (ADR 0023): clips you supply in the fixture's video/ folder, no topic.
+# Nothing is narrated, voiced or pictured, so those stages are routed to none; compose
+# lays the clips end to end and the browser renderer draws them from extracted frames.
+#   avs run <dir-with-video/> --profile footage
+id: footage
+route:
+  ingest: [ffmpeg/probe]
+  script: [none]
+  beats:  [none]
+  tts:    [none]
+  stt:    [none]
+  image:  [none]
+  video:  [none]
+  upscale: [none]
+  music: [none]
+  render: [browser/hyperframes]
+providers:
+  browser/hyperframes: { crf: 20, preset: veryfast, scale: 1 }

@@ -23,6 +23,7 @@ export interface ContextInput {
   readonly sources?: string;
   readonly targetMinutes: number;
   readonly edits?: Edits;
+  readonly fixtureDir?: string;
   readonly signal?: AbortSignal;
 }
 
@@ -57,6 +58,7 @@ export function makeContext(opts: ContextInput, hooks: ContextHooks): RunContext
       language: opts.profile.language,
       edits: opts.edits ?? Edits.parse({}),
       canvas: opts.format.canvas,
+      fixtureDir: opts.fixtureDir ?? "",
     },
     providersFor,
     paramsFor: (providerId) => paramsFor(opts.profile, providerId),

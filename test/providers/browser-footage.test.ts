@@ -1,0 +1,84 @@
+import { describe, expect, test } from "bun:test";
+import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { TimelineV2 } from "@core/timeline.ts";
+import { runOrThrow } from "@core/sidecar.ts";
+import { toCompositionV2 } from "@shared/composition/v2.ts";
+import { findChrome, openComposition } from "@shared/browser-page.ts";
+import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
+import { extractFootage, placements, sourceFrameAt, withFootage } from "@shared/footage.ts";
+
+/**
+ * A video element in the browser renderer (plan 07 §4.4, S6): Chrome never seeks the
+ * clip. ffmpeg extracts the range at the film's fps, and before each screenshot the
+ * frame the film is at is swapped in. The clip paints its own frame index as a colour
+ * (red = n mod 16, green = n div 16), so the screenshot says which source frame it is.
+ */
+const full = { x: 0, y: 0, w: 1, h: 1 };
+const film = (rate = 1, inMs = 0) => TimelineV2.parse({
+  version: 2, canvas: { width: 320, height: 180, fps: 30 }, assets: { clip: "clip.mp4" },
+  segments: [{ id: "body", kind: "body", startMs: 0, durationMs: 3000, captions: { cues: [] }, shots: [
+    { id: "lead", startMs: 0, durationMs: 1000, elements: [
+      { id: "black", kind: "solid", color: "#000000", startMs: 0, durationMs: 1000, z: 0, frame: full }] },
+    { id: "clip", startMs: 1000, durationMs: 2000, elements: [
+      { id: "v", kind: "video", assetId: "clip", inMs, rate, startMs: 0, durationMs: 2000, z: 0, frame: full }] },
+  ] }],
+  audio: [],
+});
+
+describe("which source frame a film frame shows", () => {
+  test("frame 45 of a 30 fps film, with the clip placed at 1 s, is source frame 15", () => {
+    const [p] = placements(film());
+    expect(sourceFrameAt(p!, 45 / 30, 30)).toBe(15);
+    // Exactly on a boundary, where floating point would otherwise say 0.9999.
+    expect(sourceFrameAt(p!, 31 / 30, 30)).toBe(1);
+  });
+
+  test("before or after the clip there is no frame; rate and in-point move the source", () => {
+    const [p] = placements(film());
+    expect(sourceFrameAt(p!, 0.5, 30)).toBeUndefined();
+    expect(sourceFrameAt(p!, 3, 30)).toBeUndefined();
+    expect(sourceFrameAt(placements(film(2))[0]!, 1.5, 30)).toBe(30);
+    expect(sourceFrameAt(placements(film(1, 1000))[0]!, 1.5, 30)).toBe(15);
+  });
+});
+
+const chrome = (() => { try { return findChrome(); } catch { return undefined; } })();
+const withChrome = chrome === undefined ? test.skip : test;
+
+/** The mean colour of an image, through ffmpeg: the screenshot is JPEG. */
+async function frameIn(image: Uint8Array, ffmpeg: string): Promise<number> {
+  const proc = Bun.spawn([ffmpeg, "-hide_banner", "-loglevel", "error", "-f", "image2pipe", "-i", "-",
+    "-vf", "scale=1:1:flags=area", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], { stdin: image, stdout: "pipe" });
+  const [r, g] = new Uint8Array(await new Response(proc.stdout).arrayBuffer());
+  return Math.round((r! - 8) / 16) + 16 * Math.round((g! - 8) / 16);
+}
+
+describe("browser/hyperframes draws a video element from extracted frames", () => {
+  withChrome("film frame 45 is source frame 15, twice, byte-identical", async () => {
+    const { path: ffmpeg } = await resolveFfmpeg();
+    const dir = mkdtempSync(join(tmpdir(), "avs-footage-"));
+    await runOrThrow(ffmpeg, ["-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i",
+      "color=black:s=320x180:r=30:d=3,format=rgb24,geq=r='mod(N,16)*16+8':g='mod(floor(N/16),16)*16+8':b=128",
+      "-c:v", "libx264", "-crf", "12", "-pix_fmt", "yuv420p", join(dir, "clip.mp4")]);
+    mkdirSync(join(dir, "vendor"));
+    copyFileSync(join(process.cwd(), "node_modules", "gsap", "dist", "gsap.min.js"), join(dir, "vendor", "gsap.min.js"));
+    const t = film();
+    writeFileSync(join(dir, "index.html"), toCompositionV2(t, { assetBase: `file://${dir}` }));
+
+    const footage = await extractFootage(t, (id) => join(dir, t.assets[id]!), join(dir, "frames"), 1);
+    expect(footage.frames).toBe(60);
+    const page = await openComposition({ url: `file://${join(dir, "index.html")}`, width: 320, height: 180 });
+    try {
+      const source = withFootage(page, footage, 30);
+      await source.seek(45 / 30);
+      const first = await source.shot();
+      await source.seek(2.5);
+      await source.seek(45 / 30);
+      const again = await source.shot();
+      expect(await frameIn(first, ffmpeg)).toBe(15);
+      expect(Buffer.from(again).equals(Buffer.from(first))).toBe(true);
+    } finally { await page.close(); }
+  }, 60_000);
+});

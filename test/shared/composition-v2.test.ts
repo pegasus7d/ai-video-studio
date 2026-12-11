@@ -37,7 +37,14 @@ describe("toCompositionV2", () => {
   });
 
   test("refuses what it cannot draw yet, by name, instead of drawing a hole", () => {
+    const block = { id: "k", kind: "block", blockId: "lowerThird", startMs: 0, durationMs: 1000, z: 1, frame: full };
+    expect(() => html(v2Film({ overlays: [block] }))).toThrow(/blocks/u);
+  });
+
+  test("a video is an empty <img> the renderer fills frame by frame (S6), never a <video>", () => {
     const video = { id: "v", kind: "video", assetId: "a", startMs: 0, durationMs: 1000, z: 1, frame: full };
-    expect(() => html(v2Film({ overlays: [video] }))).toThrow(/video/u);
+    const out = html(v2Film({ overlays: [video] }));
+    expect(out).toContain(`<img class="vid fit-cover" alt="" />`);
+    expect(out).not.toContain("<video");
   });
 });

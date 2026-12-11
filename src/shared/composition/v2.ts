@@ -19,7 +19,7 @@ import { captionTweens, elementTweens, shotTweens, type Placed, type ShotPlan } 
  * A v2 that needs nothing new never comes here — the renderer draws it as the v1 it
  * is, so a still film is the same HTML whichever version carried it.
  */
-export const BROWSER_DRAWS: ReadonlySet<Requirement> = new Set(["elements", "transitions", "captionMotion", "audioTrim"]);
+export const BROWSER_DRAWS: ReadonlySet<Requirement> = new Set(["elements", "transitions", "captionMotion", "audioTrim", "video"]);
 
 const secs = (ms: number): string => String(Math.round(ms) / 1000);
 const pct = (v: number): string => `${(v * 100).toFixed(4)}%`;
@@ -28,7 +28,7 @@ export function toCompositionV2(t: TimelineV2, opts: CompositionOptions): string
   const cannot = [...requirements(t)].filter((r) => !BROWSER_DRAWS.has(r));
   if (cannot.length > 0) {
     throw new Error(`this timeline needs ${cannot.join(", ")}, which browser/hyperframes cannot draw yet: ` +
-      "video waits on frame extraction (plan 07 S6), blocks on the block directory (S5)");
+      "blocks wait on the block directory (S5)");
   }
   const [seg, ...more] = t.segments;
   if (seg === undefined || more.length > 0) throw new Error("toCompositionV2: draws exactly one segment");
@@ -138,6 +138,8 @@ function content(e: Element, asset: (id: string) => string): string {
         : `<img class="kb fit-${e.fit}" src="${src}" alt="" />`;
     }
     case "text": return `<p class="text ${e.role}">${escapeHtml(e.text)}</p>`;
+    // Empty on purpose: the renderer puts the extracted frame in before each shot (footage.ts).
+    case "video": return `<img class="vid fit-${e.fit === "blur" ? "contain" : e.fit}" alt="" />`;
     case "solid": return `<div class="solid" style="background:${e.color};opacity:${e.opacity}"></div>`;
     default: throw new Error(`toCompositionV2: cannot draw a ${e.kind} element`);
   }

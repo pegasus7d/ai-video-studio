@@ -59,6 +59,8 @@ export interface RunContext {
      */
     readonly edits: Edits;
     readonly canvas: { readonly width: number; readonly height: number; readonly fps: number };
+    /** The folder the run was started from; its `video/` is what `ingest` reads. Empty when none. */
+    readonly fixtureDir: string;
   };
 
   /**

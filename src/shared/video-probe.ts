@@ -16,7 +16,12 @@ export interface VideoProbe {
   readonly durationMs: number;
   readonly width: number;
   readonly height: number;
+  /** Average frames per second; for a variable-rate clip `r_frame_rate` is only its timebase. */
   readonly fps: number;
+  /** Frame times are irregular (a phone's normal output). */
+  readonly vfr: boolean;
+  /** Degrees clockwise the player turns it; width and height are AFTER the turn, as seen. */
+  readonly rotation: 0 | 90 | 180 | 270;
   readonly hasAudio: boolean;
   readonly videoCodec?: string;
   readonly audioCodec?: string;
@@ -31,7 +36,8 @@ export interface Loudness {
 
 interface Stream {
   codec_type?: string; codec_name?: string;
-  width?: number; height?: number; r_frame_rate?: string;
+  width?: number; height?: number; r_frame_rate?: string; avg_frame_rate?: string;
+  side_data_list?: Array<{ rotation?: number }>;
 }
 
 /** `30000/1001` is a frame rate; `"30000/1001"` is a string nobody can compare. */
@@ -48,11 +54,20 @@ export function readProbe(json: string): VideoProbe {
   if (video === undefined || d.format?.duration === undefined) {
     throw new Error("not ffprobe output: no video stream or no duration");
   }
+  const nominal = rate(video.r_frame_rate);
+  const avg = video.avg_frame_rate === undefined ? nominal : rate(video.avg_frame_rate);
+  const vfr = avg > 0 && Math.abs(avg - nominal) / nominal > 0.01;
+  // ffprobe's display matrix turns counter-clockwise; a player turns the other way.
+  const turn = ((-(video.side_data_list?.find((x) => x.rotation !== undefined)?.rotation ?? 0) % 360) + 360) % 360;
+  const rotation = ([0, 90, 180, 270] as const).find((r) => r === turn) ?? 0;
+  const sideways = rotation === 90 || rotation === 270;
   return {
     durationMs: Math.round(Number(d.format.duration) * 1000),
-    width: video.width ?? 0,
-    height: video.height ?? 0,
-    fps: rate(video.r_frame_rate),
+    width: (sideways ? video.height : video.width) ?? 0,
+    height: (sideways ? video.width : video.height) ?? 0,
+    fps: vfr ? avg : nominal,
+    vfr,
+    rotation,
     hasAudio: audio !== undefined,
     ...(video.codec_name === undefined ? {} : { videoCodec: video.codec_name }),
     ...(audio?.codec_name === undefined ? {} : { audioCodec: audio.codec_name }),
