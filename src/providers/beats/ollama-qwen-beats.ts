@@ -24,9 +24,12 @@ const SHOT_DESIGNER = loadPack("agents", "shot-designer");
  * conditionals is code nothing tests; a prompt in a string literal is not
  * reviewable and is invisible to `artifactId`. This is the seam between them.
  */
-export const shotDesignerSystem = (avoidFaces: boolean): string =>
+export const shotDesignerSystem = (avoidFaces: boolean, subject: string): string =>
   compose(SHOT_DESIGNER.template, {
-    run: { facesRule: avoidFaces ? SHOT_DESIGNER.snippets["noFaces"] ?? "" : "" },
+    run: {
+      subject,
+      facesRule: avoidFaces ? SHOT_DESIGNER.snippets["noFaces"] ?? "" : "",
+    },
     turn: { task: "" },
   }).system;
 
@@ -62,7 +65,7 @@ export default defineProvider<"beats", {
 }>({
   meta: {
     id: "ollama/qwen-beats", stage: "beats", backend: "ollama",
-    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.1.0",
+    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.2.0",
   },
   params: z.strictObject({
     model: z.string().default("qwen2.5:7b-instruct"),
@@ -133,7 +136,7 @@ export default defineProvider<"beats", {
           // the already-decided clause rather than a conditional in the template:
           // a template with logic is code that nothing tests, and this way the
           // rendered bytes are identical to what this provider always sent.
-          system: shotDesignerSystem(params.avoidFaces),
+          system: shotDesignerSystem(params.avoidFaces, ctx.request.topic),
           prompt:
             `For each numbered line below, describe the single image shown while it is ` +
             `spoken. Return the line unchanged as "text" and the shot as "imagePrompt".\n\n` +
