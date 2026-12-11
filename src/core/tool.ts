@@ -74,6 +74,29 @@ export interface ToolContext {
    * which is a stronger guarantee than a rule saying it should not.
    */
   readonly spawn?: (req: RunRequest) => Promise<string>;
+  /**
+   * Where a call is written down.
+   *
+   * In `runTool` rather than in each caller, because a caller that forgets is a
+   * caller whose work is invisible — and a director's work is exactly the work
+   * nobody should have to take on faith. It also means the CLI and HTTP leave the
+   * SAME row, so "check the logs" is one place rather than two.
+   */
+  readonly onCall?: (call: ToolCallRecord) => void;
+  /** Groups the calls of one turn, so a decision reads back in order. */
+  readonly turnId?: string;
+}
+
+/** One line of the trace. `result` is absent on a refusal; `code` on a success. */
+export interface ToolCallRecord {
+  readonly tool: string;
+  readonly caller: string;
+  readonly args: unknown;
+  readonly ok: boolean;
+  readonly result?: unknown;
+  readonly code?: ToolRefusalCode;
+  readonly detail?: string;
+  readonly durationMs: number;
 }
 
 /**
@@ -126,34 +149,49 @@ export async function runTool<I, O>(
   args: unknown,
   ctx: ToolContext,
 ): Promise<ToolResult<O>> {
+  const started = Date.now();
+  const record = (res: ToolResult<O>): ToolResult<O> => {
+    try {
+      ctx.onCall?.({
+        tool: tool.meta.name, caller: ctx.caller, args,
+        ...(res.ok ? { ok: true, result: res.value } : { ok: false, code: res.code, detail: res.detail }),
+        durationMs: Date.now() - started,
+      });
+    } catch {
+      // A trace that cannot be written must not take the call down with it. Losing a
+      // row is bad; losing the render a person asked for because of it is worse.
+    }
+    return res;
+  };
+
   const parsed = tool.input.safeParse(args);
   if (!parsed.success) {
-    return { ok: false, code: "bad-input", detail: issues(parsed.error) };
+    return record({ ok: false, code: "bad-input", detail: issues(parsed.error) });
   }
 
   if (tool.meta.mutates && ctx.busy()) {
-    return { ok: false, code: "busy", detail: "a render is already going; one at a time" };
+    return record({ ok: false, code: "busy", detail: "a render is already going; one at a time" });
   }
   if (tool.meta.costs === "minutes" && ctx.budget.left() <= 0) {
-    return {
+    return record({
       ok: false, code: "budget-spent",
       detail: `no minutes left in this turn; ${tool.meta.name} would spend real GPU time`,
-    };
+    });
   }
 
   let raw: O;
   try {
     raw = await tool.run(parsed.data, ctx);
   } catch (err) {
-    return { ok: false, code: "failed", detail: err instanceof Error ? err.message : String(err) };
+    return record({ ok: false, code: "failed", detail: err instanceof Error ? err.message : String(err) });
   }
 
   const checked = tool.output.safeParse(raw);
   if (!checked.success) {
-    return { ok: false, code: "bad-output", detail: issues(checked.error) };
+    return record({ ok: false, code: "bad-output", detail: issues(checked.error) });
   }
   if (tool.meta.costs === "minutes") ctx.budget.spend();
-  return { ok: true, value: checked.data };
+  return record({ ok: true, value: checked.data });
 }
 
 /** `field: message`, joined — readable by a person and by a model asked to try again. */

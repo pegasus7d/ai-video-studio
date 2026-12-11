@@ -7,6 +7,7 @@ import { runPipeline } from "@pipeline/run.ts";
 import { makeRunLog } from "@cli/run-log.ts";
 import { diagnose, fetchWeights } from "@cli/doctor.ts";
 import { trace } from "@cli/trace.ts";
+import { traceTools } from "@cli/trace-tools.ts";
 import { diffPromptsCommand } from "@cli/diff-command.ts";
 import { checkFilmCommand } from "@cli/check-film-command.ts";
 import { skillCommand, toolCommand, toolsCommand } from "@cli/tool-command.ts";
@@ -48,6 +49,16 @@ async function main(argv: string[]): Promise<number> {
     // No hand-filtering of bare flags any more: parseFlags understands them.
     const flags = parseFlags(tail);
     const db = createDb(join("artifacts", "manifest.db"));
+    if (flags["tools"] !== undefined) {
+      const turnId = flags["turn"];
+      if (turnId === undefined) {
+        process.stderr.write("usage: avs trace --tools --turn <id>\n");
+        return 2;
+      }
+      const out = traceTools(db, { turnId, json: flags["json"] !== undefined });
+      process.stdout.write(out.text);
+      return out.found ? 0 : 1;
+    }
     const { text, found } = trace(db, {
       ...(flags["run"] === undefined ? {} : { runId: flags["run"] }),
       ...(flags["project"] === undefined ? {} : { projectId: flags["project"] }),

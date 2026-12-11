@@ -2,6 +2,9 @@ import { z } from "zod";
 import { allTools, toolNamed } from "@core/tool-registry.ts";
 import { budgetOf, runTool, type ToolContext } from "@core/tool.ts";
 import { hostSkill } from "@core/host-skill.ts";
+import { createDb } from "@core/db/client.ts";
+import { nextSeq, putToolCall } from "@core/tool-log.ts";
+import { MANIFEST } from "@core/tool.ts";
 
 /**
  * `avs tool <name> [--json '<args>'] [--budget n]` and `avs tools [--json]`.
@@ -14,12 +17,27 @@ import { hostSkill } from "@core/host-skill.ts";
  * schemas the tools validate against, so a host cannot be told one thing and checked
  * against another.
  */
-const cliContext = (flags: Record<string, string>): ToolContext => ({
-  caller: "cli",
-  // The CLI is a person at a keyboard: they are the thing stopping a runaway loop.
-  busy: () => false,
-  budget: budgetOf(Number(flags["budget"] ?? 1)),
-});
+/**
+ * The CLI's half of a tool call.
+ *
+ * It records into the SAME table the HTTP route writes, so `avs trace --tools` shows
+ * one history whichever way a call arrived. The CLI does not go through the server
+ * to get there: a command that needs a server running is a worse debugging tool than
+ * one that does not, and the point of a trace is to be readable when things are broken.
+ */
+const cliContext = (flags: Record<string, string>): ToolContext => {
+  const turnId = flags["turn"] ?? `turn_${Date.now().toString(36)}`;
+  const db = createDb(MANIFEST);
+  let seq = nextSeq(db, turnId);
+  return {
+    caller: flags["caller"] ?? "cli",
+    // The CLI is a person at a keyboard: they are the thing stopping a runaway loop.
+    busy: () => false,
+    budget: budgetOf(Number(flags["budget"] ?? 1)),
+    turnId,
+    onCall: (call) => { putToolCall(db, { ...call, turnId, seq }); seq += 1; },
+  };
+};
 
 export async function toolsCommand(flags: Record<string, string>): Promise<number> {
   const tools = allTools();
