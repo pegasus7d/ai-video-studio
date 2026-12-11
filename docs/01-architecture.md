@@ -104,6 +104,7 @@ flowchart LR
   stt["<b>stt</b><br/>mlx/whisper-small<br/>mock/stt"]
   image["<b>image</b><br/>hybrid/photo-or-generate<br/>local/folder<br/>mlx/flux2-klein (heavy 6.5GB)<br/>mock/image"]
   music["<b>music</b><br/>ffmpeg/bed"]
+  ingest["<b>ingest</b><br/>ffmpeg/probe"]
   compose["<b>compose</b><br/>pure stage"]
   render["<b>render</b><br/>browser/hyperframes<br/>ffmpeg/kenburns<br/>mock/render"]
   script --> beats
@@ -117,6 +118,7 @@ flowchart LR
   stt --> compose
   image --> compose
   music --> compose
+  ingest --> compose
   compose --> render
 ```
 
@@ -160,7 +162,7 @@ What the two renderers are for:
 | Motion | one Ken Burns push per shot, hard cuts | blur-swap transitions, eased moves, captions that rise |
 | Captions | burned by libass as a subtitle track | elements on the timeline, word by word |
 | Chosen by | the default | saying "animated" (`shared/intent.ts`) |
-| IR v2 | draws a v2 only when `requirements()` is empty; otherwise refuses, naming `browser/hyperframes` | draws elements, overlays, transitions, caption styles, trimmed audio; refuses video (plan 07 S6) and blocks (S5) by name |
+| IR v2 | draws a v2 only when `requirements()` is empty; otherwise refuses, naming `browser/hyperframes` | draws elements, overlays, transitions, caption styles, trimmed audio, and video from extracted frames (ADR 0023); refuses blocks (S5) by name |
 
 The browser path adopts the HyperFrames **composition contract** — every timed element is
 `class="clip"` with `data-start`/`data-duration`, one paused timeline per composition on

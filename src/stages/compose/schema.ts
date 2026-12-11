@@ -24,7 +24,7 @@ export const ComposeIn = z.strictObject({
       startMs: z.number().int().nonnegative(),
       endMs: z.number().int().nonnegative(),
     })),
-  })).min(1),
+  })),
   assets: z.record(z.string().min(1), z.string().min(1)),
   /**
    * A music bed under the whole film, when a music provider made one.
@@ -47,7 +47,16 @@ export const ComposeIn = z.strictObject({
    */
   leadInMs: z.number().int().min(0).default(0),
   tailMs: z.number().int().min(0).default(0),
-});
+  /**
+   * A footage project's clips, in order (ADR 0023). Absent for every narrated film, so
+   * no existing input hash moves; present, the fold is `buildFootage` and `beats` is empty.
+   */
+  clips: z.array(z.strictObject({
+    assetId: z.string().min(1),
+    durationMs: z.number().int().positive(),
+    hasAudio: z.boolean(),
+  })).min(1).optional(),
+}).refine((i) => i.beats.length > 0 || i.clips !== undefined, "compose needs beats to narrate or clips to lay out");
 
 export const ComposeOut = z.strictObject({ timelinePath: z.string().min(1), timeline: Timeline });
 

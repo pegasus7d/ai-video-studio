@@ -37,6 +37,13 @@ script → beats → tts → stt → image → compose → render
   similarity, and sends the rest to FLUX.
 - **compose** — a pure stage emitting a `Timeline`: canvas, shots, Ken Burns rects,
   caption cues, audio tracks.
+- **ingest** — for a footage project (`--profile footage`): the clips in the run's
+  `video/` folder, probed (fps, variable rate, rotation, sound) and kept untranscoded;
+  compose lays them end to end, each with its own sound
+  ([ADR 0023](docs/adr/0023-supplied-footage-is-a-source.md)). The browser renderer draws
+  a clip from frames ffmpeg extracts, never from the browser's own seek, so a frame of
+  footage is as repeatable as a still. `avs diff a.mp4 b.mp4` compares two renders frame
+  by frame.
 - **render** — ffmpeg turns the Timeline into an MP4; or, for an animated film, a
   browser draws it frame by frame. The Timeline has two versions
   ([ADR 0017](docs/adr/0017-timeline-ir-v2.md)): v1 is stills, and what compose emits

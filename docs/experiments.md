@@ -492,3 +492,57 @@ did not — the repo's rule, and a re-render of an unchanged still film is the p
 the v1 page `browser/hyperframes` builds is unchanged is covered by the existing
 composition tests passing unedited, not by a frame-hash comparison of a real render. No
 film emits v2 yet: v2's renderer tests run on hand-built films.
+
+## Does footage render frame-exact? (`footage`, plan 07 S6)
+
+2026-12-12 · corpus `footage` · model: none (exact, no model) · change: video elements
+drawn from ffmpeg-extracted frames (`browser/hyperframes` 2.0.0, ADR 0023) · before:
+Chrome's own `<video>` seek · after: **780/780 identical, 780/780 right frame, audio 0.00
+frames** · verdict: **gate met** · remaining: below.
+
+Corpus: five **synthetic** clips made by `scripts/experiments/footage-clips.ts`, not phone
+footage — 30 fps, 60 fps, variable rate (every third frame 10 ms late), rotated 90°
+(display matrix), and one keyframe in 10 s. Each frame paints its own index as a colour
+(three base-16 digits), and a 1 kHz tone starts at 1.000 s. A film at 30 fps.
+
+**Baseline first** (`scripts/experiments/footage-native.ts`): a `<video>` in the same
+headless Chrome, `currentTime = n/30`, awaited on `seeked`, two page loads.
+
+| clip | identical across loads | right frame at `n/fps` | worst | right at `n/fps + 1 ms` | ms/seek |
+|---|---|---|---|---|---|
+| cfr30 | 117/117 | 79/117 | 1 | 117/117 | 23–51 |
+| cfr60 | 117/117 | 82/117 | 1 | 117/117 | 28–50 |
+| vfr | 117/117 | 117/117 | 0 | 117/117 | 33–35 |
+| rotated | 117/117 | 79/117 | 1 | 117/117 | 33–35 |
+| sparse | 297/297 | 195/297 | 1 | 297/297 | 52–82 |
+
+**Extracted frames** (`scripts/experiments/footage.ts`): each clip a footage project
+(`--profile footage`) rendered twice from empty artifact stores at 640×360, scored by
+`avs diff`, by reading each output frame's colour back to its source frame, and by the
+tone's onset in the output against its onset in the source (`silencedetect`).
+
+| clip | identical across renders | right frame | tone offset | s/s |
+|---|---|---|---|---|
+| cfr30 | 120/120 | 120/120 | 0.00 frames | 1.96 |
+| cfr60 | 120/120 | 120/120 | 0.00 | 1.07 |
+| vfr | 120/120 | 120/120 | 0.00 | 1.56 |
+| rotated | 120/120 | 120/120 | 0.00 | 1.42 |
+| sparse | 300/300 | 300/300 | 0.00 | 1.27 |
+
+Plan §8's cost test, one 10 s 1080p clip (testsrc2): **1.7 s/s** (first run) and **4.6
+s/s** (second) at `scale` 1; 1.5 and 4.5 at 0.5 — the spread is the machine (other
+worktrees' checks and a FLUX render were sharing it), not the scale, so the s/s figures
+above are one run each and only good to that factor. Extraction took 1.5–4.5 s of it.
+Scratch: **36 MB** at scale 1 (120 KB a frame, not the 300 KB the plan estimated), 13 MB at 0.5.
+
+**What this does not establish.** The baseline is better than the plan assumed: Chrome's
+seek repeated exactly across loads, and nudged 1 ms past the frame boundary it was right on
+every frame here; at exactly `n/fps` it showed the previous frame on a third of them. So
+these five clips do not prove extraction necessary. It was kept because it takes the
+browser's media stack — hardware decode, codec support, Chrome version — out of the
+determinism guarantee at a measured cost of milliseconds a frame; native-plus-nudge is the
+measured fallback if scratch or extraction time ever binds. (An HEVC `.mov`, an iPhone's
+default, played in this Chrome; that was checked, not assumed.) Synthetic flat colours are
+the easiest content for JPEG and h264: real phone footage was not run. A first run of this
+corpus reported "256 frames off" on the 10 s clip in both arms — the index colour had two
+digits and wrapped at 256; fixed in the corpus, not in the renderer.

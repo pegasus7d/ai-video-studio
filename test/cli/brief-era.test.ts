@@ -51,3 +51,12 @@ describe("when there is not", () => {
     expect(p.providers["mlx/flux"]).toEqual({ steps: 8 });
   });
 });
+
+describe("when nothing would be pictured", () => {
+  test("a footage project asks no model for an era: nothing writes an image prompt", async () => {
+    const { needsEra } = await import("@cli/brief.ts");
+    const { loadProfile } = await import("@core/config/load.ts");
+    expect(needsEra(await loadProfile("profiles/footage.yaml"))).toBe(false);
+    expect(needsEra(await loadProfile("profiles/base.yaml"))).toBe(true);
+  });
+});
