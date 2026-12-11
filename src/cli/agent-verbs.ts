@@ -1,10 +1,11 @@
 import { parseFlags } from "@cli/flags.ts";
 import { reviewCommand } from "@cli/review-command.ts";
 import { compareCommand } from "@cli/compare-command.ts";
+import { explainCommand } from "@cli/explain-command.ts";
 import { skillCommand, toolCommand, toolsCommand } from "@cli/tool-command.ts";
 
 /**
- * The verbs a director uses: `tool`, `tools`, `skill`, `review`, `compare`.
+ * The verbs a director uses: `tool`, `tools`, `skill`, `review`, `compare`, `explain`.
  *
  * Split from `index.ts` at the 200-line budget, and they belong together: each one
  * is a way to reach or brief the agent surface, where the rest of that file is the
@@ -16,6 +17,7 @@ export async function agentVerb(
 ): Promise<number | undefined> {
   if (command === "review") return reviewCommand(parseFlags([...tail]));
   if (command === "compare") return compareCommand(tail);
+  if (command === "explain") return await explainCommand(parseFlags([...tail]));
   if (command === "tools") return await toolsCommand(parseFlags([...tail]));
   if (command === "tool") return await toolCommand(tail[0] ?? undefined, parseFlags([...tail].slice(1)));
   if (command === "skill") return skillCommand(tail[0] ?? undefined);

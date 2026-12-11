@@ -204,6 +204,8 @@ persisted: they are the shapes of a run in memory.
 | `Film` / `Comparison` | interface | `src/cli/compare.ts` | two runs' findings, and whether it got better | defined |
 | `Breach` | interface | `src/core/pack-rules.ts` | a stage agent's output against its own pack's prohibitions | defined |
 | `Direction` / `Look` | zod | `src/core/direction.ts` | the film's look as numbers; defaults ARE today's behaviour | defined |
+| `RecordCall` | type | `src/shared/era.ts` | where a pre-run model call is written down | defined |
+| `RunFacts` | interface | `src/cli/explain.ts` | everything that explains one film, gathered in one place | defined |
 | `Answered` | interface | `src/api/chat-actions.ts` | what an intent DOES, apart from how the route answers | defined |
 | `AnyTool` | type | `src/core/tool.ts` | `Tool` with its parameters erased; `erase()` is the one cast | defined |
 

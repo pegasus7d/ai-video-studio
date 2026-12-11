@@ -40,10 +40,25 @@ export function readEra(raw: unknown): string {
   return NO_PERIOD.has(t.toLowerCase()) ? "" : t;
 }
 
-export async function eraFor(topic: string, model: string): Promise<string> {
+/**
+ * The recorder the CLI passes so this call lands in `llm_calls` like every other.
+ *
+ * It did not, at first. A call that decides every image in the film was invisible,
+ * and `avs trace --llm` reported three calls for a run that made four — a lie you
+ * can read, which is worse than a gap you cannot.
+ */
+export type RecordCall = (call: {
+  purpose: string; model: string; system?: string;
+  prompt: string; response: string; durationMs: number;
+}) => void;
+
+export async function eraFor(
+  topic: string, model: string, onCall?: RecordCall,
+): Promise<string> {
   if (topic.trim() === "") return "";
   try {
     const text = await chat({
+      ...(onCall === undefined ? {} : { onCall }),
       model,
       system:
         "You identify the historical period a documentary subject belongs to. " +

@@ -14,7 +14,7 @@ import { checkFilmCommand } from "@cli/check-film-command.ts";
 import { redoCommand } from "@cli/redo-command.ts";
 import { USAGE } from "@cli/usage.ts";
 import { parseFlags } from "@cli/flags.ts";
-import { brief } from "@cli/brief.ts";
+import { brief, recordBriefCalls } from "@cli/brief.ts";
 import { report } from "@cli/report.ts";
 
 
@@ -119,8 +119,12 @@ async function main(argv: string[]): Promise<number> {
   // The fixture provider reads relative to cwd; make the fixture dir findable.
   profile.providers["fixture"] = { fixtureDir, ...profile.providers["fixture"] };
 
+  // Recorded as any other call. The era decides the style of every image, and a
+  // trace that omitted it would report three calls for a run that made four.
+  const earlyCalls: Array<Parameters<NonNullable<Parameters<typeof brief>[1]["onCall"]>>[0]> = [];
   const briefNotes = await brief(profile, {
     images: Number(flags["images"] ?? 0), fixtureDir, topic,
+    onCall: (c) => earlyCalls.push(c),
     ...(flags["era"] === undefined ? {} : { era: flags["era"] }),
   });
 
@@ -147,6 +151,9 @@ async function main(argv: string[]): Promise<number> {
     log.event(note);
     report(note);
   }
+
+  // After putRun, which the pipeline does: a call row needs its run to exist.
+  recordBriefCalls(db, runId, earlyCalls);
 
   const result = await runPipeline({
     db, profile, format, projectId, runId, workDir, artifactsDir,
