@@ -39,11 +39,17 @@ avs run <dir> --profile <id> --format <id> [--topic "..."] [--minutes n] [--seed
 | `supplied` | LLM | **your photographs** | real |
 | `vertical` | LLM | **photo or generated, per beat** | real, 9:16 with blurred fill |
 | `base` | LLM | FLUX | real |
+| `footage` | — | **your clips**, end to end, with their sound | browser, from extracted frames (ADR 0023) |
 
 A fixture directory may hold `topic.txt`, `script.txt` and `sources.md`. Source notes are
 hashed into the script unit, so editing them regenerates the script and nothing else.
 Put images in a folder and point a profile at it; `fixtures/spiderman/images/` has a
 README covering both routes.
+
+For `--profile footage`, put clips (`.mp4 .mov .m4v .webm`) in `<dir>/video/`; they play
+in name order. Nothing else in the directory is needed. The render's notes say how many
+frames were extracted and how long that took; extraction writes about 300 KB a frame at
+1080p into `runs/<id>/frames/`, scratch like the rest of `runs/`.
 
 Output lands in `artifacts/<project>/render/<provider>/`, not in `runs/`. `runs/` is
 scratch and disposable; `artifacts/` and the manifest survive deleting it.
@@ -102,6 +108,12 @@ avs tool verify_render --json '{}'                     # the file: size, fps, le
 avs tool look_film --json '{}'                         # artifacts/look/<run>/{shots,seams,phone}.jpg + text boxes
 ```
 
+Two renders, frame by frame — after a renderer change, or to check a render repeats:
+
+```bash
+avs diff a.mp4 b.mp4 [--threshold 0.98] [--json]   # identical frames (framemd5), mean SSIM, differing frames as timed cells
+```
+
 `check_film --source pixels` samples each caption line and each shot at 25/50/75 %;
 a fault seen at one sample is `info`, held across two it gates. `verify_render` fixes
 its expectation from the Timeline before reading the file, and always lists
@@ -112,8 +124,7 @@ its expectation from the Timeline before reading the file, and always lists
 A render refused a film it cannot draw rather than flattening it (ADR 0017). The
 Timeline is v2 and asks for something the renderer lacks — `elements`, `transitions`,
 `captionMotion`, `audioTrim`, `video` or `blocks`. Route `render:` to
-`browser/hyperframes` (it draws the first four); `video` and `blocks` have no renderer
-yet (plan 07 S6, S5). A reader of a recorded film (`avs check-film`, the editor) says the
+`browser/hyperframes` (it draws all but `blocks`, which wait on plan 07 S5). A reader of a recorded film (`avs check-film`, the editor) says the
 same thing, because it reads v1 and will not read a richer film with its layers lost.
 
 ### It looks hung

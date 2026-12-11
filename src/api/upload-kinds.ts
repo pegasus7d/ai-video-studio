@@ -18,10 +18,9 @@ export type UploadKind = "image" | "audio" | "video";
  * not. A rule that appends an "s" produces `audios`, which is both wrong and the
  * kind of detail that only shows up as a file nothing reads.
  *
- * Video is accepted and stored, and nothing consumes it yet — supplied clips are a
- * stage that does not exist. That is deliberate: a file you cannot attach is a file
- * you cannot build against, and ADR 0014 rules out GENERATING video locally, not
- * using a clip someone already has.
+ * Video lands in `video/`, which is where the `ingest` stage reads clips from for a
+ * footage project (`--profile footage`, ADR 0023). ADR 0014 rules out GENERATING
+ * video locally, not using a clip someone already has.
  */
 export const KINDS: Record<UploadKind, { dir: string; exts: ReadonlySet<string> }> = {
   image: { dir: "images", exts: new Set([".png", ".jpg", ".jpeg", ".webp", ".avif"]) },
