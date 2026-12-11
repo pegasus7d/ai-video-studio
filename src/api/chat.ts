@@ -9,7 +9,7 @@ import { parseTimeline } from "@core/timeline.ts";
 import { replyTo, type ChatContext } from "@api/chat-reply.ts";
 import { splitNotes } from "@shared/split-notes.ts";
 import { contextFor as toolContext } from "@api/tool-context.ts";
-import { runTool } from "@core/tool.ts";
+import { runTool } from "@core/tool-run.ts";
 import generateTool from "@tools/generate.ts";
 import proposeEditTool from "@tools/propose_edit.ts";
 import renderTool from "@tools/render.ts";

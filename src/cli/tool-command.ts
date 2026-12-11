@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { allTools, toolNamed } from "@core/tool-registry.ts";
-import { budgetOf, runTool, type ToolContext } from "@core/tool.ts";
+import { budgetOf, type ToolContext } from "@core/tool.ts";
+import { runTool } from "@core/tool-run.ts";
 import { hostSkill } from "@core/host-skill.ts";
 import { createDb } from "@core/db/client.ts";
 import { nextSeq, putToolCall } from "@core/tool-log.ts";

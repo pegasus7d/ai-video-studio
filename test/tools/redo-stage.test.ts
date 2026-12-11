@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { budgetOf, runTool, type ToolContext } from "@core/tool.ts";
+import { budgetOf, type ToolContext } from "@core/tool.ts";
+import { runTool } from "@core/tool-run.ts";
 import redoStage from "@tools/redo_stage.ts";
 
 /**
