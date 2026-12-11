@@ -9,6 +9,7 @@ import { contractProblems } from "@shared/composition/contract.ts";
 import { renderFrames } from "@shared/frame-loop.ts";
 import { audioFilter } from "@shared/audio-graph.ts";
 import { openComposition } from "@shared/browser-page.ts";
+import { extractFootage, withFootage, type Footage } from "@shared/footage.ts";
 import "@stages/render/schema.ts";
 
 /**
@@ -43,11 +44,12 @@ export default defineProvider<"render", {
     // A headless Chrome holding one 1080p page. Measured at ~0.5 GB; it is not
     // heavy, but it is not free either, and the Governor's only input is this
     // number.
-    ramGB: 0.8, heavy: false, costPerUnit: 0, quality: 0.85, // 1.3.0: draws IR v2 — elements,
+    ramGB: 0.8, heavy: false, costPerUnit: 0, quality: 0.85, // 2.0.0: draws video elements from
+    // frames ffmpeg extracts, never from Chrome's own seek (ADR 0023). 1.3.0: draws IR v2 — elements,
     // overlays, transitions, caption styles, trimmed audio (ADR 0017); a v1 is the same page. 1.2.0: captions are lines with the spoken word lit, and seams blur-swap
     // instead of cutting. 1.1.0: the composition's transform order, caption
     // timing and visibility were all wrong — the HTML had never been rendered.
-    version: "1.3.0",
+    version: "2.0.0",
   },
   params: z.strictObject({
     crf: z.number().int().min(0).max(51).default(23),
@@ -140,9 +142,18 @@ export default defineProvider<"render", {
         });
 
         try {
+          // Frames for every video element, extracted into this run's scratch: about
+          // 300 KB a frame at 1080p, so only the ranges the Timeline uses.
+          const footage: Footage | undefined = timeline.version === 2
+            ? await extractFootage(timeline, (id) => assetPath(ctx.artifactsDir, timeline.assets[id] ?? id),
+              join(ctx.workDir, "frames", unit.unitId), params.scale)
+            : undefined;
+          if (footage !== undefined && footage.frames > 0) {
+            ctx.report(unit.unitId, `footage: ${footage.frames} frames from ${footage.placements.length} clip(s) in ${footage.ms} ms`);
+          }
           let last = 0;
           await renderFrames({
-            source: browser, sink, durationMs, fps,
+            source: footage === undefined || footage.frames === 0 ? browser : withFootage(browser, footage, fps), sink, durationMs, fps,
             ...(ctx.signal === undefined ? {} : { signal: ctx.signal }),
             onProgress: (frame, total) => {
               // One line a second, not one a frame: 2900 lines is not progress.

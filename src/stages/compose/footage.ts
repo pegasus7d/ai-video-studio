@@ -1,0 +1,46 @@
+import type { TimelineV2 } from "@core/timeline.ts";
+
+/**
+ * The fold for a footage project (plan 07 §4.4, ADR 0023): clips and no narration.
+ *
+ * The clips go end to end on the base track, in the order they were ingested, each a
+ * full-frame video keeping its own sound as a linked source track. Nothing is
+ * transcoded and nothing is cut: this is the film before anyone has edited it, and
+ * the clip verbs (S7) edit from here.
+ */
+export interface FootageInput {
+  readonly canvas: { width: number; height: number; fps: number };
+  readonly clips: ReadonlyArray<{ assetId: string; durationMs: number; hasAudio: boolean }>;
+  readonly assets: Readonly<Record<string, string>>;
+}
+
+const FULL = { x: 0, y: 0, w: 1, h: 1 };
+
+export function buildFootage(input: FootageInput): TimelineV2 {
+  let cursor = 0;
+  const shots = input.clips.map((c) => {
+    const startMs = cursor;
+    cursor += c.durationMs;
+    return {
+      id: c.assetId, startMs, durationMs: c.durationMs,
+      elements: [{
+        id: `${c.assetId}-v`, kind: "video" as const, assetId: c.assetId, inMs: 0, rate: 1, fit: "contain" as const,
+        keepAudio: c.hasAudio, startMs: 0, durationMs: c.durationMs, z: 0, frame: { ...FULL }, motion: [],
+      }],
+      transitionIn: { kind: "cut" as const, durationMs: 80 },
+    };
+  });
+  return {
+    version: 2,
+    canvas: input.canvas,
+    assets: { ...input.assets },
+    segments: [{
+      id: "body", kind: "body", startMs: 0, durationMs: cursor, shots, overlays: [],
+      captions: { cues: [], style: "plain", groupWords: 4, placement: "bottom" },
+    }],
+    audio: shots.flatMap((s) => s.elements.filter((e) => e.keepAudio).map((e) => ({
+      id: `${e.id}-audio`, assetId: e.assetId, role: "source" as const, linkId: e.id,
+      startMs: s.startMs, gainDb: 0, inMs: 0, outMs: e.durationMs, fadeInMs: 0, fadeOutMs: 0,
+    }))),
+  };
+}
