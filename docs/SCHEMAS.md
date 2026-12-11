@@ -200,6 +200,7 @@ persisted: they are the shapes of a run in memory.
 | `ShotLike` | interface | `src/shared/film-check/fixes.ts` | the two fields a fix needs from a `Shot` | defined |
 | `Plan` / `Pass` | interface | `src/cli/review.ts` | one review pass: its ops and what it cannot fix | defined |
 | `Verdict` | interface | `src/cli/review.ts` | whether the counts fell, so whether to keep going | defined |
+| `Film` / `Comparison` | interface | `src/cli/compare.ts` | two runs' findings, and whether it got better | defined |
 | `Answered` | interface | `src/api/chat-actions.ts` | what an intent DOES, apart from how the route answers | defined |
 | `AnyTool` | type | `src/core/tool.ts` | `Tool` with its parameters erased; `erase()` is the one cast | defined |
 
