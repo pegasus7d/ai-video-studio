@@ -181,6 +181,9 @@ persisted: they are the shapes of a run in memory.
 | `ToolContext` | interface | `src/core/tool.ts` | what the caller knows and the tool does not | defined |
 | `ToolResult` | type | `src/core/tool.ts` | a value or a typed refusal — tools never throw at a caller | defined |
 | `ToolRefusalCode` | type | `src/core/tool.ts` | `ToolResult` | defined |
+| `ToolBudget` | interface | `src/core/tool.ts` | how many minutes-costing calls are left; the loop's stop | defined |
+| `AnyTool` | type | `src/core/tool-registry.ts` | `Tool` — reads the generated barrel, like `AnyProvider` | defined |
+| `ComposeOut` | interface | `src/core/timeline-read.ts` | the compose artifact's `out`, inline or by path | defined |
 
 ## Helpers
 

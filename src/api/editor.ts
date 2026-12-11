@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { Hono } from "hono";
 import { createDb } from "@core/db/client.ts";
+import { timelineFromArtifact } from "@core/timeline-read.ts";
 import { artifactsUsedBy, runById } from "@core/manifest.ts";
 import { editNodesFor, putEditNode } from "@core/edit-store.ts";
 import { parseInstruction } from "@shared/edit-parse.ts";
@@ -26,8 +27,7 @@ const db = (): ReturnType<typeof createDb> => createDb(join("artifacts", "manife
  */
 function timelineOf(runId: string): TimelineLike | undefined {
   const compose = artifactsUsedBy(db(), runId).find((a) => a.stage === "compose");
-  const out = compose?.out as { timeline?: TimelineLike } | null;
-  return out?.timeline;
+  return timelineFromArtifact(compose?.out as never) as TimelineLike | undefined;
 }
 
 export function editor(): Hono {

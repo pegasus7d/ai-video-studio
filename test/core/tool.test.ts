@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
-import { defineTool, runTool, type ToolContext } from "@core/tool.ts";
+import { budgetOf, defineTool, runTool, type ToolContext } from "@core/tool.ts";
 
 /**
  * A tool is the one surface a director touches.
@@ -13,13 +13,13 @@ import { defineTool, runTool, type ToolContext } from "@core/tool.ts";
 
 const ctx = (over: Partial<ToolContext> = {}): ToolContext => ({
   caller: "test",
-  approved: false,
   busy: () => false,
+  budget: budgetOf(2),
   ...over,
 });
 
 const echo = defineTool({
-  meta: { name: "echo", mutates: false, costs: "ms", approval: false, local: true,
+  meta: { name: "echo", mutates: false, costs: "ms", local: true,
     summary: "Repeats what it is given." },
   input: z.object({ text: z.string() }),
   output: z.object({ text: z.string() }),
@@ -44,7 +44,7 @@ describe("a tool refuses rather than throws", () => {
 
   test("a tool whose own output is wrong fails loudly, not silently", async () => {
     const liar = defineTool({
-      meta: { name: "liar", mutates: false, costs: "ms", approval: false, local: true,
+      meta: { name: "liar", mutates: false, costs: "ms", local: true,
         summary: "Returns the wrong shape." },
       input: z.object({}),
       output: z.object({ n: z.number() }),
@@ -58,31 +58,83 @@ describe("a tool refuses rather than throws", () => {
 });
 
 describe("the gates every mutating tool passes before it runs", () => {
+  /**
+   * Nothing asks a person's permission: a prompt on every step is friction, and the
+   * acts here are reversible — edit rows are append-only and undo moves the head.
+   *
+   * What is NOT reversible is time. A render is twenty to forty minutes of GPU on a
+   * fanless machine that can only do one at a time, so the guard against a runaway
+   * loop is a budget that runs out, not a question that interrupts.
+   */
   const spent: string[] = [];
   const costly = defineTool({
-    meta: { name: "costly", mutates: true, costs: "minutes", approval: true, local: true,
+    meta: { name: "costly", mutates: true, costs: "minutes", local: true,
       summary: "Spends real minutes." },
-    input: z.object({}),
+    input: z.strictObject({ run: z.string().default("x") }),
     output: z.object({ done: z.boolean() }),
     run: () => { spent.push("ran"); return { done: true }; },
   });
 
-  test("without a person's yes it refuses, and does not run", async () => {
+  test("it just runs — no one is asked", async () => {
     spent.length = 0;
-    const res = await runTool(costly, {}, ctx({ approved: false }));
-    expect(res.ok).toBe(false);
-    if (res.ok) return;
-    expect(res.code).toBe("needs-approval");
-    expect(spent).toEqual([]);
+    const res = await runTool(costly, {}, ctx());
+    expect(res.ok).toBe(true);
+    expect(spent).toEqual(["ran"]);
   });
 
-  test("while a render is going it refuses, approved or not", async () => {
+  test("the budget runs out, and the third call is refused rather than spent", async () => {
     spent.length = 0;
-    const res = await runTool(costly, {}, ctx({ approved: true, busy: () => true }));
+    const shared = ctx({ budget: budgetOf(2) });
+    await runTool(costly, {}, shared);
+    await runTool(costly, {}, shared);
+    const third = await runTool(costly, {}, shared);
+    expect(third.ok).toBe(false);
+    if (third.ok) return;
+    expect(third.code).toBe("budget-spent");
+    expect(spent).toEqual(["ran", "ran"]);
+  });
+
+  test("a refused call costs nothing, so a loop cannot starve itself on mistakes", async () => {
+    const shared = ctx({ budget: budgetOf(1) });
+    const bad = await runTool(costly, { nonsense: true }, shared);
+    expect(bad.ok).toBe(false);
+    expect(shared.budget.left()).toBe(1);
+    const after = await runTool(costly, {}, shared);
+    expect(after.ok).toBe(true);
+  });
+
+  /**
+   * A misspelled argument must be an error, never a silent default.
+   *
+   * `z.object` STRIPS unknown keys. A model that sends `{shots: 2}` for `{shot: 2}`
+   * would have the key dropped, the tool run on defaults, and a plausible wrong
+   * result come back with no sign anything was ignored — the same silent-wrong shape
+   * as the truncated prompt. Every tool input is therefore strict, and
+   * `test/core/tools-sync.test.ts` holds the whole registry to it.
+   */
+  test("a misspelled argument is refused and names itself", async () => {
+    const res = await runTool(costly, { runn: "x" }, ctx());
+    expect(res.ok).toBe(false);
+    if (res.ok) return;
+    expect(res.code).toBe("bad-input");
+    expect(res.detail).toContain("runn");
+  });
+
+  test("a tool that costs milliseconds never touches the budget", async () => {
+    const shared = ctx({ budget: budgetOf(0) });
+    const res = await runTool(echo, { text: "x" }, shared);
+    expect(res.ok).toBe(true);
+  });
+
+  test("while a render is going it refuses, and spends nothing", async () => {
+    spent.length = 0;
+    const shared = ctx({ busy: () => true, budget: budgetOf(2) });
+    const res = await runTool(costly, {}, shared);
     expect(res.ok).toBe(false);
     if (res.ok) return;
     expect(res.code).toBe("busy");
     expect(spent).toEqual([]);
+    expect(shared.budget.left()).toBe(2);
   });
 
   test("a read-only tool is never blocked by either gate", async () => {

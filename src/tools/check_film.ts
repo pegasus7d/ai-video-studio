@@ -1,0 +1,50 @@
+import { join } from "node:path";
+import { z } from "zod";
+import { createDb } from "@core/db/client.ts";
+import { artifactsUsedBy, latestRun } from "@core/manifest.ts";
+import { timelineFromArtifact } from "@core/timeline-read.ts";
+import { defineTool } from "@core/tool.ts";
+import { checkTimeline } from "@shared/film-check/timeline.ts";
+
+/**
+ * What is wrong with the film, as numbers.
+ *
+ * The progress measure for a director's loop: a pass that does not lower the counts
+ * is a pass that achieved nothing, which is how the loop knows to stop rather than
+ * deciding for itself that it is finished.
+ */
+export default defineTool({
+  meta: {
+    name: "check_film",
+    mutates: false,
+    costs: "ms",
+    local: true,
+    summary: "Timing, pacing and legibility faults in a run's film, worst first.",
+  },
+  input: z.strictObject({
+    run: z.string().optional().describe("Run id; omit for the most recent run."),
+  }),
+  output: z.strictObject({
+    runId: z.string(),
+    findings: z.array(z.unknown()),
+    counts: z.strictObject({
+      P0: z.number(), P1: z.number(), P2: z.number(), info: z.number(),
+    }),
+  }),
+  run: ({ run }) => {
+    const db = createDb(join("artifacts", "manifest.db"));
+    const runId = run ?? latestRun(db);
+    if (runId === undefined) throw new Error("no runs recorded yet");
+
+    const compose = artifactsUsedBy(db, runId).find((a) => a.stage === "compose");
+    const timeline = timelineFromArtifact(compose?.out as never);
+    if (timeline === undefined) {
+      throw new Error(`run ${runId}: no compose artifact — it never reached a timeline`);
+    }
+
+    const findings = checkTimeline(timeline);
+    const counts = { P0: 0, P1: 0, P2: 0, info: 0 };
+    for (const f of findings) counts[f.level] += 1;
+    return { runId, findings, counts };
+  },
+});

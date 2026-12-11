@@ -14,7 +14,7 @@ module.exports = {
         "tree, or the seams stop being seams. core/registry.ts reading src/generated/ is " +
         "the single sanctioned exception (ADR 0003).",
       severity: "error",
-      from: { path: "^src/core/", pathNot: "^src/core/registry\\.ts$" },
+      from: { path: "^src/core/", pathNot: "^src/core/(registry|tool-registry)\\.ts$" },
       to: { path: "^src/(stages|providers|pipeline|cli|shared|api|generated)/" },
     },
     {
@@ -24,7 +24,11 @@ module.exports = {
         "is the other reader by design: the ADR names it as the test that turns a " +
         "forgotten registration into a CI failure, which requires reading the barrel.",
       severity: "error",
-      from: { pathNot: "^(src/core/registry\\.ts|test/core/registry-sync\\.test\\.ts)$" },
+      from: {
+        pathNot:
+          "^(src/core/(registry|tool-registry)\\.ts|" +
+          "test/core/(registry-sync|tools-sync)\\.test\\.ts)$",
+      },
       to: { path: "^src/generated/" },
     },
     {
@@ -60,6 +64,17 @@ module.exports = {
       severity: "error",
       from: { path: "^src/stages/" },
       to: { path: "^src/providers/" },
+    },
+    {
+      name: "tools-are-leaf-ward-of-api",
+      comment:
+        "src/tools/ is the surface a director calls; api/ and cli/ call IT. A tool that " +
+        "imported a route or a command would make the dependency a cycle in waiting and " +
+        "would tie the tool to one caller, when the whole point is that two callers share " +
+        "it. Shared helpers a tool and a route both need belong in core/ or shared/.",
+      severity: "error",
+      from: { path: "^src/tools/" },
+      to: { path: "^src/(api|cli|pipeline|stages|providers|generated)/" },
     },
     {
       name: "shared-may-import-core-only",

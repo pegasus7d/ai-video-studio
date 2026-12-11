@@ -1,8 +1,7 @@
-import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createDb } from "@core/db/client.ts";
 import { artifactsUsedBy, latestRun } from "@core/manifest.ts";
-import { parseTimeline, type Timeline } from "@core/timeline.ts";
+import { timelineFromArtifact } from "@core/timeline-read.ts";
 import { checkTimeline } from "@shared/film-check/timeline.ts";
 import type { FilmFinding } from "@shared/film-check/rules.ts";
 
@@ -24,7 +23,8 @@ export function checkFilmCommand(flags: Record<string, string>): number {
     return 2;
   }
 
-  const timeline = timelineOf(db, runId);
+  const compose = artifactsUsedBy(db, runId).find((a) => a.stage === "compose");
+  const timeline = timelineFromArtifact(compose?.out as never);
   if (timeline === undefined) {
     process.stderr.write(`run ${runId}: no compose artifact — it never reached a timeline\n`);
     return 2;
@@ -38,16 +38,6 @@ export function checkFilmCommand(flags: Record<string, string>): number {
 
   process.stdout.write(render(runId, findings));
   return findings.some((f) => f.level === "P0") ? 1 : 0;
-}
-
-function timelineOf(db: ReturnType<typeof createDb>, runId: string): Timeline | undefined {
-  const compose = artifactsUsedBy(db, runId).find((a) => a.stage === "compose");
-  const out = compose?.out as { timeline?: unknown; timelinePath?: string } | null;
-  if (out?.timeline !== undefined) return parseTimeline(out.timeline);
-  if (out?.timelinePath !== undefined && existsSync(out.timelinePath)) {
-    return parseTimeline(JSON.parse(readFileSync(out.timelinePath, "utf8")));
-  }
-  return undefined;
 }
 
 function render(runId: string, findings: ReadonlyArray<FilmFinding>): string {

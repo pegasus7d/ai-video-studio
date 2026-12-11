@@ -1,0 +1,15 @@
+[
+  {
+    "rule": "film_silent",
+    "level": "P2",
+    "atMs": 0,
+    "measured": {
+      "durationMs": 49100,
+      "musicTracks": 0
+    },
+    "floor": {
+      "silentMs": 15000
+    },
+    "message": "t=0.0s · 49s of narration with no bed under it → add a music bed at about -17 dB"
+  }
+]
