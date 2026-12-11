@@ -4,6 +4,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { shortTime } from "@/lib/thread-groups";
 import type { ThreadSummary } from "@/lib/use-thread";
 
 /**
@@ -88,6 +89,19 @@ export function ThreadRow({
         )}
       >
         {shown}
+      </span>
+
+      {/* What tells nine identical titles apart. Hidden while the row's menu is open,
+          where the buttons need the space more than the clock does. */}
+      <span
+        data-thread-time
+        className={cn(
+          "shrink-0 text-[10px] tabular-nums text-muted-foreground/60",
+          "group-hover:hidden",
+          open && "hidden",
+        )}
+      >
+        {shortTime(thread.updatedAt, Date.now())}
       </span>
 
       <DropdownMenu
