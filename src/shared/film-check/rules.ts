@@ -19,7 +19,7 @@ export const FilmRule = z.enum([
   // Over Timeline v1, today.
   "shot_overlong", "move_imperceptible", "move_lurch", "dead_stretch",
   "caption_flash", "caption_overfull", "caption_at_zero", "last_line_short",
-  "first_frame_empty", "blank_span", "film_silent",
+  "first_frame_empty", "blank_span", "film_silent", "repeats_itself",
   // Over the composition HTML, today.
   "text_below_floor", "look_missing",
   // Needs IR v2. Reported as `info`, never as a fault, so the list stays honest
@@ -71,6 +71,21 @@ export const THRESHOLDS = {
     /** ours: "a 30% push across two seconds is a lurch". */
     maxPxPerSecond: 160,
   },
+  /** What the film SAYS, as distinct from how long it shows it. */
+  narration: {
+  /**
+   * How alike two shots' narration may be before one is a repeat of the other.
+   *
+   * Ours, and calibrated on a real failure rather than taste: a 14-shot film about
+   * Mallory and Irvine had four pairs saying the same thing twice — 88%, 96%, 71%
+   * and 83% alike. 0.65 catches all four. Two shots about one subject that genuinely
+   * add something score well below it; "the lighthouse guides ships" against "ships
+   * guide the lighthouse" is 0.67 by word-set and 0.33 by subsequence, which is why
+   * the measure is a subsequence.
+   */
+  maxSimilarity: 0.65,
+  },
+
   captions: {
     /** craftAudit: 0.4 s for two words or fewer. */
     shortLineMs: 400,
