@@ -1,0 +1,13 @@
+id: lower-third
+title: Lower third
+description: A name and a role on a white card at the bottom of the frame, wiped in from the side; for introducing a person or a place.
+tags: [lower-third, name, person, place, label, introduce]
+canvas: any
+duration: { min: 2, max: 12 }
+syncPoints: { in: 0 }
+variables:
+  name: { role: content, type: text, maxLength: 40, default: "Dr. Maya Chen" }
+  detail: { role: content, type: text, maxLength: 60, default: "" }
+  accent: { role: style, type: color, default: "#ff5a36" }
+  side: { role: layout, type: enum, options: [left, right], default: left }
+origin: "HyperFrames registry/blocks/lt-clean-bar @ e10d4a3 (Apache-2.0). Changed: our mount() contract, sizes in container units instead of 1920px, a side option, the role line optional, no CDN GSAP or font; timings kept."

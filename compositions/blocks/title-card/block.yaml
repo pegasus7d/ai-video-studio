@@ -1,0 +1,14 @@
+id: title-card
+title: Title card
+description: A small uppercase kicker, then a large headline rising into place; holds still, then lifts away.
+tags: [title, opening, chapter, headline, card]
+canvas: any
+duration: { min: 1.5, max: 10 }
+syncPoints: { in: 0 }
+variables:
+  title: { role: content, type: text, maxLength: 60, default: "Less, but better" }
+  kicker: { role: content, type: text, maxLength: 40, default: "" }
+  ink: { role: style, type: color, default: "#f7f7f2" }
+  backdrop: { role: style, type: color, default: "#101114" }
+  size: { role: layout, type: number, min: 6, max: 20, default: 14 }
+origin: "HyperFrames registry/components/titlecard-calm @ e10d4a3 (Apache-2.0). Changed: our mount() contract, params by name, kicker optional, a backdrop, no CDN GSAP, timings kept."

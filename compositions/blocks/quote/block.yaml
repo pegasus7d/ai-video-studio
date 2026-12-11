@@ -1,0 +1,13 @@
+id: quote
+title: Quote
+description: A quotation set large, its words rising in one after another, then the person it is attributed to.
+tags: [quote, quotation, said, words, testimony, letter]
+canvas: any
+duration: { min: 3, max: 14 }
+syncPoints: { in: 0 }
+variables:
+  text: { role: content, type: text, maxLength: 200, default: "Because it is there." }
+  author: { role: content, type: text, maxLength: 60, default: "George Mallory, 1923" }
+  accent: { role: style, type: color, default: "#e9b44c" }
+  backdrop: { role: style, type: color, default: "#14161a" }
+origin: "Written for this repo after HyperFrames registry/components/testimonial-card and per-word-rise @ e10d4a3 (Apache-2.0): the per-word rise and the late attribution; no code copied."

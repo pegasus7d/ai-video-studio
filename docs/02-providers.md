@@ -175,7 +175,7 @@ years".
 | `image` | `mock/image` | mock | — | no | 0.1 | 1.0.0 |
 | `music` | `ffmpeg/bed` | ffmpeg | — | no | 0.4 | 1.0.0 |
 | `compose` | *(pure stage — no provider)* | — | — | — | — | — |
-| `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 1.3.0 |
+| `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 1.4.0 |
 | `render` | `ffmpeg/kenburns` | ffmpeg | 0.5 GB | no | 0.7 | 1.3.0 |
 | `render` | `mock/render` | mock | — | no | 0.1 | 1.1.0 |
 

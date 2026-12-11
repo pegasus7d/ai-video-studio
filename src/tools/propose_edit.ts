@@ -59,7 +59,7 @@ export default defineTool({
       .filter((r) => r.refusal !== undefined);
     if (refusals.length > 0) {
       throw new Error(
-        refusals.map((r) => `${r.op.shot}: ${r.refusal?.message ?? "refused"}`).join(" "),
+        refusals.map((r) => `${"shot" in r.op ? r.op.shot : r.op.block}: ${r.refusal?.message ?? "refused"}`).join(" "),
       );
     }
 
