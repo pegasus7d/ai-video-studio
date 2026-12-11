@@ -1,0 +1,21 @@
+import { parseFlags } from "@cli/flags.ts";
+import { reviewCommand } from "@cli/review-command.ts";
+import { skillCommand, toolCommand, toolsCommand } from "@cli/tool-command.ts";
+
+/**
+ * The verbs a director uses: `tool`, `tools`, `skill`, `review`.
+ *
+ * Split from `index.ts` at the 200-line budget, and they belong together: each one
+ * is a way to reach or brief the agent surface, where the rest of that file is the
+ * pipeline's own commands. The entry point should read as a list of what this
+ * program does, not as the implementation of a growing half of it.
+ */
+export async function agentVerb(
+  command: string | undefined, tail: ReadonlyArray<string>,
+): Promise<number | undefined> {
+  if (command === "review") return reviewCommand(parseFlags([...tail]));
+  if (command === "tools") return await toolsCommand(parseFlags([...tail]));
+  if (command === "tool") return await toolCommand(tail[0] ?? undefined, parseFlags([...tail].slice(1)));
+  if (command === "skill") return skillCommand(tail[0] ?? undefined);
+  return undefined;
+}

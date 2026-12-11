@@ -197,6 +197,9 @@ persisted: they are the shapes of a run in memory.
 | `LocalModelOptions` | interface | `src/shared/local-director.ts` | joins `decisionSchema` to `chat`; never throws | defined |
 | `DoorInput` / `DoorDecision` | interface | `src/api/editor-door.ts` | whether a vague instruction reaches the editor | defined |
 | `DirectorRequest` | interface | `src/api/run-director.ts` | one turn of the editor, from the chat | defined |
+| `ShotLike` | interface | `src/shared/film-check/fixes.ts` | the two fields a fix needs from a `Shot` | defined |
+| `Plan` / `Pass` | interface | `src/cli/review.ts` | one review pass: its ops and what it cannot fix | defined |
+| `Verdict` | interface | `src/cli/review.ts` | whether the counts fell, so whether to keep going | defined |
 | `Answered` | interface | `src/api/chat-actions.ts` | what an intent DOES, apart from how the route answers | defined |
 | `AnyTool` | type | `src/core/tool.ts` | `Tool` with its parameters erased; `erase()` is the one cast | defined |
 
