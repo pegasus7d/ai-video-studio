@@ -175,6 +175,12 @@ persisted: they are the shapes of a run in memory.
 | `Runner` | interface | `src/pipeline/resolve.ts` | `Provider` | defined |
 | `GovernorOptions` / `LeaseHooks` | interface | `src/core/governor.ts` | — | defined |
 | `AnyProvider` | type | `src/generated/registry.ts` | `Provider` — generated, never hand-edited | defined |
+| `Tool` | interface | `src/core/tool.ts` | zod `input`/`output` per tool | defined |
+| `ToolMeta` | interface | `src/core/tool.ts` | — the gates read `mutates`, `approval`, `costs` | defined |
+| `ToolCost` | type | `src/core/tool.ts` | `ms` or `minutes`; decides whether a person is asked | defined |
+| `ToolContext` | interface | `src/core/tool.ts` | what the caller knows and the tool does not | defined |
+| `ToolResult` | type | `src/core/tool.ts` | a value or a typed refusal — tools never throw at a caller | defined |
+| `ToolRefusalCode` | type | `src/core/tool.ts` | `ToolResult` | defined |
 
 ## Helpers
 
