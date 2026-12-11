@@ -16,8 +16,9 @@ director-turns,turns-route,upload-kinds}.ts`; `ui/src/components/thinking-turn.t
 03 and are **not on disk**); `~/Lab/refs/reports/hyperframes.md` (HyperFrames `e10d4a3`,
 0.10.36) and `~/Lab/refs/reports/openmotion.md` (OpenMotion `e71c2b6`), cited below as
 **[HF §x]** and **[OM §x]**; `~/Lab/refs/briefs/common.md` as amended 2026-12-12
-(strictly open-source: every gate, scorer and judge is local). A third report, `~/Lab/refs/reports/oss-gaps.md`, did not
-exist when this was written; §9 says what that leaves open.
+(strictly open-source: every gate, scorer and judge is local). `~/Lab/refs/reports/oss-gaps.md`
+(checked 2026-12-12; licences read from GitHub and Hugging Face, nothing installed or
+run), cited as **[OSS §n]** and summarised in §9.
 
 ---
 
@@ -77,8 +78,8 @@ Three more facts the plan leans on:
 - **`stt` cannot transcribe.** `SttIn.text` is required (`src/stages/stt/schema.ts`): it
   aligns known words. Footage needs words nobody wrote.
 - **The sidecar environment already has OpenCV** (`sidecars/requirements.txt`:
-  `opencv-python==5.1.0.95`, `numpy`, `torch`); it has no MediaPipe. `/usr/bin/swift`
-  exists, so an Apple Vision sidecar needs no install. Neither was run for this plan.
+  `opencv-python==5.1.0.95`, `numpy`, `torch`); it has no MediaPipe. Apple Vision is on the machine and is **not** open
+  source, so under the strict rule it is not a provider here (§9.1).
 
 ---
 
@@ -312,12 +313,16 @@ Names to claim in `docs/SCHEMAS.md` before writing: plan 02's list plus `VideoEl
   variables, one `syncPoint` per click), focus zoom, callout circle, arrow, device
   frame, highlight, typed prompt **[HF §B] [OM §B2]**.
 - **Inputs:** screenshots (already an upload kind) or a screen **recording** — which is
-  footage (§4.4) with a click list. Recording an app session is out of scope: not found
-  in either reference, and macOS already records the screen.
+  footage (§4.4) with a click list. For a **web app**, a `capture` tool scripts the walkthrough with
+  Playwright — already a dependency — and writes frames plus an events file (cursor
+  path, clicks, element boxes, times), so click points are exact rather than detected
+  **[OSS §9]**. Recording a human in a native app stays out of scope: ingest a file
+  from any recorder.
 - **Tool `locate`:** HyperFrames narrows a point with a numbered grid read by a vision
   model **[HF §B]**. `qwen2.5:7b-instruct` cannot see, so ours is built for a text
-  model: a local OCR pass over the screenshot (an `ocr` analysis stage, open-source
-  provider, cached like every other analysis artifact) yields labelled boxes; the 7B
+  model: a local OCR pass over the screenshot (an `ocr` analysis stage; `tesseract.js`,
+  Apache-2.0, in the page already open, with RapidOCR as the measured alternative once
+  its model licence is checked **[OSS §10]**; cached like every other analysis artifact) yields labelled boxes; the 7B
   picks **one id from that closed list** for "the Export button" — the shape of task it
   scores 70–85 % on — or asks. An unlabelled target (an icon) is a click point the
   person gives; the block takes points either way. A local open-source vision model is
@@ -334,18 +339,24 @@ Names to claim in `docs/SCHEMAS.md` before writing: plan 02's list plus `VideoEl
 - **Seam:** renderer + a block kind. **ADR 0014 holds:** drawn and rigged, never
   generated. Cloud lip-sync and avatars are generative video and a paid API: forbidden
   twice **[HF §E.8]**.
-- **Step 1, the import path (1 day):** a Lottie seek adapter in the page (`lottie-web`,
-  vendored). Prove it on one walking mascot. Determinism test first: frame n twice.
+- **Step 1, the import path (1 day):** a Lottie seek adapter in the page (`dotlottie-web`,
+  MIT, vendored — `lottie-web` has had no push in fifteen months **[OSS §2]**). Prove it on one walking mascot. Determinism test first: frame n twice.
 - **Step 2, our rig:** `characters/<id>/{rig.svg, rig.yaml}` — parts with pivots, named
   poses, gestures as keyed states over time, eased by code with offsets between parts
   **[HF §B, character.md]**. A `character` block takes `pose: [[t, name]…]`,
   `gesture: [[t, name]…]` and a mouth track.
-- **Lip-sync is ours to build** — local lip-sync was found in neither reference.
-  Version one: mouth openness (four levels) from the narration's loudness envelope at
-  canvas fps, closed at word gaps from the `stt` timings; computed by a pure function,
-  stored as an artifact. Phoneme-accurate mouth shapes only if the `character` corpus
-  shows the envelope misses the gate; `sidecars/mlx_tts.py` exposes no phonemes today
-  (grep: none).
+- **Lip-sync is a stage, `lipsync`, with a baseline and a provider.** Neither reference
+  has a local one. The **baseline** is ours and free: mouth openness (four levels) from
+  the narration's loudness envelope at canvas fps, closed at word gaps from the `stt`
+  timings — a pure function (`envelope/rms`). The **first real provider** is Rhubarb
+  Lip Sync (`rhubarb/pocketsphinx`; MIT, bundled recogniser permissive; a subprocess,
+  no model in memory): WAV plus the known text in, six to nine timed mouth shapes out
+  **[OSS §1]**. It ships only if it beats the envelope on the `character` corpus by more
+  than the spread. A third, later: phoneme timings straight from Kokoro — whether the
+  MLX path exposes them is unverified, and `sidecars/mlx_tts.py` exposes none today.
+- **The rig math** may be taken from `pose-animator` (Apache-2.0: keep the licence,
+  state changes). Rive is not adopted: the runtime is MIT, the editor that makes its
+  files is proprietary (§9.1).
 - **Who chooses gestures:** the shot designer picks a gesture **name** per beat from an
   enum; compose places it on the cue word. No coordinates.
 - **Packs:** `agents/director/references/character.md`.
@@ -360,8 +371,10 @@ Names to claim in `docs/SCHEMAS.md` before writing: plan 02's list plus `VideoEl
     audioPath? }`. This is what turns an upload into something hashed. No transcoding.
   - `transcribe` — words nobody wrote. Provider `mlx/whisper-small` in transcription
     mode (second provider on a new kind, because `SttIn.text` is required and widening
-    it would change every existing `stt` input hash). Parakeet is a candidate to measure
-    **[HF §B]**, not a default.
+    it would change every existing `stt` input hash). `parakeet-mlx` (Apache-2.0 code, weights CC-BY-4.0 —
+    attribution required) is a candidate to measure, not a default; whether it keeps
+    "um" and "uh" is unverified **[OSS §8]**. `silero-vad` (MIT) is the check on silence
+    when the audio is noisy.
 - **A footage project.** A run whose fixture has clips and no topic: `script`, `beats`,
   `tts`, `image` are routed to `none` (already a legal terminal), `compose` lays the
   clips end to end on the base track, and the film is editable from there. A profile,
@@ -462,17 +475,17 @@ Analysis is measurement, not generation; ADR 0014 holds. Everything here is loca
 
 **Stages.** Each measurement is its **own stage kind**, because a stage has one output
 shape and its providers are interchangeable alternatives — which is exactly what lets
-the `track` corpus compare MediaPipe with Apple Vision through one harness. All take
+the `track` corpus compare two open providers through one harness. All take
 `ingest` upstream; all are keyed by clip hash + provider version + params, so a re-style
 reuses every one.
 
 | Stage | Artifact (`out`) | Candidate providers (measure, then default) | Notes |
 |---|---|---|---|
-| `shots` | cut times, and which shots resume an earlier setup | `ffmpeg/scene` | Tracking restarts per shot **[HF 2b]** |
-| `landmarks` | JSON: per sampled frame, hands (21 points, side, confidence), body pose, face box; `status: measured \| unresolved` per frame | `vision/body` (Apple Vision, Swift sidecar) · `mediapipe/holistic` (headless Chrome, as HyperFrames does, or the Python package) | A hand landmarker "loses a fist, a hand seen from behind or one moving fast" **[HF 2b]** — back the wrist with pose |
-| `matte` | 8-bit grey mask video + per-frame coverage; optional background plate | `vision/person-seg` · `onnx/u2net-human` | u2net: ~2 fps at 1080p on CPU, flicker on held objects, 1.5 GB **[HF 2b]** — so measure before choosing |
+| `shots` | cut times, and which shots resume an earlier setup | `pyscenedetect/content` (BSD-3-Clause) · `ffmpeg/scene` as the no-install fallback | Tracking restarts per shot **[HF 2b] [OSS §8]** |
+| `landmarks` | JSON: per sampled frame, hands (21 points, side, confidence), body pose, face box; `status: measured \| unresolved` per frame | `mediapipe/tasks` (Apache-2.0; run in the headless Chrome the renderer already opens, no Python) · `rtmlib/wholebody` (Apache-2.0 code; RTMPose weights unchecked) as the second | A hand landmarker "loses a fist, a hand seen from behind or one moving fast" **[HF 2b]** — back the wrist with pose. MediaPipe's task-model licences are taken from a report, not re-read: verify before S12 |
+| `matte` | 8-bit grey mask video + per-frame coverage; optional background plate | `mediapipe/selfie` (first pass, coarse edges) · `sam2/tiny` (Apache-2.0 code **and** checkpoints; prompted once from the pose, propagated through the shot) · `rembg/u2net-human` only as a comparison | SAM 2 is the only permissive option with temporal propagation **[OSS §5]**; its speed on MPS is unmeasured. u2net: ~2 fps at 1080p on CPU and flickers **[HF 2b]**. Never RobustVideoMatting (GPL-3.0) or MatAnyone (non-commercial) |
 | `camera` | per frame, a 3×3 homography to the shot's anchor frame, inlier ratio, residual px; `unresolved` with a reason when weak | `opencv/planar` (ORB + RANSAC, background features only — the matte masks the person out) | From OpenMotion's `register_motion.py` / `measure_motion.py` (Apache-2.0, ~150 lines each; if copied, keep the licence and state changes) **[OM §E.6]**. OpenCV is already in the sidecar env |
-| `depth` | relative depth, sampled (e.g. 5 fps), 16-bit | a small monocular depth model via MLX or Core ML | Spike first, as plan 02 B6 already required. No reference in either repo |
+| `depth` | relative depth, sampled (e.g. 5 fps), 16-bit | `coreml/depth-anything-v2-small` (code, weights and Apple's conversion all Apache-2.0) · `torch/video-depth-anything-small` as the measured upgrade (~7 GB, so `heavy`) | **Small only** — Base and Large of every Depth Anything family are CC-BY-NC **[OSS §7]**. Spike first, as plan 02 B6 required |
 
 Sidecars follow ADR 0002 (batch JSONL). `ramGB` comes from a measurement, not a guess.
 Analysis runs at reduced resolution (720p long edge) and is upsampled in the page.
@@ -480,8 +493,11 @@ Analysis runs at reduced resolution (720p long edge) and is upsampled in the pag
 **What `camera` can and cannot do — said plainly.** A homography locks an element to a
 distant or flat background through pans, tilts and hand shake. It is not a 3D camera
 solve: with strong parallax (walking past near objects) it will report `unresolved`, and
-the effect falls back to screen space with a finding that says so. A true solve is not
-proposed.
+the effect falls back to screen space with a finding that says so. A true solve is
+not built until one passes the drift gate: S14's spike tries COLMAP (BSD, CPU) and
+Depth-Anything-3 Small (Apache-2.0 weights; pose and depth in one pass) on the same
+clips **[OSS §6]**, and only a pass brings in `three.js` (MIT) as a 3D layer. Until
+then particles are a 2D canvas under a homography, which needs no WebGL capture.
 
 **Binding effects to tracks: `follows`.** A block manifest declares which parameters
 follow something — `of`: `hand.R.index`, `palms.gap`, `face`, `camera` — and in what
@@ -558,18 +574,18 @@ recorded. S1 is one sitting.
 |---|---|---|---|---|
 | **S1** | **The eval spine.** `scripts/eval-corpora.ts` (table); numeric `EvalResult` with `runs/min/median/max/model/remaining`; `--model`, `--repeat`, `--accept`, `--caller oracle`, `--give`; `evals/edit/` holds the corpus; predicate 19 accepts a question; the row printer | `test/scripts/eval-record.test.ts`: *"three runs of 14, 16, 15 record min 14, median 15, max 16; a new min of 15 against an old max of 16 is `no change`"*; *"`--accept` refuses a min below the baseline's"*; *"'let the rain shot breathe' answered with a question passes"*; *"the oracle caller goes through `runTool` and `checkOp`, and a reference answer `checkOp` refuses fails the corpus, not the model"* | `edit`: oracle must be 20/20; then qwen × 5 records the first baseline with its spread, and the `--give` rows | 1 |
 | **S2** | `verify_render` tool; three-state evidence in `check_film` output and the chat card | `test/tools/verify-render.test.ts`: *"a file 2 s short of its Timeline is `failed: duration`; a rule that needs a file and has none is `not_run`, never `passed`"* | `render-verify` · 8/8, 0/4 | ½ |
-| **S3** | Pixel audit in the page; `check_film --source pixels`; `look_film` and the three sheets | `test/shared/pixel-check.test.ts` (skips without Chrome): *"a caption 40 px wider than the canvas yields `text_clipped` with its box and time; the same fault for one sample only is `info`"* | `pixels` · ≥ 18/20, 0/10 false; baseline = today's check on the same set | 3 |
-| **S4** | IR v2 (§4.0): elements, overlays, transitions, audio in/out, `upgrade()`, `requirements()`; ffmpeg's honest refusal; browser renders v2; ADRs 0017, 0018 on disk | `test/stages/compose-compat.test.ts`: *"the demo's compose `artifactId` is unchanged"*; `test/core/timeline-upgrade.test.ts`: *"`upgrade(v1)` needs nothing"*; *"an overlay spanning two shots parses; a shot overlapping its neighbour still does not"* | `ir-compat` · 100 % | 2½ |
-| **S5** | **(a)** Block manifest, `blocks:check`, `find_block`, ops `overlay`/`title`, six blocks, `motion.md` reference, pack byte budget; ADR 0022 | `test/scripts/blocks-check.test.ts`: *"a block reading an undeclared variable fails naming it; a block with a CDN script fails"*; `test/core/edits.test.ts`: *"`overlay` with a param out of range is refused with `param-out-of-range`"* | `motion` · deterministic 100 %, P0 = 0, ≥ 9/10 on screen | 2½ |
-| **S6** | **(d1)** `ingest` stage; footage project profile; `VideoElement` rendered from extracted frames; source audio; `avs diff`; ADR 0023. *Needs 06 S1.* | `test/providers/browser-footage.test.ts`: *"frame 45 of a 30 fps clip placed at 1 s is source frame 15, twice, byte-identical"*; `test/cli/diff.test.ts`: *"a film against itself is 1.0; one changed caption is one bad cell at the right time"* | `footage` · native seek measured first; then 100 % identical, ≤ 1 frame, s/s recorded | 3½ |
-| **S7** | **(d2)** `transcribe` stage; clip ops; preserve-set gate; stable-id listing; `agents/cutter` with its corpus | `test/shared/edit-check.test.ts`: *"a `trim` that would overlap its neighbour is refused; `cut_words` inside a word is refused; an op batch that moves an unnamed clip is refused as collateral"*; `decision-covers-tools`: *"every `clip-edit` oracle answer is sayable"* | `clip-edit` · oracle 30/30 and sayability **first**; then qwen median ≥ 21/30, min ≥ 18/30, collateral 0; ablations and one-pack against two-pack recorded | 3 |
-| **S8** | **(b)** Demo block set; `locate`; sync points resolved to words; `demo.md`; rules `zoom_off_target`, `cursor_size` | `test/shared/sync-points.test.ts`: *"a click cued to 'Export' lands on that word's start ± 1 frame"*; browser golden: *"at the zoom's hold the target is within 2 % of centre"* | `demo` · ≥ 90 % clicks within 2 % from given points, P0 = 0; `locate` (OCR boxes + qwen): baseline first, then median ≥ 70 % of text targets, misses are questions | 3 |
-| **S9** | **(e)** Loop v2: goal + measure, `look`, repair, final gate, `plan` tool, scoped references, `director: { pack, model }`; ADR 0024 **if** the numbers clear | `test/core/agent-run.test.ts`: *"a second mutation with no intervening look is refused"*; *"a second mutation after a look whose measure did not fall ends the turn"*; *"an index where an id was wanted is repaired and the row says so"*; *"the four-chains trace now stages one"* | `edit`: one-shot vs +repair vs +look (must beat the spread to ship); `orchestrate` · oracle 15/15; qwen baseline on today's loop first, then min above its max; false success claims 0 | 3 |
-| **S10** | **(f)** Turn SSE, `TurnStream`, `tool_calls.why`, embedded run card | `ui/.../turn-stream.test.tsx`: *"a refused call shows its code and the next attempt beneath it"*; `test/api/turns-route.test.ts`: *"events replayed from rows equal the events that were streamed"* | `stream` · 100 % of rows, reload equal; `edit` with and without `why` recorded | 2 |
-| **S11** | **(c)** Lottie adapter; rig format; mouth track from loudness; gesture enum in the shot designer; `character.md` | `test/shared/mouth-track.test.ts`: *"silence is closed; a 200 ms word opens within one frame of its start"*; browser: *"frame n of a walking rig twice is byte-identical"* | `character` · lag ≤ 2 frames on ≥ 18/20; deterministic 100 % | 5 |
-| **S12** | **(g1)** Stages `shots`, `landmarks`, `matte` with two providers each where §4.7 names two; `analyze`, `read_tracks`; the labelled corpus. *Needs 06 S3.* | `test/stages/landmarks.test.ts`: *"one unit per clip, reused when only a block param changes"*; provider contract: *"a frame with no hand is `unresolved`, not a guessed point"* | `track` (hands, matte) per provider · fingertip ≤ 2 %, IoU ≥ 0.90, ≤ 2× real time; the default is whichever wins, recorded | 5 |
-| **S13** | **(g2)** `follows`, `bake`, a star-particle block, the matte sandwich, op `effect`, rules; ADR 0025 | `test/shared/bake-particles.test.ts`: *"the same seed bakes the same positions; particles within the radius at the reach frame are outside it ten frames later"*; browser: *"a `behind` particle under the matte is not visible; a `front` one is"* | `react` · 5/5 within ±3 frames; 100 % cache hits on re-style | 4 |
-| **S14** | **(g3)** Spike (½ day, row first): `opencv/planar` on the three moving-camera clips, and a depth model on five frames. Build `camera` (and `depth` only if the spike convinces) | `test/providers/camera-planar.test.ts`: *"a synthetic pan of 100 px yields a translation of 100 ± 1; a frame with < 12 inliers is `unresolved` with the reason"* | `track` (drift) · ≤ 1 % of width over 5 s on the pan and shake clips; the parallax clip must report `unresolved` | 3–4 |
+| **S3** | Pixel audit in the page; `check_film --source pixels`; `look_film` and the three sheets §9: WCAG contrast from the public formula (axe-core's rule as the reference, not a dependency); `pixelmatch` (ISC) for the determinism diff. | `test/shared/pixel-check.test.ts` (skips without Chrome): *"a caption 40 px wider than the canvas yields `text_clipped` with its box and time; the same fault for one sample only is `info`"* | `pixels` · ≥ 18/20, 0/10 false; baseline = today's check on the same set | 3 |
+| **S4** | IR v2 (§4.0): elements, overlays, transitions, audio in/out, `upgrade()`, `requirements()`; ffmpeg's honest refusal; browser renders v2; ADRs 0017, 0018 on disk §9: read OpenTimelineIO's model (Apache-2.0) before fixing the element shapes; not a dependency. | `test/stages/compose-compat.test.ts`: *"the demo's compose `artifactId` is unchanged"*; `test/core/timeline-upgrade.test.ts`: *"`upgrade(v1)` needs nothing"*; *"an overlay spanning two shots parses; a shot overlapping its neighbour still does not"* | `ir-compat` · 100 % | 2½ |
+| **S5** | **(a)** Block manifest, `blocks:check`, `find_block`, ops `overlay`/`title`, six blocks, `motion.md` reference, pack byte budget; ADR 0022 §9: GSAP stays **pending §9.1**; blocks ported from HyperFrames (Apache-2.0), vendored. | `test/scripts/blocks-check.test.ts`: *"a block reading an undeclared variable fails naming it; a block with a CDN script fails"*; `test/core/edits.test.ts`: *"`overlay` with a param out of range is refused with `param-out-of-range`"* | `motion` · deterministic 100 %, P0 = 0, ≥ 9/10 on screen | 2½ |
+| **S6** | **(d1)** `ingest` stage; footage project profile; `VideoElement` rendered from extracted frames; source audio; `avs diff`; ADR 0023. *Needs 06 S1.* §9: ffmpeg extraction and `ssim`/`framemd5`; no new dependency. | `test/providers/browser-footage.test.ts`: *"frame 45 of a 30 fps clip placed at 1 s is source frame 15, twice, byte-identical"*; `test/cli/diff.test.ts`: *"a film against itself is 1.0; one changed caption is one bad cell at the right time"* | `footage` · native seek measured first; then 100 % identical, ≤ 1 frame, s/s recorded | 3½ |
+| **S7** | **(d2)** `transcribe` stage; clip ops; preserve-set gate; stable-id listing; `agents/cutter` with its corpus §9: `mlx/whisper-small` in transcription mode; `parakeet-mlx` and `silero-vad` measured, not defaulted. | `test/shared/edit-check.test.ts`: *"a `trim` that would overlap its neighbour is refused; `cut_words` inside a word is refused; an op batch that moves an unnamed clip is refused as collateral"*; `decision-covers-tools`: *"every `clip-edit` oracle answer is sayable"* | `clip-edit` · oracle 30/30 and sayability **first**; then qwen median ≥ 21/30, min ≥ 18/30, collateral 0; ablations and one-pack against two-pack recorded | 3 |
+| **S8** | **(b)** Demo block set; `locate`; sync points resolved to words; `demo.md`; rules `zoom_off_target`, `cursor_size` §9: `capture` by Playwright (in the tree); `ocr` by `tesseract.js`. | `test/shared/sync-points.test.ts`: *"a click cued to 'Export' lands on that word's start ± 1 frame"*; browser golden: *"at the zoom's hold the target is within 2 % of centre"* | `demo` · ≥ 90 % clicks within 2 % from given points, P0 = 0; `locate` (OCR boxes + qwen): baseline first, then median ≥ 70 % of text targets, misses are questions | 3 |
+| **S9** | **(e)** Loop v2: goal + measure, `look`, repair, final gate, `plan` tool, scoped references, `director: { pack, model }`; ADR 0024 **if** the numbers clear §9: read `mini-swe-agent` and `dzhng/deep-research` (both MIT) for loop shape; adopt nothing. | `test/core/agent-run.test.ts`: *"a second mutation with no intervening look is refused"*; *"a second mutation after a look whose measure did not fall ends the turn"*; *"an index where an id was wanted is repaired and the row says so"*; *"the four-chains trace now stages one"* | `edit`: one-shot vs +repair vs +look (must beat the spread to ship); `orchestrate` · oracle 15/15; qwen baseline on today's loop first, then min above its max; false success claims 0 | 3 |
+| **S10** | **(f)** Turn SSE, `TurnStream`, `tool_calls.why`, embedded run card §9: events named per AG-UI (MIT, a schema); `assistant-ui` (MIT) trialled for the cards, dropped if it fights the shadcn components already there. | `ui/.../turn-stream.test.tsx`: *"a refused call shows its code and the next attempt beneath it"*; `test/api/turns-route.test.ts`: *"events replayed from rows equal the events that were streamed"* | `stream` · 100 % of rows, reload equal; `edit` with and without `why` recorded | 2 |
+| **S11** | **(c)** Lottie adapter; rig format; mouth track from loudness; gesture enum in the shot designer; `character.md` §9: `dotlottie-web`; `lipsync` stage with `envelope/rms` as baseline and `rhubarb/pocketsphinx` as the provider to beat it; rig math from `pose-animator`. | `test/shared/mouth-track.test.ts`: *"silence is closed; a 200 ms word opens within one frame of its start"*; browser: *"frame n of a walking rig twice is byte-identical"* | `character` · envelope baseline first; Rhubarb ships only above it by the spread; lag ≤ 2 frames on ≥ 18/20; deterministic 100 % | 5 |
+| **S12** | **(g1)** Stages `shots`, `landmarks`, `matte` with the open providers §4.7 names; `analyze`, `read_tracks`; the labelled corpus. *Needs 06 S3.* §9: `pyscenedetect/content`; `mediapipe/tasks`; `mediapipe/selfie` against `sam2/tiny`. | `test/stages/landmarks.test.ts`: *"one unit per clip, reused when only a block param changes"*; provider contract: *"a frame with no hand is `unresolved`, not a guessed point"* | `track` (hands, matte) per provider · fingertip ≤ 2 %, IoU ≥ 0.90, ≤ 2× real time; the default is whichever wins, recorded | 5 |
+| **S13** | **(g2)** `follows`, `bake`, a star-particle block, the matte sandwich, op `effect`, rules; ADR 0025 §9: our own seeded bake on a 2D canvas; no particle library (none showed a fixed-step, seedable API). | `test/shared/bake-particles.test.ts`: *"the same seed bakes the same positions; particles within the radius at the reach frame are outside it ten frames later"*; browser: *"a `behind` particle under the matte is not visible; a `front` one is"* | `react` · 5/5 within ±3 frames; 100 % cache hits on re-style | 4 |
+| **S14** | **(g3)** Spike (½ day, row first): `opencv/planar` on the three moving-camera clips, and a depth model on five frames. Build `camera` (and `depth` only if the spike convinces) §9: `opencv/planar` (already installed); COLMAP and Depth-Anything-3 Small in the spike; `coreml/depth-anything-v2-small`. | `test/providers/camera-planar.test.ts`: *"a synthetic pan of 100 px yields a translation of 100 ± 1; a frame with < 12 inliers is `unresolved` with the reason"* | `track` (drift) · ≤ 1 % of width over 5 s on the pan and shake clips; the parallax clip must report `unresolved` | 3–4 |
 
 About 41½ days. Dependencies: S1 → everything. S3 before any gate that counts pixel
 findings (S5, S8). S4 before S5, S6, S11. S6 before S7, S8 (recordings), S12. S9 wants
@@ -619,7 +635,8 @@ its unproven half (world lock, depth).
 | The 7B misses a floor | the vocabulary still ships through the deterministic parser (`src/shared/intent.ts`, 36/36 on what it accepts); the model tier for it stays off until its number clears, as the editor's did | S7, S8, S9 |
 | Loop v2 re-creates paralysis or the four-chains failure | both are tests before the loop changes; ship only outside the spread | S9 |
 | `why` lowers the usable rate | A/B on `edit` before the UI reads it | S10 |
-| Apple Vision from a Swift sidecar is awkward or slow | half a day: hands on one clip, time it, before generating the provider | S12 |
+| MediaPipe in headless Chrome is slow, or SAM 2 is unusable on MPS | half a day: hands and one matte on one clip, timed, before generating the providers | S12 |
+| A licence turns out to forbid the use | §9.1 is decided before the slice that would multiply the dependency (GSAP before S5; weights before S12) | S5, S12 |
 | The matte flickers | `matte_flicker` rule over the mask's frame-to-frame change; the corpus has a held-object clip | S12 |
 | Homography world lock fails on ordinary phone footage | S14's spike on three clips, before any stage | S14 |
 | Ported blocks do not run in our renderer | `blocks:check` renders each twice; port one before promising six | S5 |
@@ -630,25 +647,100 @@ its unproven half (world lock, depth).
 
 ## 9. Open-source building blocks
 
-**Not written.** The owner asked for this section from
-`~/Lab/refs/reports/oss-gaps.md` — per capability, the recommended repository, its
-licence for code and for weights, and the seam it lands on, with the slice table
-pointing at those choices. That report did not exist when this plan was finished, so
-this section holds only what the two existing reports support, and no licence below has
-been verified beyond what those reports state.
+From `~/Lab/refs/reports/oss-gaps.md` **[OSS]**. Its licences were read from GitHub and
+Hugging Face on 2026-12-12; nothing was installed or run, so every "fits" and "fast
+enough" below is an estimate that the adopting slice measures first. A **weights**
+licence is listed separately because it is where the traps are: permissive code with
+non-commercial weights is common. Where this plan departs from the report's
+recommendation, the row says so and why.
 
-| Capability | Named in the reports | Licence as the reports state it | Seam | Slice |
-|---|---|---|---|---|
-| Blocks (motion, demo) | HyperFrames registry items | Apache-2.0, no NOTICE file found **[HF]** | `compositions/blocks/` | S5, S8 |
-| Character import | `lottie-character-walk` block and its mascot file | declared Apache-2.0 **[HF §B]** | renderer adapter | S11 |
-| Camera path | OpenMotion `register_motion.py`, `measure_motion.py` | Apache-2.0 **[OM §E.6]** | `camera` stage provider | S14 |
-| Hands, pose | MediaPipe tasks-vision | Apache-2.0, code and model **[HF 2b]** | `landmarks` stage provider | S12 |
-| Person matte | u2net human-seg (ONNX) | not stated in the reports | `matte` stage provider | S12 |
-| Depth, local lip-sync, transcription alternatives, a local VLM for `locate` | none | — | — | S14, S11, S7, S8 |
+| Capability | Recommended | Code licence | Weights licence | Seam | Slice |
+|---|---|---|---|---|---|
+| (a) Motion graphics | GSAP (in the tree) + blocks ported from `heygen-com/hyperframes` | GSAP: **custom "no charge" licence, not OSI** — §9.1. HyperFrames: Apache-2.0 | none | renderer; `compositions/blocks/` | S5 |
+| (b) Demos — capture | `microsoft/playwright` scripted walkthrough + events file (in the tree as `playwright-core`) | Apache-2.0 | none | new `capture` tool | S8 |
+| (b) Demos — `locate` | `naptha/tesseract.js` in the page; `RapidAI/RapidOCR` as the alternative | Apache-2.0 / Apache-2.0 | tesseract data Apache-2.0; RapidOCR models **not checked** | `ocr` stage | S8 |
+| (c) Characters — rig | our own SVG puppet; bone math from `yemount/pose-animator` | Apache-2.0 (keep licence, note changes) | none | `character` block; renderer | S11 |
+| (c) Characters — import | `LottieFiles/dotlottie-web` | MIT | per asset file | renderer seek adapter | S11 |
+| (c) Characters — lip-sync | `DanielSWolf/rhubarb-lip-sync`; baseline is our loudness envelope; later, phoneme timings from Kokoro (the `met4citizen/HeadTTS` pattern, MIT) | MIT | bundled PocketSphinx model, permissive | new `lipsync` stage, subprocess provider | S11 |
+| (d) Footage — cuts | `Breakthrough/PySceneDetect`; ffmpeg's scene filter as fallback | BSD-3-Clause | none | `shots` stage | S12 (used from S7 if wanted earlier) |
+| (d) Footage — words | `mlx-whisper` (in the tree); candidates `senstella/parakeet-mlx`, `snakers4/silero-vad` | Apache-2.0 / MIT | parakeet `tdt-0.6b-v3`: **CC-BY-4.0, attribution required** | `transcribe` stage | S7 |
+| (d) Footage — frames, diff | FFmpeg (in the tree): extraction, `ssim`, `framemd5` | LGPL/GPL by build; used as a subprocess | none | `FrameSource`; `avs diff` | S6 |
+| (d) IR model to read | `AcademySoftwareFoundation/OpenTimelineIO` — reference, and an export path later | Apache-2.0 | none | IR v2 design | S4 |
+| Seeing — pixel check | in-page audit of our own; `dequelabs/axe-core`'s contrast rule as the reference; `mapbox/pixelmatch` for frame diffs (`odiff`, MIT, if slow) | MPL-2.0 (file-level copyleft — reimplement the public WCAG formula rather than copy) / ISC | none | `check_film` pixel source | S3 |
+| (g) Hands, pose, face | `google-ai-edge/mediapipe` Tasks in the existing headless Chrome; second: `Tau-J/rtmlib` | Apache-2.0 / Apache-2.0 | MediaPipe task models Apache-2.0 **per the HyperFrames report, not re-verified**; RTMPose **not checked** | `landmarks` stage | S12 |
+| (g) Person matte | MediaPipe selfie mask (coarse) + `facebookresearch/sam2` **tiny** (quality, temporally stable) | Apache-2.0 / Apache-2.0 | SAM 2 checkpoints Apache-2.0 | `matte` stage | S12 |
+| (g) Camera path | `opencv/opencv` planar homography + feature tracks (in the sidecar env), from the two OpenMotion scripts; spike: `colmap/colmap`, `ByteDance-Seed/Depth-Anything-3` Small | Apache-2.0; COLMAP BSD; DA3 Apache-2.0 | DA3 Small/Base Apache-2.0, **Large CC-BY-NC** | `camera` stage | S14 |
+| (g) Depth | `DepthAnything/Depth-Anything-V2` **Small**, via `apple/coreml-depth-anything-v2-small`; upgrade `Video-Depth-Anything` **Small** | Apache-2.0 | **Small Apache-2.0; Base and Large CC-BY-NC-4.0** | `depth` stage | S14 |
+| (g) Particles, world lock | our own seeded bake on a 2D canvas; `mrdoob/three.js` only if a 3D camera path passes S14 | MIT | none | `bake` + block | S13, S14 |
+| (e) Loop | read `SWE-agent/mini-swe-agent`, `dzhng/deep-research`; adopt nothing (ADR 0013) | MIT / MIT | none | `src/core/agent-run.ts` | S9 |
+| (f) Streaming chat | `assistant-ui/assistant-ui` components over our SSE; event names from `ag-ui-protocol/ag-ui` | MIT / MIT | none | `ui/` (it is React: `ui/package.json`), `src/api/` | S10 |
+| Evals | our own scripts; `promptfoo/promptfoo` not adopted | MIT | none | `scripts/eval*.ts` | S1 |
 
-When the report exists: replace this table, name the chosen provider id in each of
-S5–S14's rows, and add weights licences — a model whose weights forbid the owner's use
-is not a default whatever its code licence says.
+**Where this departs from the report, and why.**
+
+- **Apple Vision is out.** The report says to benchmark it; it also says it "is not open
+  source, so it has no row". The owner's rule decides: MediaPipe and SAM 2 are the
+  providers, and the `track` corpus compares open options only.
+- **Particles: no three.js until a 3D camera exists.** The report recommends three.js
+  for the world-locked layer. With a homography, a 2D canvas is exact and avoids WebGL
+  capture, which the HyperFrames report warns is the slow path on a fanless machine
+  **[HF §F]**. three.js arrives with COLMAP or DA3 if either passes the drift gate.
+- **Lip-sync keeps a zero-dependency baseline.** Rhubarb is adopted as the report
+  recommends, but it has to beat the loudness envelope on the corpus first — its
+  recogniser is English-only and its last release is 2025-04.
+- **promptfoo is not trialled now.** Its one job was the model matrix, and under the
+  strict rule the matrix has one model. `--model` on our own scripts (E4) covers the
+  later swap; revisit then. It also now belongs to a model vendor.
+- **assistant-ui is a trial, not a commitment.** The chat already has shadcn cards;
+  if the library fights them, three components are written by hand on the same events.
+
+### 9.1 Licence decisions the owner must make
+
+From the report's "License traps" section. The first two are **already in the tree**.
+
+1. **GSAP — a custom licence, not open source, and a runtime dependency today.**
+   `gsap ^3.15.1` is in `package.json` and is copied into every composition by
+   `browser-hyperframes.ts`. The report did not read the licence text ("no charge",
+   not OSI). *Decide before S5*, because S5 and S8 multiply the code that depends on
+   it and every ported HyperFrames block assumes it. If "strictly open-source" covers
+   libraries as well as models, the replacement is `juliangarnier/anime` (MIT, seekable
+   timelines): cheapest now, while GSAP is used in one file family
+   (`src/shared/composition*`), and it costs rewriting each ported block's motion.
+   *Recommended:* read the GSAP text this week; if the rule is about models and the
+   text permits local use and distribution of films, keep it; otherwise spike anime.js
+   on the demo with a frame-hash comparison before S5 starts.
+2. **`phonemizer-fork` and `espeakng-loader` — GPL-3.0, in
+   `sidecars/requirements.txt` (lines 64 and 25).** GPL is open source, so the strict
+   rule is met; the question is distribution. Used locally they are fine; bundled into
+   anything handed to someone else, they put that bundle under GPL terms. The report
+   notes Kokoro's phonemiser (`misaki`) can run without eSpeak for English.
+   *Recommended:* test whether TTS for English is unchanged with both removed; if it
+   is, remove them (and bump `mlx/kokoro`'s `meta.version`, since the path changed);
+   if not, keep them and record that avs is not to be distributed with its sidecar
+   environment bundled.
+3. **Apple Vision.** Excluded above as a provider. *Decide* whether it may still be
+   run once as a yardstick in the `track` corpus. *Recommended:* no — a number nobody
+   may act on is not worth a sidecar.
+4. **Weights sizes are a licence boundary, not a quality dial.** Depth Anything V2,
+   Video-Depth-Anything and Depth-Anything-3: Small (and DA3 Base) only; everything
+   larger is CC-BY-NC. *Recommended:* the provider's params schema accepts only the
+   permitted sizes, so a profile cannot name a forbidden checkpoint.
+5. **Unverified weights to check before the slice that uses them:** MediaPipe task
+   models and RTMPose (S12), RapidOCR models (S8), TAPNet checkpoints if point tracking
+   is ever wanted. Parakeet's CC-BY-4.0 needs an attribution line if adopted (S7).
+6. **Rive.** MIT runtime, proprietary editor. Not adopted. *Decide* only if a
+   professionally rigged character is wanted later.
+7. **FFmpeg** is LGPL or GPL depending on the build and is already a hard dependency,
+   run as a subprocess. No change proposed; noted so the list is complete.
+
+**Never copy from or bundle** (all found by the report): non-commercial code —
+co-tracker, vggsfm, dust3r, mast3r, MatAnyone, DOVER, IQA-PyTorch, DepthCrafter;
+non-commercial weights behind permissive code — ctc-forced-aligner's default model,
+VGGT, InsightFace and anything built on it; AGPL — ultralytics, Recordly, Cap outside
+its MIT crates, dssim; GPL — RobustVideoMatting, gyroflow, screenity, lossless-cut;
+custom terms — Remotion, Spine runtimes, SAM 3, Depth Pro, APCA; no licence — Wav2Lip,
+`njraladdin/screen-demo`. The neural lip-sync and talking-head generators are blocked
+by ADR 0014 regardless of licence.
 
 ---
 
@@ -668,9 +760,8 @@ is not a default whatever its code licence says.
    5–10 s and about two hours of clicking, before S12 starts.* The gate for all of (g)
    rests on them, and clips of your own rooms and hands are the only honest corpus.
 3. **Who draws the first character rig?** *Recommended: one flat SVG mascot drawn by
-   hand, or an openly licensed rig if §9's report names one, after the Lottie adapter
-   proves the seam.* A
-   diffusion model does not produce separable, pivoted parts.
+   hand, after the Lottie adapter proves the seam.* The report found no openly licensed
+   rig library worth adopting **[OSS §2]**, and a diffusion model does not produce separable, pivoted parts.
 4. **Should world lock ship if it only handles pans, tilts and shake?** *Recommended:
    yes, with `unresolved` shown as a finding.* That covers a phone held roughly in
    place, which is the footage described; a 3D solve is a different project.
