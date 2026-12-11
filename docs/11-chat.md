@@ -143,6 +143,10 @@ authenticates.
 
 ## Not built
 
+- **Contact sheets in the chat.** The film-check card names every rule it did not run
+  (`not run: …`), so a clean card is not read as a full one; but `look_film`'s sheets
+  (`artifacts/look/<run>/`) are not shown in the card yet — plan 07 §4.0 wants them there.
+
 - **The model tier.** `make it punchier` has no handler. `JsonSchema` now has `enum`,
   so constrained output is unblocked; what is missing is the agent that uses it, and
   the decision about whether a 7B can do it well enough to be worth 6–22 s a turn.

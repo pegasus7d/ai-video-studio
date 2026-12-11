@@ -5,7 +5,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { TurnTrace } from "@/components/turn-trace";
 import { ThinkingTurn } from "@/components/thinking-turn";
-import { FilmCheck, type Finding } from "@/components/film-check";
+import { FilmCheck, type EvidenceState, type Finding } from "@/components/film-check";
 import { FrameGrid } from "@/components/frame-grid";
 import { Hero } from "@/components/hero";
 import { StageRow } from "@/components/stage-row";
@@ -147,13 +147,14 @@ function FramesTurn({ runId }: { runId: string }) {
  */
 function CheckTurn({ runId }: { runId: string }) {
   const [findings, setFindings] = useState<Finding[] | undefined>(undefined);
+  const [evidence, setEvidence] = useState<Record<string, EvidenceState> | undefined>(undefined);
 
   useEffect(() => {
     void fetch(`/api/runs/${runId}/film-check`)
-      .then((r) => r.json() as Promise<{ findings?: Finding[] }>)
-      .then((b) => setFindings(b.findings ?? []))
+      .then((r) => r.json() as Promise<{ findings?: Finding[]; evidence?: Record<string, EvidenceState> }>)
+      .then((b) => { setFindings(b.findings ?? []); setEvidence(b.evidence); })
       .catch(() => setFindings([]));
   }, [runId]);
 
-  return <FilmCheck findings={findings} />;
+  return <FilmCheck findings={findings} evidence={evidence} />;
 }

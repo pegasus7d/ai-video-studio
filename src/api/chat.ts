@@ -4,7 +4,8 @@ import { createDb } from "@core/db/client.ts";
 import { timelineFromArtifact } from "@core/timeline-read.ts";
 import { artifactsUsedBy } from "@core/manifest.ts";
 import { shotFacts, type TimelineLike } from "@api/edit-graph.ts";
-import { checkTimeline } from "@shared/film-check/timeline.ts";
+import { checkTimeline, TIMELINE_RULES } from "@shared/film-check/timeline.ts";
+import { evidenceOf } from "@shared/film-check/rules.ts";
 import { parseTimeline } from "@core/timeline.ts";
 import { replyTo, type ChatContext } from "@api/chat-reply.ts";
 import { splitNotes } from "@shared/split-notes.ts";
@@ -61,7 +62,8 @@ export function chat(): Hono {
   app.get("/runs/:id/film-check", (c) => {
     const timeline = timelineOf(c.req.param("id"));
     if (timeline === undefined) return c.json({ error: "no timeline for that run" }, 404);
-    return c.json({ findings: checkTimeline(parseTimeline(timeline)) });
+    const findings = checkTimeline(parseTimeline(timeline));
+    return c.json({ findings, evidence: evidenceOf(TIMELINE_RULES, findings) });
   });
 
   app.post("/chat", async (c) => {

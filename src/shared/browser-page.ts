@@ -44,6 +44,14 @@ export interface CompositionPage extends FrameSource {
    * pixels could never have proved the transition works.
    */
   style(selector: string, property: string): Promise<string | undefined>;
+  /**
+   * Evaluate a script in the page; the pixel audit's door (`pixel-check/audit.ts`).
+   * A string because this file has no DOM types, and giving it them would make every
+   * other Bun file believe it had a document.
+   */
+  evaluate<R>(script: string): Promise<R>;
+  /** A lossless capture of part of the frame, for measuring rather than encoding. */
+  png(clip?: { x: number; y: number; width: number; height: number }): Promise<Uint8Array>;
 }
 
 export interface OpenOptions {
@@ -130,6 +138,10 @@ export async function openComposition(opts: OpenOptions): Promise<CompositionPag
         },
         [selector, property] as [string, string],
       );
+    },
+    evaluate: async <R>(script: string) => (await page.evaluate(script)) as R,
+    async png(clip) {
+      return page.screenshot({ type: "png", ...(clip === undefined ? {} : { clip }) });
     },
     async close() {
       await browser.close();
