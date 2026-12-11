@@ -2,6 +2,7 @@ import type { Canvas } from "@core/timeline.ts";
 import type { CaptionTrack, Element, Transition, Tween } from "@core/timeline-elements.ts";
 import type { CaptionLine } from "@shared/composition/caption-lines.ts";
 import { kenBurnsTransform } from "@shared/composition/transform.ts";
+import { characterTweens } from "@shared/composition/v2-character.ts";
 
 /**
  * What IR v2 does over time, as tweens on the paused timeline (ADR 0018) — the half
@@ -96,7 +97,7 @@ export function elementTweens(placed: ReadonlyArray<Placed>, canvas: Canvas): st
       timeline.to("${inner}", { opacity: 0, duration: 0.3, ease: "power2.in" }, ${secs(Math.max(startMs, endMs - 300))});`;
     }
     return out;
-  }).join("");
+  }).join("") + characterTweens(placed);
 }
 
 /** One caption line per group of words; the style decides how it arrives and what is lit. */

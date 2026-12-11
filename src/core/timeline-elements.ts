@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AudioTrack, CaptionCue, KenBurnsRect } from "@core/timeline-v1.ts";
+import { characterFields } from "@core/timeline-character.ts";
 
 /**
  * Timeline v2's parts (ADR 0017; plan 02 §3, amended by plan 07 §4.0 F-ir).
@@ -86,7 +87,9 @@ export const BlockElement = z.strictObject({
   tracks: z.record(z.string(), z.string().min(1)).default({}),
 });
 
-export const Element = z.discriminatedUnion("kind", [ImageElement, TextElement, SolidElement, VideoElement, BlockElement]);
+export const CharacterElement = z.strictObject({ ...base, ...characterFields });
+
+export const Element = z.discriminatedUnion("kind", [ImageElement, TextElement, SolidElement, VideoElement, BlockElement, CharacterElement]);
 
 /** The boundary INTO a shot. The previous shot holds under it for `durationMs`. */
 export const Transition = z.strictObject({

@@ -297,10 +297,14 @@ without an import cycle. Render providers consume these and define none of them.
 | `Ease`, `Tween` | zod (+ type) | `timeline-elements.ts` | defined |
 | `ImageElement`, `TextElement`, `SolidElement`, `VideoElement`, `BlockElement`, `Element` | zod (+ type for `Element`) | `timeline-elements.ts` | defined |
 | `Transition` | zod + type | `timeline-elements.ts` | defined |
+| `CharacterElement` | zod | `timeline-elements.ts` — `base` + `characterFields` from `timeline-character.ts` (plan 07 S11) | defined |
+| `Gesture` (`GESTURES`) | zod + type | `timeline-character.ts` — the closed list the shot designer picks from | defined |
 | `CaptionTrack` | zod + type | `timeline-elements.ts` — v1's `CaptionCue[]` plus style | defined |
 | `ShotV2` | zod + type | `timeline-elements.ts` — the base track | defined |
 | `SegmentV2` | zod + type | `timeline-elements.ts` — base track + `overlays: Element[]` | defined |
 | `AudioTrackV2` | zod + type | `timeline-elements.ts` — `AudioTrack` + in/out, fades, `linkId` | defined |
+| `MouthLevel`, `MouthKey` | type | `src/shared/mouth-track.ts` — a mouth track is `MouthKey[]`, change points | defined |
+| `Rig`, `SvgRig`, `LottieRig` | type | `src/shared/character/rig.ts` — `characters/<id>/rig.yaml` loaded and checked against its drawing | defined |
 | `Requirement` | type | `timeline-upgrade.ts` — what a renderer must draw; computed, never stored | defined |
 | ~~`Overlay`~~ | — | **not a type** — an overlay is an `Element` in `SegmentV2.overlays`; a second name for the same shape is drift |
 | ~~`AssetMap`~~ | — | **not a type** — inline `assets: Record<string,string>` on `Timeline`; build-two-then-generalize (ADR 0011) |

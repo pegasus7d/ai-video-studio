@@ -4,6 +4,7 @@ import { requirements, type Requirement } from "@core/timeline-upgrade.ts";
 import { escapeHtml, type CompositionOptions } from "@shared/composition.ts";
 import { groupIntoLines } from "@shared/composition/caption-lines.ts";
 import { captionTweens, elementTweens, shotTweens, type Placed, type ShotPlan } from "@shared/composition/v2-motion.ts";
+import { characterMarkup } from "@shared/composition/v2-character.ts";
 
 /**
  * Timeline v2 as a HyperFrames composition (ADR 0017, ADR 0018).
@@ -19,7 +20,7 @@ import { captionTweens, elementTweens, shotTweens, type Placed, type ShotPlan } 
  * A v2 that needs nothing new never comes here — the renderer draws it as the v1 it
  * is, so a still film is the same HTML whichever version carried it.
  */
-export const BROWSER_DRAWS: ReadonlySet<Requirement> = new Set(["elements", "transitions", "captionMotion", "audioTrim"]);
+export const BROWSER_DRAWS: ReadonlySet<Requirement> = new Set(["elements", "transitions", "captionMotion", "audioTrim", "character"]);
 
 const secs = (ms: number): string => String(Math.round(ms) / 1000);
 const pct = (v: number): string => `${(v * 100).toFixed(4)}%`;
@@ -130,6 +131,7 @@ export function toCompositionV2(t: TimelineV2, opts: CompositionOptions): string
 
 function content(e: Element, asset: (id: string) => string): string {
   switch (e.kind) {
+    case "character": return characterMarkup(e);
     case "image": {
       const src = asset(e.assetId);
       // "blur" is contain over a blurred, darkened cover of the same picture.
