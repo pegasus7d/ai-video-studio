@@ -23,6 +23,39 @@ re-discover them. Required before changing a default in `profiles/base.yaml`.
 | 2026-12-06 | A provider may report the image size it was asked for | sidecar reads the produced file instead | — | **False.** FLUX rounds both dimensions down to a multiple of 16, so a 960x540 request returns 960x528. The manifest had been recording the request, which is a false value in a column ADR 0010 says must be the truth. | — |
 | 2026-12-06 | zoompan's `d` sets a shot's length | — | shots were 24x too long | **False.** `d` is output frames PER INPUT FRAME; `-loop 1 -t 1` fed it fps frames. One input frame per shot now. | — |
 
+## Does a long prompt reach the model whole?
+
+**2026-12-11 · qwen2.5:7b-instruct · Ollama 0.40.17 · `scripts/experiments/context-window.ts`**
+
+A passphrase at the very top of the prompt, filler, then "what was the passphrase?" at
+the bottom. A model that can see the word always wins, so this measures the window and
+nothing else.
+
+| prompt | with no `num_ctx` | tokens evaluated |
+|---|---|---|
+| ~200 tokens | sees it | 201 |
+| ~1.4k | sees it | 1416 |
+| ~2.9k | sees it | 2863 |
+| ~5k | **lost it** | 2050 |
+| ~11k | **lost it** | 2050 |
+| ~11k with `num_ctx: 32768` | sees it | 11599 |
+
+The daemon drops the FRONT of an over-long prompt, silently: no error, no log line, and
+a confident answer assembled from the middle. Every instruction we write sits at the top
+of the prompt, so the first thing a long prompt loses is the rules it is judged by.
+
+**What it did not invalidate.** The largest prompt this repo has ever sent, read from
+`llm_calls`, is ~1.1k tokens (a `section` call). Round three of the ops eval is smaller
+still — its whole source file is 9.2k characters including the code. So nothing shipped
+was ever truncated, and the 85% stands. The bug was latent, and would have fired on the
+first director prompt, which carries a shot catalogue plus craft rules plus examples.
+
+`NUM_CTX = 16384` is now stated on every call, like `keep_alive`. Not 32768: KV cache is
+real memory at roughly 56 KB per token for this model, and the Governor believes the
+4.8 GB the provider declares.
+
+---
+
 ## How to add a row
 
 1. `bun run bench --label before`

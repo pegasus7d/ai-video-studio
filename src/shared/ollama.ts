@@ -51,6 +51,13 @@ export interface ChatOptions {
   readonly purpose?: string;
   /** Override how long the model stays resident after this call. */
   readonly keepAlive?: string;
+  /**
+   * Override the context window for this call.
+   *
+   * Raise it only for a prompt measured to need it: KV cache is charged against the
+   * Governor's budget, and the provider's `ramGB` does not know you did.
+   */
+  readonly numCtx?: number;
 }
 
 /**
@@ -67,6 +74,22 @@ export interface ChatOptions {
  */
 export const KEEP_ALIVE = "2m";
 
+/**
+ * The context window, stated on every call rather than left to the daemon.
+ *
+ * Measured 2026-12-11 on qwen2.5:7b-instruct through Ollama 0.40.17: with no `num_ctx`,
+ * a ~2.9k-token prompt arrived whole and a ~5k one did not — the daemon dropped the
+ * FRONT and the model answered from the middle, with no error and no log line. Since
+ * every instruction we write sits at the top of the prompt, the first thing a long
+ * prompt lost was the rules it is judged by.
+ *
+ * 16384 and not 32768 because KV cache is real memory: qwen2.5-7B holds roughly 56 KB
+ * per token, so 32k would add ~1.8 GB on top of the 4.8 GB the provider declares, and
+ * the Governor believes that number. 16k costs ~0.9 GB and clears every prompt this
+ * repo sends today by a wide margin.
+ */
+export const NUM_CTX = 16_384;
+
 export async function chat(opts: ChatOptions): Promise<string> {
   const started = Date.now();
   const body: Record<string, unknown> = {
@@ -76,7 +99,7 @@ export async function chat(opts: ChatOptions): Promise<string> {
       ...(opts.system === undefined ? [] : [{ role: "system", content: opts.system }]),
       { role: "user", content: opts.prompt },
     ],
-    options: { temperature: opts.temperature ?? 0.8 },
+    options: { temperature: opts.temperature ?? 0.8, num_ctx: opts.numCtx ?? NUM_CTX },
     keep_alive: opts.keepAlive ?? KEEP_ALIVE,
   };
   if (opts.schema !== undefined) body["format"] = opts.schema;
