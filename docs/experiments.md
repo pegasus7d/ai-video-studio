@@ -23,6 +23,57 @@ re-discover them. Required before changing a default in `profiles/base.yaml`.
 | 2026-12-06 | A provider may report the image size it was asked for | sidecar reads the produced file instead | — | **False.** FLUX rounds both dimensions down to a multiple of 16, so a 960x540 request returns 960x528. The manifest had been recording the request, which is a false value in a column ADR 0010 says must be the truth. | — |
 | 2026-12-06 | zoompan's `d` sets a shot's length | — | shots were 24x too long | **False.** `d` is output frames PER INPUT FRAME; `-loop 1 -t 1` fed it fps frames. One input frame per shot now. | — |
 
+## Can a host agent direct a film through our tools?
+
+**2026-12-11 · host agent (Claude Code) · the same 20 utterances, the same 14-shot film,
+the same predicates as round three · `scripts/experiments/host-ops-eval.ts`**
+
+The question is NOT "is a frontier model better than a 7B". It is whether the tool
+surface permits a competent answer at all. If a good model with these tools cannot do
+the job, the tools are wrong and no model rescues them — and a local number read before
+that is a number about the wrong thing.
+
+| | round 3 (qwen2.5:7b) | host |
+|---|---|---|
+| usable | 17/20 (85%) | **19/20 (95%)** |
+| illegal ops | some | **0** |
+| asked a question | 2 | 4 |
+
+**Read this as "the surface permits a competent answer", not as a model comparison.**
+The answers were written by the same host that wrote the harness, so they are not blind.
+The SCORING is objective — `checkOp` and round three's predicates, unchanged — but a
+fair comparison needs the host answering without having seen the predicates.
+
+**The one failure is a corpus bug, not an answer.** "let the rain shot breathe" was
+answered with a question, because this film is about Mallory and Irvine on Everest and
+has no rain shot. Predicate 19 requires `ops.length > 0`, so the only honest answer is
+scored wrong — and a point was available in round three for inventing a shot that does
+not exist. Fix the predicate before the next round, and treat round three's 85% as
+85% ± that one case.
+
+**What it unblocks.** S3. The surface is answerable: every op the twenty utterances
+needed was expressible in five verbs, nothing was refused by `checkOp`, and the three
+genuinely ambiguous utterances had a question available as a first-class answer.
+
+**What it found that no measurement here can see.** The film is 14 shots, and four
+pairs of them say the same thing twice:
+
+| | |
+|---|---|
+| shots 3 and 10 | 88% identical — Odell seeing two figures |
+| shots 5 and 12 | 96% identical — Mallory's body found in 1999 |
+| shots 6 and 13 | 71% identical — the Vest Pocket Kodak |
+| shots 7 and 14 | 83% identical — whether they reached the summit |
+
+Half the second act repeats the first. `check_film` reports 18 findings on this film
+and not one of them is this, because every rule it has measures timing. A
+`repeats_itself` rule is pure arithmetic over the caption text — the measurement above
+is six lines of difflib — and it is the largest single quality fault anyone has found
+in a film from this pipeline. It is also, unlike pacing, something a reader notices
+immediately.
+
+---
+
 ## Does a long prompt reach the model whole?
 
 **2026-12-11 · qwen2.5:7b-instruct · Ollama 0.40.17 · `scripts/experiments/context-window.ts`**
