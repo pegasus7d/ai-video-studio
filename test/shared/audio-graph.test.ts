@@ -62,4 +62,14 @@ describe("audioFilter", () => {
   test("one clip still goes through amix, so the output label always exists", () => {
     expect(audioFilter([track()]) ?? "").toContain("amix=inputs=1");
   });
+
+  /** ADR 0017's audio out-point: a v2 track plays a window of its asset, with edges. */
+  test("a track with an in- and out-point is cut to that window and faded before it is placed", () => {
+    const f = audioFilter([track({ startMs: 1000, inMs: 500, outMs: 2500, fadeInMs: 100, fadeOutMs: 200 })]) ?? "";
+    expect(f).toBe("[1:a]atrim=start=0.5:end=2.5,asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.1,afade=t=out:st=1.8:d=0.2,adelay=1000|1000[d0];[d0]amix=inputs=1:normalize=0[a]");
+  });
+
+  test("a v1 track's graph is exactly what it was", () => {
+    expect(audioFilter([track({ startMs: 300, gainDb: -3 })])).toBe("[1:a]adelay=300|300,volume=-3dB[d0];[d0]amix=inputs=1:normalize=0[a]");
+  });
 });

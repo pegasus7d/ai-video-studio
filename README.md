@@ -37,7 +37,12 @@ script → beats → tts → stt → image → compose → render
   similarity, and sends the rest to FLUX.
 - **compose** — a pure stage emitting a `Timeline`: canvas, shots, Ken Burns rects,
   caption cues, audio tracks.
-- **render** — ffmpeg turns the Timeline into an MP4.
+- **render** — ffmpeg turns the Timeline into an MP4; or, for an animated film, a
+  browser draws it frame by frame. The Timeline has two versions
+  ([ADR 0017](docs/adr/0017-timeline-ir-v2.md)): v1 is stills, and what compose emits
+  today; v2 adds layers — overlays across shots, text, solids, video and block elements,
+  crossfade/dip/push/blur-swap transitions, caption styles, audio in/out-points. A
+  renderer that cannot draw what a film needs refuses it by name rather than flattening it.
 
 Everything is **content-addressed**. Re-running recomputes only what actually changed;
 the rest is reused from the manifest. The trace *is* the manifest

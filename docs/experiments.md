@@ -418,3 +418,29 @@ above `info` on a clean film.
 
 Not run in `bun run check`: 85 s is not "seconds" (E7). `test/shared/pixel-check.test.ts`
 holds the clipping and persistence rules there instead.
+
+## Does IR v2 change any existing film? (`ir-compat`, plan 07 S4)
+
+2026-12-12 · corpus `ir-compat` · model: none (exact, no model) · change: Timeline IR v2
+(ADR 0017) · before: — · after: **100 %** · verdict: **gate met** · remaining: below.
+
+| measured | result |
+|---|---|
+| demo fixture, mock profile: compose `artifactId` before → after | `c72656c8…ea3b` → **identical** (pinned in `test/stages/compose-compat.test.ts`, captured twice on 762f7e5 before any change) |
+| demo fixture: hash of the emitted timeline before → after | `b44511d0…4511` → **identical** |
+| compose artifacts in every local manifest (`ai-video-studio` 4; worktrees `s1-eval`, `s23-see`, `s4-ir` 0) that parse as the union | **4/4**, all v1 |
+| …whose `upgrade()` needs nothing (`requirements` empty) | **4/4** |
+| …that round-trip exactly, `downgrade(upgrade(t))` deep-equal to `t` | **4/4** |
+
+Measured by a one-off script over each `artifacts/manifest.db` opened read-only; not
+kept, because the demo half is a test in `bun run check` and the manifest half depends
+on what this machine happens to hold.
+
+**What this does not establish.** Four artifacts is the whole local population, not a
+sample of the films people will make. The cache key of `render` DID move for existing
+still films: `ffmpeg/kenburns` (1.3.0), `browser/hyperframes` (1.3.0) and `mock/render`
+(1.1.0) bumped their versions because their logic changed even where their output for v1
+did not — the repo's rule, and a re-render of an unchanged still film is the price. That
+the v1 page `browser/hyperframes` builds is unchanged is covered by the existing
+composition tests passing unedited, not by a frame-hash comparison of a real render. No
+film emits v2 yet: v2's renderer tests run on hand-built films.

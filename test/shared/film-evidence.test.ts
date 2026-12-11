@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parseTimeline } from "@core/timeline.ts";
+import { TimelineV1 } from "@core/timeline.ts";
 import { checkTimeline, TIMELINE_RULES } from "@shared/film-check/timeline.ts";
 import { evidenceOf } from "@shared/film-check/rules.ts";
 
@@ -7,7 +7,7 @@ import { evidenceOf } from "@shared/film-check/rules.ts";
  * Three states, not two. "Nothing fired" and "nothing was looked at" are different
  * claims, and a loop that reads them as one declares a film it never saw finished.
  */
-const film = parseTimeline({
+const film = TimelineV1.parse({
   version: 1,
   canvas: { width: 1920, height: 1080, fps: 30 },
   assets: { a: "a.png" },

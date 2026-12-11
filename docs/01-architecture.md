@@ -128,6 +128,17 @@ flowchart LR
 Ken Burns rects, word-level caption cues, audio tracks, and an asset map. Render providers
 consume it and know nothing about each other.
 
+`Timeline` is a union on `version` ([ADR 0017](adr/0017-timeline-ir-v2.md)). v1
+(`core/timeline-v1.ts`) is the above, unchanged, and is still what compose emits. v2
+(`core/timeline-elements.ts`) keeps the base track of abutting shots and gives each an
+ordered list of elements (image, text, solid, video, block), adds `overlays` that may span
+shots, transitions on the boundary, a caption track with a style, and audio with
+in/out-points, fades and `linkId` for a video's own sound. `core/timeline-upgrade.ts`
+holds `requirements()` (what a film needs a renderer to draw), `upgrade()` (v1 → v2,
+needing nothing) and `downgrade()` (back, for a film that needs nothing). Each renderer
+refuses, naming the requirement, what it cannot draw. Readers of a recorded film — the
+check, the editor, the tools — read v1 through `timelineFromArtifact`.
+
 This is what makes the renderer swappable by config, and it has now been tested for real.
 
 For months this paragraph claimed the seam was "validated" by the Remotion → HyperFrames
@@ -149,6 +160,7 @@ What the two renderers are for:
 | Motion | one Ken Burns push per shot, hard cuts | blur-swap transitions, eased moves, captions that rise |
 | Captions | burned by libass as a subtitle track | elements on the timeline, word by word |
 | Chosen by | the default | saying "animated" (`shared/intent.ts`) |
+| IR v2 | draws a v2 only when `requirements()` is empty; otherwise refuses, naming `browser/hyperframes` | draws elements, overlays, transitions, caption styles, trimmed audio; refuses video (plan 07 S6) and blocks (S5) by name |
 
 The browser path adopts the HyperFrames **composition contract** — every timed element is
 `class="clip"` with `data-start`/`data-duration`, one paused timeline per composition on

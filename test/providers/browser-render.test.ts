@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseTimeline } from "@core/timeline.ts";
+import { TimelineV1 } from "@core/timeline.ts";
 import { toComposition } from "@shared/composition.ts";
 import { openComposition, findChrome } from "@shared/browser-page.ts";
 import { solidPng } from "@shared/png.ts";
@@ -37,7 +37,7 @@ const fixture = (): { url: string; width: number; height: number } => {
   mkdirSync(join(dir, "vendor"), { recursive: true });
   copyFileSync(join(process.cwd(), "node_modules", "gsap", "dist", "gsap.min.js"),
     join(dir, "vendor", "gsap.min.js"));
-  const timeline = parseTimeline({
+  const timeline = TimelineV1.parse({
     version: 1,
     canvas: { width: 400, height: 200, fps: 10 },
     assets: { "img-0": "a.png" },

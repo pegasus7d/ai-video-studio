@@ -1,4 +1,4 @@
-import type { Timeline } from "@core/timeline.ts";
+import type { TimelineV1 as Timeline } from "@core/timeline.ts";
 import { motionScript } from "@shared/composition/motion.ts";
 import { groupIntoLines } from "@shared/composition/caption-lines.ts";
 
@@ -33,7 +33,7 @@ export interface CompositionOptions {
 const secs = (ms: number): string => String(Math.round(ms) / 1000);
 
 /** Narration is model output and ends up in the DOM. */
-function escapeHtml(s: string): string {
+export function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/gu, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] ?? c));
 }

@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseTimeline, type Timeline } from "@core/timeline.ts";
+import { TimelineV1, type TimelineV1 as Timeline } from "@core/timeline.ts";
 import { runCommand, runOrThrow } from "@core/sidecar.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
 import { buildAss } from "@shared/ass.ts";
@@ -35,7 +35,7 @@ function fixture(): { timeline: Timeline; assetPaths: Map<string, string>; assPa
   const assPath = join(dir, "captions.ass");
   writeFileSync(assPath, buildAss(cues));
 
-  const timeline = parseTimeline({
+  const timeline = TimelineV1.parse({
     version: 1,
     canvas: { width: W, height: H, fps: FPS },
     assets: { "img-1": "img-1.png", "img-2": "img-2.png", "nar-1": "nar.wav" },
