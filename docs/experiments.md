@@ -130,6 +130,38 @@ editor agent is for: the check names the fault, a person or a director picks the
 
 ---
 
+## The eval spine: an oracle first, then qwen with its spread (plan 07 S1)
+
+**2026-12-12 · `edit` corpus (20 utterances, 14-shot film) · pack `cd085e64` ·
+`bun run eval edit`**
+
+The harness is checked before the model is read. `--caller oracle` plays the reference
+answers (`evals/edit/oracle.json`) through the same `direct()` → `runTool` →
+`propose_edit` → `checkOp` path the model faces: **20/20**, so the tools, the schema and
+the predicates can all be satisfied. `test/core/decision-covers-tools.test.ts` adds that
+every reference answer can also be *said* under `decisionSchema`.
+
+| date | corpus | model | change | before (min/med/max) | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| 2026-12-12 | edit | oracle (reference answers) | S1 oracle caller | — | 20/20/20 | gate met (must be 100 %) | answers converted from the 2026-12-11 host run, not yet re-read by a person |
+| 2026-12-12 | edit | qwen2.5:7b-instruct | first baseline, 5 runs (accepted, `evals/edit/baseline.json`) | — | **15/15/16** of 20 | first baseline | one 14-shot film; 20 utterances; oracle not re-read by a person |
+<!-- s1-ablations -->
+
+**Where the 7B loses, counted by code** (failure kinds over the 5 runs): `asked-when-clear`
+17, `wrong-target` 6, `refused` 0, `shotgun` 0, `empty` 0. The same four cases fail
+every run: "give the first shot more room", "the last shot is too short", "the ending
+feels rushed", "too much zooming". Usually it asks a hedging follow-up ("Should I also
+consider retiming shot-000…?") when the shot is already named. The six `wrong-target`
+are "the last shot is too short" acting on another shot (3) and "more dynamic overall"
+staging two ops with no `motion` (3).
+This is the failure the 2026-12-11 row named by hand; it is now a count.
+
+**The spread is one case.** 15–16 across five runs, which is narrower than the
+two cases the two-run note below guessed. Under E3 a change to this pack counts as
+better only if its min is **17** or more.
+
+---
+
 ## How noisy is the editor eval?
 
 **2026-12-12 · same pack `cd085e64`, same corpus, same model, two runs**
@@ -284,11 +316,13 @@ real memory at roughly 56 KB per token for this model, and the Governor believes
 
 ## How to add a row
 
-1. `bun run bench --label before`
-2. Make the change (usually a profile param, not code)
-3. `bun run bench --label after`
-4. `avs bench:compare before after`
-5. Add the row. If kept and it changes a default, write an ADR.
+For an agent or a corpus (`bun run bench` was never built):
+
+1. `bun run eval <corpus> --caller oracle` — must be 100 %, or the corpus is the bug
+2. `bun run eval <corpus> --repeat 5` — the spread before
+3. Make the change
+4. `bun run eval <corpus> --repeat 5 --change "<what>"` — prints the row and the verdict
+5. Paste the row; `--accept` if it is the new baseline. If kept and it changes a default, write an ADR.
 
 ## Can a local 7B turn a vague instruction into a correct edit?
 
