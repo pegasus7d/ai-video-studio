@@ -191,6 +191,8 @@ persisted: they are the shapes of a run in memory.
 | `ThreadGroup` | interface | `ui/src/lib/thread-groups.ts` | `ThreadSummary` — dated buckets for the rail | defined |
 | `toolCalls` / `ToolCallRow` | drizzle table | `src/core/db/tool-schema.ts` | every call a director made, refusals included | defined |
 | `ToolCallIn` / `ToolCall` | interface | `src/core/tool-log.ts` | `toolCalls` — values at the boundary, JSON in the table | defined |
+| `ToolCallRecord` | interface | `src/core/tool.ts` | what `runTool` hands `ctx.onCall`; becomes a `ToolCallIn` | defined |
+| `TraceToolsOptions` | interface | `src/cli/trace-tools.ts` | — reads `toolCalls` for one turn | defined |
 
 ## Helpers
 

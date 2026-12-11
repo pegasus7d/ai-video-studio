@@ -44,6 +44,19 @@ export function putToolCall(db: Db, call: ToolCallIn): void {
   }).onConflictDoNothing().run();
 }
 
+/**
+ * The next free position in a turn.
+ *
+ * A turn can span several requests — a host agent calls `check_film`, reads it,
+ * then calls `propose_edit` — so the sequence belongs to the TURN, not to whoever
+ * is counting locally. Three calls that each started at zero wrote one row and
+ * silently lost two, because (turn_id, seq) is the key and the insert ignores a
+ * conflict. Silent loss in a trace is the worst kind: the log looks fine.
+ */
+export function nextSeq(db: Db, turnId: string): number {
+  return db.select().from(toolCalls).where(eq(toolCalls.turnId, turnId)).all().length;
+}
+
 export function toolCallsFor(db: Db, turnId: string): ToolCall[] {
   return db.select().from(toolCalls)
     .where(eq(toolCalls.turnId, turnId))
