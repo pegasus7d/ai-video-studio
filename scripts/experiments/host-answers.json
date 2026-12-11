@@ -1,0 +1,22 @@
+[
+ {"u":"make it punchier","ask":"Do you mean the long opening shots (1, 3 and 10 run 12-17s each), or the pacing throughout?","ops":[]},
+ {"u":"the middle drags","ask":"Shots 6-9 are the shortest in the film; the slow ones are 1, 3 and 10. Which did you mean by the middle?","ops":[]},
+ {"u":"tighten the opening","ask":"Shot 1 is 16.8s and its length is its narration, so I cannot shorten it without cutting it. Shall I cut it, or add movement so it reads faster?","ops":[]},
+ {"u":"more dynamic overall","ask":"","ops":[{"op":"motion","shot":1,"preset":"zoomIn"},{"op":"motion","shot":3,"preset":"panLeft"},{"op":"motion","shot":10,"preset":"zoomOut"}]},
+ {"u":"punch up the first half","ask":"","ops":[{"op":"motion","shot":1,"preset":"zoomIn"},{"op":"motion","shot":3,"preset":"panRight"}]},
+ {"u":"drop the dullest bit","ask":"","ops":[{"op":"cut","shot":10}]},
+ {"u":"lose the weakest shot","ask":"","ops":[{"op":"cut","shot":13}]},
+ {"u":"everything after the middle is slow","ask":"","ops":[{"op":"motion","shot":10,"preset":"zoomIn"},{"op":"cut","shot":12}]},
+ {"u":"slow everything down","ask":"","ops":[{"op":"retime","shot":4,"seconds":6.4},{"op":"retime","shot":6,"seconds":6.8},{"op":"retime","shot":13,"seconds":6.4}]},
+ {"u":"this feels like slides","ask":"","ops":[{"op":"motion","shot":1,"preset":"zoomIn"},{"op":"motion","shot":3,"preset":"panLeft"},{"op":"motion","shot":10,"preset":"zoomOut"}]},
+ {"u":"give the first shot more room","ask":"","ops":[{"op":"retime","shot":1,"seconds":18.8}]},
+ {"u":"the last shot is too short","ask":"","ops":[{"op":"retime","shot":14,"seconds":8}]},
+ {"u":"add some movement throughout","ask":"","ops":[{"op":"motion","shot":1,"preset":"zoomIn"},{"op":"motion","shot":5,"preset":"panLeft"},{"op":"motion","shot":10,"preset":"zoomOut"}]},
+ {"u":"make the opening hold still","ask":"","ops":[{"op":"motion","shot":1,"preset":"still"}]},
+ {"u":"turn the narration down a bit","ask":"","ops":[{"op":"level","shot":1,"gainDb":-3},{"op":"level","shot":2,"gainDb":-3},{"op":"level","shot":3,"gainDb":-3}]},
+ {"u":"the ending feels rushed","ask":"","ops":[{"op":"retime","shot":14,"seconds":8}]},
+ {"u":"too much zooming","ask":"","ops":[{"op":"motion","shot":1,"preset":"still"},{"op":"motion","shot":3,"preset":"still"},{"op":"motion","shot":10,"preset":"still"}]},
+ {"u":"cut it down, it's too long","ask":"","ops":[{"op":"cut","shot":10},{"op":"cut","shot":12},{"op":"cut","shot":13}]},
+ {"u":"let the rain shot breathe","ask":"There is no rain shot in this film - it is about Mallory and Irvine on Everest. Which shot did you mean?","ops":[]},
+ {"u":"make the quiet parts quieter","ask":"","ops":[{"op":"level","shot":4,"gainDb":-4},{"op":"level","shot":11,"gainDb":-4}]}
+]
