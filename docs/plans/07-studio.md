@@ -1,0 +1,625 @@
+# Plan 07 — Studio: footage, blocks, characters, VFX, and a director that loops
+
+*Plan only. Nothing here is built. Assumes plans 01–06 as prior art and re-plans none of
+them: where a slice below is already specified there, it is referenced by its letter.
+Where those plans say "not built" and the code says otherwise, the code wins and §1 says
+so.*
+
+**Written against:** commit `b767510` (branch `avs-timeline`, 149 commits);
+`src/core/{timeline,edits,tool,decision,agent-run,direction}.ts`; `src/tools/*` (seven);
+`src/shared/{composition,frame-loop,browser-page,local-director}.ts`,
+`src/shared/composition/contract.ts`, `src/shared/film-check/{rules,fixes}.ts`;
+`src/providers/render/browser-hyperframes.ts` 1.2.0; `src/api/{chat,run-director,
+director-turns,turns-route,upload-kinds}.ts`; `ui/src/components/thinking-turn.tsx`;
+`scripts/{eval,eval-record,eval-editor,eval-packs}.ts`; `agents/*/AGENT.md`;
+`docs/experiments.md`; ADRs 0001–0016 and 0021 (0017–0020 are drafts inside plans 02 and
+03 and are **not on disk**); `~/Lab/refs/reports/hyperframes.md` (HyperFrames `e10d4a3`,
+0.10.36) and `~/Lab/refs/reports/openmotion.md` (OpenMotion `e71c2b6`), cited below as
+**[HF §x]** and **[OM §x]**. A third report, `~/Lab/refs/reports/oss-gaps.md`, did not
+exist when this was written; §9 says what that leaves open.
+
+---
+
+## 0. The decision in one paragraph
+
+The model is not the bottleneck; the harness is, and the harness has a shape in this
+repo: **what a model may say** (the IR and the op vocabulary), **what it may do** (seven
+typed tools), **what it is told** (packs), **who holds the loop** (code), **what refuses
+it** (checks), **what measures it** (one corpus) and **what records it** (the manifest).
+Every capability the owner wants — motion graphics, product demos, characters, editing
+real footage, VFX on real footage — is blocked today by the first of those, not by a
+model: the Timeline is `version: 1`, a list of stills, and nothing in it can hold a video
+clip, a block or a second layer. So this plan does four things in this order. (1) It
+makes **experiments the spine**: one eval entry point, a corpus per capability, a
+numeric record with its noise, runnable against any model, and a number that gates each
+slice. (2) It makes the harness **see pixels**, because every later gate needs it.
+(3) It widens **what can be said** — IR v2 with a base track plus free overlays, four
+new element kinds (text, block, video, solid), clip verbs, block manifests — so a model
+fills in typed values and never writes HTML or coordinates. (4) It adds **measurement of
+real footage** as cached analysis artifacts (shots, landmarks, matte, camera path,
+depth), bound to effect parameters by code. Only then does the director loop grow from
+"one decision per turn" to plan–act–look–revise, with a streaming chat on top, because a
+loop is only as good as the tools it loops over. ADR 0014 holds throughout and no
+superseding ADR is proposed: everything here draws, measures or composites; nothing
+generates video.
+
+---
+
+## 1. What is built, verified
+
+Plans 01–06 were written against older commits. Checked against `b767510`:
+
+| Claimed "not built" in a plan | State now | Evidence |
+|---|---|---|
+| Tool surface, `tool_calls`, `avs tool` (05 S0–S1) | **built** | `src/core/tool.ts`, `src/tools/` (7), `src/core/tool-log.ts`, `src/cli/tool-command.ts` |
+| Host caller, `# Host`, generated skills (05 S2) | **built** | `src/core/host-skill.ts`, `scripts/gen-skills.ts`; 19/20 row in `docs/experiments.md` |
+| Local loop, editor pack, chat door (05 S3) | **built** | `src/core/agent-run.ts`, `decision.ts`, `src/api/run-director.ts`, `profiles/hybrid-fast.yaml:38` |
+| Review loop, fix table, compare (05 S4, 03 D3 part) | **built** | `src/cli/{review,compare}.ts`, `src/shared/film-check/fixes.ts` |
+| Pack evals and the staleness gate (05 S5) | **built** | `scripts/eval*.ts`, `agents/*/eval/latest.json`, `test/scripts/eval-staleness.test.ts` |
+| "Show the reasoning" (05 S6) | **built** | `ui/src/components/turn-trace.tsx`, `src/api/turns-route.ts` |
+| Film check (03 D1), music bed (04 F1) | **built** | `src/shared/film-check/`, `src/providers/music/ffmpeg-bed.ts` |
+| `Direction` (03 D2) | **partly** — `Look` only | `src/core/direction.ts`; no `styles/` directory |
+| Measurement on its row (06 S0), `avs timeline` | **built** | commits `c21573d`, `05c1765`, `30c6463` |
+| Decisions as rows, chatter out of the stream, `/why` card (06 S1–S4) | **not built** | no `run_decisions`, `decide(`, `chatter(` under `src/` (grep) |
+| IR v2 (02 B2), IR v1.5 (04 §2) | **not built** | `Shot` has six fields, `Timeline.version` is `z.literal(1)` (`src/core/timeline.ts`) |
+| Trim, split, reorder, replace image (04 F2, F5, F7) | **not built** | `EditOp` is five variants (`src/core/edits.ts`) |
+| Review stage with a vision model (03 D4) | **not built** | no `src/stages/review/` |
+| `compositions/`, `styles/`, templates (02 §4.3, 04 §5.3) | **not built** | neither directory exists |
+| `bun run bench`, `avs bench:compare` | **not built** | named in `AGENTS.md` and `docs/experiments.md`; no such script in `package.json` |
+
+Three more facts the plan leans on:
+
+- **Uploaded video is stored and read by nothing.** `src/api/upload-kinds.ts` accepts
+  `.mp4/.mov/.m4v/.webm` and says so in its header: "supplied clips are a stage that
+  does not exist".
+- **`stt` cannot transcribe.** `SttIn.text` is required (`src/stages/stt/schema.ts`): it
+  aligns known words. Footage needs words nobody wrote.
+- **The sidecar environment already has OpenCV** (`sidecars/requirements.txt`:
+  `opencv-python==5.1.0.95`, `numpy`, `torch`); it has no MediaPipe. `/usr/bin/swift`
+  exists, so an Apple Vision sidecar needs no install. Neither was run for this plan.
+
+---
+
+## 2. The thesis: what "the harness" is here, and its gaps
+
+| Part | What it is today | Gap that blocks the owner's goals |
+|---|---|---|
+| **Vocabulary** — what can be said | `Timeline` v1 (stills, word cues, audio tracks); five ops on one shot each | No clip, no layer, no block, no text element, no audio in/out-point. "Put B after A" is unsayable. This is the largest gap and no model closes it. |
+| **Tools** — what can be done | `read_timeline`, `check_film`, `probe_video`, `propose_edit`, `render`, `redo_stage`, `generate` | Nothing looks at a frame. Nothing lists blocks. Nothing ingests footage. Nothing verifies a render against what was asked. |
+| **Packs** — what the model is told | four packs, hashed into `artifactId` (stage kind), gated by `agents:check` | One film type. No reference per kind of film; no byte budget, although a 7B loses the top of a prompt past its window (`docs/experiments.md`, context-window section). |
+| **Loop** — who decides when to stop | `direct()`: ≤ 6 calls, a successful mutation ends the turn, "done" without an act is refused | Cannot take two steps, cannot look at the result of its own change, cannot revise. Small slips are refused, not repaired. |
+| **Checks** — what refuses | `checkOp`, strict `Timeline` parse, `contractProblems` (regex), 16 film rules over the Timeline and the HTML | No check reads pixels: the renderer's own version note says the HTML "had never been rendered". Thirteen of sixteen rules have no mechanical fix, several "need IR v2" (`fixes.ts`). |
+| **Evals** — what measures | one frozen corpus of 20 utterances; pack-obedience over `llm_calls`; `latest.json` staleness gate | One corpus, noise of ±2 cases unhandled in the record, the model fixed by the pack (`pack.model.id`), the score a string, `scripts/eval.ts` an `if/else` on agent id. Not runnable "against any model". |
+| **Record** — what is findable | `artifacts`, `stage_runs`, `llm_calls`, `tool_calls`, `edit_nodes`; `avs timeline` joins them | Decisions still live in a disposable log (plan 06 S1–S3 owed). A turn's steps are in memory and polled. |
+| **Model seam** | `Provider` per stage via profiles; `direct()` takes `model` as a parameter | The director's model is named in the pack, not the profile. A swap is an edit to a hashed file, not a measured profile line. |
+
+The evidence that this table, not the model, is where the work is: 30 / 15 / 85 % from
+one 7B by wording; 35 → 80 % from one missing schema field; 16/20 local against 19/20
+host through the same tools (`docs/experiments.md`). Both reference products agree by
+construction — neither calls a model to orchestrate; both are a contract, a tool surface
+and checks **[HF §C] [OM §C]**.
+
+**One rule carried into every section below:** a model picks names and fills typed
+values. It never emits coordinates, HTML, ffmpeg arguments or a Timeline. Code computes,
+repairs, refuses and has the last word. (`src/core/edits.ts` header; ADR 0016.)
+
+---
+
+## 3. The experiments layer
+
+### 3.1 Decisions
+
+**E1. One entry point, a table instead of an `if`.** `bun run eval <corpus>` stays.
+`scripts/eval.ts` loses its `if/else` and reads a table in `scripts/eval-corpora.ts`:
+`{ id, capability, kind: "exact" | "sampled", run(opts) → EvalScore }`. The two existing
+runners (`eval-editor.ts`, `eval-packs.ts`) become its first two rows unchanged. *Why:*
+adding a capability must be adding a row, and today the third corpus would be a third
+branch.
+
+**E2. The record is numbers, with its noise in it.** `EvalResult`
+(`scripts/eval-record.ts`) gains `passed`, `total`, `runs`, `min`, `median`, `max`,
+`model`, `profile`, `wallMs`, and `remaining: string[]` — what this number does **not**
+establish **[OM §E.10]**. `score` stays as the printed form. A `sampled` corpus runs
+three times by default; an `exact` one (frame hashes, geometry) once. *Why:* the repo
+already measured that 70, 80 and 85 % are one number (`docs/experiments.md`, "How noisy
+is the editor eval"), and the record still stores a single score.
+
+**E3. "Better" means outside the spread.** A change is recorded as an improvement only
+if the new **min** exceeds the old **max**. Otherwise the row says `no change`. Code
+prints the verdict; nobody argues it.
+
+**E4. Any model, same harness.** `--model <id>` overrides the pack's model for the run
+and `--profile <id>` picks stage providers. The record carries which. A host or frontier
+caller is scored through the same corpus by answering from a file, as
+`scripts/experiments/host-ops-eval.ts` already does. *Why:* the owner will swap models
+per capability later; that must be a row, not a belief.
+
+**E5. A baseline that only ratchets.** `evals/<corpus>/baseline.json` holds the accepted
+record. `bun run eval <corpus> --accept` replaces it and refuses a regression (min below
+the baseline's min) without `--force "<reason>"`, which is written into the file
+**[HF §E.10]**. Agent packs keep `agents/<id>/eval/latest.json` and its staleness gate;
+the baseline adds the hash of the corpus file, so editing a corpus also goes stale.
+
+**E6. Corpora live in `evals/<corpus>/`**: `cases.jsonl` (or `.ts` when a case is a
+predicate, as today), `fixtures/` (clips, timelines, screenshots), `README.md` saying how
+the cases were chosen. Clips stay out of git above 5 MB; the README records their sha256
+so a missing fixture fails loudly.
+
+**E7. What runs where.** `exact` corpora that need no model and finish in seconds run as
+tests inside `bun run check`. `sampled` corpora need Ollama and minutes; they are not in
+`check`, and what `check` enforces is staleness, as now. Do not add a model call to the
+pre-commit hook.
+
+**E8. The row.** Every slice ends with a row in `docs/experiments.md`. The eval prints
+it ready to paste: `date · corpus · model · change · before (min/med/max) · after ·
+verdict · remaining`. Failures are rows too.
+
+**E9. Host before local, always.** For each new vocabulary, the first number read is a
+host through the tools. Under 0.8 means the tools are wrong; fix them before any 7B
+number is read (ADR 0021's reversal rule, applied forward).
+
+### 3.2 Corpora, baselines and gates
+
+"Baseline" is today's number where one exists; where the capability cannot be expressed
+today it is zero **by construction**, and the slice's first act is to run the corpus and
+record that zero.
+
+| Corpus | Capability | Cases | Scored by | Baseline today | Gate |
+|---|---|---|---|---|---|
+| `edit` (exists) | shot edits | 20 → 40 utterances, one film; predicate 19 fixed to accept a question | `checkOp` + predicates | 14–16/20 local, 19/20 host | never below baseline min |
+| `render-verify` | render matches what was asked | 8 seeded broken renders (truncated, wrong fps, silent, undecodable tail, wrong size) + 4 good | detected / missed / false alarm | measured in S2 (what `probe_video` + `check_film` catch) | 8/8 caught, 0/4 false |
+| `pixels` | seeing the film | 20 compositions with one seeded fault (clipped caption, low contrast, text off frame, overlap, blank span) + 10 clean | detection rate, false positives | measured in S3 with today's timeline-only check | ≥ 18/20, 0/10 false |
+| `ir-compat` | IR v2 changes no existing film | every compose artifact in the manifest + the demo fixture | `artifactId` equal before/after; `upgrade(v1)` has zero requirements | — | 100 % |
+| `motion` | motion graphics | 10 briefs (title, list reveal, stat, quote, chart, lower third…) | block determinism (frame hash twice), pixel findings per film, share of briefs where the named block is on screen at its sync point | stills + Ken Burns on the same briefs: `nothing_new`/`monotone_seams` on every film | 100 % deterministic; P0 = 0; ≥ 9/10 on screen |
+| `footage` | footage in the renderer | 5 phone clips: 30 fps, 60 fps, variable frame rate, rotated, sparse keyframes | share of frames byte-identical across two renders; audio offset in frames; seconds of render per second of film | native `<video>` seek, measured first | 100 % identical; ≤ 1 frame; s/s recorded |
+| `clip-edit` | editing across videos | 30 instructions over 2–3 clips (splice, trim, reorder, picture-in-picture, cut fillers, match loudness) | resulting Timeline equals the expected one, by predicate; collateral changes outside the named clips | 0/30 by construction | host ≥ 27/30; local median ≥ 21/30; collateral 0 |
+| `demo` | product demos | 5 walkthrough briefs with screenshots and click targets | zoom centre within 2 % of target **[HF §B]**; cursor 4–7 % of frame; pixel findings | 0 targets (stills cannot zoom to a point) | ≥ 90 % of clicks within 2 %; P0 = 0 |
+| `character` | character explainers | 20 narrated sentences; 6 gestures | mouth-open change against loudness, lag in frames; gesture starts within ±3 frames of its cue; frame twice identical | none | lag ≤ 2 frames on ≥ 18/20; 100 % deterministic |
+| `track` | analysis accuracy | 10 phone clips, hand-labelled frames (§5.5) | fingertip error as % of frame width; matte IoU; marker drift in px; share of frames `measured`; s per s of footage; peak memory — **per provider** | none | fingertip median ≤ 2 %; IoU ≥ 0.90; drift ≤ 1 % of width over 5 s; analysis ≤ 2× real time |
+| `react` | effects that react | 5 clips with a labelled "reach" frame | effect fires within ±3 frames; particles inside the reach radius have left it 10 frames later; a re-style is a cache hit on every analysis artifact | none | 5/5; 100 % cache hits |
+| `orchestrate` | the loop | 15 multi-step tasks (make-and-fix, edit-until-clean, combine-two-clips-and-title) + 5 opposed bias-probe briefs **[OM §D]** | end state by predicate (P0 = 0, render verified, findings fell); turns that claim success while a relevant check is `not_run`; rounds; wall time | today's loop: one decision per turn, so multi-step tasks score 0 by construction; single-step subset measured | host ≥ 12/15; local recorded, not gated; false success claims = 0 |
+| `stream` | streaming chat | 6 recorded turns replayed | every `tool_calls` row appears as an event, in order; reload renders the same list from rows; first event ≤ 500 ms after the call starts | polling at 400 ms, steps not durable | 100 % of rows; reload equal |
+
+---
+
+## 4. Capabilities
+
+Order of building (reasons in §7): seeing → IR v2 → **(a)** blocks → **(d)** footage and
+clip verbs → **(b)** demos → **(e)** loop → **(f)** streaming → **(c)** characters →
+**(g)** VFX.
+
+### 4.0 Two foundations every capability needs
+
+**F-see: a pixel check and a look tool.** *Seam:* tools + `src/shared/film-check/`.
+
+- An audit that runs inside the page the renderer already opens (`browser-page.ts` has
+  `rect()` and `style()` for exactly this): text overflow and clipping, element outside
+  the canvas, overlap of text with text, contrast (WCAG ratio, with a suggested colour),
+  reading time measured on what is drawn. Each finding carries element id, time and box.
+  A fault seen at one sample is `info`; one held across samples gates **[HF §C]**.
+- `check_film` gains `source: "timeline" | "pixels"` and three-state evidence per rule:
+  `passed | failed | not_run` **[OM §C.8]**. A rule that could not run is never `passed`.
+- New tool `look_film`: writes three contact sheets (one frame per shot, a strip across
+  each seam, the same frames at phone width) and returns paths plus element boxes
+  **[HF §C]**. Read-only, `costs: "ms"`, `local: true` (the 7B gets the boxes and
+  numbers; a host can open the sheet).
+- New tool `verify_render`: the expectation (size, fps, duration, audio policy) is fixed
+  from the Timeline **before** rendering and compared after a full decode and three
+  seeks; output lists `remaining` **[OM §E.2]**.
+- If code is copied from HyperFrames' `*.browser.js` audits (Apache-2.0): keep the
+  licence text and state origin and changes in each file. Recommendation: write ours
+  against `CompositionPage`; the audits are small and theirs assume their runtime.
+
+**F-ir: Timeline IR v2.** *Seam:* renderer (ADR 0005). Plan 02 §3 is adopted with three
+amendments; plan 04's v1.5 is dropped, because none of it was built and v2 is now needed
+whole.
+
+1. **A base track plus overlays.** `SegmentV2.shots` stays as designed: abutting, never
+   overlapping, so the narration cursor in `compose/build.ts`, the shot catalogue and
+   every existing edit keep working. A new `SegmentV2.overlays: Element[]` holds
+   elements with **absolute** times and a `z` above the base. *Why:* a
+   picture-in-picture or a particle layer spans shots; plan 02's shot-relative elements
+   cannot hold it, and a free multi-track timeline would throw away the abutting
+   invariant that keeps captions aligned.
+2. **Two more element kinds.**
+   `VideoElement { assetId, inMs, rate (0.25–4), fit, keepAudio }` and
+   `BlockElement { blockId, params: Record<string, string | number | boolean>,
+   sync: Record<string, ms>, tracks: Record<string, assetId> }`. A shot's base element
+   may be an image (today), a video or a block.
+3. **Linked audio.** A video with `keepAudio` yields an `AudioTrackV2` with
+   `role: "source"` and `linkId` = the element id, so moving or trimming one moves the
+   other. `AudioTrackV2` keeps plan 02's `inMs`/`outMs`/fades.
+
+Unchanged from plan 02: the `version` union, `upgrade()`, `requirements()`,
+`ffmpeg/kenburns` refusing a timeline it cannot draw, compose emitting v1 for a run that
+needs nothing v2 adds (so every existing `artifactId` survives — the `ir-compat` gate).
+Names to claim in `docs/SCHEMAS.md` before writing: plan 02's list plus `VideoElement`,
+`BlockElement`, `Overlay`.
+
+### 4.1 (a) Motion graphics
+
+- **Seam:** renderer + a block directory. **IR:** `BlockElement`, `TextElement`,
+  `Transition`.
+- **Blocks.** `compositions/blocks/<id>/{block.yaml, block.html}`. The manifest is typed
+  variables with a role (content / style / layout), range and default; `syncPoints`
+  (named cues); `duration {min,max}`; `canvas`; tags; optional `follows` (§4.7) and
+  `bake` (§4.7) **[HF §E.7] [OM §E.5]**. `block.html` is a `<template>` with a `.clip`
+  root that adds tweens to the paused timeline it is given — plan 04 §5.3's `mount()`
+  contract. Discovered like packs, not registered: `bun run blocks:check` (a gate)
+  parses every manifest, runs `contractProblems`, renders 2 s twice and compares frame
+  hashes, and fails a variable the HTML reads and the manifest does not declare.
+- **First set (six):** title card, lower third, list reveal, stat counter, quote, simple
+  bar chart. Port from HyperFrames where one fits (Apache-2.0; keep `LICENSE`, state
+  origin and changes per file; **vendor every script and font** — their blocks load
+  GSAP and fonts from CDNs, which `contractProblems` rightly refuses **[HF §E.7]**).
+  Skip shader, WebGPU and `data-vfx-chain` items **[HF §F]**.
+- **Tools:** `find_block` (query + role → ≤ 5 manifests, `local: true`); ops
+  `overlay { block, at, seconds, params }` and `title { shot, text, as }` on `EditOp`,
+  refused by `checkOp` when a param is out of range or the block does not fit the
+  canvas.
+- **Packs:** `agents/shot-designer` gains a per-beat `block?` choice from an enum of
+  ids; `agents/director/references/motion.md` — numbers for adjectives and a banned
+  defaults list **[HF §E.9]**, rewritten short. `agents:check` gains a byte budget per
+  pack and "every tool and block a pack names exists" **[HF §C]**.
+- **Film rules:** `nothing_new` and `monotone_seams` leave `info` and become real
+  (`rules.ts` already reserves them).
+- **ADRs:** write 0017 (IR v2, as amended above) and 0018 (own renderer, plan 02's
+  draft) to disk; new **0022 — Blocks: parameterised compositions a model fills and
+  never writes**.
+
+### 4.2 (b) Product and demo videos
+
+- **Seam:** blocks + footage. **IR:** nothing new.
+- **Block set:** zoom-follow cursor (screenshot or recording, click points as
+  variables, one `syncPoint` per click), focus zoom, callout circle, arrow, device
+  frame, highlight, typed prompt **[HF §B] [OM §B2]**.
+- **Inputs:** screenshots (already an upload kind) or a screen **recording** — which is
+  footage (§4.4) with a click list. Recording an app session is out of scope: not found
+  in either reference, and macOS already records the screen.
+- **Tool `locate`:** point at a named thing in an image by a numbered grid, 9×9 then
+  6×6. HyperFrames reports ~2 % error against 16–24 % for a direct guess **[HF §B]**;
+  that figure is theirs and unverified here, so the `demo` corpus measures it. Needs a
+  vision model: a host today, or a local VLM behind a provider (plan 03 D4's spike). A
+  person can also give click points; the block takes them either way.
+- **Sync:** compose resolves each `syncPoint` to the start of a narration word from the
+  `stt` timings, so a click lands on the word that names it.
+- **Packs:** `agents/director/references/demo.md` (real UI only; establish → isolate at
+  1.6–2× → return; camera moves 0.4–0.6 s then holds **[HF §B]**) and the truth rule: a
+  screenshot proves a screen exists, not that a result changed **[OM §B2]**.
+- **Film rules:** `zoom_off_target`, `cursor_size`.
+
+### 4.3 (c) Character explainers
+
+- **Seam:** renderer + a block kind. **ADR 0014 holds:** drawn and rigged, never
+  generated. Cloud lip-sync and avatars are generative video and a paid API: forbidden
+  twice **[HF §E.8]**.
+- **Step 1, the import path (1 day):** a Lottie seek adapter in the page (`lottie-web`,
+  vendored). Prove it on one walking mascot. Determinism test first: frame n twice.
+- **Step 2, our rig:** `characters/<id>/{rig.svg, rig.yaml}` — parts with pivots, named
+  poses, gestures as keyed states over time, eased by code with offsets between parts
+  **[HF §B, character.md]**. A `character` block takes `pose: [[t, name]…]`,
+  `gesture: [[t, name]…]` and a mouth track.
+- **Lip-sync is ours to build** — local lip-sync was found in neither reference.
+  Version one: mouth openness (four levels) from the narration's loudness envelope at
+  canvas fps, closed at word gaps from the `stt` timings; computed by a pure function,
+  stored as an artifact. Phoneme-accurate mouth shapes only if the `character` corpus
+  shows the envelope misses the gate; `sidecars/mlx_tts.py` exposes no phonemes today
+  (grep: none).
+- **Who chooses gestures:** the shot designer picks a gesture **name** per beat from an
+  enum; compose places it on the cue word. No coordinates.
+- **Packs:** `agents/director/references/character.md`.
+- **Open:** who draws the first rig (§10 Q3).
+
+### 4.4 (d) Natural-language editing of arbitrary and multiple videos
+
+- **Seams:** two new stages, the renderer, the edit vocabulary.
+- **Stages** (both via `bun run gen:stage`):
+  - `ingest` — one unit per supplied clip, input `{ path, sha256 }`; provider
+    `ffmpeg/probe`; out `{ durationMs, fps, vfr, width, height, rotation, hasAudio,
+    audioPath? }`. This is what turns an upload into something hashed. No transcoding.
+  - `transcribe` — words nobody wrote. Provider `mlx/whisper-small` in transcription
+    mode (second provider on a new kind, because `SttIn.text` is required and widening
+    it would change every existing `stt` input hash). Parakeet is a candidate to measure
+    **[HF §B]**, not a default.
+- **A footage project.** A run whose fixture has clips and no topic: `script`, `beats`,
+  `tts`, `image` are routed to `none` (already a legal terminal), `compose` lays the
+  clips end to end on the base track, and the film is editable from there. A profile,
+  not a code path.
+- **Renderer.** Chrome never plays or seeks the file: a browser `<video>` seek is not
+  frame-exact, which breaks this repo's determinism rule. ffmpeg extracts the needed
+  range at canvas fps into scratch (`runs/<id>/frames/<asset>/`), and the frame loop
+  swaps the right image in before each screenshot **[HF §E.1]**. `FrameSource` gains
+  one hook; `browser/hyperframes` → 2.0.0. Source audio joins `audio-graph.ts` with
+  `atrim`. Cost to state plainly: about 300 KB a frame at 1080p, so a minute of footage
+  is ~0.5 GB of scratch; extract only what the Timeline uses, at the render `scale`.
+- **Ops** (on `EditOp`, each previewed, refused on overlap or overrun, undoable through
+  the existing edit graph) **[HF §E.2] [OM §E.1]**: `trim { clip, edge, toMs }`,
+  `split { clip, atMs }`, `move { clip, after }`, `delete { clip, ripple }`,
+  `speed { clip, rate }`, `place { asset, over, rect, fromMs, seconds }`
+  (picture-in-picture is a placed overlay; `rect` is a **named** slot —
+  `bottomRight`, `left50` — never numbers), `transition { into, kind }`,
+  `gain { clip, db }`, `match_loudness { clips, lufs }`, and
+  `cut_words { clip, remove: range | "fillers" | "silence>N" }` compiled from the
+  transcript, refused inside a word.
+- **A preserve-set gate.** After every edit, diff the Timeline before and after; any
+  change outside the clips the ops name is a refusal **[OM §E.3]**. This is the failure
+  a 7B is most prone to and it is pure arithmetic to catch.
+- **Tools:** `read_timeline` gains a stable-id listing of clips and overlays (the model
+  never guesses a target **[OM §B4]**); `ingest`; `transcript`; `propose_edit` takes the
+  new ops and stays atomic (all or none).
+- **Packs:** a second pack, `agents/cutter`, for clip ops on footage; `editor` keeps
+  shot ops on generated films. **Code picks the pack** from whether the Timeline has
+  video on its base track. *Why:* thirteen ops in one enum is the open vocabulary that
+  scored 30 %; two closed ones are each the size that scored 85 %. This is a hypothesis,
+  so `clip-edit` runs it both ways once.
+- **Frame diff:** `avs diff <a> <b>` — per-frame hashes (`ffmpeg -f framemd5`) and SSIM
+  (ffmpeg's filter), cuts missing and extra **[HF §E.10]**. It is the scorer for
+  `footage` and the instrument for every renderer change after it. (`avs diff-prompts`
+  exists and is unrelated.)
+- **ADRs:** new **0023 — Supplied footage is a first-class source**, extending 0014: it
+  rules out generating video, not using a clip someone has (`upload-kinds.ts` already
+  says this in a comment; the ADR makes it a decision).
+
+### 4.5 (e) The orchestrator loop
+
+- **Seam:** `src/core/agent-run.ts`. No framework (ADR 0013's surviving clause).
+- **What changes.** ADR 0016 says "a successful mutation ends the turn, because a turn
+  is one decision", and the reason is recorded: "slow it down a bit" staged four edit
+  chains. That reason stands; the rule is too blunt for "make it, check it, fix it". The
+  replacement keeps the protection and names the condition:
+  1. A turn may hold a **goal with a measure** that code computes (P0/P1 counts, a
+     corpus-style predicate, `verify_render`).
+  2. Each round the model gives exactly one action: `tool`, `look`, `ask` or `done`
+     **[HF §C, the `auto` pattern]**.
+  3. After a mutation the next action must be a `look`; a second mutation is legal only
+     if the measure **fell**. Otherwise the turn ends with what was staged. The
+     four-chains trace becomes a test.
+  4. **Repair before refuse.** Code fixes small slips before `checkOp` judges — a shot
+     index for an id, seconds a hair under the floor, a near-miss enum — and records
+     each repair on the `tool_calls` row. Refusals stay typed and are fed back.
+  5. A **final gate in code**: anything still failing a P0 is taken off; the reply says
+     what was measured, what was only looked at and what was `not_run`.
+  6. Bounds: rounds (default 8), wall time, and the existing minutes budget. Rendering
+     more than once in a turn needs a budget the person set ("up to two renders").
+- **Planning** is a tool call, `plan { steps: enum[] }` (read-only, ≤ 5 steps), so it is
+  a `tool_calls` row and a stream event with no new table.
+- **Context:** the loop loads only the references the scope needs, from a table in the
+  pack's front matter (`scope → references`) **[OM §C.2]** — data the loop applies, not
+  advice the model follows.
+- **Model seam:** profiles gain `director: { pack, model }` (the string form still
+  parses). `direct()` already takes `model` as a function; a frontier caller is a second
+  adapter beside `localModel` on the day one is wanted, not before (ADR 0011).
+- **No sub-agents.** One heavy model is resident at a time; the director reaches stage
+  agents only through `generate` and `redo_stage`, as now.
+- **ADR:** new **0024 — A director turn may take several steps under a measure that
+  must fall**, superseding that one clause of 0016. Written only after the experiment:
+  on `edit`, one-shot against +repair against +repair+look; on `orchestrate`, multi-step
+  tasks solved. If neither clears the spread, the ADR is not written and the loop stays.
+
+### 4.6 (f) Streaming chat UI
+
+- **Seam:** `src/api/` + `ui/`. Today `ThinkingTurn` polls `/api/turns/:id` every
+  400 ms and its own comment gives the premise: a turn is seconds long with four
+  updates. Under §4.5 a turn is minutes with a render inside it; the premise is gone.
+- `GET /api/turns/:id/events` (SSE, the pattern `/api/runs/:id/events` already uses):
+  `plan`, `call` (tool, args summary), `result` (ok or refusal code, ms, the numbers),
+  `say` (the model's one-sentence reason as it generates), `run` (a run id — the
+  existing run card is embedded, not re-implemented), `done`.
+- **Reasoning.** The decision schema gains a leading `why` string (≤ 200 characters),
+  streamed as it arrives and stored in a new nullable `tool_calls.why` column so a
+  reload replays from rows (ADR 0010). A 7B has no hidden reasoning to show; this is
+  what it can honestly give. Whether `why` helps or hurts the usable rate is measured on
+  `edit` before it ships — a field that moves the number is a harness change.
+- UI: one `TurnStream` component replacing `ThinkingTurn`; each call a row that expands
+  to args and result; `TurnTrace` stays as the after-the-fact reader of the same rows.
+- Plan 06 §7's ruling stands: the run card and the turn are not merged.
+
+### 4.7 (g) VFX on real footage
+
+Analysis is measurement, not generation; ADR 0014 holds. Everything here is local.
+
+**Stages.** Each measurement is its **own stage kind**, because a stage has one output
+shape and its providers are interchangeable alternatives — which is exactly what lets
+the `track` corpus compare MediaPipe with Apple Vision through one harness. All take
+`ingest` upstream; all are keyed by clip hash + provider version + params, so a re-style
+reuses every one.
+
+| Stage | Artifact (`out`) | Candidate providers (measure, then default) | Notes |
+|---|---|---|---|
+| `shots` | cut times, and which shots resume an earlier setup | `ffmpeg/scene` | Tracking restarts per shot **[HF 2b]** |
+| `landmarks` | JSON: per sampled frame, hands (21 points, side, confidence), body pose, face box; `status: measured \| unresolved` per frame | `vision/body` (Apple Vision, Swift sidecar) · `mediapipe/holistic` (headless Chrome, as HyperFrames does, or the Python package) | A hand landmarker "loses a fist, a hand seen from behind or one moving fast" **[HF 2b]** — back the wrist with pose |
+| `matte` | 8-bit grey mask video + per-frame coverage; optional background plate | `vision/person-seg` · `onnx/u2net-human` | u2net: ~2 fps at 1080p on CPU, flicker on held objects, 1.5 GB **[HF 2b]** — so measure before choosing |
+| `camera` | per frame, a 3×3 homography to the shot's anchor frame, inlier ratio, residual px; `unresolved` with a reason when weak | `opencv/planar` (ORB + RANSAC, background features only — the matte masks the person out) | From OpenMotion's `register_motion.py` / `measure_motion.py` (Apache-2.0, ~150 lines each; if copied, keep the licence and state changes) **[OM §E.6]**. OpenCV is already in the sidecar env |
+| `depth` | relative depth, sampled (e.g. 5 fps), 16-bit | a small monocular depth model via MLX or Core ML | Spike first, as plan 02 B6 already required. No reference in either repo |
+
+Sidecars follow ADR 0002 (batch JSONL). `ramGB` comes from a measurement, not a guess.
+Analysis runs at reduced resolution (720p long edge) and is upsampled in the page.
+
+**What `camera` can and cannot do — said plainly.** A homography locks an element to a
+distant or flat background through pans, tilts and hand shake. It is not a 3D camera
+solve: with strong parallax (walking past near objects) it will report `unresolved`, and
+the effect falls back to screen space with a finding that says so. A true solve is not
+proposed.
+
+**Binding effects to tracks: `follows`.** A block manifest declares which parameters
+follow something — `of`: `hand.R.index`, `palms.gap`, `face`, `camera` — and in what
+shape — `as`: `path`, `peak`, `away`, `gap` **[HF §E.6]**. Compose resolves them to
+analysis asset ids in `BlockElement.tracks`. The model picks the effect and its words.
+
+**Reactive effects are baked, not simulated in the page.** "Reach out and the stars
+scatter" is stateful, and a page whose frame n depends on frames before it breaks the
+contract. So a block may name a `bake`: a pure function in `src/shared/bake/`
+`(tracks, params, seed, fps) → positions per frame`, run at render-prep, stored as an
+artifact, and drawn by a canvas block that only reads frame n. Deterministic by
+construction and testable with no browser.
+
+**World lock and occlusion.** Particles live in the shot's anchor-frame coordinates;
+each frame's homography carries them to the screen. Draw order: footage → elements
+behind → the person (footage through the matte) → elements in front **[HF 2b]**.
+Version one assigns each particle `behind` or `front` at seed; with a `depth` artifact
+the comparison is per particle.
+
+**Tools:** `analyze { clip, what[] }` (`costs: "minutes"`, not local — the director
+proposes, a person sees the cost), `read_tracks` (summary: where the hands are when,
+reach moments, share resolved).
+**Ops:** `effect { block, clip, fromMs, seconds, params }`, refused when a `follows`
+has no resolved track.
+**Film rules:** `effect_over_face` (more than half the head covered), `track_unresolved`
+(reported, never silent), `matte_flicker`.
+**ADR:** new **0025 — Measurements of footage are artifacts; effects bind to them by
+code**.
+
+### 4.8 The accuracy corpus for (g)
+
+`evals/track/`: ten phone clips, 5–10 s each, chosen to break things — a fist, a hand
+behind the body, fast motion, a held object, low light, a second person, a pan, hand
+shake, a walk with parallax, a locked-off shot. Labels, per clip: fingertip and wrist on
+20 frames; a person mask on 5; four background points on 10 (for drift). That is 200
+point frames and 50 masks to start — about two hours of labelling with a click page —
+not the 500 per provider that would be ideal. The README states the count, so a result
+is read with its size. Measured per provider: error, IoU, drift, share `measured`,
+seconds per second of footage, peak memory (`footprint`, not `ps` — `CLAUDE.md`).
+
+---
+
+## 5. Observability each slice needs
+
+All of it builds on `avs timeline` and the tables it joins. Two items from plan 06 are
+prerequisites and are not re-planned here: **06 S1** (decisions as rows) before S6, and
+**06 S3** (sidecar chatter streamed) before S12.
+
+| Slice | What must be findable afterwards | Where |
+|---|---|---|
+| S1 | which model, profile and corpus hash a score is about | `EvalResult` fields; the experiments row |
+| S2–S3 | per rule: `passed / failed / not_run`; the sheet a finding was seen on | `check_film` output; `avs timeline` shows a `check` step with counts and the sheet path |
+| S4 | the IR version and `requirements()` of a compose artifact | `artifacts.out`; `avs trace --unit compose` |
+| S5, S8 | which block, which params, which sync word | in the Timeline (so in `artifacts.out`); `RunDecisionKey` += `block_chosen` |
+| S6 | frames extracted, seconds per second, cache hits on `ingest` | `stage_runs`; a `footage` line in `avs timeline` |
+| S7 | every op with its preserve-set verdict; repairs | `edit_nodes`, `tool_calls` |
+| S9 | plan, each round's action, repairs, the measure before and after, why the turn ended | `tool_calls` (+ `repaired`, `measure` columns); `avs timeline` already prints director turns ahead of the run they caused |
+| S10 | the same rows, live | SSE reads what the table gets |
+| S11 | mouth track and gesture cues as artifacts | `artifacts` |
+| S12–S14 | per analysis: provider, share `measured`, residual, load ms, peak memory; `unresolved` with its reason; cache hit on re-style | `artifacts.out`, `stage_runs.load_ms`; `RunDecisionKey` += `track_fallback`; `avs timeline --failed` leads with the first `unresolved` |
+
+New rule for `avs timeline`: a step that was a cache hit says so on its line. The
+`react` gate ("a re-style reuses the tracking") is read from it.
+
+---
+
+## 6. Slices
+
+Sizes are focused days including the failing test first, the gates and the experiments
+row. Every slice ends with `bun run check` green **and** its gate met or its miss
+recorded. S1 is one sitting.
+
+| # | What | Test written first | Experiment · gate | Size |
+|---|---|---|---|---|
+| **S1** | **The eval spine.** `scripts/eval-corpora.ts` (table); numeric `EvalResult` with `runs/min/median/max/model/remaining`; `--model`, `--repeat`, `--accept`; `evals/edit/` holds the corpus; predicate 19 accepts a question; the row printer | `test/scripts/eval-record.test.ts`: *"three runs of 14, 16, 15 record min 14, median 15, max 16; a new min of 15 against an old max of 16 is `no change`"*; *"`--accept` refuses a min below the baseline's"*; *"'let the rain shot breathe' answered with a question passes"* | `edit` × 3 on qwen · records the first baseline with a spread; no gate to clear | ½ |
+| **S2** | `verify_render` tool; three-state evidence in `check_film` output and the chat card | `test/tools/verify-render.test.ts`: *"a file 2 s short of its Timeline is `failed: duration`; a rule that needs a file and has none is `not_run`, never `passed`"* | `render-verify` · 8/8, 0/4 | ½ |
+| **S3** | Pixel audit in the page; `check_film --source pixels`; `look_film` and the three sheets | `test/shared/pixel-check.test.ts` (skips without Chrome): *"a caption 40 px wider than the canvas yields `text_clipped` with its box and time; the same fault for one sample only is `info`"* | `pixels` · ≥ 18/20, 0/10 false; baseline = today's check on the same set | 3 |
+| **S4** | IR v2 (§4.0): elements, overlays, transitions, audio in/out, `upgrade()`, `requirements()`; ffmpeg's honest refusal; browser renders v2; ADRs 0017, 0018 on disk | `test/stages/compose-compat.test.ts`: *"the demo's compose `artifactId` is unchanged"*; `test/core/timeline-upgrade.test.ts`: *"`upgrade(v1)` needs nothing"*; *"an overlay spanning two shots parses; a shot overlapping its neighbour still does not"* | `ir-compat` · 100 % | 2½ |
+| **S5** | **(a)** Block manifest, `blocks:check`, `find_block`, ops `overlay`/`title`, six blocks, `motion.md` reference, pack byte budget; ADR 0022 | `test/scripts/blocks-check.test.ts`: *"a block reading an undeclared variable fails naming it; a block with a CDN script fails"*; `test/core/edits.test.ts`: *"`overlay` with a param out of range is refused with `param-out-of-range`"* | `motion` · deterministic 100 %, P0 = 0, ≥ 9/10 on screen | 2½ |
+| **S6** | **(d1)** `ingest` stage; footage project profile; `VideoElement` rendered from extracted frames; source audio; `avs diff`; ADR 0023. *Needs 06 S1.* | `test/providers/browser-footage.test.ts`: *"frame 45 of a 30 fps clip placed at 1 s is source frame 15, twice, byte-identical"*; `test/cli/diff.test.ts`: *"a film against itself is 1.0; one changed caption is one bad cell at the right time"* | `footage` · native seek measured first; then 100 % identical, ≤ 1 frame, s/s recorded | 3½ |
+| **S7** | **(d2)** `transcribe` stage; clip ops; preserve-set gate; stable-id listing; `agents/cutter` with its corpus | `test/shared/edit-check.test.ts`: *"a `trim` that would overlap its neighbour is refused; `cut_words` inside a word is refused; an op batch that moves an unnamed clip is refused as collateral"* | `clip-edit` · host ≥ 27/30 **first**; then local median ≥ 21/30, collateral 0; one-pack against two-pack recorded | 3 |
+| **S8** | **(b)** Demo block set; `locate`; sync points resolved to words; `demo.md`; rules `zoom_off_target`, `cursor_size` | `test/shared/sync-points.test.ts`: *"a click cued to 'Export' lands on that word's start ± 1 frame"*; browser golden: *"at the zoom's hold the target is within 2 % of centre"* | `demo` · ≥ 90 % clicks within 2 %, P0 = 0; `locate` error recorded for host | 3 |
+| **S9** | **(e)** Loop v2: goal + measure, `look`, repair, final gate, `plan` tool, scoped references, `director: { pack, model }`; ADR 0024 **if** the numbers clear | `test/core/agent-run.test.ts`: *"a second mutation with no intervening look is refused"*; *"a second mutation after a look whose measure did not fall ends the turn"*; *"an index where an id was wanted is repaired and the row says so"*; *"the four-chains trace now stages one"* | `edit`: one-shot vs +repair vs +look (must beat the spread to ship); `orchestrate` · host ≥ 12/15, false success claims 0 | 3 |
+| **S10** | **(f)** Turn SSE, `TurnStream`, `tool_calls.why`, embedded run card | `ui/.../turn-stream.test.tsx`: *"a refused call shows its code and the next attempt beneath it"*; `test/api/turns-route.test.ts`: *"events replayed from rows equal the events that were streamed"* | `stream` · 100 % of rows, reload equal; `edit` with and without `why` recorded | 2 |
+| **S11** | **(c)** Lottie adapter; rig format; mouth track from loudness; gesture enum in the shot designer; `character.md` | `test/shared/mouth-track.test.ts`: *"silence is closed; a 200 ms word opens within one frame of its start"*; browser: *"frame n of a walking rig twice is byte-identical"* | `character` · lag ≤ 2 frames on ≥ 18/20; deterministic 100 % | 5 |
+| **S12** | **(g1)** Stages `shots`, `landmarks`, `matte` with two providers each where §4.7 names two; `analyze`, `read_tracks`; the labelled corpus. *Needs 06 S3.* | `test/stages/landmarks.test.ts`: *"one unit per clip, reused when only a block param changes"*; provider contract: *"a frame with no hand is `unresolved`, not a guessed point"* | `track` (hands, matte) per provider · fingertip ≤ 2 %, IoU ≥ 0.90, ≤ 2× real time; the default is whichever wins, recorded | 5 |
+| **S13** | **(g2)** `follows`, `bake`, a star-particle block, the matte sandwich, op `effect`, rules; ADR 0025 | `test/shared/bake-particles.test.ts`: *"the same seed bakes the same positions; particles within the radius at the reach frame are outside it ten frames later"*; browser: *"a `behind` particle under the matte is not visible; a `front` one is"* | `react` · 5/5 within ±3 frames; 100 % cache hits on re-style | 4 |
+| **S14** | **(g3)** Spike (½ day, row first): `opencv/planar` on the three moving-camera clips, and a depth model on five frames. Build `camera` (and `depth` only if the spike convinces) | `test/providers/camera-planar.test.ts`: *"a synthetic pan of 100 px yields a translation of 100 ± 1; a frame with < 12 inliers is `unresolved` with the reason"* | `track` (drift) · ≤ 1 % of width over 5 s on the pan and shake clips; the parallax clip must report `unresolved` | 3–4 |
+
+About 41 days. Dependencies: S1 → everything. S3 before any gate that counts pixel
+findings (S5, S8). S4 before S5, S6, S11. S6 before S7, S8 (recordings), S12. S9 wants
+S3 and S7. S10 wants S9. S13 wants S12; S14 wants S13.
+
+**Why this order.** Measurement first, because every later claim needs it and S1 is an
+afternoon. Seeing second, because five gates count pixel findings. IR v2 third, because
+it is the one change that unblocks (a), (b), (c), (d) and (g) at once. Blocks before
+footage because they are smaller and prove the block seam on generated films. The loop
+and the stream after there is something worth looping over — fourteen tools, not seven —
+and before the two longest capabilities, which benefit most from watching. Characters
+and VFX last because they have the least reference material and the most unknowns; (g)
+is split in three so its cheap, proven half (landmarks, matte, reaction) ships before
+its unproven half (world lock, depth).
+
+---
+
+## 7. What is not proposed, and why
+
+- **Generating video, lip-sync or avatars by model** — ADR 0014; also paid.
+- **A model writing composition HTML** — both references do it with a frontier host
+  **[HF §F] [OM §F]**; here a wrong model must yield a refused op, not a corrupt film.
+  A host writing a new *block* under `blocks:check` is a later question.
+- **Depending on the HyperFrames CLI, engine or registry** — own Chrome download, usage
+  beacon, sign-in **[HF §F]**. Port the handful of blocks each goal needs.
+- **Shaders, WebGPU, `data-vfx-chain`** — slower capture on a fanless machine.
+- **A true 3D camera solve** — see §4.7.
+- **A timeline GUI** — plan 04 §4.2 weighed it; nothing here changes that.
+- **Free-text memory read by every agent** — outside the pack hash **[HF §F]**.
+- **Thresholds taken from either reference without a row here** — their corpora are not
+  shipped **[HF §D] [OM §D]**.
+- **Sub-agents, a queue, concurrent renders** — one heavy model, one render.
+
+---
+
+## 8. What could go wrong, and the cheapest early test
+
+| Risk | Cheapest test | When |
+|---|---|---|
+| Frame injection is too slow or too large on disk | S6's first act: one 10 s 1080p clip, measure s/s and scratch bytes at `scale` 1 and 0.5; row before more code | S6 |
+| IR v2 silently changes an existing film | the `ir-compat` gate is written before the schema | S4 |
+| Thirteen ops overwhelm a 7B | host first (E9); then one-pack against two-pack on `clip-edit` | S7 |
+| Loop v2 re-creates paralysis or the four-chains failure | both are tests before the loop changes; ship only outside the spread | S9 |
+| `why` lowers the usable rate | A/B on `edit` before the UI reads it | S10 |
+| Apple Vision from a Swift sidecar is awkward or slow | half a day: hands on one clip, time it, before generating the provider | S12 |
+| The matte flickers | `matte_flicker` rule over the mask's frame-to-frame change; the corpus has a held-object clip | S12 |
+| Homography world lock fails on ordinary phone footage | S14's spike on three clips, before any stage | S14 |
+| Ported blocks do not run in our renderer | `blocks:check` renders each twice; port one before promising six | S5 |
+| Twenty hand-labelled frames a clip is too few | the README states n; widen only if two providers land within each other's error | S12 |
+| The plan is 41 days and drifts | each slice gates on a number; a miss is a row and a decision, not a quiet extension | every slice |
+
+---
+
+## 9. Open-source building blocks
+
+**Not written.** The owner asked for this section from
+`~/Lab/refs/reports/oss-gaps.md` — per capability, the recommended repository, its
+licence for code and for weights, and the seam it lands on, with the slice table
+pointing at those choices. That report did not exist when this plan was finished, so
+this section holds only what the two existing reports support, and no licence below has
+been verified beyond what those reports state.
+
+| Capability | Named in the reports | Licence as the reports state it | Seam | Slice |
+|---|---|---|---|---|
+| Blocks (motion, demo) | HyperFrames registry items | Apache-2.0, no NOTICE file found **[HF]** | `compositions/blocks/` | S5, S8 |
+| Character import | `lottie-character-walk` block and its mascot file | declared Apache-2.0 **[HF §B]** | renderer adapter | S11 |
+| Camera path | OpenMotion `register_motion.py`, `measure_motion.py` | Apache-2.0 **[OM §E.6]** | `camera` stage provider | S14 |
+| Hands, pose | MediaPipe tasks-vision | Apache-2.0, code and model **[HF 2b]** | `landmarks` stage provider | S12 |
+| Person matte | u2net human-seg (ONNX) | not stated in the reports | `matte` stage provider | S12 |
+| Depth, local lip-sync, transcription alternatives, a local VLM for `locate` | none | — | — | S14, S11, S7, S8 |
+
+When the report exists: replace this table, name the chosen provider id in each of
+S5–S14's rows, and add weights licences — a model whose weights forbid the owner's use
+is not a default whatever its code licence says.
+
+---
+
+## 10. Open questions for the owner
+
+1. **Is a host allowed to be the first scorer for every new vocabulary?** *Recommended:
+   yes.* It costs nothing in the render path, ADR 0021 already permits it, and it is the
+   only way to tell "the tools are wrong" from "the 7B is weak" before tuning a pack.
+2. **Will you shoot and label the ten `track` clips?** *Recommended: yes, ten clips of
+   5–10 s and about two hours of clicking, before S12 starts.* The gate for all of (g)
+   rests on them, and clips of your own rooms and hands are the only honest corpus.
+3. **Who draws the first character rig?** *Recommended: one flat SVG mascot drawn by
+   hand (or by a host agent as SVG), after the Lottie adapter proves the seam.* A
+   diffusion model does not produce separable, pivoted parts.
+4. **Should world lock ship if it only handles pans, tilts and shake?** *Recommended:
+   yes, with `unresolved` shown as a finding.* That covers a phone held roughly in
+   place, which is the footage described; a 3D solve is a different project.
+5. **Is ~41 days in this order acceptable, or should one capability jump the queue?**
+   *Recommended: keep S1–S4 fixed whatever else moves* — they are 6½ days and every
+   capability stands on them. After that, (d) footage editing can trade places with (a)
+   at no cost; (g) cannot move ahead of S6.
