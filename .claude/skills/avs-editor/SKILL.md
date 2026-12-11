@@ -36,6 +36,7 @@ Instruction: "lose the weakest shot"
 ```
   check_film     ms       Timing, pacing and legibility faults in a run's film, worst first.
   generate       minutes  Make a new film about a topic. Costs real minutes of GPU.
+  look_film      ms       Contact sheets of a run's film (per shot, per seam, phone width) and where its text is drawn.
   probe_video    ms       What a rendered file actually is: length, size, frame rate and how loud it is.
   propose_edit   ms       Stage up to three edit ops against a film; refused ops stage nothing.
   read_timeline  ms       The shots, their timings and their captions, for a run (default: the latest).

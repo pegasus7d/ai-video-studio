@@ -189,6 +189,11 @@ persisted: they are the shapes of a run in memory.
 | `RenderCheck` | zod + type | `src/shared/render-verify.ts` | — (plan 07 S2) | defined |
 | `RenderExpectation` | interface | `src/shared/render-verify.ts` | `Timeline.canvas` + its length and audio | defined |
 | `RenderVerdict` | interface | `src/shared/render-verify.ts` | `RenderCheck` × `Evidence` | defined |
+| `Box` | interface | `src/shared/pixel-check/findings.ts` | canvas px, as the page draws it (plan 07 S3) | defined |
+| `TextUnit` | interface | `src/shared/pixel-check/findings.ts` | one text element measured in the page | defined |
+| `PixelSample` | interface | `src/shared/pixel-check/findings.ts` | `TextUnit[]` at one moment | defined |
+| `PixelOptions` | interface | `src/shared/pixel-check/check.ts` | — | defined |
+| `LookResult` | interface | `src/shared/pixel-check/look.ts` | `Box` | defined |
 | `Loudness` | interface | `src/shared/video-probe.ts` | `volumedetect` stderr; catches a silent film | defined |
 | `RunRequest` | interface | `src/core/tool.ts` | the brief a tool hands its caller; not a command line | defined |
 | `ContextOptions` | interface | `src/api/tool-context.ts` | what the server adds to a tool's brief | defined |

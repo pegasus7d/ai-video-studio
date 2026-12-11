@@ -47,6 +47,10 @@ export const NO_MECHANICAL_FIX: Partial<Record<FilmRule, string>> = {
     "`music: [none]`, or an attached track.",
   text_below_floor: "Type size is the composition's, not the Timeline's.",
   look_missing: "The grain and vignette layer is a render param, not an edit.",
+  text_clipped: "Caption layout is the composition's; the line grouper, not an op, sets width.",
+  text_off_frame: "Position is the composition's, not the Timeline's.",
+  text_overlap: "Needs IR v2: two text elements on screen at once is an overlay.",
+  low_contrast: "Colour is the composition's; the finding carries the colour that would pass.",
   monotone_seams: "Needs IR v2: a seam is not an object the Timeline has.",
   nothing_new: "Needs IR v2: overlays are not objects the Timeline has.",
 };

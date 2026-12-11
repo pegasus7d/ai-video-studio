@@ -22,6 +22,8 @@ export const FilmRule = z.enum([
   "first_frame_empty", "blank_span", "film_silent", "repeats_itself",
   // Over the composition HTML, today.
   "text_below_floor", "look_missing",
+  // Over what the page draws (`source: "pixels"`, plan 07 S3).
+  "text_clipped", "text_off_frame", "text_overlap", "low_contrast",
   // Needs IR v2. Reported as `info`, never as a fault, so the list stays honest
   // about what it cannot yet see.
   "monotone_seams", "nothing_new",
@@ -59,6 +61,10 @@ export const FilmFinding = z.strictObject({
   floor: z.record(z.string(), z.number()),
   /** `t=4.2s · shot-0003 · problem → change`, their review line format. */
   message: z.string().min(1),
+  /** Pixel findings only: which element, and where it was drawn, in canvas px. */
+  element: z.string().optional(),
+  box: z.strictObject({ x: z.number(), y: z.number(), width: z.number(), height: z.number() })
+    .optional(),
 });
 export type FilmFinding = z.infer<typeof FilmFinding>;
 
