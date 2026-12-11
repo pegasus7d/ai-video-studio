@@ -1,0 +1,85 @@
+import { z } from "zod";
+import { createDb } from "@core/db/client.ts";
+import { EditOp } from "@core/edits.ts";
+import { putEditNode } from "@core/edit-store.ts";
+import { defineTool, MANIFEST } from "@core/tool.ts";
+import { hashJson } from "@core/hash.ts";
+import { describeOp } from "@shared/describe-op.ts";
+import { checkOp } from "@shared/edit-check.ts";
+
+/**
+ * Stage an edit against a film, validated before a row exists.
+ *
+ * The validation is the whole value. A refusal names the op and says why, so a
+ * director can retry from it — round three of the ops eval turned on precisely that:
+ * a model told *why* an op was refused is a different model from one handed nothing.
+ *
+ * At most three ops, by schema rather than by asking. Round one of that eval returned
+ * ELEVEN for "make it punchier" — one per shot, none valid — because a sentence
+ * requesting restraint is advice and a `max(3)` is a wall.
+ *
+ * Staging costs nothing and renders nothing: the rows are append-only and the head
+ * only moves when something renders, so a wrong proposal is read and discarded.
+ */
+const ShotFact = z.strictObject({
+  id: z.string(),
+  startMs: z.number(),
+  durationMs: z.number(),
+  cues: z.array(z.string()),
+});
+
+export default defineTool({
+  meta: {
+    name: "propose_edit",
+    mutates: true,
+    costs: "ms",
+    local: true,
+    summary: "Stage up to three edit ops against a film; refused ops stage nothing.",
+  },
+  input: z.strictObject({
+    run: z.string().min(1),
+    facts: z.array(ShotFact).min(1)
+      .describe("The shots as read_timeline reports them."),
+    ops: z.array(EditOp).min(1).max(3)
+      .describe("One to three ops. Picking the two shots that matter beats touching every shot."),
+    instruction: z.string().min(1).describe("The person's own words, recorded with the ops."),
+    head: z.string().optional().describe("Stage onto this node; omit to start from the root."),
+  }),
+  output: z.strictObject({
+    nodes: z.array(z.strictObject({ id: z.string(), op: z.unknown() })),
+    head: z.string(),
+    described: z.array(z.string()),
+    evidence: z.string(),
+  }),
+  run: ({ run, facts, ops, instruction, head }, ctx) => {
+    // Every op is checked BEFORE any row is written: a half-applied proposal would
+    // leave a history nobody asked for and an undo that steps through it.
+    const refusals = ops
+      .map((op) => ({ op, refusal: checkOp(op, facts) }))
+      .filter((r) => r.refusal !== undefined);
+    if (refusals.length > 0) {
+      throw new Error(
+        refusals.map((r) => `${r.op.shot}: ${r.refusal?.message ?? "refused"}`).join(" "),
+      );
+    }
+
+    const db = createDb(ctx.dbPath ?? MANIFEST);
+    let parent = head;
+    const nodes: Array<{ id: string; op: unknown }> = [];
+    for (const op of ops) {
+      const id = hashJson(parent === undefined ? { op } : { parent, op });
+      putEditNode(db, {
+        id, rootRunId: run, ...(parent === undefined ? {} : { parentId: parent }),
+        op: JSON.stringify(op), instruction, evidence: ctx.caller, createdAt: new Date(),
+      });
+      nodes.push({ id, op });
+      parent = id;
+    }
+    return {
+      nodes,
+      head: parent ?? "",
+      described: ops.map((op) => describeOp(op)),
+      evidence: ctx.caller,
+    };
+  },
+});
