@@ -10,6 +10,10 @@ avs trace  [--run <id>] [--project <id>] [--stage <kind>] [--unit <id>] [--faile
            [--llm [--full]]   every LLM prompt and response, in order
 avs timeline [--run <id>] [--failed] [--json]   one run step by step: stage > unit > model call
 avs check-film [--run <id>] [--json]   what is weak about a film, as numbers
+avs tool <name> [--json '<args>']   call a director tool by hand, e.g.
+           check_film '{"source":"pixels"}'   audit what the page draws, in Chrome
+           verify_render '{}'                 does the file match its Timeline
+           look_film '{}'                     contact sheets + where the text is drawn
 avs diff-prompts --run <idA> --against <idB>
 avs redo <stage> --from-run <id> [--set providers.<id>.<key>=<value> ...]
 

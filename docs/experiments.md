@@ -386,3 +386,35 @@ An agent whose pack changes without re-running its corpus should fail the build.
 
 Three harnesses are kept, `agent-ops-eval.ts` through `agent-ops-eval3.ts`, because a
 result is only meaningful against the one before it.
+
+## Does a rendered file match the film that was asked for? (plan 07 S2, `render-verify`)
+
+`bun run scripts/experiments/render-verify.ts` — 8 seeded broken renders (2 s and 1 s
+short, 25 and 24 fps for 30, a silent track, no audio stream, the last 30 % of the bytes
+cut off, 640×360 for 320×180) and 4 good ones, all built from lavfi sources in ~6 s.
+Exact (no model), so it also runs as a test inside `bun run check`.
+
+| date | corpus | model | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| 2026-12-12 | render-verify (8 broken + 4 good) | none (exact) | `verify_render`: expectation fixed from the Timeline; full decode; three seeks | 1/8 caught, 0/4 false (`probe_video` flags only the silent track; `check_film` reads the Timeline, identical for good and broken) | **8/8 caught, 0/4 false** · 5.7 s wall | gate met (8/8, 0/4) | no frame compared to its shot; caption legibility (S3); A/V sync; duration tolerance 250 ms is ours, set from AAC priming, not measured on real renders |
+
+The cut tail is the case that matters: ffprobe reads the header written up front and
+reports the full four seconds, so `probe_video` calls it a good file. Only decoding it
+end to end (6 errors) and seeking past the cut (no frame at 3.0 s) shows the loss.
+
+## Can the harness see what the page draws? (plan 07 S3, `pixels`)
+
+`bun run scripts/experiments/pixels.ts` — 20 compositions with one seeded fault (four
+each: clipped caption, text off frame, text over text, low contrast, blank shot) and 10
+clean, 640×360, two shots, built and audited in Chrome in ~85 s. A fault is caught when
+its rule is reported above `info` (held across ≥ 2 samples); a false alarm is anything
+above `info` on a clean film.
+
+| date | corpus | model | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| 2026-12-12 | pixels (20 + 10) | none (exact) | today's check (Timeline only) | — | 0/20 caught; it flags all 10 clean films too (`film_silent`, `last_line_short`: no audio track, a short last line — true of the fixtures, and unrelated to the seeds) | baseline | it never opens the page |
+| 2026-12-12 | pixels, run 1 | none | in-page audit, `check_film --source pixels` | 0/20 | 13/20, 0/10 false · 82 s | miss | five misses were corpus bugs: GSAP writes `color`/`opacity` inline, so seeds without `!important` were never drawn; the line grouper split two "too long" captions into lines that fit. Two were a tool gap: contrast was judged on the first word's colour (often the lit, white one) |
+| 2026-12-12 | pixels, run 2 | none | seeds that draw their fault; a line judged by its least legible colour | 13/20 | **18/20, 0/10 false** · 86 s | gate met (≥ 18/20, 0/10) | `clip-nowrap`: the seeded line probably fits at 44 px (seed, not verified); `contrast-mid-image`: the backdrop is measured with the vignette over it, so the dimmed words may truly clear 3:1 (not verified). Contrast is against the MEAN backdrop, not its worst patch; reading time on what is drawn is not built |
+
+Not run in `bun run check`: 85 s is not "seconds" (E7). `test/shared/pixel-check.test.ts`
+holds the clipping and persistence rules there instead.

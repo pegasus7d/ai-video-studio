@@ -89,6 +89,24 @@ produced it.
 Every run also writes `runs/<id>/run.log`: one timestamped JSON line per event,
 including each sidecar's stderr. If a model is slow or stuck, that is where it says so.
 
+### Is the film right?
+
+Three tools, each runnable by hand with `avs tool <name> --json '<args>'` and by a
+director through the same surface. Every rule they report is `passed`, `failed` or
+`not_run` — a rule a source cannot see is never reported as passed.
+
+```bash
+avs check-film                                         # the Timeline: timing, pacing, captions
+avs tool check_film --json '{"source":"pixels"}'       # the page, in Chrome: clipped/off-frame/overlapping text, contrast, type size, blank frames
+avs tool verify_render --json '{}'                     # the file: size, fps, length, sound, full decode, three seeks
+avs tool look_film --json '{}'                         # artifacts/look/<run>/{shots,seams,phone}.jpg + text boxes
+```
+
+`check_film --source pixels` samples each caption line and each shot at 25/50/75 %;
+a fault seen at one sample is `info`, held across two it gates. `verify_render` fixes
+its expectation from the Timeline before reading the file, and always lists
+`remaining` — what even a clean result does not establish.
+
 ### It looks hung
 
 Check in this order:

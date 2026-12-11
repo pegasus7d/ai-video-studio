@@ -1,7 +1,14 @@
 import type { Timeline, Shot, Segment } from "@core/timeline.ts";
-import { line, ranked, THRESHOLDS, type FilmFinding } from "@shared/film-check/rules.ts";
+import { line, ranked, THRESHOLDS, type FilmFinding, type FilmRule } from "@shared/film-check/rules.ts";
 import { captions, sound } from "@shared/film-check/captions.ts";
 import { repeats } from "@shared/film-check/repeats.ts";
+
+/** The rules `checkTimeline` actually evaluates; every other rule is `not_run` from here. */
+export const TIMELINE_RULES: ReadonlyArray<FilmRule> = [
+  "shot_overlong", "move_imperceptible", "move_lurch", "dead_stretch",
+  "caption_flash", "caption_overfull", "caption_at_zero", "last_line_short",
+  "first_frame_empty", "blank_span", "film_silent", "repeats_itself",
+];
 
 /**
  * What is wrong with this film, as numbers, from the Timeline alone.

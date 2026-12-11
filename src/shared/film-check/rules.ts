@@ -22,11 +22,30 @@ export const FilmRule = z.enum([
   "first_frame_empty", "blank_span", "film_silent", "repeats_itself",
   // Over the composition HTML, today.
   "text_below_floor", "look_missing",
+  // Over what the page draws (`source: "pixels"`, plan 07 S3).
+  "text_clipped", "text_off_frame", "text_overlap", "low_contrast",
   // Needs IR v2. Reported as `info`, never as a fault, so the list stays honest
   // about what it cannot yet see.
   "monotone_seams", "nothing_new",
 ]);
 export type FilmRule = z.infer<typeof FilmRule>;
+
+/**
+ * What a check knows about one rule. `not_run` is never `passed`: "nothing failed"
+ * and "nothing was looked at" are different claims, and a loop that cannot tell
+ * them apart declares a film it never saw finished.
+ */
+export const Evidence = z.enum(["passed", "failed", "not_run"]);
+export type Evidence = z.infer<typeof Evidence>;
+
+/** Every rule a source looked at: fired is `failed`, silent is `passed`, the rest `not_run`. */
+export function evidenceOf(
+  ran: ReadonlyArray<FilmRule>, findings: ReadonlyArray<{ rule: FilmRule }>,
+): Record<FilmRule, Evidence> {
+  const fired = new Set(findings.map((f) => f.rule));
+  return Object.fromEntries(FilmRule.options.map((r) => [r,
+    fired.has(r) ? "failed" : ran.includes(r) ? "passed" : "not_run"])) as Record<FilmRule, Evidence>;
+}
 
 /** `Level` is taken in `cli/finding.ts`; this is the film's own ranking. */
 export const FilmLevel = z.enum(["P0", "P1", "P2", "info"]);
@@ -42,6 +61,10 @@ export const FilmFinding = z.strictObject({
   floor: z.record(z.string(), z.number()),
   /** `t=4.2s · shot-0003 · problem → change`, their review line format. */
   message: z.string().min(1),
+  /** Pixel findings only: which element, and where it was drawn, in canvas px. */
+  element: z.string().optional(),
+  box: z.strictObject({ x: z.number(), y: z.number(), width: z.number(), height: z.number() })
+    .optional(),
 });
 export type FilmFinding = z.infer<typeof FilmFinding>;
 

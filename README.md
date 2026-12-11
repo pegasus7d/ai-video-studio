@@ -140,6 +140,11 @@ rather than quietly narrating Bengali in an American accent.
 **Generation cost is superlinear in pixels.** 0.52 MP takes ~24 s; 2.07 MP takes ~180 s.
 Four times the pixels, seven and a half times the time — which is why `genScale` exists.
 
+**The film is checked three ways, and each says what it did not look at.** The Timeline
+(timing, pacing, captions), the page as Chrome draws it (clipped or overlapping text,
+contrast, blank frames) and the rendered file (size, frame rate, length, sound, decodes
+end to end). Every rule is `passed`, `failed` or `not_run`; see `docs/08-running.md`.
+
 ## Layout
 
 ```
