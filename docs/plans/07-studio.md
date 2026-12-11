@@ -64,7 +64,7 @@ Plans 01–06 were written against older commits. Checked against `b767510`:
 | `Direction` (03 D2) | **partly** — `Look` only | `src/core/direction.ts`; no `styles/` directory |
 | Measurement on its row (06 S0), `avs timeline` | **built** | commits `c21573d`, `05c1765`, `30c6463` |
 | Decisions as rows, chatter out of the stream, `/why` card (06 S1–S4) | **not built** | no `run_decisions`, `decide(`, `chatter(` under `src/` (grep) |
-| IR v2 (02 B2, 07 S4); IR v1.5 (04 §2) dropped | **built** (S4, commit `4fbdf8a`) — the IR, `requirements/upgrade/downgrade`, ffmpeg's refusal, browser draws v2 except video (S6) and blocks (S5); nothing emits v2 yet | `src/core/timeline{,-v1,-elements,-upgrade}.ts`, `src/shared/composition/v2*.ts`, ADRs 0017–0018, `ir-compat` row in `docs/experiments.md` |
+| IR v2 (02 B2, 07 S4); IR v1.5 (04 §2) dropped | **built** (S4, commit `4fbdf8a`) — the IR, `requirements/upgrade/downgrade`, ffmpeg's refusal, browser draws v2 except blocks (S5); compose emits v2 for a footage project (S6), v1 for everything else | `src/core/timeline{,-v1,-elements,-upgrade}.ts`, `src/shared/composition/v2*.ts`, ADRs 0017–0018, `ir-compat` row in `docs/experiments.md` |
 | Trim, split, reorder, replace image (04 F2, F5, F7) | **not built** | `EditOp` is five variants (`src/core/edits.ts`) |
 | Review stage with a vision model (03 D4) | **not built** | no `src/stages/review/` |
 | `compositions/`, `styles/`, templates (02 §4.3, 04 §5.3) | **not built** | neither directory exists |
@@ -72,6 +72,7 @@ Plans 01–06 were written against older commits. Checked against `b767510`:
 | `bun run bench`, `avs bench:compare` | **not built** | named in `AGENTS.md` and `docs/experiments.md`; no such script in `package.json` |
 | **07 S2** — `verify_render`, three-state evidence in `check_film` and the chat card | **built** | commit `c62df34`; `src/tools/verify_render.ts`, `src/shared/render-verify.ts`; `render-verify` 8/8, 0/4 (`docs/experiments.md`) |
 | **07 S3** — pixel audit in the page, `check_film --source pixels`, `look_film` and its three sheets | **built** (sheets not yet in the chat card; reading time not built) | commit `d269cfe`; `src/shared/pixel-check/`, `src/tools/look_film.ts`; `pixels` 18/20, 0/10 (`docs/experiments.md`) |
+| **07 S6** — `ingest` stage, `footage` profile, video elements from extracted frames, source audio, `avs diff`, ADR 0023 | **built** (commits `3d731f8`, `7ea282e`, `bba11b0` + the docs commit after them). 06 S1 (decision rows) was **not** built and S6 did not need it: ingest cache hits are `stage_runs.reused`; frames and extraction time are a render note in `run.log`, not yet a line of `avs timeline` | `src/stages/ingest/`, `src/providers/ingest/ffmpeg-probe.ts`, `src/stages/compose/footage.ts`, `src/shared/footage.ts`, `src/cli/film-diff.ts`; `footage` 780/780 identical, 780/780 right frame, audio 0.00 frames; native seek baseline recorded first (`docs/experiments.md`) |
 
 Three more facts the plan leans on:
 

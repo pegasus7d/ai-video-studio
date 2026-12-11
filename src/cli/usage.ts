@@ -4,7 +4,7 @@
  * Its own file because index.ts is at the 200-line budget and this is the one part
  * of it that only grows: every command added writes a line here.
  */
-export const USAGE = `avs run <fixtureDir> [options]
+export const USAGE = `avs run <fixtureDir> [options]   (--profile footage: the clips in <fixtureDir>/video/, end to end)
 avs doctor [--profile <id>] [--fetch]
 avs trace  [--run <id>] [--project <id>] [--stage <kind>] [--unit <id>] [--failed] [--json]
            [--llm [--full]]   every LLM prompt and response, in order
@@ -14,6 +14,8 @@ avs tool <name> [--json '<args>']   call a director tool by hand, e.g.
            check_film '{"source":"pixels"}'   audit what the page draws, in Chrome
            verify_render '{}'                 does the file match its Timeline
            look_film '{}'                     contact sheets + where the text is drawn
+avs diff <a.mp4> <b.mp4> [--threshold 0.98] [--json]   two renders frame by frame: identical
+           frames (framemd5), SSIM, and the differing frames as cells with their times
 avs diff-prompts --run <idA> --against <idB>
 avs redo <stage> --from-run <id> [--set providers.<id>.<key>=<value> ...]
 

@@ -43,6 +43,25 @@ describe("what the file actually is", () => {
     expect(readProbe(JSON.stringify(ntsc)).fps).toBeCloseTo(29.97, 2);
   });
 
+  test("a phone clip held upright reports its rotation and the size it is SEEN at", () => {
+    const upright = { ...ffprobeJson, streams: [{ ...ffprobeJson.streams[0],
+      side_data_list: [{ side_data_type: "Display Matrix", rotation: -90 }] }, ffprobeJson.streams[1]] };
+    const p = readProbe(JSON.stringify(upright));
+    expect(p.rotation).toBe(90); // an iPhone portrait clip: -90 in the matrix, turned 90° clockwise to play
+    expect([p.width, p.height]).toEqual([1080, 1920]);
+    expect(readProbe(JSON.stringify(ffprobeJson)).rotation).toBe(0);
+  });
+
+  test("variable frame rate is named, and its rate is the average, not the timebase", () => {
+    const vfr = { ...ffprobeJson, streams: [{ ...ffprobeJson.streams[0],
+      r_frame_rate: "2000/1", avg_frame_rate: "120000/3989" }, ffprobeJson.streams[1]] };
+    const p = readProbe(JSON.stringify(vfr));
+    expect(p.vfr).toBe(true);
+    expect(p.fps).toBeCloseTo(30.08, 1);
+    const cfr = { ...ffprobeJson, streams: [{ ...ffprobeJson.streams[0], avg_frame_rate: "30/1" }, ffprobeJson.streams[1]] };
+    expect(readProbe(JSON.stringify(cfr)).vfr).toBe(false);
+  });
+
   test("output that is not ffprobe JSON throws rather than reporting a zero-length film", () => {
     expect(() => readProbe("not json")).toThrow();
     expect(() => readProbe("{}")).toThrow();

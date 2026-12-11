@@ -5,6 +5,8 @@ import { defineStage, unit } from "@core/stage.ts";
 import { BeatsOut } from "@stages/beats/schema.ts";
 import { ComposeIn, ComposeOut } from "@stages/compose/schema.ts";
 import { buildTimeline } from "@stages/compose/build.ts";
+import { buildFootage } from "@stages/compose/footage.ts";
+import { IngestOut } from "@stages/ingest/schema.ts";
 import { checkTimeline } from "@shared/film-check/timeline.ts";
 import { ImageOut } from "@stages/image/schema.ts";
 import { MusicOut } from "@stages/music/schema.ts";
@@ -17,12 +19,24 @@ const indexOf = (unitId: string) => Number(unitId.split("-").at(-1));
 export default defineStage<"compose">({
   kind: "compose",
   pure: true,
-  upstream: ["beats", "tts", "stt", "image", "music"],
+  upstream: ["beats", "tts", "stt", "image", "music", "ingest"],
   io: { in: ComposeIn, out: ComposeOut },
 
   async plan(upstream, ctx) {
     const beatsArtifact = upstream.find((a) => a.stage === "beats");
-    if (beatsArtifact === undefined) throw new Error("compose.plan: no beats artifact upstream");
+    const ingested = upstream.filter((a) => a.stage === "ingest").sort((a, b) => a.unitId.localeCompare(b.unitId));
+    if (beatsArtifact === undefined && ingested.length > 0) {
+      // A footage project (ADR 0023): no narration, the clips end to end.
+      const assets: Record<string, string> = {};
+      const clips = ingested.map((a) => {
+        const o = outOf(a, IngestOut);
+        const assetId = `clip-${pad(indexOf(a.unitId))}`;
+        assets[assetId] = relative(ctx.artifactsDir, o.clipPath);
+        return { assetId, durationMs: o.durationMs, hasAudio: o.hasAudio };
+      });
+      return [unit("compose-0000", { canvas: ctx.request.canvas, beats: [], assets, clips, leadInMs: 0, tailMs: 0 }, ctx.seed)];
+    }
+    if (beatsArtifact === undefined) throw new Error("compose.plan: no beats artifact upstream, and no clips");
 
     const byIndex = <T>(stage: string, parse: (a: (typeof upstream)[number]) => T) =>
       new Map(upstream.filter((a) => a.stage === stage).map((a) => [indexOf(a.unitId), parse(a)]));
@@ -76,7 +90,8 @@ export default defineStage<"compose">({
   async *run(units, ctx) {
     for (const u of units) {
       try {
-        const timeline = buildTimeline(u.input);
+        const { clips } = u.input;
+        const timeline = clips === undefined ? buildTimeline(u.input) : buildFootage({ ...u.input, clips });
         const timelinePath = ctx.artifactPath("compose", u.unitId, u.inputHash, "json");
         await mkdir(dirname(timelinePath), { recursive: true });
         await writeFile(timelinePath, JSON.stringify(timeline, null, 2));
@@ -86,7 +101,8 @@ export default defineStage<"compose">({
         // detector of a fifteen-second shot or a caption that flashes was the
         // person watching it afterwards. Notes, not errors: a weak film is a
         // film, and refusing to render it would help nobody.
-        for (const f of checkTimeline(timeline).slice(0, 8)) {
+        // ponytail: the Timeline rules read v1; a footage film is checked by pixels (S3) until S7.
+        for (const f of timeline.version === 1 ? checkTimeline(timeline).slice(0, 8) : []) {
           ctx.report(u.unitId, `${f.level} ${f.rule} · ${f.message}`);
         }
 
