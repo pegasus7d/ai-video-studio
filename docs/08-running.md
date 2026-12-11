@@ -62,12 +62,19 @@ To force regeneration, change something real: a param, a seed, or the provider's
 ## When something is wrong
 
 ```bash
+avs timeline                     # START HERE: last run step by step, stage > unit > model call
+avs timeline --failed            # just the failing units and the calls they made
 bun run doctor                   # ffmpeg+libass, sidecar venv, weights per profile
 bun run trace                    # last run: per-stage units, durations, provider
 bun run trace --failed           # just the failures
 bun run trace --unit image-0003  # one unit: identity, paths, out, error, PARENTS
 bun run trace --json             # the rows, verbatim
 ```
+
+`avs timeline` joins `stage_runs`, the run's artifacts and `llm_calls` into one ordered
+tree, leads with the first failure and the slowest step, and ends every line with the
+command that shows its full detail. It records nothing new (ADR 0010); `--json` is the
+same steps, verbatim.
 
 `--unit` is the one to learn. It resolves `parents` to `stage/unit`, and because an
 artifact id *is* the content hash of its input, that walks the exact lineage of what

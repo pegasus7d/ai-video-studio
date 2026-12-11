@@ -8,6 +8,7 @@ export const USAGE = `avs run <fixtureDir> [options]
 avs doctor [--profile <id>] [--fetch]
 avs trace  [--run <id>] [--project <id>] [--stage <kind>] [--unit <id>] [--failed] [--json]
            [--llm [--full]]   every LLM prompt and response, in order
+avs timeline [--run <id>] [--failed] [--json]   one run step by step: stage > unit > model call
 avs check-film [--run <id>] [--json]   what is weak about a film, as numbers
 avs diff-prompts --run <idA> --against <idB>
 avs redo <stage> --from-run <id> [--set providers.<id>.<key>=<value> ...]

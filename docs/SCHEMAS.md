@@ -206,6 +206,9 @@ persisted: they are the shapes of a run in memory.
 | `Direction` / `Look` | zod | `src/core/direction.ts` | the film's look as numbers; defaults ARE today's behaviour | defined |
 | `RecordCall` | type | `src/shared/era.ts` | where a pre-run model call is written down | defined |
 | `RunFacts` | interface | `src/cli/explain.ts` | everything that explains one film, gathered in one place | defined |
+| `TimelineFacts` | interface | `src/cli/timeline.ts` | one run's stages, units and model calls, joined for a step-by-step view | defined |
+| `TimelineStep` | interface | `src/cli/timeline.ts` | one line of `avs timeline`: what ran, when, how long, and the command for its detail | defined |
+| `TimelineOptions` | interface | `src/cli/timeline.ts` | `avs timeline`'s flags | defined |
 | `Answered` | interface | `src/api/chat-actions.ts` | what an intent DOES, apart from how the route answers | defined |
 | `AnyTool` | type | `src/core/tool.ts` | `Tool` with its parameters erased; `erase()` is the one cast | defined |
 
