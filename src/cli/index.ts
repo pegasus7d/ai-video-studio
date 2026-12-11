@@ -7,10 +7,10 @@ import { runPipeline } from "@pipeline/run.ts";
 import { makeRunLog } from "@cli/run-log.ts";
 import { diagnose, fetchWeights } from "@cli/doctor.ts";
 import { trace } from "@cli/trace.ts";
+import { agentVerb } from "@cli/agent-verbs.ts";
 import { traceTools } from "@cli/trace-tools.ts";
 import { diffPromptsCommand } from "@cli/diff-command.ts";
 import { checkFilmCommand } from "@cli/check-film-command.ts";
-import { skillCommand, toolCommand, toolsCommand } from "@cli/tool-command.ts";
 import { redoCommand } from "@cli/redo-command.ts";
 import { USAGE } from "@cli/usage.ts";
 import { parseFlags } from "@cli/flags.ts";
@@ -29,17 +29,8 @@ async function main(argv: string[]): Promise<number> {
     return checkFilmCommand(parseFlags(tail));
   }
 
-  if (command === "tools") {
-    return await toolsCommand(parseFlags(tail));
-  }
-
-  if (command === "skill") {
-    return skillCommand(tail[0]);
-  }
-
-  if (command === "tool") {
-    return await toolCommand(tail[0], parseFlags(tail.slice(1)));
-  }
+  const agent = await agentVerb(command, tail);
+  if (agent !== undefined) return agent;
 
   if (command === "diff-prompts") {
     return diffPromptsCommand(parseFlags(tail));
