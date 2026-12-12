@@ -1,0 +1,5 @@
+# Pip walking, as Lottie (plan 07 §4.3 step 1: the import path). Drawn by hand as
+# shape layers, a 1 s cycle that loops. A Lottie character has no parts the rig can
+# move: its acting is baked into the file, so it takes no poses, gestures or mouth.
+kind: lottie
+file: walk.json

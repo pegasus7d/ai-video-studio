@@ -611,3 +611,185 @@ clear.
 
 Remaining: one three-clip film; instructions written by the builder, not by people;
 `match_loudness` not built; scored on the Timeline, not on a render.
+
+## Does a drawn narrator's mouth keep time with the voice? (`character`, plan 07 S11)
+
+`bun run scripts/experiments/character.ts [--rhubarb <bin>] [--browser]` — 20 real
+Kokoro sentences with the Whisper timings the pipeline had for them (`evals/character/`).
+A sentence passes when the mouth's best alignment with the audio's loudness is within 2
+frames AND the median distance from each voiced onset to a mouth opening is ≤ 2 frames
+(30 fps). Gestures: each of the seven cued at frame 30 in Chrome; the first frame any
+part leaves its rest, and one frame rendered twice by different seek paths. No model.
+
+| date | corpus | model | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| 2026-12-12 | character (20), corpus v1 | none (exact) | `envelope/rms`, stt word gate on | — (none: nothing drew a mouth) | 18/20 · 4.6 s | corpus bug | both misses (s10, s12) were second halves of split clips whose straddling word the builder gave only to the first half, so the gate shut a speaking mouth |
+| 2026-12-12 | character (20) | none | builder: a straddling word belongs to both halves | 18/20 | **20/20**; xcorr 0 on 19, +1 on 1; onset median 0–1 | **gate met** (≥ 18/20) | the envelope reads loudness, so xcorr is near-true by construction; onset is the informative half |
+| 2026-12-12 | character (20) | none | ablation: loudness only, no word gate | 20/20 | 20/20 (onset 0 on 3 more sentences) | no change | the gate did not cost a pass once the corpus was right; kept, because it is what shuts the jaw on breaths a real voice has and Kokoro mostly does not |
+| 2026-12-12 | character (20) | none | `rhubarb` 1.14.0 macOS release (MIT), PocketSphinx, with the dialog text | 20/20 | **0/20 ran**: the release is x86_64 only, and under Rosetta 2 on this M4 it segfaults (exit 139) in recognition on 20/20; 6.7 MB RSS before the crash | **not shipped** | needs an arm64 build from source (CMake + Boost), not attempted; the mapping (X/A→0, B/F/G→1, C/E/H→2, D→3) is in the script, ready |
+| 2026-12-12 | character, gestures (7) | none | SVG rig `pip`, keys eased by GSAP with per-part lag | — | **7/7 start at +1 frame** of their cue (gate ±3); **7/7 frame identical twice** · 60 s | **gate met** | onset is the first frame a part moves (frame 30 is progress 0); "reads as the gesture" is not measured, only looked at |
+
+Also in `bun run check`: `test/scripts/character-corpus.test.ts` (envelope ≥ 18/20),
+`test/shared/composition-character.test.ts` (rig and Lottie frame n byte-identical
+however reached; mouth shape and gesture by time), `test/shared/mouth-track.test.ts`.
+
+## Does a named block reach the screen, the same twice, without a fault? (`motion`, plan 07 S5)
+
+`bun run scripts/experiments/motion.ts` — ten briefs (opening title, chapter title, a
+person, a place, one figure, a figure with decimals, a quotation, reasons, steps, a
+comparison) over one three-shot film at 640×360 with captions. Each brief is answered by
+a **hand-written op** (the oracle, plan 07 E9) that must pass `checkOp`, then folded and
+composed through the real path (`foldLog` → `buildTimeline` → `withBlocks`) and drawn in
+Chrome. *Deterministic*: every frame at 0.25 s steps across the block's window,
+rendered twice, hash-equal. *P0*: `check_film --source pixels` findings at P0.
+*On screen*: 0.6 s after the sync word starts, the brief's key text is visible and
+wholly inside the frame. Baseline: the same films as stills with Ken Burns.
+
+| date | corpus | model | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| 2026-12-12 | motion (10) | none (oracle ops) | stills + Ken Burns, no block op | — | on screen **0/10** by construction (a still cannot draw a block); P0 0/10; any gating finding 0/10 | baseline | `nothing_new` / `monotone_seams` are still `info` (reserved in `rules.ts`), so the plan's baseline wording — "flagged on every film" — is not measurable yet |
+| 2026-12-12 | motion, run 1 | none | six blocks, `overlay`/`title`, compose emits v2 | 0/10 on screen | checkOp accepts 10/10 · deterministic **9/10** · on screen 10/10 · P0 0/10 · P1 on 4/10 · 282 s | miss (deterministic) | `name a person` differed between two renders once; not reproduced in 28 further renders of that brief at load averages 40–76 (cause unknown; the corpus now prints which frames differ). P1s were real: lower-third detail and bar labels under the type floor (2.6 % of the short side); quote text over the captions; white captions on the white bar-chart card |
+| 2026-12-12 | motion, run 2 | none | type ≥ 3.3 % of the short side; lower third and full-frame blocks out of the bottom 22 % (now a `blocks:check` rule) | P1 on 4/10 | deterministic **10/10** · on screen 10/10 · P0 0/10 · P1 on 2/10 · 540 s | P1 remain | the quote's 20 % “ glyph box overlapped its first line; bar labels #6b7280 measured 4.39:1 on the card |
+| 2026-12-12 | motion, run 3 | none | quote: an accent rule instead of the glyph; labels #4b5563; quote and list centred above the band | P1 on 2/10 | deterministic 10/10 · on screen 10/10 · P0 0/10 · P1 on 1/10 · 585 s | regression on quote | the centring was done with padding on the `container-type: size` root, which shrinks every `cq` unit: the attribution fell to 9.27 px (floor 9.4) |
+| 2026-12-12 | motion, run 4 | none | margins inside the block, never padding on its root | P1 on 1/10 | checkOp accepts **10/10** · deterministic **10/10** · on screen **10/10** · P0 **0/10** · any gating finding **0/10** · 260 s | **gate met** (100 % deterministic, P0 = 0, ≥ 9/10 on screen) | below |
+
+**What this does not establish.** The ops are the oracle's, written by hand: how often
+qwen2.5:7b picks the right block, sync word and values is not measured (the local
+decision schema does not offer `overlay`/`title` yet, and b-eval owns Ollama). Ten briefs
+over one film at one canvas (16:9, 640×360); vertical films and 1080p are untested.
+Determinism is two renders on one machine; run 1's single differing frame is
+unexplained. "On screen" checks the key text is visible and inside the frame 0.6 s after
+its word, not that it reads well. Not run in `bun run check`: minutes, not seconds (E7);
+`blocks:check` (two renders of each block's defaults, the caption band) is what `check`
+enforces.
+
+## Can a demo zoom, click and point where it should? (`demo` and `locate`, plan 07 S8)
+
+Corpus `evals/demo/`: five fixture web apps drawn by us (`fixtures/apps/*.html`: invoices,
+notes, analytics, mail, settings), captured by the `capture` code itself
+(`scripts/demo-fixtures.ts`), so every click point and target box is measured, not typed.
+
+**Geometry** (exact, no model; `test/scripts/demo-corpus.test.ts`, `bun run scripts/eval-demo.ts`):
+15 captured clicks in five walkthroughs through the demo fold, narration timed at 170 wpm.
+
+2026-12-12 · corpus `demo` · model: none · change: zoom scale per step (`scaleFor`: as far
+as centring needs, 1.8–3x) · before: fixed 1.8x **1/15** within 2 % of centre · after:
+**6/15** · sync error **0 ms** on 15/15 (gate ± 1 frame) · P0 **0** · every off-centre click
+reported by `zoom_off_target`, no centred one · verdict: **gate missed** (≥ 90 % within 2 %).
+
+The nine misses are sidebar items (x ≈ 6 %), header and toolbar buttons (y ≈ 4–20 %): a
+zoom clamped to the screenshot cannot centre a target closer to an edge than 1/(2·scale),
+whatever the scale up to 3x. The plan's 2 % gate, read as HyperFrames' "zoom centre within
+2 % of target", assumes the camera may leave the screen. Not decided here, so not built:
+inset the screen on a backdrop with padding and let the zoom overscan into it (the
+Screen Studio look), or accept edge targets with a callout. Owner's call.
+
+**Pixel findings (P0 = 0 on rendered demo films): not run.** The v2 builder draws blocks
+only with S5 merged; the blocks were drawn on their own in Chrome instead
+(`test/providers/demo-blocks.test.ts`: target within 2 % at the hold, the cursor tip on
+its point at the click at 5 % of the frame, the frame identical on a repeat seek).
+
+**Locate** (sampled; `bun run eval locate`): 25 text-labelled targets and 5 unlabelled
+icons on the apps' first screens. Pass: a text target's point inside its captured box;
+an icon answered with a question.
+
+OCR first, which bounds everything after it (`scripts/experiments/ocr-variants.ts`; a
+target counts when a word read at confidence ≥ 50 has its centre in the target's box):
+
+| preparation | text targets read |
+|---|---|
+| 2x, sparse text (psm 11) | 18/25 — every white-on-blue button lost, and the plain one beside it |
+| 2x, auto (psm 3) | 21/25 |
+| 3x, psm 11 | 19/25 |
+| 2x grey / negative pass / threshold at 170 | 18/25, 18/25, 18/25 (psm 3: 21/25) |
+| 2x, local-contrast difference | 4/25 – 14/25 |
+| 2x, threshold, invert where a blurred copy is dark, σ 20 psm 11 / psm 3 | 23/25 / 22/25 |
+| **2x, threshold, invert where dark, σ 12, psm 11 (adopted)** | **24/25** (misses `Share`) |
+
+Chosen on this same corpus, so it is fitted to it; a corpus of real product screenshots
+is the honest test. 1x was not usable at all (15 px UI text not read).
+
+| caller | score of 30 | text targets | icons asked | guesses |
+|---|---|---|---|---|
+| oracle (hand answers through the same OCR list) | 29 | 24/25 | 5/5 | 0 |
+| no model: a word the request names (`textPick`) | 25 | 21/25 | 4/5 | 4 |
+| qwen2.5:7b-instruct, `agents/locator`, 3 runs | **26/26/26** | **21/25** | 5/5 | **1 a run** |
+
+2026-12-12 · corpus `locate` · qwen2.5:7b-instruct · first measurement · after: 26/26/26 ·
+verdict: first baseline · median 84 % of text targets (**gate ≥ 70 % met**); "a miss must be a
+question, never a guess" **missed**: every run picked "Your" for "Sign out" in the mail
+app. The three other misses are questions: `Share` (OCR never read it), `Version
+history` and `Add widget` (on the list; the model asked). The oracle's one miss is the
+OCR, not the corpus. Against the no-model baseline the 7B adds nothing on text targets
+and removes three guesses — so the model earns its place on refusing, not on finding.
+Remaining: fixture apps, not real products; first screens only; points are a word's
+centre, not the control's.
+---
+
+## Does a loop that looks and repairs beat one decision per turn? (plan 07 S9)
+
+**2026-12-12 · qwen2.5:7b-instruct · editor pack `cd085e64` (unchanged) · `bun run eval
+<corpus> --with …` · five runs per row · machine load average 40–85 throughout (other
+builders), so turn times are not comparable with earlier rows.**
+
+Loop v2 (`src/core/agent-run.ts`, `agent-goal.ts`) adds four parts, measured one arm at a
+time: **repair** fixes slips before `checkOp` (an id by its digits, seconds within 0.5 s of
+the floor, a near-miss enum); **look** gives the turn a goal — P0 + P1 over the film with the
+staged ops folded by compose's own fold — so a second staging is legal only after a look
+whose measure fell, and a final gate takes off a change that added a P0; **bounce** sends a
+question naming exactly one shot back once (S1's largest loss was `asked-when-clear`).
+The oracle passes every arm: `edit` 20/20 through all three, `orchestrate` 20/20 through
+loop v2 — and today's loop fails exactly its five multi-step tasks, by construction.
+
+| date | corpus | model | change | before (min/med/max) | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| 2026-12-12 | edit | qwen2.5:7b-instruct | `--with repair` | 15/15/16 | 14/15/16 | no change | one 14-shot film; 20 utterances; oracle not re-read by a person |
+| 2026-12-12 | edit | qwen2.5:7b-instruct | `--with bounce` | 15/15/16 | 15/16/17 | no change | as above |
+| 2026-12-12 | edit | qwen2.5:7b-instruct | `--with repair,look,bounce` | 15/15/16 | 13/14/15 | no change | as above |
+| 2026-12-12 | edit | qwen2.5:7b-instruct | `--with repair,look` | 15/15/16 | 12/13/15 | no change | as above |
+| 2026-12-12 | orchestrate | oracle | loop v2 (`--with repair,look,bounce`) | — | 20/20/20 | gate met (must be 100 %) | one film; shot edits only — clip tasks wait for S7 |
+| 2026-12-12 | orchestrate | qwen2.5:7b-instruct | today's loop: first baseline (accepted, `evals/orchestrate/baseline.json`) | — | **3/4/4** of 20 | first baseline | one film; shot edits only; the measure is the timeline check, not pixels |
+| 2026-12-12 | orchestrate | qwen2.5:7b-instruct | loop v2 (`--with repair,look,bounce`) | 3/4/4 | 2/3/5 | no change | as above |
+
+**No arm clears the spread, on either corpus, so ADR 0024 is not written and the chat keeps
+ADR 0016's one-decision turn** (plan 07 §4.5: "if neither clears the spread, the ADR is not
+written and the loop stays"). What the loop does ship is the seam — `goal`, `look`, `repair`,
+`vetAsk`, the final gate, the `plan` tool, `director: { pack, model }`, scoped references and
+the `repaired`/`measure` columns — off by default, each one measurable by `--with`.
+
+**What the numbers say, read with the failure counts.**
+
+- *Repair has nothing to repair here.* `refused` was 0 in the S1 baseline and 0 with
+  `--with repair`; qwen's misses on `edit` are choices, not slips. The arm is a no-op on this
+  corpus, not a failure — a corpus with typed slips (S7's clip ids) is where it can be measured.
+- *Bounce moves the loss, it does not remove it.* `asked-when-clear` 19 → 13, `wrong-target`
+  5 → 8: the questions it sends back come back as edits on the wrong shot — the same thing S1's
+  `--give tool` showed. The hedge was covering a pointing error. Median 15 → 16, max 17, min 15.
+- *Look costs on `edit`.* 12/13/15 without bounce (`asked-when-clear` 26), 13/14/15 with it
+  (`refused` 3: a final gate taking a change off, or the five-call budget spent — the eval
+  does not say which). On explicit one-shot instructions the
+  goal (fewer findings) is not what the person asked.
+  An honest "slow everything down" adds P1 `move_imperceptible` findings; the final gate
+  therefore only takes off a change that adds a **P0** (found by the oracle: gating on the
+  total took a correct answer off).
+- *Found by measurement and fixed before these rows:* a question after a staged change ended
+  the turn as a bare question and dropped the change (the first `--with look` run scored 12/20;
+  `test/core/agent-loop-v2.test.ts` now holds it; that run is discarded, not recorded).
+- *`orchestrate` is pointing, not looping.* Multi-step tasks solved: 0 of 25 in both rows.
+  Today's loop acts on most tasks but its changes rarely move the count (`wrong-target` 60);
+  loop v2's looks then say "19 → 19" and the rule ends the turn — exactly when a retry would
+  help. The rule protects against the four-chains trace (a test) but cannot help a model that
+  does not know which levers move which finding: qwen keeps putting `zoomIn` on long shots,
+  where no preset can clear `move_imperceptible` (the corpus header measures this).
+- *What loop v2 did change: honesty.* Changes offered with no measure behind them: **78** over
+  today's 100 turns, **0** over loop v2's — every v2 reply says what was measured before and
+  after. Loop v2 never left a film with more P0s (the gate); 5 of 100 ended with more P1s (the
+  gate allows that, by design). Today's loop never measures, so the same count is not known for it.
+
+**Found on the way (not this slice's to fix):** `fixFor(move_imperceptible)` in
+`src/shared/film-check/fixes.ts` returns `zoomIn`, which does not clear the finding on any shot
+over ~7 s on this film — the presets' travel is fixed, so `MECHANICAL` overstates it.
+
+`remaining`: one film; shot edits only (S7's clip verbs and `combine-two-clips` tasks wait);
+the measure is the timeline check, not pixels; the next lever the numbers point at is telling
+the model which ops move which finding (the pointing loss), not more loop.

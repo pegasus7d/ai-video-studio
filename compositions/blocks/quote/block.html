@@ -1,0 +1,45 @@
+<!-- quote. Motion after HyperFrames' testimonial-card / per-word-rise (Apache-2.0, ../LICENSE.hyperframes);
+     written fresh, see block.yaml `origin`. Motion is self-contained in mount() below. -->
+<template>
+  <div class="qt">
+    <figure class="qt-fig">
+      <blockquote class="qt-text" data-var="text"></blockquote>
+      <figcaption class="qt-author" data-var="author"></figcaption>
+    </figure>
+  </div>
+</template>
+<style>
+  .qt { position: absolute; inset: 0; container-type: size; display: grid; place-items: center; color: #f4f1ea; }
+  /* Centred above the caption band: a margin, never padding on the container, which would shrink every cq unit. */
+  .qt-fig { margin: 0 0 22cqh; width: 70cqw; padding-left: 3cqw; border-left: .8cqw solid; }
+  .qt-text { margin: 0; font: 400 6cqmin/1.25 Georgia, "Times New Roman", serif; text-wrap: balance; }
+  .qt-text span { display: inline-block; white-space: pre; }
+  .qt-author { margin-top: 4cqh; font: 600 3.3cqmin "Helvetica Neue", Helvetica, Arial, sans-serif;
+               letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
+  .qt-author:empty { display: none; }
+</style>
+<script>
+  window.__blocks = window.__blocks || {};
+  window.__blocks["quote"] = function (tl, host, p, at, dur, s) {
+    var q = function (sel) { return host.querySelector(sel); };
+    host.style.background = p.backdrop;
+    q(".qt-fig").style.borderColor = p.accent;
+    // One span a word, built from the text the composition already escaped.
+    var box = q(".qt-text"), words = box.textContent.split(/\s+/).filter(Boolean);
+    box.textContent = "";
+    var spans = words.map(function (w, i) {
+      var el = document.createElement("span");
+      el.textContent = w + (i < words.length - 1 ? " " : "");
+      box.appendChild(el);
+      return el;
+    });
+    var each = Math.min(0.09, (dur * 0.45) / Math.max(1, spans.length));
+    var out = Math.max(s.in + 0.6, at + dur - 0.5);
+    tl.fromTo(q(".qt-fig"), { borderLeftColor: "rgba(0,0,0,0)" }, { borderLeftColor: p.accent, duration: 0.4, ease: "power2.out" }, s.in);
+    spans.forEach(function (el, i) {
+      tl.fromTo(el, { opacity: 0, y: "1.6cqh" }, { opacity: 1, y: "0cqh", duration: 0.35, ease: "power3.out" }, s.in + 0.2 + i * each);
+    });
+    tl.fromTo(q(".qt-author"), { opacity: 0 }, { opacity: 0.7, duration: 0.4, ease: "power2.out" }, s.in + 0.4 + spans.length * each);
+    tl.to(q(".qt-fig"), { opacity: 0, duration: 0.45, ease: "power2.in" }, out);
+  };
+</script>

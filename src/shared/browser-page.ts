@@ -7,7 +7,7 @@ import type { FrameSource } from "@shared/frame-loop.ts";
  * Declared rather than pulled in via "dom" lib: this file runs in Bun, and a DOM
  * lib here would make every other file think it had a document.
  */
-declare const window: { __timelines?: Record<string, { seek(t: number): void }> };
+declare const window: { __timelines?: Record<string, { seek(t: number): void }>; __loading?: Array<Promise<unknown>> };
 declare const document: { querySelector(s: string): Element | null };
 declare function getComputedStyle(el: Element): { getPropertyValue(p: string): string };
 interface Element { readonly nodeName: string }
@@ -96,7 +96,9 @@ export function findChrome(): string {
 export async function openComposition(opts: OpenOptions): Promise<CompositionPage> {
   const browser: Browser = await chromium.launch({
     executablePath: opts.executablePath ?? findChrome(),
-    args: ["--disable-lcd-text", "--hide-scrollbars"],
+    // File access: a Lottie player imports its module and WASM beside the page, which
+    // Chrome otherwise refuses from a file URL (origin "null").
+    args: ["--disable-lcd-text", "--hide-scrollbars", "--allow-file-access-from-files"],
   });
   const page: Page = await browser.newPage({
     viewport: { width: opts.width, height: opts.height },
@@ -112,6 +114,9 @@ export async function openComposition(opts: OpenOptions): Promise<CompositionPag
     id,
     { timeout: 10_000 },
   );
+  // A player that loads asynchronously (a Lottie's WASM) pushes its promise here while
+  // the page parses; the first frame waits for it rather than drawing an empty canvas.
+  await page.evaluate(() => Promise.all(window.__loading ?? []));
 
   return {
     async seek(seconds) {

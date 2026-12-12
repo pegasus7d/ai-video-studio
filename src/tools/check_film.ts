@@ -4,7 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { z } from "zod";
 import { createDb } from "@core/db/client.ts";
 import { artifactsUsedBy, latestRun } from "@core/manifest.ts";
-import { filmFromArtifact, isFootage } from "@core/timeline-read.ts";
+import { filmFromArtifact, isFootage, timelineFromArtifact } from "@core/timeline-read.ts";
 import { downgrade } from "@core/timeline-upgrade.ts";
 import { checkFootage, FOOTAGE_RULES } from "@shared/film-check/footage.ts";
 import { defineTool, MANIFEST } from "@core/tool.ts";
@@ -60,12 +60,13 @@ export default defineTool({
       for (const f of findings) counts[f.level] += 1;
       return { runId, findings, counts, source, evidence: evidenceOf(FOOTAGE_RULES, findings) };
     }
-    // ponytail: pixels still read v1; a footage film's pixel audit needs the extracted frames in the page.
-    const timeline = downgrade(film);
+    // Blocks are laid over shots and leave the timing rules nothing to read (ADR 0022).
+    const timeline = timelineFromArtifact(compose?.out as never) ?? downgrade(film);
 
     // The film's own assets live beside the manifest, as the renderer resolves them.
     const findings = source === "timeline" ? checkTimeline(timeline)
-      : (await checkPixels(timeline, {
+      // The whole film: blocks are drawn text too, and a pixel check blind to them would pass them.
+      : (await checkPixels(film, {
         dir: mkdtempSync(join(tmpdir(), "avs-pixels-")),
         assetBase: `file://${resolve(dirname(dbPath))}`,
       })).findings;

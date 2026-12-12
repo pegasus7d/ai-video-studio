@@ -20,10 +20,10 @@ Both frames are generated. Neither shows an identifiable face, deliberately — 
 
 ## How it works
 
-Seven stages, each swappable by config rather than code:
+Seven stages (eight for a character film), each swappable by config rather than code:
 
 ```
-script → beats → tts → stt → image → compose → render
+script → beats → tts → stt → image → (lipsync) → compose → render
 ```
 
 - **script** — a local LLM writes the narration, grounded against your source notes,
@@ -58,6 +58,21 @@ script → beats → tts → stt → image → compose → render
   today; v2 adds layers — overlays across shots, text, solids, video and block elements,
   crossfade/dip/push/blur-swap transitions, caption styles, audio in/out-points. A
   renderer that cannot draw what a film needs refuses it by name rather than flattening it.
+- **lipsync** (character films only) — a drawn narrator stands beside the picture: an SVG
+  puppet from `characters/` whose mouth follows the narration's loudness, closed between
+  the words Whisper timed, and who gestures (wave, point, present, shrug, nod, think,
+  walk) on the line the shot designer chose. A Lottie character loops instead. Drawn,
+  never generated ([ADR 0014](docs/adr/0014-scope-no-generative-video.md)). Route
+  `lipsync` in a profile (`character`, `mock-character`) to get one.
+
+**Product demos — the parts, not yet a run** (plan 07 S8). `capture` clicks through a web
+app with Playwright and keeps a screenshot per step plus an events file with each
+target's exact box; `locate` finds "the Export button" on any screenshot by local OCR
+(tesseract.js) and a pick by qwen from that closed list — or asks, for an unlabelled
+icon. Three blocks — `focus-zoom`, `cursor`, `callout` — and a demo fold that puts each
+click on the narration word that names it. The film rules `zoom_off_target` and
+`cursor_size` check the geometry. A demo film renders once the block renderer (S5) is
+merged; until then the blocks are tested in Chrome on their own.
 
 Everything is **content-addressed**. Re-running recomputes only what actually changed;
 the rest is reused from the manifest. The trace *is* the manifest
@@ -92,6 +107,12 @@ in shot 2 change "forgot" to "lost"
 Instructions become **typed, validated edits** — never a free-form mutation of the
 timeline — and are applied inside the compose fold, so narration and captions stay in
 sync. An edit recomputes compose and render only; everything upstream is reused.
+
+**Motion graphics** are blocks — a title card, a lower third, a list, a counting
+figure, a quote, a bar chart — that an edit names and fills with typed values
+(`overlay`, `title`); a model never writes their HTML. Six ship in
+`compositions/blocks/`, each gated by `bun run blocks:check` and drawn by the browser
+renderer ([ADR 0022](docs/adr/0022-blocks-a-model-fills-and-never-writes.md)).
 
 History is an append-only content-addressed DAG, so you can **branch, go back, and come
 forward again**. Stepping back to a state you have already rendered is a cache hit, not
@@ -176,6 +197,7 @@ src/api/         Hono server, SSE, run supervisor
 ui/              Vite + React + Tailwind + shadcn
 sidecars/        Python MLX: Kokoro, Whisper, FLUX
 profiles/        routing, as data
+characters/      drawn narrators: rig.svg + rig.yaml (or a Lottie), checked on load
 docs/adr/        decisions already argued through
 ```
 

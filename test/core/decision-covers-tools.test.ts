@@ -78,7 +78,7 @@ describe("every reference answer is sayable (plan 07 E9.2)", () => {
     properties: { args: { properties: { ops: { items: { properties: Record<string, { enum?: unknown[] }> } } } } };
   }).properties.args.properties.ops.items.properties;
 
-  const clipItem = (decisionSchema(allTools(), "clips") as unknown as {
+  const clipItem = (decisionSchema(allTools(), { vocabulary: "clips" }) as unknown as {
     properties: { args: { properties: { ops: { items: { properties: Record<string, { enum?: unknown[] }> } } } } };
   }).properties.args.properties.ops.items.properties;
   const cases = [

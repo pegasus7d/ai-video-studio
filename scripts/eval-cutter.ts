@@ -49,14 +49,14 @@ const opsOf = (s: JsonSchema) => ((s as Obj).properties["args"] as Obj).properti
 
 /** The schema per ablation: clips only; no question (`tool`); or both vocabularies merged (`one-pack`). */
 export function schemaFor(give: CutterGive | undefined): JsonSchema {
-  const s = decisionSchema(kit, "clips") as Obj;
+  const s = decisionSchema(kit, { vocabulary: "clips" }) as Obj;
   if (give === "tool") {
     const { ask: _a, done: _d, ...properties } = s.properties;
     return { ...s, properties, required: ["tool", "args"] };
   }
   if (give !== "one-pack") return s;
   const clips = opsOf(s).items as Obj;
-  const shots = opsOf(decisionSchema(kit, "shots")).items as Obj;
+  const shots = opsOf(decisionSchema(kit)).items as Obj;
   const names = (o: Obj) => (o.properties["op"] as unknown as { enum: string[] }).enum;
   const op = { type: "string" as const, enum: [...names(shots), ...names(clips)] };
   // A new object all the way down: the clip schema is a module constant, and assigning into

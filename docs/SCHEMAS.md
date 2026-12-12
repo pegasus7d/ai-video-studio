@@ -46,10 +46,14 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `Stage<K>` | interface | `src/core/stage.ts` | — | defined |
 | `RunContext` | interface | `src/core/run-context.ts` | — | defined |
 | `Backend` | zod + type | `src/core/provider.ts` | — | defined |
-| `EditOp` | zod + type | `src/core/edits.ts` | `ShotOp` ∪ `ClipOp` | defined |
-| `ShotOp` | zod + type | `src/core/edits.ts` — the five ops on a narrated film's shots | — | defined |
+| `EditOp` | zod + type | `src/core/edits.ts` | `NarratedOp` ∪ `ClipOp` | defined |
+| `NarratedOp` | zod + type | `src/core/edits.ts` — the ops on a narrated film: its shots, plus blocks placed in film time | — | defined |
+| `ShotOp` | type | `src/core/edits.ts` | `NarratedOp` (all but `overlay`) | defined |
 | `ClipOp` / `ClipOpInput` / `Slot` | zod + type | `src/core/clip-ops.ts` — the nine ops on a footage film's clips (S7); `Slot` names a picture-in-picture position | `Transition` | defined |
 | `Vocabulary` | type | `src/core/decision.ts` — which op set the decision schema offers (`shots` \| `clips`) | — | defined |
+| `BlockManifest` | zod + type | `src/core/block.ts` | `compositions/blocks/<id>/block.yaml` (ADR 0022) | defined |
+| `BlockVariable` | zod + type | `src/core/block.ts` | `BlockManifest` | defined |
+| `Block` | type | `src/core/block.ts` | `BlockManifest` + `block.html` | defined |
 | `Edits` | zod + type | `src/core/edits.ts` | `KenBurnsRect` | defined |
 | `MOTION` / `MotionPreset` | const + type | `src/core/edits.ts` | `KenBurnsRect` | defined |
 | `EditNode` | zod + type | `src/core/edit-history.ts` | `EditOp` | defined |
@@ -81,6 +85,7 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `UseUploads` | interface | `ui/src/lib/use-uploads.ts` | `Attachment` | defined |
 | `ThreadSummary` / `UseThread` | interface | `ui/src/lib/use-thread.ts` | mirrors `Thread` | defined |
 | `OpRefusal` | type | `src/shared/edit-check.ts` | — | defined |
+| `FilmFacts` | type | `src/shared/edit-check.ts` | canvas + `Block` map a block op is checked against | defined |
 | `Intent` | type | `src/shared/intent.ts` | `EditOp` | defined |
 | `ChatMessage` | type | `src/api/chat-reply.ts` | `EditOp` | defined |
 | `ChatContext` | interface | `src/api/chat-reply.ts` | `ShotFacts` | defined |
@@ -149,6 +154,7 @@ artifacts the old wording produced.
 | `Corpus` / `RunOptions` | interface | `scripts/eval-corpora.ts` | `EvalScore` | defined (plan 07 S1) |
 | `EditRunOptions` / `Give` | interface + type | `scripts/eval-editor.ts` | — | defined (plan 07 S1) |
 | `EditCase` / `EditOpLike` / `OracleAnswer` | interface | `evals/edit/cases.ts` | — | defined (plan 07 S1) |
+| `OrchestrateCase` / `EndState` / `OrchestrateOracle` | interface | `evals/orchestrate/cases.ts` | a task judged on the film as staged; stagings per reference answer | defined (plan 07 S9) |
 | `agentCalls` / `AgentCall` | drizzle table | `src/core/db/agents-schema.ts` | — | reserved (A3) |
 | `agentSteps` / `AgentStep` | drizzle table | `src/core/db/agents-schema.ts` | — | reserved (A3) |
 | `REFUSALS` | const | `src/shared/edit-check.ts` | `OpRefusal` | reserved (A1) |
@@ -211,8 +217,11 @@ persisted: they are the shapes of a run in memory.
 | `ToolCallIn` / `ToolCall` | interface | `src/core/tool-log.ts` | `toolCalls` — values at the boundary, JSON in the table | defined |
 | `ToolCallRecord` | interface | `src/core/tool.ts` | what `runTool` hands `ctx.onCall`; becomes a `ToolCallIn` | defined |
 | `TraceToolsOptions` | interface | `src/cli/trace-tools.ts` | — reads `toolCalls` for one turn | defined |
-| `Answer` | type | `src/core/agent-run.ts` | a tool call, a question, or done — the only three | defined |
-| `DirectOptions` / `DirectResult` | interface | `src/core/agent-run.ts` | one turn of the local loop | defined |
+| `Answer` | type | `src/core/agent-run.ts` | a tool call, a question, a look (loop v2), or done | defined |
+| `DirectOptions` | interface | `src/core/agent-run.ts` | one turn of the local loop | defined |
+| `DirectResult` | interface | `src/core/agent-goal.ts` (re-exported by `agent-run.ts`) | how a turn ended, with the measure before/after | defined (plan 07 S9) |
+| `Repair` | type | `src/core/agent-run.ts` | code fixing a slip in a tool's args before it judges them | defined (plan 07 S9) |
+| `Goal` / `Measured` | interface | `src/core/agent-goal.ts` | a measure code computes for a turn; lower is better, `blocking` is the P0 part | defined (plan 07 S9) |
 | `LocalModelOptions` | interface | `src/shared/local-director.ts` | joins `decisionSchema` to `chat`; never throws | defined |
 | `DoorInput` / `DoorDecision` | interface | `src/api/editor-door.ts` | whether a vague instruction reaches the editor | defined |
 | `DirectorRequest` | interface | `src/api/run-director.ts` | one turn of the editor, from the chat | defined |
@@ -260,6 +269,12 @@ here so the next person finds the owner instead of writing a second one.
 | `WavSpec` | interface | `src/shared/wav.ts` | — | defined |
 | `ComposeBeat` / `ComposeInput` | interface | `src/stages/compose/build.ts` | upstream artifacts | defined |
 | `FootageInput` | interface | `src/stages/compose/footage.ts` | `ComposeIn.clips` from `IngestOut` (ADR 0023) | defined |
+| `DemoInput` | interface | `src/stages/compose/demo.ts` | narration words + `CaptureEvents` steps (plan 07 S8) | defined |
+| `Point` | interface | `src/shared/demo-zoom.ts` | a fraction of the frame, as `ElementFrame` | defined |
+| `TimedWord` | interface | `src/shared/sync-points.ts` | `SttOut.words[number]` | defined |
+| `CaptureStep` / `CaptureEvents` | zod + type | `src/shared/capture.ts` | the `capture` tool's script and its events file (plan 07 S8) | defined |
+| `OcrWord` | interface | `src/shared/ocr.ts` | one tesseract.js word, box as fractions (plan 07 S8) | defined |
+| `LocateResult` / `Pick` | type | `src/shared/locate.ts` | an `OcrWord` id chosen, or a question | defined |
 | `Placement` | interface | `src/shared/footage.ts` | a `VideoElement` at its film time (plan 07 S6) | defined |
 | `Footage` | interface | `src/shared/footage.ts` | the frames extracted for a Timeline's `Placement`s | defined |
 
@@ -307,10 +322,14 @@ without an import cycle. Render providers consume these and define none of them.
 | `Ease`, `Tween` | zod (+ type) | `timeline-elements.ts` | defined |
 | `ImageElement`, `TextElement`, `SolidElement`, `VideoElement`, `BlockElement`, `Element` | zod (+ type for `Element`) | `timeline-elements.ts` | defined |
 | `Transition` | zod + type | `timeline-elements.ts` | defined |
+| `CharacterElement` | zod | `timeline-elements.ts` — `base` + `characterFields` from `timeline-character.ts` (plan 07 S11) | defined |
+| `Gesture` (`GESTURES`) | zod + type | `timeline-character.ts` — the closed list the shot designer picks from | defined |
 | `CaptionTrack` | zod + type | `timeline-elements.ts` — v1's `CaptionCue[]` plus style | defined |
 | `ShotV2` | zod + type | `timeline-elements.ts` — the base track | defined |
 | `SegmentV2` | zod + type | `timeline-elements.ts` — base track + `overlays: Element[]` | defined |
 | `AudioTrackV2` | zod + type | `timeline-elements.ts` — `AudioTrack` + in/out, fades, `linkId` | defined |
+| `MouthLevel`, `MouthKey` | type | `src/shared/mouth-track.ts` — a mouth track is `MouthKey[]`, change points | defined |
+| `Rig`, `SvgRig`, `LottieRig` | type | `src/shared/character/rig.ts` — `characters/<id>/rig.yaml` loaded and checked against its drawing | defined |
 | `Requirement` | type | `timeline-upgrade.ts` — what a renderer must draw; computed, never stored | defined |
 | `Source`, `Word` | zod + type | `timeline.ts` — a time-based asset's length, sound and transcript (`TimelineV2.sources`, S7) | defined |
 | ~~`Overlay`~~ | — | **not a type** — an overlay is an `Element` in `SegmentV2.overlays`; a second name for the same shape is drift |
@@ -332,6 +351,7 @@ IO but no provider.
 | `image` | `src/stages/image/schema.ts` | reserved |
 | `compose` | `src/stages/compose/schema.ts` | reserved |
 | `music` | `src/stages/music/schema.ts` | defined |
+| `lipsync` (`LipsyncIn`, `LipsyncOut`) | `src/stages/lipsync/schema.ts` — one beat's mouth track and the rig it is for (plan 07 S11) | defined |
 | `render` | `src/stages/render/schema.ts` | reserved |
 | `video` | `src/stages/video/schema.ts` | reserved |
 | `upscale` | `src/stages/upscale/schema.ts` | reserved |

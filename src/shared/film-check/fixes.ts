@@ -1,4 +1,4 @@
-import type { ShotOp as EditOp } from "@core/edits.ts";
+import type { ShotOp } from "@core/edits.ts";
 import type { FilmFinding, FilmRule } from "@shared/film-check/rules.ts";
 
 /**
@@ -53,6 +53,8 @@ export const NO_MECHANICAL_FIX: Partial<Record<FilmRule, string>> = {
   low_contrast: "Colour is the composition's; the finding carries the colour that would pass.",
   monotone_seams: "Needs IR v2: a seam is not an object the Timeline has.",
   nothing_new: "Needs IR v2: overlays are not objects the Timeline has.",
+  zoom_off_target: "No demo op yet: the fold already zooms as far as centring needs; a callout is the person's call.",
+  cursor_size: "No demo op yet: the fold sets the cursor in range; only a hand-edited Timeline lands outside it.",
 };
 
 /**
@@ -71,7 +73,7 @@ export const MECHANICAL = ["last_line_short", "move_imperceptible", "move_lurch"
 export function fixFor(
   finding: FilmFinding,
   shots: ReadonlyArray<ShotLike>,
-): EditOp | undefined {
+): ShotOp | undefined {
   switch (finding.rule) {
     case "last_line_short": {
       // The last shot holds until the line can be read. The shortfall is added to

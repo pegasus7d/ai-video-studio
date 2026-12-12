@@ -1,0 +1,15 @@
+id: cursor
+title: Cursor
+description: A pointer that glides from one point and arrives on another exactly at the click, with a ring that pulses where it clicks; for showing what is pressed.
+tags: [demo, cursor, click, pointer, product, walkthrough]
+canvas: any
+duration: { min: 0.8, max: 30 }
+# click: the moment the pointer arrives and presses; the glide takes the 0.6 s before it.
+syncPoints: { click: 800 }
+variables:
+  fromX: { role: layout, type: number, min: 0, max: 1, default: 0.62 }
+  fromY: { role: layout, type: number, min: 0, max: 1, default: 0.72 }
+  toX: { role: layout, type: number, min: 0, max: 1, default: 0.5 }
+  toY: { role: layout, type: number, min: 0, max: 1, default: 0.5 }
+  size: { role: style, type: number, min: 0.02, max: 0.12, default: 0.05 }
+origin: "Ours. Size band 4-7 % of the frame from ~/Lab/refs/reports/hyperframes.md §B; no code copied."

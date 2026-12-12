@@ -28,8 +28,15 @@ export const Profile = z.strictObject({
    * behave exactly as it did before agents existed. Naming one here rather than
    * hard-coding it is also what makes "which model is good for this" answerable
    * later — the pack, and so the model, is config.
+   *
+   * `{ pack, model }` names the model too (plan 07 §4.5): a swap is a profile line
+   * and a measured row, not an edit to a hashed pack. The string form is the pack
+   * alone, with the pack's own model.
    */
-  director: z.string().min(1).optional(),
+  director: z.union([
+    z.string().min(1).transform((pack) => ({ pack })),
+    z.strictObject({ pack: z.string().min(1), model: z.string().min(1).optional() }),
+  ]).optional(),
 });
 export type Profile = z.infer<typeof Profile>;
 

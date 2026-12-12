@@ -40,6 +40,15 @@ avs run <dir> --profile <id> --format <id> [--topic "..."] [--minutes n] [--seed
 | `vertical` | LLM | **photo or generated, per beat** | real, 9:16 with blurred fill |
 | `base` | LLM | FLUX | real |
 | `footage` | — | **your clips**, end to end, with their sound | browser, from extracted frames (ADR 0023) |
+| `mock-character` | fixture | mock | browser, with a drawn narrator — silent mock voice, so the mouth stays shut |
+| `character` | LLM | photo or generated | browser, with a narrator who talks and gestures (`lipsync: [envelope/rms]`) |
+
+A character film is any profile that routes `lipsync`; the rig is named on its provider
+(`envelope/rms: { character: pip }`) and the shot designer is told to pick gestures by
+`ollama/qwen-beats: { gestures: true }`. Rigs live in `characters/<id>/` (format and
+rules: `characters/pip/rig.yaml`); `loadRig` refuses a rig whose drawing lacks a part
+it names. `bun run scripts/experiments/character.ts [--browser]` measures the mouth on
+the 20-sentence `character` corpus and each gesture's onset in Chrome.
 
 A fixture directory may hold `topic.txt`, `script.txt` and `sources.md`. Source notes are
 hashed into the script unit, so editing them regenerates the script and nothing else.
@@ -119,13 +128,51 @@ a fault seen at one sample is `info`, held across two it gates. `verify_render` 
 its expectation from the Timeline before reading the file, and always lists
 `remaining` — what even a clean result does not establish.
 
+### Product demos: capture a walkthrough, point at a target
+
+Both are tools a host (or a person) calls; neither is offered to the local director's loop.
+
+```bash
+avs tool capture --json '{"url":"http://localhost:3000","steps":[{"do":"click","target":"New invoice","say":"New invoice"},{"do":"type","target":"css=#customer","text":"Acme"}]}'
+#   → artifacts/capture/<hash>/step-NN.png (before each step), after.png, events.json (box + centre of every target)
+avs tool locate --json '{"image":"artifacts/capture/<hash>/step-01.png","target":"the Export button"}'
+#   → {found, id, text, point, box} or {found:false, ask}; OCR cached in artifacts/ocr/<sha>.json
+```
+
+A target is visible text, or `css=<selector>`. A demo step's click lands on the start of
+the narration word its `say` names (`src/shared/sync-points.ts`); `focus-zoom` zooms just
+far enough to centre it (1.8–3x), and `zoom_off_target` reports a target it still cannot.
+
+Measuring it:
+
+```bash
+bun run scripts/demo-fixtures.ts         # re-capture evals/demo/fixtures from the five fixture apps
+bun run scripts/eval-demo.ts             # geometry: clicks within 2 % of centre, sync error, P0
+bun run scripts/eval-demo.ts --text      # locate, the no-model baseline
+bun run eval locate [--caller oracle]    # locate through qwen (sampled, 3 runs) or the oracle
+```
+
 ### "this timeline needs transitions, which ffmpeg/kenburns cannot draw"
 
 A render refused a film it cannot draw rather than flattening it (ADR 0017). The
 Timeline is v2 and asks for something the renderer lacks — `elements`, `transitions`,
 `captionMotion`, `audioTrim`, `video` or `blocks`. Route `render:` to
-`browser/hyperframes` (it draws all but `blocks`, which wait on plan 07 S5). A reader of a recorded film (`avs check-film`, the editor) says the
-same thing, because it reads v1 and will not read a richer film with its layers lost.
+`browser/hyperframes` (it draws every v2 requirement: elements, transitions, video, blocks, a character). A reader of
+a recorded film (`avs check-film`, the editor) says the same thing, because it reads v1
+and will not read a richer film with its layers lost — except blocks laid over a film,
+which it reads past to the base track; `check_film --source pixels` and `look_film`
+draw the whole film, blocks included.
+
+### Motion graphics: blocks
+
+```bash
+avs tool find_block --json '{"query":"name a person"}'     # ≤ 5 blocks, each variable with its role, range, default
+bun run blocks:check                                     # the gate; ~6 s a block in Chrome (`--static` skips Chrome)
+bun run scripts/experiments/motion.ts                    # the `motion` corpus: 10 briefs, ~10 min
+```
+
+A block is `compositions/blocks/<id>/block.yaml` + `block.html` (ADR 0022). Editing
+one changes the render key of every film that draws it, and only those.
 
 ### It looks hung
 
@@ -157,8 +204,8 @@ image time — and `00-overview` ranks script, voice and pacing *above* images a
 ## Measuring an agent or a corpus
 
 `bun run eval <corpus>` is the one entry point; the corpora are rows in
-`scripts/eval-corpora.ts` (`edit`, `clip-edit`, `narrator`, `shot-designer`; an agent id
-such as `editor` or `cutter` finds its corpus). Each corpus lives in `evals/<id>/` with a README saying how
+`scripts/eval-corpora.ts` (`edit`, `orchestrate`, `clip-edit`, `locate`, `narrator`, `shot-designer`;
+an agent id such as `editor` or `cutter` finds its corpus). Each corpus lives in `evals/<id>/` with a README saying how
 its cases were chosen.
 
 ```bash
@@ -168,12 +215,22 @@ bun run eval edit --repeat 5 --accept    # make it the baseline; refuses a lower
 bun run eval edit --accept --force "why" # accept a regression; the reason is kept
 bun run eval edit --give tool            # ablation: no question allowed (also target, no-examples)
 bun run eval edit --model <id>           # another model through the same harness
+bun run eval edit --with repair,look     # loop v2's arms, one row each (also bounce)
+bun run eval orchestrate --repeat 5      # the director loop: 15 tasks + 5 bias probes
 bun run eval clip-edit --caller oracle   # the footage corpus: 30 clip instructions, must be 30/30
 bun run eval clip-edit --give one-pack   # the editor's and cutter's vocabularies in one prompt
 ```
 
 `clip-edit` also counts **collateral** — a staged change to a clip the case is not about
 — as a failure even when the case's own predicate holds.
+
+`--with` adds loop v2's parts (plan 07 §4.5) to the shipping loop one at a time:
+`repair` fixes small slips in an op before `checkOp` judges it, `look` gives the turn a
+goal (P0 + P1 over the film as staged) so it may stage again only after a measure that
+fell, `bounce` sends back once a question that already names one shot. An arm's run is
+never written to `latest.json` and cannot be `--accept`ed: it is a row, not the pack.
+`orchestrate`'s oracle passes only with `--with look`, since five of its tasks need two
+stagings — that is the point of the corpus.
 
 Run the oracle first: if it is below 100 % the corpus or a tool is wrong, and no model
 number means anything. A change counts as better only when its new **min** is above the
@@ -190,5 +247,5 @@ bun run check
 ```
 
 typecheck · eslint · dependency-cruiser boundaries · conventions · registry · provider
-docs · migrations · tests. Green is the only definition of done, and narrowing the check
+docs · agent packs (with their 12 kB budget) · blocks (in Chrome) · migrations · tests. Green is the only definition of done, and narrowing the check
 to make it pass is not a fix.

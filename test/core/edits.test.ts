@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { Edits, EditOp, foldLog, MOTION } from "@core/edits.ts";
+import { Edits, EditOp, foldLog, MOTION, NarratedOp } from "@core/edits.ts";
+import { loadBlocks } from "@core/block.ts";
+import { checkOp } from "@shared/edit-check.ts";
 
 /**
  * The edit vocabulary, borrowed from the verbs an editor already has — retime, trim,
@@ -122,5 +124,76 @@ describe("foldLog", () => {
   test("the result parses as Edits, so the pipeline can trust it", () => {
     const out = foldLog([retime("shot-0001", 4), { op: "level", shot: "shot-0001", gainDb: -2 }]);
     expect(() => Edits.parse(out)).not.toThrow();
+  });
+});
+
+/**
+ * Blocks as ops (plan 07 S5, ADR 0022). A model names a block and fills its typed
+ * values; it never writes HTML. `overlay` is placed in film time, `title` rides a
+ * shot so a later retime or cut carries it along.
+ */
+describe("overlay and title", () => {
+  const retime = (shot: string, seconds: number) => ({ op: "retime" as const, shot, seconds });
+  const facts = [
+    { id: "shot-0000", startMs: 0, durationMs: 4000, cues: ["a"] },
+    { id: "shot-0001", startMs: 4000, durationMs: 6000, cues: ["b"] },
+  ];
+  const overlay = (over: Record<string, unknown> = {}) =>
+    NarratedOp.parse({ op: "overlay", block: "stat-counter", at: 2, seconds: 4, params: { value: 8848 }, ...over });
+
+  test("overlay with a param out of range is refused with `param-out-of-range`", () => {
+    const refusal = checkOp(overlay({ params: { value: -5 } }), facts);
+    expect(refusal?.code).toBe("param-out-of-range");
+    expect(refusal?.message).toContain("value");
+  });
+
+  test("a valid overlay passes", () => expect(checkOp(overlay(), facts)).toBeUndefined());
+
+  test("a param the block does not declare is refused, naming the ones it does", () => {
+    const refusal = checkOp(overlay({ params: { colour: "#ffffff" } }), facts);
+    expect(refusal?.code).toBe("unknown-param");
+    expect(refusal?.message).toContain("accent");
+  });
+
+  test("a block that does not exist is refused", () => {
+    expect(checkOp(overlay({ block: "fireworks" }), facts)?.code).toBe("no-such-block");
+  });
+
+  test("a length the block cannot run for is refused", () => {
+    expect(checkOp(overlay({ seconds: 1 }), facts)?.code).toBe("duration-out-of-range");
+  });
+
+  test("an overlay running past the end of the film is refused", () => {
+    expect(checkOp(overlay({ at: 8 }), facts)?.code).toBe("past-the-end");
+  });
+
+  test("a block not drawn for this canvas is refused", () => {
+    const wide = new Map([...loadBlocks()].map(([id, b]) => [id, { ...b, manifest: { ...b.manifest, canvas: ["16:9" as const] } }]));
+    const refusal = checkOp(overlay(), facts, { canvas: { width: 1080, height: 1920 }, blocks: wide });
+    expect(refusal?.code).toBe("does-not-fit-canvas");
+  });
+
+  test("title rides a shot, and its text is checked against the block it is drawn as", () => {
+    const title = (shot: string, text: string) => NarratedOp.parse({ op: "title", shot, text, as: "lower-third" });
+    expect(checkOp(title("shot-0001", "Base camp"), facts)).toBeUndefined();
+    expect(checkOp(title("shot-0009", "Base camp"), facts)?.code).toBe("no-such-shot");
+    expect(checkOp(title("shot-0001", "x".repeat(41)), facts)?.code).toBe("param-out-of-range");
+  });
+
+  test("overlays fold in order; a title folds per shot and goes with a cut", () => {
+    const out = foldLog([
+      overlay(), overlay({ at: 6 }),
+      { op: "title", shot: "shot-0001", text: "One", as: "title-card" },
+      { op: "title", shot: "shot-0001", text: "Two", as: "title-card" },
+      { op: "title", shot: "shot-0000", text: "Gone", as: "title-card" },
+      { op: "cut", shot: "shot-0000" },
+    ]);
+    expect(out.overlays?.map((o) => o.at)).toEqual([2, 6]);
+    expect(out.titles).toEqual({ "shot-0001": { text: "Two", as: "title-card" } });
+  });
+
+  test("a log with no block ops folds to exactly what it did before", () => {
+    // Edits is hashed into compose's input: a new empty key would move every artifactId.
+    expect(Object.keys(foldLog([retime("shot-0001", 7)]))).toEqual(["shots", "captions"]);
   });
 });

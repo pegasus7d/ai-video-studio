@@ -106,6 +106,7 @@ flowchart LR
   music["<b>music</b><br/>ffmpeg/bed"]
   ingest["<b>ingest</b><br/>ffmpeg/probe"]
   transcribe["<b>transcribe</b><br/>mlx/whisper-asr<br/>mock/transcribe"]
+  lipsync["<b>lipsync</b><br/>envelope/rms"]
   compose["<b>compose</b><br/>pure stage"]
   render["<b>render</b><br/>browser/hyperframes<br/>ffmpeg/kenburns<br/>mock/render"]
   script --> beats
@@ -115,6 +116,8 @@ flowchart LR
   beats --> image
   tts --> music
   ingest --> transcribe
+  tts --> lipsync
+  stt --> lipsync
   beats --> compose
   tts --> compose
   stt --> compose
@@ -122,6 +125,7 @@ flowchart LR
   music --> compose
   ingest --> compose
   transcribe --> compose
+  lipsync --> compose
   compose --> render
 ```
 
