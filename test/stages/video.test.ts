@@ -56,4 +56,11 @@ describe("video stage", () => {
     expect(units.map((u) => u.unitId)).toEqual(["video-0000", "video-0001"]);
     expect(units[0]!.input.durationMs).toBe(4002 + 2300);
   });
+
+  test("the motion prompt leaves out the look the beats stage appended to the image prompt", async () => {
+    const styled = [{ stage: "beats", unitId: "beats-0000", out: { beats: [{ index: 0, text: "t", imagePrompt: "a harbour at dawn. moody film look", style: "moody film look" }] } },
+      ...(upstream as unknown as unknown[]).filter((a) => (a as { stage: string }).stage !== "beats")] as never;
+    const [u] = await stage.plan(styled, ctx("hero"));
+    expect(u!.input.prompt).toBe(motionPrompt("a harbour at dawn"));
+  });
 });

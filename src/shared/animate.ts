@@ -53,10 +53,32 @@ export const SLOW_AFTER_MS = 3000;
  */
 const KEEP_IT = "The main subject stays in place. Static camera, locked-off tripod shot. Same scene throughout, no new objects.";
 
-/** The picture's description (its image prompt) plus the same locked-camera suffix. */
-export function motionPrompt(description: string): string {
-  const d = description.trim();
-  return `${d}${/[.!?]$/u.test(d) ? "" : "."} ${KEEP_IT}`;
+/**
+ * Event wording an image prompt may carry ("as it lifts off violently"): the clip must never
+ * be asked for it (ADR 0029). Generic motion-event verbs only, never topic words.
+ * ponytail: a verb list; a model rewriting the description to its ambient motion replaces it if events slip through.
+ */
+const EVENT = /\b(?:lift(?:s|ing|ed)? off|take(?:s)? off|taking off|launch(?:es|ing|ed)?|(?:fl(?:y|ies|ying)|walk(?:s|ing)?|run(?:s|ning)?|driv(?:e|es|ing)|ride(?:s)?|riding) (?:away|off|into)|explod(?:e|es|ing)|collaps(?:e|es|ing)|crash(?:es|ing)? (?:into|down)|(?:leave|leaves|leaving) the frame)\b/iu;
+/** A clause that narrates what happens next: "as it ...", "while they ...". */
+const WHILE = /\s*,?\s+\b(?:as|while|before|after|until|when)\s+(?:it|they|he|she|we|the|its|their)\b.*$/iu;
+
+/** The picture's description minus the beat's recorded look and any event, as one sentence. */
+function stillOf(description: string, style?: string): string {
+  let d = description.trim();
+  if (style !== undefined && style.trim() !== "" && d.endsWith(style.trim())) d = d.slice(0, -style.trim().length);
+  const clauses = d.replace(/[\s.!?]+$/u, "").split(/\s*[;,]\s*/u).map((c) => c.replace(WHILE, ""));
+  const kept: string[] = [];
+  for (const c of clauses) {
+    const at = c.search(EVENT);
+    if (at >= 0) { const head = c.slice(0, at).replace(/\s+(?:that|which|and|who)\s*$/iu, "").trim(); if (head !== "" && kept.length === 0) kept.push(head); break; }
+    if (c.trim() !== "") kept.push(c.trim());
+  }
+  return kept.join(", ").replace(/[\s.!?]+$/u, "");
+}
+
+/** The picture's description (its image prompt, without its look or any event) plus the same locked-camera suffix. */
+export function motionPrompt(description: string, style?: string): string {
+  return `${stillOf(description, style)}. ${KEEP_IT}`;
 }
 
 /**

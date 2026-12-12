@@ -74,6 +74,29 @@ describe("the motion prompt", () => {
   test("locks the camera: no push-in, no pan (the shot's own move is drawn on the clip, i2v #8)", () => {
     expect(motionPrompt("x")).not.toMatch(/push-in|pan|zoom/u);
   });
+  test("the image prompt's event never reaches the clip: an 'as it ...' clause and event verbs are cut (run b-loop real run)", () => {
+    const style = "cinematic still, muted colour grade, shallow depth of field, natural light";
+    const p = motionPrompt(`A close-up of a rocket on a launchpad with flames and smoke erupting from the base as it lifts off violently.. ${style}`, style);
+    expect(p).toBe("A close-up of a rocket on a launchpad with flames and smoke erupting from the base. The main subject stays in place. " +
+      "Static camera, locked-off tripod shot. Same scene throughout, no new objects.");
+  });
+  test("event verbs are cut where they start, leaving the subject and its ambient motion", () => {
+    const cases: Array<[string, string]> = [
+      ["A rocket launches into the sky, trailing smoke", "A rocket"],
+      ["A knight on a horse, banners waving, while they ride into battle", "A knight on a horse, banners waving"],
+      ["Waves crash on a cliff; a gull takes off from the rocks", "Waves crash on a cliff"],
+      ["A tower collapses in a cloud of dust", "A tower"],
+      ["A man walks away from a burning car", "A man"],
+      ["Steam rises from a cup of tea", "Steam rises from a cup of tea"],
+    ];
+    for (const [image, kept] of cases) expect(motionPrompt(image)).toStartWith(`${kept}. The main subject`);
+  });
+  test("the image look is stripped by its source (the beat's recorded style), and never a double full stop", () => {
+    expect(motionPrompt("a harbour at dawn. moody film look", "moody film look")).toStartWith("a harbour at dawn. The main");
+    expect(motionPrompt("a harbour at dawn...")).not.toContain("..");
+    // A style the beat did not record is not guessed at.
+    expect(motionPrompt("a harbour at dawn. moody film look")).toStartWith("a harbour at dawn. moody film look. The main");
+  });
   test("is the same for every picture apart from the description: no events, no topic words", () => {
     const tail = (s: string) => motionPrompt(s).slice(s.length);
     expect(tail("a rocket on its pad")).toBe(tail("a bowl of soup"));

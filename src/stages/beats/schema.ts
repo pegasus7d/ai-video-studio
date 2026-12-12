@@ -13,6 +13,8 @@ export const BeatsOut = z.strictObject({
     index: z.number().int().nonnegative(),
     text: z.string().min(1),
     imagePrompt: z.string().optional(),
+    /** The look appended to `imagePrompt` (". <style>"): recorded so image-to-video can leave it out (ADR 0030). */
+    style: z.string().optional(),
     /** What the narrator does on this line, when the film has one (plan 07 §4.3). */
     gesture: Gesture.optional(),
   })).min(1),
