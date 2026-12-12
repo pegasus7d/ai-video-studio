@@ -7,8 +7,17 @@ export type EditOp =
   | { op: "retime"; shot: string; seconds: number }
   | { op: "cut"; shot: string }
   | { op: "caption"; shot: string; ordinal: number; was: string; text: string }
-  | { op: "motion"; shot: string; preset: "still" | "zoomIn" | "zoomOut" | "panLeft" | "panRight" }
-  | { op: "level"; shot: string; gainDb: number };
+  | { op: "motion"; shot: string; preset: "still" | "zoomIn" | "zoomOut" | "panLeft" | "panRight"; push?: number }
+  | { op: "level"; shot: string; gainDb: number }
+  | ClipOp;
+
+/** A footage film's clip ops (src/core/clip-ops.ts), as far as the UI reads them: the verb and its target. */
+export interface ClipOp {
+  op: "trim" | "split" | "move" | "delete" | "speed" | "place" | "transition" | "audio" | "cut_words";
+  clip?: string; into?: string; over?: string; asset?: string; after?: string; edge?: string; slot?: string; kind?: string;
+  toMs?: number; atMs?: number; rate?: number; seconds?: number; ms?: number; gainDb?: number; keep?: boolean;
+  remove?: string | { fromMs: number; toMs: number };
+}
 
 export interface ShotFacts {
   id: string;

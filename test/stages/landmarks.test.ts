@@ -5,7 +5,7 @@ import shots from "@stages/shots/stage.ts";
 
 const clip = (i: number, name: string) => ({
   stage: "ingest", unitId: `ingest-000${i}`,
-  out: { clipPath: `/store/ingest/${name}.mov`, durationMs: 5000, fps: 30, vfr: false,
+  out: { name: `${name}.mov`, clipPath: `/store/ingest/${name}.mov`, durationMs: 5000, fps: 30, vfr: false,
     width: 1080, height: 1920, rotation: 0, hasAudio: true },
 });
 const upstream = [clip(1, "b"), clip(0, "a"), { stage: "compose", unitId: "compose-0000", out: {} }] as never;

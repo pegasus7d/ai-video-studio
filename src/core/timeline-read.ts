@@ -44,3 +44,8 @@ export function filmFromArtifact(out: ComposeOut | null | undefined): Timeline |
   }
   return undefined;
 }
+
+/** A film whose base track is clips: what the clip ops, the cutter and the footage checks take. */
+export function isFootage(t: Timeline): t is Extract<Timeline, { version: 2 }> {
+  return t.version === 2 && t.segments.some((s) => s.shots.some((sh) => sh.elements.some((e) => e.kind === "video" && e.z === 0)));
+}

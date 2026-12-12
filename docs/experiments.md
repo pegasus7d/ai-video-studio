@@ -547,6 +547,71 @@ the easiest content for JPEG and h264: real phone footage was not run. A first r
 corpus reported "256 frames off" on the 10 s clip in both arms — the index colour had two
 digits and wrapped at 256; fixed in the corpus, not in the renderer.
 
+## Can a 7B edit footage across clips from a sentence? (`clip-edit`, plan 07 S7)
+
+Corpus `evals/clip-edit/`: thirty instructions over one footage film of three clips — a
+talking intro (14 s), a beach clip with a long pause (20 s), a silent drone shot (12 s) —
+with hand-written word timings (no Whisper in the loop). Each case is a predicate over the
+FILM the staged ops make, plus the clips it is about: a staged change to any other clip is
+`collateral` and fails the case even when its predicate holds. Three cases are vague or
+impossible ("make it better", "add some music under it"); a question passes them.
+
+**Baseline by construction: 0/30.** Before S7 a footage film could not be edited at all:
+`EditOp` had no clip verb, and `read_timeline`, `check_film` and the chat refused the film.
+
+**Oracle first: 30/30** (`bun run eval clip-edit --caller oracle`, and a test in `check`).
+The predicates discriminate: answering every case with a question scores 3/30, and giving
+each case the next case's answer scores 3/30, with every failure named (refused, collateral,
+wrong-target).
+
+| date | corpus | model | change | before (min/med/max) | after | verdict |
+|---|---|---|---|---|---|---|
+| 2026-12-12 | clip-edit | qwen2.5:7b-instruct | first baseline: the cutter pack, clip schema, preserve-set gate; listing without file names | — | 15/15/16 | gate missed (median ≥ 21, min ≥ 18) |
+| 2026-12-12 | clip-edit | qwen2.5:7b-instruct | listing names each clip's file (`ffmpeg/probe` 1.1.0 records it) | 15/15/16 | **22/23/23** | score gate met (median ≥ 21, min ≥ 18); collateral 5 and refused 5 over 25 runs, not 0 — **missed** |
+
+Baseline failures over five runs: collateral 35 · wrong-target 20 · asked-when-clear 10 ·
+refused 8. Ten of run 1's fifteen misses name a clip by what is in it — "the drone shot",
+"the beach clip" — and the listing showed `clip-0002 … no sound` but not that it was
+`drone.mp4`. A collateral here is mostly that: the op landed on the wrong clip. The
+`collateral` count is therefore the wrong-clip rate as well as the shotgun rate; the
+preserve-set gate refuses it in the product only when the instruction names clips by
+number or id.
+
+**Does Whisper keep fillers?** (`scripts/experiments/whisper-fillers.ts`) Kokoro speaks ten
+sentences carrying eleven fillers; `mlx_stt.py` (whisper-small) transcribes each twice.
+
+| prompt | fillers kept | words |
+|---|---|---|
+| none | 9/11 | 86 |
+| the provider's disfluent prompt (default) | 10/11 | 87 |
+
+Both lost the one "Hmm". Synthetic speech, so an upper bound on phone audio.
+**parakeet-mlx and silero-vad: not measured.** Neither is installed, and
+`sidecars/.venv` is shared with the main checkout, so installing them from a slice branch
+would change another checkout's environment. `cut_words silences` reads word gaps from the
+transcript instead of a VAD.
+
+**Owed (pending — batch eval).** Ablations, each behind `--give` and none with `--accept`,
+so none moves the baseline. Run one at a time under the shared heavy lock.
+
+| experiment | question | command | result |
+|---|---|---|---|
+| one pack vs two | does one merged editor+cutter pack (both op vocabularies) do as well as the cutter alone? | `bun run eval clip-edit --give one-pack --repeat 3` | pending — batch eval |
+| tool hint | does naming the tool in the prompt change the score? | `bun run eval clip-edit --give tool --repeat 1` | pending — batch eval |
+| target hint | how much is choosing the clip worth (the target is given)? | `bun run eval clip-edit --give target --repeat 1` | pending — batch eval |
+| no examples | what do the pack's six examples buy? | `bun run eval clip-edit --give no-examples --repeat 1` | pending — batch eval |
+| fillers on parakeet-mlx | does parakeet keep more fillers than Whisper (10/11)? | needs `parakeet-mlx` in the sidecar venv first, then a provider; not built | pending — batch eval |
+
+With names, five runs fail on: wrong-target 16 · asked-when-clear 11 · refused 5 ·
+collateral 5. What is left is counting and arithmetic, not naming: "move clip 1 to the end"
+(1-based numbering against `clip-0000`), "cut the intro down to the first 5 seconds" and
+"drop the last 4 seconds" (a source-time `toMs` the model must compute), "split in half and
+put the drone in between" (two dependent ops), and two questions where the instruction was
+clear.
+
+Remaining: one three-clip film; instructions written by the builder, not by people;
+`match_loudness` not built; scored on the Timeline, not on a render.
+
 ## Does a drawn narrator's mouth keep time with the voice? (`character`, plan 07 S11)
 
 `bun run scripts/experiments/character.ts [--rhubarb <bin>] [--browser]` — 20 real
@@ -724,6 +789,9 @@ the `repaired`/`measure` columns — off by default, each one measurable by `--w
 **Found on the way (not this slice's to fix):** `fixFor(move_imperceptible)` in
 `src/shared/film-check/fixes.ts` returns `zoomIn`, which does not clear the finding on any shot
 over ~7 s on this film — the presets' travel is fixed, so `MECHANICAL` overstates it.
+*Fixed on `fix-zoom`:* the fix now sizes a `push` to the shot and canvas (cleared at 12–30 s on
+1920×1080, 1080×1920, 1280×720 in `test/shared/fixes.test.ts`); past half the frame — ~47 s at
+1920, ~31 s at 1280 — it offers no op rather than one that would not clear the finding.
 
 `remaining`: one film; shot edits only (S7's clip verbs and `combine-two-clips` tasks wait);
 the measure is the timeline check, not pixels; the next lever the numbers point at is telling
@@ -805,5 +873,5 @@ with the `mock-track` analysis providers — the keys are the stages', not the p
 | date | corpus | model | change | before | after | verdict | remaining |
 |---|---|---|---|---|---|---|---|
 | — | react (5) | `mediapipe/tasks` 1.0.0 → bake | `star-particles` defaults, placed at each reach `read_tracks` finds | none (nothing reacted) | **pending — batch eval** | — | `until mkdir ~/Lab/avs-wt/.heavy-lock 2>/dev/null; do sleep 30; done; trap "rmdir ~/Lab/avs-wt/.heavy-lock" EXIT; bun run scripts/experiments/react.ts` (or `--reuse` after the `track` rows above have run, to read their tracks and load no model). Without labels it reports reaches found, fire time and the share that left; the ±3-frame gate needs `reachMs` in `evals/react/cases.json` |
-| — | react (5) | — | a full render of one effect on a real clip, looked at | — | **pending — batch eval** | — | the same lock line, then `bun run src/cli/index.ts run <dir-with-video/> --profile track`, stage `{"op":"effect","block":"star-particles","clip":0,"fromMs":<a reach from read_tracks>,"seconds":3}` through `avs tool propose_edit`, render, and `avs diff` against the plain run: the stars must scatter at the reach and pass behind the person |
+| — | react (5) | — | a full render of one effect on a real clip, looked at | — | **pending — batch eval** | — | the same lock line, then `bun run src/cli/index.ts run <dir-with-video/> --profile track`, stage `{"op":"effect","block":"star-particles","clip":"clip-0000","fromMs":<a reach from read_tracks>,"seconds":3}` through `avs tool propose_edit`, render, and `avs diff` against the plain run: the stars must scatter at the reach and pass behind the person |
 

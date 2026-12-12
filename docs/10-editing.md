@@ -48,7 +48,6 @@ offering fewer.
 | `caption` | `in shot 2 change "forgot" to "lost"` | one cue, guarded by `was` |
 | `title` | `{"op":"title","shot":"shot-0002","text":"Camp VI","as":"lower-third"}` | a block over that shot, carried by its retime or cut; `as` is `title-card`, `lower-third` or `quote` |
 | `overlay` | `{"op":"overlay","block":"stat-counter","at":7.2,"seconds":3,"params":{"value":8600}}` | a block in film seconds, above every shot (ADR 0022) |
-| `effect` | `{"op":"effect","block":"star-particles","clip":0,"fromMs":1500,"seconds":4,"params":{"count":150}}` | a reactive block on one clip of a footage film, bound to that clip's measured hands and matte (ADR 0025) |
 
 `title` and `overlay` are motion graphics: a block from `compositions/blocks/`, named
 and filled with typed values (`avs tool find_block` lists them with their ranges). The
@@ -58,19 +57,57 @@ block cannot run for, an overlay past the end, and a block not drawn for the can
 Neither has a sentence form in the deterministic parser, and the local 7B is not
 offered them yet; a host director or `propose_edit` stages them as JSON.
 
-`effect` is for footage measured under `--profile track` (or `analyze`). Its block
-declares what it `follows`; compose binds the clip's `landmarks` to it and, for a
-`sandwich` block such as `star-particles`, draws it in three layers — the stars behind
-the person, the person again through the clip's matte, the stars in front. `checkOp`
-refuses it with `no-track` when the clip has no resolved landmarks or matte, and with
-`past-the-end` when `fromMs + seconds` runs past the clip; `overlay` refuses a block
-that follows a track (`no-track`), since it has no clip to bind to. A stale one (the clip since
-re-analysed to nothing) is drawn without what it lost and `track_unresolved` says so;
-`effect_over_face` and `matte_flicker` are the other two rules it has.
+`overlay` refuses a block that follows a track (`no-track`): it has no clip to bind
+to — use the clip op `effect` below.
 
 **Not `move`** — shots are placed by narration, not freely positioned.
 **Not front-trim** — `AudioTrack` has no in-point, so speech cannot be trimmed. A
 `retime` shorter than its narration is refused rather than clipped.
+
+### Footage: clip ops (plan 07 §4.4, S7)
+
+A footage film (`--profile footage`) is edited with a second, closed vocabulary
+(`src/core/clip-ops.ts`), and **code picks which**: a film whose base track is video goes
+to the `cutter` pack, a narrated one to the `editor`. Targets are the stable ids
+`read_timeline` lists — `clip-0001` (its number is the order the clips were supplied
+in, so it survives a reorder), `clip-0001.1` after a split, `pip-1` for an overlay.
+
+| Verb | Example | What it changes |
+|---|---|---|
+| `trim` | `cut the first 2 seconds of clip 1` | one edge, as a time in the clip's SOURCE; later clips ripple |
+| `split` | `split clip 2 at 10 seconds` | one clip becomes two (`clip-0001`, `clip-0001.1`) |
+| `move` | `put the drone shot first` | order; `after` is a clip id or `start` |
+| `delete` | `remove clip 2` | the clip (or overlay); the gap closes; overlays on it go too |
+| `speed` | `play clip 2 in slow motion` | rate 0.25–4; kept sound plays at 1x only, so it is dropped |
+| `place` | `show clip 3 in the top left of clip 2` | a silent video overlay in a named slot, over a clip, moving with it |
+| `transition` | `crossfade into the beach clip` | the boundary into a clip; refused if it eats half the clip before |
+| `audio` | `mute the beach clip` | keep or drop a clip's own sound, and its level |
+| `effect` | `{"op":"effect","clip":"clip-0001","block":"star-particles","fromMs":1500,"seconds":4,"params":{"count":150}}` | a reactive block on the clip, bound to its measured hands and matte (ADR 0025); changes no clip |
+| `cut_words` | `cut the ums from the intro` | `fillers`, `silences` (> 0.7 s), the exact words, or a source range — never inside a word |
+
+Every batch is applied to the film it was read against (`checkClipOps`), all or none,
+then the **preserve-set gate** diffs before and after: if the instruction names clips
+("clip 2", "the last clip", `clip-0001`), a change to any other clip is refused as
+`collateral`; if it names none, a change outside the clips the ops target is. Refusals
+carry stable codes (`overrun`, `inside-word`, `overlap`, `collateral`, …). The ops are
+stored in the same edit graph; `foldLog` keeps them as an ordered `Edits.clips`, and
+compose replays them on the clips as ingested, so an undo is still a cache hit.
+
+The base track is a sequence, so a trim cannot overlap a neighbour by construction —
+the overlap a clip op can cause is an overlay outliving its clip, which is refused.
+`match_loudness` is not built.
+
+`effect` is for footage measured under `--profile track` (or `analyze`). Its block
+declares what it `follows`; compose binds the clip's `landmarks` to it after the clip
+ops are folded and, for a `sandwich` block such as `star-particles`, draws it in three
+layers — the stars behind the person, the person again through the clip's matte, the
+stars in front. Tracks belong to the SOURCE clip, so `clip-0001.1` after a split reads
+`clip-0001`'s on its own in-point. It is refused `overrun` when `fromMs + seconds`
+runs past the clip, and `no-track` (`checkEffect`, in `propose_edit`) when the source
+has no resolved landmarks or matte. A stale one (a later trim leaves its window
+outside the clip) is dropped; one whose tracks were re-measured to nothing is drawn
+without them and `track_unresolved` says so; `effect_over_face` and `matte_flicker` are
+its other two rules.
 
 Durations are **absolute**. `shot 2 = 7s` lands in one pass; "a bit longer" invites a
 second guess and then a third. A relative instruction is resolved against the shot's
@@ -148,6 +185,8 @@ units would make it seconds; that is not built, and until it is, the UI should s
 
 ## Not built
 
+- **A deterministic parser for clip ops.** A footage film's instruction always goes to
+  the `cutter` (`/edits/resolve` answers `needsModel`).
 - **The model half.** `JsonSchema` in `shared/ollama.ts` cannot express `enum` or
   `anyOf`, so an op union cannot be constrained today. That is the prerequisite.
 - **Editing narration text.** `BeatsOut` is read by four separate `plan()` calls, so an

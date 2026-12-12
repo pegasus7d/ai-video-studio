@@ -1,4 +1,4 @@
-import type { Edits } from "@core/edits.ts";
+import type { ClipOp } from "@core/clip-ops.ts";
 import { loadBlocks } from "@core/block.ts";
 import { TimelineV2, type Timeline } from "@core/timeline.ts";
 import type { Element } from "@core/timeline-elements.ts";
@@ -21,28 +21,28 @@ export type ClipAnalysis = Readonly<Record<string, { readonly landmarks?: string
 
 const FULL = { x: 0, y: 0, w: 1, h: 1 };
 const Z = 10;
-const pad = (n: number) => String(n).padStart(4, "0");
 
-export function withEffects(t: Timeline, edits: Edits | undefined, analysis: ClipAnalysis = {}): Timeline {
-  if (t.version !== 2 || edits?.effects === undefined) return t;
+export function withEffects(t: Timeline, clipOps: ReadonlyArray<ClipOp> | undefined, analysis: ClipAnalysis = {}): Timeline {
+  const effects = (clipOps ?? []).flatMap((o) => (o.op === "effect" ? [o] : []));
+  if (t.version !== 2 || effects.length === 0) return t;
   const seg = t.segments[0];
   if (seg === undefined) return t;
   const blocks = loadBlocks();
   const assets: Record<string, string> = { ...t.assets };
   const els: Element[] = [];
 
-  for (const [i, fx] of edits.effects.entries()) {
-    const clipId = `clip-${pad(fx.clip)}`;
-    const shot = seg.shots.find((s) => s.id === clipId);
+  for (const [i, fx] of effects.entries()) {
+    const shot = seg.shots.find((s) => s.id === fx.clip);
     const video = shot?.elements.find((e) => e.kind === "video");
     const block = blocks.get(fx.block);
     // Stale (the clip since cut, the window past its end) or unknown: costs its own effect only.
     if (shot === undefined || video?.kind !== "video" || block === undefined || fx.fromMs >= shot.durationMs) continue;
-    const a = analysis[clipId] ?? {};
+    // Measured per SOURCE clip: a split or trimmed `clip-0001.1` reads `clip-0001`'s tracks, on its own in-point.
+    const a = analysis[video.assetId] ?? {};
     const tracks: Record<string, string> = {};
     if (a.landmarks !== undefined) {
-      assets[`landmarks-${pad(fx.clip)}`] = a.landmarks;
-      for (const slot of Object.keys(block.manifest.follows)) tracks[slot] = `landmarks-${pad(fx.clip)}`;
+      assets[`landmarks-${video.assetId}`] = a.landmarks;
+      for (const slot of Object.keys(block.manifest.follows)) tracks[slot] = `landmarks-${video.assetId}`;
     }
     const startMs = shot.startMs + fx.fromMs;
     const durationMs = Math.min(Math.round(fx.seconds * 1000), shot.durationMs - fx.fromMs);
@@ -52,10 +52,10 @@ export function withEffects(t: Timeline, edits: Edits | undefined, analysis: Cli
       sync: {}, tracks, tracksInMs: video.inMs + fx.fromMs, ...(layer === undefined ? {} : { layer }), z, ...at,
     });
     if (!block.manifest.sandwich || a.matte === undefined) { els.push(half(undefined, Z + 2)); continue; }
-    assets[`matte-${pad(fx.clip)}`] = a.matte;
+    assets[`matte-${video.assetId}`] = a.matte;
     els.push(half("behind", Z), {
       id: `effect-${i}-person`, kind: "video", assetId: video.assetId, inMs: video.inMs + fx.fromMs, rate: video.rate,
-      fit: video.fit, keepAudio: false, matte: `matte-${pad(fx.clip)}`, z: Z + 1, ...at,
+      fit: video.fit, keepAudio: false, matte: `matte-${video.assetId}`, z: Z + 1, ...at,
     }, half("front", Z + 2));
   }
 
@@ -63,7 +63,7 @@ export function withEffects(t: Timeline, edits: Edits | undefined, analysis: Cli
   return TimelineV2.parse({ ...t, assets, segments: t.segments.map((s, i) => (i === 0 ? { ...s, overlays: [...s.overlays, ...els] } : s)) });
 }
 
-/** Per clip (`clip-0000`), the analyses a run used that resolved anything: what `effect` is checked against. */
+/** Per source clip (`clip-0000`), the analyses a run used that resolved anything: what `effect` is checked against. */
 export function resolvedTracks(used: ReadonlyArray<Artifact>): Map<string, Set<"landmarks" | "matte">> {
   const out = new Map<string, Set<"landmarks" | "matte">>();
   for (const a of used) {

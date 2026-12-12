@@ -1,11 +1,13 @@
 import { Hono } from "hono";
 import { join } from "node:path";
 import { createDb } from "@core/db/client.ts";
-import { timelineFromArtifact } from "@core/timeline-read.ts";
-import { artifactsUsedBy } from "@core/manifest.ts";
-import { shotFacts, type TimelineLike } from "@api/edit-graph.ts";
+import { isFootage } from "@core/timeline-read.ts";
+import { filmOf, timelineOf } from "@api/film-of.ts";
+import { shotFacts } from "@api/edit-graph.ts";
+import { downgrade } from "@core/timeline-upgrade.ts";
 import { checkTimeline, TIMELINE_RULES } from "@shared/film-check/timeline.ts";
 import { evidenceOf } from "@shared/film-check/rules.ts";
+import { checkFootage, FOOTAGE_RULES } from "@shared/film-check/footage.ts";
 import { TimelineV1 } from "@core/timeline.ts";
 import { replyTo, type ChatContext } from "@api/chat-reply.ts";
 import { splitNotes } from "@shared/split-notes.ts";
@@ -29,17 +31,13 @@ import * as live from "@api/live.ts";
  */
 const db = (): ReturnType<typeof createDb> => createDb(join("artifacts", "manifest.db"));
 
-function timelineOf(runId: string): TimelineLike | undefined {
-  const compose = artifactsUsedBy(db(), runId).find((a) => a.stage === "compose");
-  return timelineFromArtifact(compose?.out as never) as TimelineLike | undefined;
-}
 
 /** The thread stands on a run; everything else is read from it. */
 function contextFor(runId: string | undefined, head: string | undefined): ChatContext {
   const timeline = runId === undefined ? undefined : timelineOf(runId);
   const busy = live.list().some((r) => r.status === "running");
   return {
-    hasRun: timeline !== undefined,
+    hasRun: timeline !== undefined || (runId !== undefined && filmOf(runId) !== undefined),
     ...(runId === undefined ? {} : { runId }),
     shots: timeline === undefined ? [] : shotFacts(timeline),
     ...(head === undefined ? {} : { head }),
@@ -60,9 +58,13 @@ export function chat(): Hono {
    * and a stored report could disagree with the film it describes.
    */
   app.get("/runs/:id/film-check", (c) => {
-    const timeline = timelineOf(c.req.param("id"));
-    if (timeline === undefined) return c.json({ error: "no timeline for that run" }, 404);
-    const findings = checkTimeline(TimelineV1.parse(timeline));
+    const film = filmOf(c.req.param("id"));
+    if (film === undefined) return c.json({ error: "no timeline for that run" }, 404);
+    if (isFootage(film)) {
+      const findings = checkFootage(film);
+      return c.json({ findings, evidence: evidenceOf(FOOTAGE_RULES, findings) });
+    }
+    const findings = checkTimeline(TimelineV1.parse(downgrade(film)));
     return c.json({ findings, evidence: evidenceOf(TIMELINE_RULES, findings) });
   });
 
@@ -171,12 +173,14 @@ export function chat(): Hono {
         }
         // Answered at once with an id; the work goes on behind it and the browser
         // watches. Eight seconds of a blank screen is the whole complaint.
+        const film = filmOf(runId as string);
         const turnId = startDirector({
           director: door.director as string,
           ...(named?.model === undefined ? {} : { model: named.model }),
           request: reply.instruction,
           runId: runId as string,
           shots: chatContext.shots,
+          ...(film === undefined ? {} : { film }),
           ...(head === undefined ? {} : { head }),
         });
         return c.json({ kind: "thinking", turnId }, 202);

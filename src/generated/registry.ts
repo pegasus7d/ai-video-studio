@@ -19,6 +19,7 @@ import sttStage from "@stages/stt/stage.ts";
 import imageStage from "@stages/image/stage.ts";
 import musicStage from "@stages/music/stage.ts";
 import ingestStage from "@stages/ingest/stage.ts";
+import transcribeStage from "@stages/transcribe/stage.ts";
 import lipsyncStage from "@stages/lipsync/stage.ts";
 import landmarksStage from "@stages/landmarks/stage.ts";
 import matteStage from "@stages/matte/stage.ts";
@@ -40,6 +41,8 @@ import imageMlxFlux2Klein from "@providers/image/mlx-flux2-klein.ts";
 import imageMock from "@providers/image/mock.ts";
 import musicFfmpegBed from "@providers/music/ffmpeg-bed.ts";
 import ingestFfmpegProbe from "@providers/ingest/ffmpeg-probe.ts";
+import transcribeMlxWhisperAsr from "@providers/transcribe/mlx-whisper-asr.ts";
+import transcribeMockTranscribe from "@providers/transcribe/mock-transcribe.ts";
 import lipsyncEnvelopeRms from "@providers/lipsync/envelope-rms.ts";
 import landmarksMediapipeTasks from "@providers/landmarks/mediapipe-tasks.ts";
 import landmarksMockLandmarks from "@providers/landmarks/mock-landmarks.ts";
@@ -60,6 +63,7 @@ export const STAGES: ReadonlyArray<Stage<StageKind>> = [
   imageStage,
   musicStage,
   ingestStage,
+  transcribeStage,
   lipsyncStage,
   landmarksStage,
   matteStage,
@@ -83,6 +87,8 @@ export const PROVIDERS = [
   imageMock,
   musicFfmpegBed,
   ingestFfmpegProbe,
+  transcribeMlxWhisperAsr,
+  transcribeMockTranscribe,
   lipsyncEnvelopeRms,
   landmarksMediapipeTasks,
   landmarksMockLandmarks,

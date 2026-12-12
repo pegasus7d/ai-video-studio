@@ -46,13 +46,16 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `Stage<K>` | interface | `src/core/stage.ts` | — | defined |
 | `RunContext` | interface | `src/core/run-context.ts` | — | defined |
 | `Backend` | zod + type | `src/core/provider.ts` | — | defined |
-| `EditOp` | zod + type | `src/core/edits.ts` | — | defined |
-| `ShotOp` | type | `src/core/edits.ts` | `EditOp` (all but `overlay`) | defined |
+| `EditOp` | zod + type | `src/core/edits.ts` | `NarratedOp` ∪ `ClipOp` | defined |
+| `NarratedOp` | zod + type | `src/core/edits.ts` — the ops on a narrated film: its shots, plus blocks placed in film time | — | defined |
+| `ShotOp` | type | `src/core/edits.ts` | `NarratedOp` (all but `overlay`) | defined |
+| `ClipOp` / `ClipOpInput` / `Slot` | zod + type | `src/core/clip-ops.ts` — the nine ops on a footage film's clips (S7); `Slot` names a picture-in-picture position | `Transition` | defined |
+| `Vocabulary` | type | `src/core/decision.ts` — which op set the decision schema offers (`shots` \| `clips`) | — | defined |
 | `BlockManifest` | zod + type | `src/core/block.ts` | `compositions/blocks/<id>/block.yaml` (ADR 0022) | defined |
 | `BlockVariable` | zod + type | `src/core/block.ts` | `BlockManifest` | defined |
 | `Block` | type | `src/core/block.ts` | `BlockManifest` + `block.html` | defined |
 | `Edits` | zod + type | `src/core/edits.ts` | `KenBurnsRect` | defined |
-| `MOTION` / `MotionPreset` | const + type | `src/core/edits.ts` | `KenBurnsRect` | defined |
+| `MOTION` / `MotionPreset` | const + type | `src/core/edits.ts` | `KenBurnsRect`; a `motion` op's optional `push` (0.01–0.5 of the frame) scales a preset's travel via `pushed()` | defined |
 | `EditNode` | zod + type | `src/core/edit-history.ts` | `EditOp` | defined |
 | `EditGraph` | zod + type | `src/core/edit-history.ts` | `EditNode` | defined |
 
@@ -225,6 +228,7 @@ persisted: they are the shapes of a run in memory.
 | `LiveTurn` | interface | `src/api/director-turns.ts` | a turn in flight, in memory; the durable copy is `tool_calls` (S10: its events, live) | defined |
 | `TurnEvent` | type | `src/api/director-turns.ts` | one `tool_calls` row as stream events, AG-UI names (`RUN_STARTED`, `REASONING_MESSAGE_CONTENT`, `TOOL_CALL_*`, `CUSTOM` run, `RUN_FINISHED`); derived from rows by `src/api/turn-events.ts` | defined (plan 07 S10) |
 | `ShotLike` | interface | `src/shared/film-check/fixes.ts` | the two fields a fix needs from a `Shot` | defined |
+| `CanvasLike` | interface | `src/shared/film-check/fixes.ts` | width/height: `move_imperceptible`'s floor is in px, so its fix's `push` depends on the frame | defined |
 | `Plan` / `Pass` | interface | `src/cli/review.ts` | one review pass: its ops and what it cannot fix | defined |
 | `Verdict` | interface | `src/cli/review.ts` | whether the counts fell, so whether to keep going | defined |
 | `Film` / `Comparison` | interface | `src/cli/compare.ts` | two runs' findings, and whether it got better | defined |
@@ -250,6 +254,9 @@ here so the next person finds the owner instead of writing a second one.
 | `CommandOptions` / `CommandResult` | interface | `src/core/sidecar.ts` | — | defined |
 | `TrackJob` | interface | `src/shared/track-sidecar.ts` | what one analysis provider tells the shared sidecar runner (script, stage, ext, env, job) | defined |
 | `HandSummary` | interface | `src/shared/tracks-summary.ts` | `LandmarkTracks` — share measured, spans in view, reach moments (`read_tracks`) | defined |
+| `ClipCheck` | type | `src/shared/edit-check.ts` — a clip-op batch accepted with its film, or refused with a code | `ClipRefusalCode` | defined |
+| `ClipRefusalCode` | type | `src/shared/clip-apply.ts` — stable codes a clip op is refused with | — | defined |
+| `Range` / `Ranges` | type | `src/shared/clip-words.ts` — source ranges `cut_words` removes, or why it cannot | `Word` | defined |
 | `Baked` / `ParticleParams` / `PathPoint` | interface + type | `src/shared/bake/particles.ts` | the particle bake (S13, ADR 0025): followed point per frame + params in, positions per frame + layer per particle + first push out | defined |
 | `ClipAnalysis` | type | `src/shared/effects.ts` | per clip, the `landmarks`/`matte` paths an `effect` binds to (`ComposeIn.analysis`) | defined |
 | `MatteCoverage` | interface | `src/shared/film-check/effects.ts` | `MatteOut` — fps + per-frame coverage, what `matte_flicker` reads | defined |
@@ -331,6 +338,7 @@ without an import cycle. Render providers consume these and define none of them.
 | `MouthLevel`, `MouthKey` | type | `src/shared/mouth-track.ts` — a mouth track is `MouthKey[]`, change points | defined |
 | `Rig`, `SvgRig`, `LottieRig` | type | `src/shared/character/rig.ts` — `characters/<id>/rig.yaml` loaded and checked against its drawing | defined |
 | `Requirement` | type | `timeline-upgrade.ts` — what a renderer must draw; computed, never stored | defined |
+| `Source`, `Word` | zod + type | `timeline.ts` — a time-based asset's length, sound and transcript (`TimelineV2.sources`, S7) | defined |
 | ~~`Overlay`~~ | — | **not a type** — an overlay is an `Element` in `SegmentV2.overlays`; a second name for the same shape is drift |
 | ~~`AssetMap`~~ | — | **not a type** — inline `assets: Record<string,string>` on `Timeline`; build-two-then-generalize (ADR 0011) |
 
@@ -359,3 +367,4 @@ IO but no provider.
 | `landmarks` (`LandmarksIn`, `LandmarksOut`) | `src/stages/landmarks/schema.ts` re-exports `src/shared/tracks.ts` — one clip in; the tracks file's path, share measured, load ms, peak GB out (S12) | defined |
 | `matte` (`MatteIn`, `MatteOut`) | `src/stages/matte/schema.ts` re-exports `src/shared/tracks.ts` — one clip in; a grey FFV1 mask video and per-frame coverage out (S12) | defined |
 | `TrackFrame`, `LandmarkTracks` | `src/shared/tracks.ts` — the file a `landmarks` artifact points at; an `unresolved` frame carries no hand, by refinement | defined |
+| `transcribe` | `src/stages/transcribe/schema.ts` — an ingested clip with sound in; its words, in source time, out (S7) | defined |

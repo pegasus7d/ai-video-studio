@@ -44,7 +44,7 @@ Instruction: "lose the weakest shot"
   plan           ms       Name the steps you will take, in order, before taking them (at most five).
   probe_video    ms       What a rendered file actually is: length, size, frame rate and how loud it is.
   propose_edit   ms       Stage up to three edit ops against a film; refused ops stage nothing.
-  read_timeline  ms       The shots, their timings and their captions, for a run (default: the latest).
+  read_timeline  ms       The shots (or, for footage, the clips and overlays by stable id), their timings and words, for a run (default: the latest).
   read_tracks    ms       Per clip of a footage film: its cuts, when hands are in view and reach out, and how much each analysis resolved.
   redo_stage     minutes  Re-run one stage of an existing film; everything upstream is reused.
   render         minutes  Re-render a film with the staged edits applied. Reuses whatever did not change.

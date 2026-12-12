@@ -34,7 +34,7 @@ export interface EvalResult {
 }
 
 /** Why a case failed, counted by code into a closed list (E9.3). `stream`: the `stream` corpus's one kind. */
-export type FailureKind = "refused" | "wrong-target" | "asked-when-clear" | "shotgun" | "empty" | "stream";
+export type FailureKind = "refused" | "wrong-target" | "asked-when-clear" | "shotgun" | "empty" | "collateral" | "stream";
 
 /** One run of one corpus. */
 export interface EvalScore {

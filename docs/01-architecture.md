@@ -105,6 +105,7 @@ flowchart LR
   image["<b>image</b><br/>hybrid/photo-or-generate<br/>local/folder<br/>mlx/flux2-klein (heavy 6.5GB)<br/>mock/image"]
   music["<b>music</b><br/>ffmpeg/bed"]
   ingest["<b>ingest</b><br/>ffmpeg/probe"]
+  transcribe["<b>transcribe</b><br/>mlx/whisper-asr<br/>mock/transcribe"]
   lipsync["<b>lipsync</b><br/>envelope/rms"]
   landmarks["<b>landmarks</b><br/>mediapipe/tasks<br/>mock/landmarks"]
   matte["<b>matte</b><br/>mediapipe/selfie<br/>mock/matte<br/>sam2/tiny (heavy 4.5GB)"]
@@ -117,6 +118,7 @@ flowchart LR
   tts --> stt
   beats --> image
   tts --> music
+  ingest --> transcribe
   tts --> lipsync
   stt --> lipsync
   ingest --> landmarks
@@ -127,6 +129,7 @@ flowchart LR
   image --> compose
   music --> compose
   ingest --> compose
+  transcribe --> compose
   lipsync --> compose
   landmarks --> compose
   matte --> compose

@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { createDb } from "@core/db/client.ts";
-import { EditOp } from "@core/edits.ts";
+import { EditOp, isClipOp, type NarratedOp } from "@core/edits.ts";
+import { TimelineV2 } from "@core/timeline.ts";
 import { putEditNode } from "@core/edit-store.ts";
 import { defineTool, MANIFEST } from "@core/tool.ts";
 import { hashJson } from "@core/hash.ts";
 import { describeOp } from "@shared/describe-op.ts";
-import { checkOp } from "@shared/edit-check.ts";
+import { checkClipOps, checkEffect, checkOp } from "@shared/edit-check.ts";
 import { resolvedTracks } from "@shared/effects.ts";
 import { artifactsUsedBy } from "@core/manifest.ts";
 
@@ -40,8 +41,10 @@ export default defineTool({
   },
   input: z.strictObject({
     run: z.string().min(1),
-    facts: z.array(ShotFact).min(1)
-      .describe("The shots as read_timeline reports them."),
+    facts: z.array(ShotFact)
+      .describe("The shots as read_timeline reports them; empty for a footage film."),
+    film: z.unknown().optional()
+      .describe("A footage film's Timeline, as read_timeline reports it: what clip ops are checked against."),
     ops: z.array(EditOp).min(1).max(3)
       .describe("One to three ops. Picking the two shots that matter beats touching every shot."),
     instruction: z.string().min(1).describe("The person's own words, recorded with the ops."),
@@ -53,14 +56,29 @@ export default defineTool({
     described: z.array(z.string()),
     evidence: z.string(),
   }),
-  run: ({ run, facts, ops, instruction, head }, ctx) => {
+  run: ({ run, facts, film, ops, instruction, head }, ctx) => {
     // Every op is checked BEFORE any row is written: a half-applied proposal would
     // leave a history nobody asked for and an undo that steps through it.
-    // An effect is checked against the tracks the run measured (ADR 0025).
-    const film = ops.some((op) => op.op === "effect")
-      ? { tracks: resolvedTracks(artifactsUsedBy(createDb(ctx.dbPath ?? MANIFEST), run)) } : {};
-    const refusals = ops
-      .map((op) => ({ op, refusal: checkOp(op, facts, film) }))
+    const clipOps = ops.filter(isClipOp);
+    if (clipOps.length > 0) {
+      if (clipOps.length < ops.length) throw new Error("mixed: shot ops edit a narrated film, clip ops a footage film; not both at once");
+      const parsed = TimelineV2.safeParse(film);
+      if (!parsed.success) throw new Error("not-footage: clip ops need a footage film (read_timeline it first)");
+      // The whole batch, applied together, then the preserve-set gate (S7).
+      const checked = checkClipOps(parsed.data, clipOps, instruction);
+      if (!checked.ok) throw new Error(`${checked.refusal.code}: ${checked.refusal.message}`);
+      // An effect is also checked against the tracks the run measured (ADR 0025).
+      const effects = clipOps.flatMap((o) => (o.op === "effect" ? [o] : []));
+      if (effects.length > 0) {
+        const tracks = resolvedTracks(artifactsUsedBy(createDb(ctx.dbPath ?? MANIFEST), run));
+        for (const e of effects) {
+          const refused = checkEffect(e, parsed.data, { tracks });
+          if (refused !== undefined) throw new Error(`${refused.code}: ${refused.message}`);
+        }
+      }
+    }
+    const refusals = ops.filter((op): op is NarratedOp => !isClipOp(op))
+      .map((op) => ({ op, refusal: checkOp(op, facts) }))
       .filter((r) => r.refusal !== undefined);
     if (refusals.length > 0) {
       throw new Error(

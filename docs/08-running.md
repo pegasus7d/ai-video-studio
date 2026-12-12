@@ -18,6 +18,15 @@ with "No such filter: subtitles" deep inside a render. `ffmpeg-full` is keg-only
 carries libass, freetype, fontconfig and harfbuzz; the binary is found automatically, or
 set `AVS_FFMPEG`.
 
+**Bun must satisfy `engines.bun` in package.json.** Bun 1.2.17 has its test run
+SIGKILLed late, near the ffmpeg-spawning tests: macOS kills it with EXC_GUARD because it
+closes a file descriptor that was already closed and has since been reused by a guarded
+system descriptor (`~/Library/Logs/DiagnosticReports/bun.exe-*.ips`). 1.4.5 runs green.
+Bun does not enforce `engines`, and `bun run` hands nested `bun` calls to whatever is
+first on PATH, so `bun --version` in one shell proves nothing about another. Check every
+copy with `which -a bun`. `test/scripts/bun-version.test.ts` fails by name when the wrong
+one runs the suite.
+
 ---
 
 ## Running
@@ -115,7 +124,9 @@ It also says why a run exists. A re-render's header names the run it came from, 
 edit node it rendered at, the instruction and the director turn that staged it
 (`runs.from_run`/`from_node`, `edit_nodes.turn_id`). Director turns that concern the run
 (`tool_calls.run_id`: the run a call started, else the one it read or changed) appear
-in time order, before the stages or after them, with every tool call and refusal.
+in time order, before the stages or after them, with every tool call and refusal — and,
+for loop v2, what code repaired in a call (`repaired: shot 2 read as shot-0001`) and the
+goal's measure after each `look` (`measure 17`; 0 is the goal met).
 
 `--unit` is the one to learn. It resolves `parents` to `stage/unit`, and because an
 artifact id *is* the content hash of its input, that walks the exact lineage of what
@@ -226,8 +237,8 @@ image time — and `00-overview` ranks script, voice and pacing *above* images a
 ## Measuring an agent or a corpus
 
 `bun run eval <corpus>` is the one entry point; the corpora are rows in
-`scripts/eval-corpora.ts` (`edit`, `orchestrate`, `narrator`, `shot-designer`; an agent
-id such as `editor` finds its corpus). Each corpus lives in `evals/<id>/` with a README saying how
+`scripts/eval-corpora.ts` (`edit`, `orchestrate`, `clip-edit`, `locate`, `narrator`, `shot-designer`;
+an agent id such as `editor` or `cutter` finds its corpus). Each corpus lives in `evals/<id>/` with a README saying how
 its cases were chosen.
 
 ```bash
@@ -242,7 +253,12 @@ bun run eval edit --with why             # the decision schema leads with a one-
 bun run eval orchestrate --repeat 5      # the director loop: 15 tasks + 5 bias probes
 bun run eval stream --caller oracle      # six edit turns over the SSE route, replayed from rows
 bun run eval stream                      # the same with qwen saying why (the chat's live view)
+bun run eval clip-edit --caller oracle   # the footage corpus: 30 clip instructions, must be 30/30
+bun run eval clip-edit --give one-pack   # the editor's and cutter's vocabularies in one prompt
 ```
+
+`clip-edit` also counts **collateral** — a staged change to a clip the case is not about
+— as a failure even when the case's own predicate holds.
 
 `--with` adds loop v2's parts (plan 07 §4.5) to the shipping loop one at a time:
 `repair` fixes small slips in an op before `checkOp` judges it, `look` gives the turn a

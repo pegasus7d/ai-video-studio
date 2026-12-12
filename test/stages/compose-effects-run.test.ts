@@ -18,7 +18,7 @@ import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
 const dir = mkdtempSync(join(tmpdir(), "avs-effect-run-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const db = createDb(join(dir, "manifest.db"));
-const effect = (count: number) => foldLog([{ op: "effect", block: "star-particles", clip: 0, fromMs: 500, seconds: 1, params: { count } }]);
+const effect = (count: number) => foldLog([{ op: "effect", block: "star-particles", clip: "clip-0000", fromMs: 500, seconds: 1, params: { count } }]);
 let first: RunResult;
 let restyle: RunResult;
 

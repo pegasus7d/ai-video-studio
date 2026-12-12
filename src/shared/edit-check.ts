@@ -1,6 +1,10 @@
-import { TITLE_AS, type EditOp } from "@core/edits.ts";
+import { TITLE_AS, type NarratedOp as EditOp } from "@core/edits.ts";
 import { badParam, fitsCanvas, loadBlocks, tracksNeeded, type Block } from "@core/block.ts";
 import type { ShotFacts } from "@shared/edit-parse.ts";
+import type { ClipOp, ClipOpInput } from "@core/clip-ops.ts";
+import type { TimelineV2 } from "@core/timeline.ts";
+import { applyClipOps, ClipRefusal, type ClipRefusalCode } from "@shared/clip-apply.ts";
+import { collateral, mentionedClips, targetsOf } from "@shared/preserve-set.ts";
 
 /**
  * Can this edit be applied? Answered before it is staged.
@@ -32,7 +36,7 @@ export interface FilmFacts {
   /** Absent: the canvas fit is not checked here, and compose's own parse is the last word. */
   readonly canvas?: { readonly width: number; readonly height: number };
   readonly blocks?: ReadonlyMap<string, Block>;
-  /** Per clip (shot id), the analyses with a resolved artifact. Absent: none are, and every `effect` that follows something is refused. */
+  /** Per source clip (`clip-0000`), the analyses with a resolved artifact. Absent: none are, and every `effect` that follows something is refused. */
   readonly tracks?: ReadonlyMap<string, ReadonlySet<"landmarks" | "matte">>;
 }
 
@@ -48,7 +52,6 @@ export function checkOp(op: EditOp, shots: ReadonlyArray<ShotFacts>, film: FilmF
     }
     return checkBlock(op.block, op.params, op.seconds, film, false);
   }
-  if (op.op === "effect") return checkEffect(op, shots, film);
   const shot = shots.find((s) => s.id === op.shot);
   if (shot === undefined) {
     // The fold drops these quietly, which is right for a STALE edit replayed against
@@ -90,6 +93,31 @@ export function checkOp(op: EditOp, shots: ReadonlyArray<ShotFacts>, film: FilmF
 }
 
 /**
+ * Clip ops (S7): applied to the film they were read against, then the preserve-set
+ * gate. All or none — the first refusal answers for the batch.
+ */
+export type ClipCheck =
+  | { readonly ok: true; readonly timeline: TimelineV2 }
+  | { readonly ok: false; readonly refusal: { readonly code: ClipRefusalCode; readonly message: string } };
+
+export function checkClipOps(film: TimelineV2, ops: ReadonlyArray<ClipOpInput>, instruction = ""): ClipCheck {
+  try {
+    const after = applyClipOps(film, ops);
+    const named = mentionedClips(instruction, film);
+    const scope = named.size > 0 ? named : targetsOf(ops);
+    const stray = collateral(film, after, scope);
+    if (stray.length > 0) {
+      return { ok: false, refusal: { code: "collateral",
+        message: `That also changes ${stray.join(", ")}, which the instruction did not name (it names ${[...scope].join(", ")}).` } };
+    }
+    return { ok: true, timeline: after };
+  } catch (err) {
+    if (err instanceof ClipRefusal) return { ok: false, refusal: { code: err.code, message: err.message } };
+    throw err;
+  }
+}
+
+/**
  * A block, its values and its length, against its manifest. A title lasts its shot but
  * no longer than the block may (compose clips it the same way), so only a shot too
  * SHORT for the block refuses it.
@@ -120,20 +148,19 @@ function checkBlock(id: string, params: Readonly<Record<string, unknown>>, secon
   return undefined;
 }
 
-/** A reactive block on a clip: inside the clip, and every track it follows resolved (ADR 0025). */
-function checkEffect(op: Extract<EditOp, { op: "effect" }>, shots: ReadonlyArray<ShotFacts>, film: FilmFacts): OpRefusal | undefined {
-  const id = `clip-${String(op.clip).padStart(4, "0")}`;
-  const clip = shots.find((s) => s.id === id);
-  if (clip === undefined) return { code: "no-such-shot", message: `There is no clip ${op.clip} in this film (it has ${shots.length}).` };
-  if (op.fromMs + op.seconds * 1000 > clip.durationMs) {
-    return { code: "past-the-end", message: `Clip ${op.clip} is ${(clip.durationMs / 1000).toFixed(1)}s long; ${op.block} from ${(op.fromMs / 1000).toFixed(1)}s for ${op.seconds}s runs past it.` };
-  }
-  const refusal = checkBlock(op.block, op.params, op.seconds, film, false);
+/**
+ * What `effect` needs beyond `checkClipOps` (which checks its clip and window): its
+ * block and values, and every track the block follows resolved on the clip's SOURCE —
+ * a split `clip-0001.1` follows `clip-0001`'s tracks (ADR 0025).
+ */
+export function checkEffect(op: Extract<ClipOp, { op: "effect" }>, film: TimelineV2, facts: FilmFacts): OpRefusal | undefined {
+  const refusal = checkBlock(op.block, op.params, op.seconds, facts, false);
   if (refusal !== undefined) return refusal;
-  const have = film.tracks?.get(id);
-  const missing = tracksNeeded((film.blocks ?? loadBlocks()).get(op.block)!.manifest).filter((k) => have?.has(k) !== true);
+  const video = film.segments[0]?.shots.find((s) => s.id === op.clip)?.elements.find((e) => e.kind === "video");
+  const have = video === undefined ? undefined : facts.tracks?.get(video.assetId);
+  const missing = tracksNeeded((facts.blocks ?? loadBlocks()).get(op.block)!.manifest).filter((k) => have?.has(k) !== true);
   return missing.length === 0 ? undefined : {
     code: "no-track",
-    message: `${op.block} follows the clip's ${missing.join(" and ")}, and clip ${op.clip} has none resolved. Run analyze on it first (profile track), or pick another clip.`,
+    message: `${op.block} follows the clip's ${missing.join(" and ")}, and ${op.clip} has none resolved. Run analyze on it first (profile track), or pick another clip.`,
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { foldLog } from "@core/edits.ts";
+import { ClipOp } from "@core/clip-ops.ts";
 import type { TimelineV2 } from "@core/timeline.ts";
 import { buildFootage } from "@stages/compose/footage.ts";
 import { withEffects } from "@shared/effects.ts";
@@ -17,7 +17,7 @@ const film = buildFootage({ canvas, assets: { "clip-0000": "a.mp4", "clip-0001":
   { assetId: "clip-0001", durationMs: 4000, hasAudio: false },
 ] });
 const analysis = { "clip-0001": { landmarks: "a/l.json", matte: "a/m.mkv" } };
-const edits = foldLog([{ op: "effect", block: "star-particles", clip: 1, fromMs: 500, seconds: 2, params: { count: 50 } }]);
+const edits = [ClipOp.parse({ op: "effect", block: "star-particles", clip: "clip-0001", fromMs: 500, seconds: 2, params: { count: 50 } })];
 const overlays = (t: TimelineV2) => t.segments[0]!.overlays;
 
 describe("withEffects", () => {
@@ -27,13 +27,13 @@ describe("withEffects", () => {
       ["block", 10, 3500, 2000], ["video", 11, 3500, 2000], ["block", 12, 3500, 2000]]);
     const [behind, person, front] = overlays(t);
     expect([behind, front].map((e) => e?.kind === "block" && e.layer)).toEqual(["behind", "front"]);
-    expect(person).toMatchObject({ kind: "video", assetId: "clip-0001", inMs: 500, matte: "matte-0001", keepAudio: false });
-    expect(behind).toMatchObject({ tracks: { hand: "landmarks-0001" }, tracksInMs: 500, params: { count: 50 } });
-    expect(t.assets).toMatchObject({ "landmarks-0001": "a/l.json", "matte-0001": "a/m.mkv" });
+    expect(person).toMatchObject({ kind: "video", assetId: "clip-0001", inMs: 500, matte: "matte-clip-0001", keepAudio: false });
+    expect(behind).toMatchObject({ tracks: { hand: "landmarks-clip-0001" }, tracksInMs: 500, params: { count: 50 } });
+    expect(t.assets).toMatchObject({ "landmarks-clip-0001": "a/l.json", "matte-clip-0001": "a/m.mkv" });
   });
 
   test("a film with no effect is the film it was", () => {
-    expect(withEffects(film, foldLog([]), analysis)).toBe(film);
+    expect(withEffects(film, [], analysis)).toBe(film);
   });
 
   test("a clip with no matte gets one undivided layer; the rule says why", () => {
@@ -65,8 +65,8 @@ describe("checkEffects", () => {
   });
 
   test("front stars over more than half the face is `effect_over_face`", () => {
-    const dense = foldLog([{ op: "effect", block: "star-particles", clip: 1, fromMs: 500, seconds: 2,
-      params: { count: 400, front: 1, size: 0.03 } }]);
+    const dense = [ClipOp.parse({ op: "effect", block: "star-particles", clip: "clip-0001", fromMs: 500, seconds: 2,
+      params: { count: 400, front: 1, size: 0.03 } })];
     const face = Array.from({ length: 40 }, (_, i) => frame(i * 100, [0.3, 0.2, 0.4, 0.5]));
     const over = checkEffects(withEffects(film, dense, analysis) as TimelineV2, () => tracks(face), () => steady);
     expect(over.map((x) => x.rule)).toContain("effect_over_face");

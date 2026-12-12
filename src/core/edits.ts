@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { KenBurnsRect } from "@core/timeline.ts";
+import { CLIP_OPS, CLIP_OP_NAMES, ClipOp } from "@core/clip-ops.ts";
 
 /**
  * What a person can change about a generated video, as typed values.
@@ -31,6 +32,23 @@ export const MOTION = {
 } as const satisfies Record<string, { from: z.input<typeof KenBurnsRect>; to: z.input<typeof KenBurnsRect> }>;
 
 export type MotionPreset = keyof typeof MOTION;
+
+/** How far a preset travels, as the largest change of any rect edge: zoomIn's is 0.16. */
+const reach = (p: MotionPreset): number => {
+  const { from, to } = MOTION[p];
+  return Math.max(...(["x", "y", "w", "h"] as const).map((k) => Math.abs(to[k] - from[k])));
+};
+
+/**
+ * A preset pushed to travel `push` of the frame: each rect's offset from the full frame,
+ * scaled. Stays inside the frame because every preset does (x + w <= 1 scales with it).
+ */
+export function pushed(p: MotionPreset, push: number): { from: KenBurnsRect; to: KenBurnsRect } {
+  const k = reach(p) === 0 ? 0 : push / reach(p);
+  const scale = (r: KenBurnsRect): KenBurnsRect =>
+    ({ x: r.x * k, y: r.y * k, w: 1 - (1 - r.w) * k, h: 1 - (1 - r.h) * k });
+  return { from: scale(MOTION[p].from), to: scale(MOTION[p].to) };
+}
 const MOTION_NAMES = Object.keys(MOTION) as [MotionPreset, ...MotionPreset[]];
 
 const shotId = z.string().min(1);
@@ -51,17 +69,6 @@ const OverlayPlacement = z.strictObject({
   params: BlockParams.default({}),
 });
 
-/** A reactive block on one clip of a footage film (plan 07 §4.7, ADR 0025). */
-const EffectPlacement = z.strictObject({
-  block: z.string().min(1),
-  /** The clip's number, as `read_tracks` lists it. */
-  clip: z.number().int().nonnegative(),
-  /** Clip time where it starts, and how long it runs. */
-  fromMs: z.number().int().nonnegative(),
-  seconds: z.number().positive().finite(),
-  params: BlockParams.default({}),
-});
-
 /**
  * One instruction, resolved to a shot.
  *
@@ -69,7 +76,7 @@ const EffectPlacement = z.strictObject({
  * prompting guidance and it holds here for the same reason: "shot 3 = 7 seconds" lands
  * in one pass, while "a bit longer" invites a second guess and then a third.
  */
-export const EditOp = z.discriminatedUnion("op", [
+const SHOT_OPS = [
   z.strictObject({ op: z.literal("retime"), shot: shotId, seconds: z.number().positive().finite() }),
   z.strictObject({ op: z.literal("cut"), shot: shotId }),
   z.strictObject({
@@ -80,15 +87,30 @@ export const EditOp = z.discriminatedUnion("op", [
     was: z.string(),
     text: z.string().min(1),
   }),
-  z.strictObject({ op: z.literal("motion"), shot: shotId, preset: z.enum(MOTION_NAMES) }),
+  z.strictObject({
+    op: z.literal("motion"), shot: shotId, preset: z.enum(MOTION_NAMES),
+    /**
+     * How far the move travels, as a fraction of the frame, in place of the preset's own.
+     * Set by `fixFor`, which sizes it to the shot: a preset's travel is fixed, and a fixed
+     * push across a long shot is invisible. Capped at half the frame — deeper is soft.
+     */
+    push: z.number().min(0.01).max(0.5).optional(),
+  }),
   z.strictObject({ op: z.literal("level"), shot: shotId, gainDb: z.number().min(-60).max(12) }),
   z.strictObject({ op: z.literal("overlay"), ...OverlayPlacement.shape }),
-  z.strictObject({ op: z.literal("effect"), ...EffectPlacement.shape }),
   z.strictObject({ op: z.literal("title"), shot: shotId, text: z.string().min(1), as: z.enum(TITLE_NAMES).default("title-card") }),
-]);
+] as const;
+/** An op on a narrated film: its shots, plus blocks placed in film time. */
+export const NarratedOp = z.discriminatedUnion("op", SHOT_OPS);
+export type NarratedOp = z.infer<typeof NarratedOp>;
+
+/** Either vocabulary: narrated ops, or clip ops (`clip-ops.ts`) for footage. */
+export const EditOp = z.discriminatedUnion("op", [...SHOT_OPS, ...CLIP_OPS]);
 export type EditOp = z.infer<typeof EditOp>;
-/** Every op that names a shot — all but `overlay`, placed in film time, and `effect`, on a clip. */
-export type ShotOp = Exclude<EditOp, { op: "overlay" | "effect" }>;
+/** Every narrated op that names a shot — all but `overlay`, which is placed in film time. */
+export type ShotOp = Exclude<NarratedOp, { op: "overlay" }>;
+const CLIP_NAMES: ReadonlySet<string> = new Set(CLIP_OP_NAMES);
+export const isClipOp = (op: EditOp): op is ClipOp => CLIP_NAMES.has(op.op);
 
 /** The folded document the pipeline reads. Hashed into compose's input. */
 export const Edits = z.strictObject({
@@ -107,7 +129,11 @@ export const Edits = z.strictObject({
   // here would move the artifactId of every film that has no block in it.
   overlays: z.array(OverlayPlacement).optional(),
   titles: z.record(shotId, z.strictObject({ text: z.string().min(1), as: z.enum(TITLE_NAMES) })).optional(),
-  effects: z.array(EffectPlacement).optional(),
+  /**
+   * A footage film's clip ops, in order. Optional for the same reason.
+   * ponytail: kept as the log itself, not folded; two logs reaching one cut are two hashes.
+   */
+  clips: z.array(ClipOp).optional(),
 });
 export type Edits = z.infer<typeof Edits>;
 
@@ -123,12 +149,12 @@ export function foldLog(log: ReadonlyArray<EditOp>): Edits {
   const captions: Record<string, Record<string, { was: string; text: string }>> = {};
   const overlays: Array<z.infer<typeof OverlayPlacement>> = [];
   const titles: Record<string, { text: string; as: keyof typeof TITLE_AS }> = {};
-  const effects: Array<z.infer<typeof EffectPlacement>> = [];
+  const clips: ClipOp[] = [];
 
   for (const op of log) {
+    if (isClipOp(op)) { clips.push(op); continue; }
     // Placed in film time, not on a shot: overlays stack in the order they were asked for.
     if (op.op === "overlay") { overlays.push({ block: op.block, at: op.at, seconds: op.seconds, params: op.params }); continue; }
-    if (op.op === "effect") { effects.push({ block: op.block, clip: op.clip, fromMs: op.fromMs, seconds: op.seconds, params: op.params }); continue; }
     const shot = (shots[op.shot] ??= {});
     switch (op.op) {
       case "retime": shot["seconds"] = op.seconds; break;
@@ -137,7 +163,10 @@ export function foldLog(log: ReadonlyArray<EditOp>): Edits {
       // resurrect half of it.
       case "cut": shots[op.shot] = { cut: true }; delete captions[op.shot]; delete titles[op.shot]; break;
       case "title": if (shot["cut"] !== true) titles[op.shot] = { text: op.text, as: op.as }; break;
-      case "motion": shot["from"] = MOTION[op.preset].from; shot["to"] = MOTION[op.preset].to; break;
+      case "motion": {
+        const m = op.push === undefined ? MOTION[op.preset] : pushed(op.preset, op.push);
+        shot["from"] = m.from; shot["to"] = m.to; break;
+      }
       case "level": shot["gainDb"] = op.gainDb; break;
       case "caption": {
         if (shot["cut"] === true) break;
@@ -152,6 +181,6 @@ export function foldLog(log: ReadonlyArray<EditOp>): Edits {
     shots, captions,
     ...(overlays.length > 0 ? { overlays } : {}),
     ...(Object.keys(titles).length > 0 ? { titles } : {}),
-    ...(effects.length > 0 ? { effects } : {}),
+    ...(clips.length > 0 ? { clips } : {}),
   });
 }
