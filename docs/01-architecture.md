@@ -111,6 +111,7 @@ flowchart LR
   landmarks["<b>landmarks</b><br/>mediapipe/tasks<br/>mock/landmarks"]
   matte["<b>matte</b><br/>mediapipe/selfie<br/>mock/matte<br/>sam2/tiny (heavy 4.5GB)"]
   compose["<b>compose</b><br/>pure stage"]
+  depth["<b>depth</b><br/>python/depth-anything-v2-small (heavy 2.2GB)"]
   render["<b>render</b><br/>browser/hyperframes<br/>ffmpeg/kenburns<br/>mock/render"]
   shots["<b>shots</b><br/>ffmpeg/scene<br/>pyscenedetect/content"]
   script --> beats
@@ -135,6 +136,8 @@ flowchart LR
   lipsync --> compose
   landmarks --> compose
   matte --> compose
+  camera --> compose
+  ingest --> depth
   compose --> render
   ingest --> shots
 ```
