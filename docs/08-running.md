@@ -261,6 +261,8 @@ A block is `compositions/blocks/<id>/block.yaml` + `block.html` (ADR 0022). Edit
 one changes the render key of every film that draws it, and only those. A block animates
 through the page timeline (`timeline.set/to/fromTo`, seconds, anime.js property names —
 ADR 0027); `blocks:check` renders it twice forwards and steps it once backwards.
+The look's three (`table-card`, `pill-tag`, `brand-plate`) take colours and faces from
+the brand kit's `--brand-*` variables; `brand-plate` with no label prints the kit's `name`.
 
 ### A channel's look: the brand kit
 

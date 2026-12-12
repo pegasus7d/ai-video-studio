@@ -1,0 +1,13 @@
+id: pill-tag
+title: Pill tag
+description: A short label on a rounded coloured pill that pops in at a point on the frame and holds; for naming a feeling, a category or a verdict, often just above a card.
+tags: [tag, label, pill, badge, chip, verdict, category]
+canvas: any
+duration: { min: 1.5, max: 12 }
+syncPoints: { in: 0 }
+variables:
+  label: { role: content, type: text, maxLength: 24, default: "Key point" }
+  x: { role: layout, type: number, min: 0.1, max: 0.9, default: 0.5 }
+  y: { role: layout, type: number, min: 0.05, max: 0.7, default: 0.2 }
+  tone: { role: style, type: enum, options: [accent, highlight], default: accent }
+origin: "Ours, after HyperFrames registry/blocks/lt-soft-pill and components/badge-pop @ e10d4a3 (Apache-2.0; read, no code copied): a rounded pill that scale-pops in. Colour and face from the brand kit (--brand-*); page timeline over anime.js (ADR 0027)."
