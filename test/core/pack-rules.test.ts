@@ -62,6 +62,15 @@ describe("the shot designer's own rules", () => {
       .toContain("no-screen-text");
   });
 
+  test("asking a picture for labels is a breach — FLUX draws them as gibberish", () => {
+    // The three the owner saw in 'why the sky is blue' (run_mxkait9n).
+    for (const ask of [
+      "a rainbow spectrum, with each color labeled",
+      "Close-up of a ruler with a spectrum line marked",
+      "A diagram showing sunlight entering a cloud",
+    ]) expect(check(ask)).toContain("no-screen-text");
+  });
+
   test("dialogue is a breach", () => {
     expect(check('An engineer says "it must fall one foot in three hundred"'))
       .toContain("no-dialogue");

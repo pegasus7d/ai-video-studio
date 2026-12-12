@@ -49,7 +49,7 @@ export default defineProvider<"image", { dir: string; cycle: boolean; assign: Re
       for (const unit of units) {
         yield {
           unitId: unit.unitId, ok: false,
-          error: "local/folder needs a dir: set providers.local/folder.dir in the profile",
+          error: "local/folder has no images: attach them to the run (its fixture images/), or set providers.local/folder.dir",
         };
       }
       return;

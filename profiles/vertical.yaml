@@ -14,7 +14,8 @@ route:
 
 providers:
   hybrid/photo-or-generate:
-    dir: fixtures/spiderman/images
+    # No dir: the photos are the ones attached to this run (fixture images/), never a
+    # fixed folder. With none, every image is generated and the log says so.
     photoProvider: local/folder
     generateProvider: mlx/flux2-klein
     match: embedding          # lexical = filename match; embedding = meaning match

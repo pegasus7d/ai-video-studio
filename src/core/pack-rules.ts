@@ -36,7 +36,8 @@ export const RULES: Readonly<Record<string, ReadonlyArray<Rule>>> = {
     },
   ],
   "shot-designer": [
-    { rule: "no-screen-text", pattern: /\b(?:title card|caption|text (?:reading|that reads)|reading ")/iu },
+    // Labels, diagrams and markings too: FLUX draws them as gibberish lettering ('why the sky is blue').
+    { rule: "no-screen-text", pattern: /\b(?:title card|captions?|text (?:reading|that reads)|reading "|label(?:l?ed|s)|diagram\w*|charts?|rulers?|lettering|signage)\b/iu },
     { rule: "no-dialogue", pattern: /\b(?:says?|said|asks?|shouts?)\s+["“]/iu },
   ],
 };
