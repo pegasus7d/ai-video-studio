@@ -246,6 +246,7 @@ persisted: they are the shapes of a run in memory.
 | `Breach` | interface | `src/core/pack-rules.ts` | a stage agent's output against its own pack's prohibitions | defined |
 | `Direction` / `Look` | zod | `src/core/direction.ts` | the film's look as numbers; defaults ARE today's behaviour | defined |
 | `RecordCall` | type | `src/shared/era.ts` | where a pre-run model call is written down | defined |
+| `ChatFacts` / `ChatTurn` / `ChatRun` | interface | `src/api/chat-debug.ts` | one chat's turns, the runs it started (`RunView`) and its problems — `avs chat`, `GET /api/threads/:id/debug` | defined |
 | `RunFacts` | interface | `src/cli/explain.ts` | everything that explains one film, gathered in one place | defined |
 | `TimelineFacts` | interface | `src/cli/timeline.ts` | one run's stages, units and model calls, joined for a step-by-step view | defined |
 | `TimelineStep` | interface | `src/cli/timeline-steps.ts` | one line of `avs timeline`: what ran, when, how long, and the command for its detail | defined |
