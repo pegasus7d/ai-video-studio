@@ -10,4 +10,4 @@ variables:
   items: { role: content, type: text, maxLength: 240, default: "First|Second|Third" }
   accent: { role: style, type: color, default: "#4cc3ff" }
   stagger: { role: layout, type: number, min: 0.1, max: 1.2, default: 0.35 }
-origin: "Written for this repo after HyperFrames registry/components/staggered-fade-up @ e10d4a3 (Apache-2.0): the staggered rise; no code copied. Items are one text split on |."
+origin: "Written for this repo after HyperFrames registry/components/staggered-fade-up @ e10d4a3 (Apache-2.0): the staggered rise; no code copied. Items are one text split on |. Motion re-expressed for the page timeline over anime.js (ADR 0027)."

@@ -57,13 +57,13 @@ describe("the composition it emits", () => {
     expect(html).toContain("/assets/a.png");
   });
 
-  test("registers a paused GSAP timeline under the composition id", () => {
+  test("registers the page's paused timeline under the composition id", () => {
     expect(html).toContain("window.__timelines");
-    expect(html).toContain("paused: true");
+    expect(html).toContain("window.__timeline()");
   });
 
   test("Ken Burns becomes a tween, so motion survives the translation", () => {
-    expect(html).toContain("gsap");
+    expect(html).toContain("timeline.fromTo");
     expect(html).toMatch(/scale|transform/u);
   });
 
@@ -162,19 +162,19 @@ describe("the composition obeys the contract it claims to", () => {
     expect(html).not.toContain("#shot-0001 img\",\n        { transform");
   });
 
-  test("no element GSAP transforms carries a CSS transform of its own", () => {
+  test("no element the timeline transforms carries a CSS transform of its own", () => {
     // Rule 6. An inline transform and a tween on one element fight, and which wins
     // depends on load order.
     const inlineTransforms = [...html.matchAll(/style="[^"]*transform:/gu)].length;
     expect(inlineTransforms).toBe(0);
   });
 
-  test("GSAP is vendored, not fetched", () => {
+  test("the runtime is vendored, not fetched", () => {
     // Asserting the page contains no "http" at all was too blunt: the grain is
     // an inline SVG and every SVG carries the xmlns URI
     // `http://www.w3.org/2000/svg`, which fetches nothing. What matters is that
     // nothing is LOADED over the network, which is what the contract checks.
-    expect(html).toContain("vendor/gsap.min.js");
+    expect(html).toContain("vendor/anime.umd.min.js");
     expect(html).not.toMatch(/\ssrc=["']https?:/u);
     expect(html).not.toMatch(/@import|<link[^>]+href=["']https?:/u);
     expect(contractProblems(html)).toEqual([]);

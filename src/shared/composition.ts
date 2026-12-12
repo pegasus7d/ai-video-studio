@@ -1,5 +1,6 @@
 import type { TimelineV1 as Timeline } from "@core/timeline.ts";
 import { motionScript } from "@shared/composition/motion.ts";
+import { RUNTIME_SCRIPTS } from "@shared/composition/runtime.ts";
 import { CAPTION_BACKING, groupIntoLines } from "@shared/composition/caption-lines.ts";
 
 /**
@@ -7,7 +8,7 @@ import { CAPTION_BACKING, groupIntoLines } from "@shared/composition/caption-lin
  *
  * Their contract (docs/reference/html-schema.mdx in the reference checkout): plain
  * HTML sized in real pixels, `data-start` / `data-duration` / `data-track-index` on
- * each clip, and a PAUSED GSAP timeline registered on `window.__timelines` under the
+ * each clip, and a PAUSED timeline (ADR 0027) registered on `window.__timelines` under the
  * composition id. The engine seeks that timeline per frame and screenshots.
  *
  * Pure string building, so it lives in shared/ and can be tested without a browser.
@@ -27,8 +28,6 @@ export interface CompositionOptions {
   readonly motion?: "none" | "standard";
 }
 
-
-
 /** Their schema counts in seconds; ours in milliseconds. */
 const secs = (ms: number): string => String(Math.round(ms) / 1000);
 
@@ -45,7 +44,7 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
 
   const asset = (id: string): string => `${opts.assetBase}/${timeline.assets[id] ?? id}`;
 
-  // No inline transform: GSAP owns every transform it touches (contract rule 6).
+  // No inline transform: the timeline owns every transform it touches (contract rule 6).
   // An inline one and a tween on the same element fight, and which wins depends on
   // load order.
   const clips = seg.shots.map((shot) => `
@@ -100,7 +99,7 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=${width}, height=${height}" />
-    <script src="vendor/gsap.min.js"></script>
+    ${RUNTIME_SCRIPTS}
     <style>
       body { margin: 0; background: #000; }
       #root { position: relative; width: ${width}px; height: ${height}px; overflow: hidden; }
@@ -150,7 +149,7 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
     </div>
     <script>
       window.__timelines = window.__timelines || {};
-      const timeline = gsap.timeline({ paused: true });${tweens}${cueTweens}${lookTweens}
+      const timeline = window.__timeline();${tweens}${cueTweens}${lookTweens}
       window.__timelines.main = timeline;
     </script>
   </body>

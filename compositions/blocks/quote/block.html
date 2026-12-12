@@ -35,11 +35,11 @@
     });
     var each = Math.min(0.09, (dur * 0.45) / Math.max(1, spans.length));
     var out = Math.max(s.in + 0.6, at + dur - 0.5);
-    tl.fromTo(q(".qt-fig"), { borderLeftColor: "rgba(0,0,0,0)" }, { borderLeftColor: p.accent, duration: 0.4, ease: "power2.out" }, s.in);
+    tl.fromTo(q(".qt-fig"), { borderLeftColor: "rgba(0,0,0,0)" }, { borderLeftColor: p.accent, duration: 0.4, ease: "outCubic" }, s.in);
     spans.forEach(function (el, i) {
-      tl.fromTo(el, { opacity: 0, y: "1.6cqh" }, { opacity: 1, y: "0cqh", duration: 0.35, ease: "power3.out" }, s.in + 0.2 + i * each);
+      tl.fromTo(el, { opacity: 0, y: "1.6cqh" }, { opacity: 1, y: "0cqh", duration: 0.35, ease: "outQuart" }, s.in + 0.2 + i * each);
     });
-    tl.fromTo(q(".qt-author"), { opacity: 0 }, { opacity: 0.7, duration: 0.4, ease: "power2.out" }, s.in + 0.4 + spans.length * each);
-    tl.to(q(".qt-fig"), { opacity: 0, duration: 0.45, ease: "power2.in" }, out);
+    tl.fromTo(q(".qt-author"), { opacity: 0 }, { opacity: 0.7, duration: 0.4, ease: "outCubic" }, s.in + 0.4 + spans.length * each);
+    tl.to(q(".qt-fig"), { opacity: 0, duration: 0.45, ease: "inCubic" }, out);
   };
 </script>

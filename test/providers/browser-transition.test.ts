@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { TimelineV1 } from "@core/timeline.ts";
 import { toComposition } from "@shared/composition.ts";
 import { openComposition, findChrome } from "@shared/browser-page.ts";
 import { solidPng } from "@shared/png.ts";
+import { vendorRuntime } from "@shared/composition/stage.ts";
 
 /**
  * The seam between two shots, in a real browser.
@@ -31,9 +32,7 @@ describe("the transition between two shots", () => {
     const dir = mkdtempSync(join(tmpdir(), "avs-swap-"));
     writeFileSync(join(dir, "a.png"), solidPng(32, 32, { r: 255, g: 0, b: 0 }));
     writeFileSync(join(dir, "b.png"), solidPng(32, 32, { r: 0, g: 0, b: 255 }));
-    mkdirSync(join(dir, "vendor"), { recursive: true });
-    copyFileSync(join(process.cwd(), "node_modules", "gsap", "dist", "gsap.min.js"),
-      join(dir, "vendor", "gsap.min.js"));
+    vendorRuntime(dir);
     const timeline = TimelineV1.parse({
       version: 1,
       canvas: { width: 320, height: 180, fps: 30 },

@@ -18,8 +18,8 @@
     var clamp = function (v) { return Math.min(0, Math.max(1 - k, v)); };
     var x = clamp(0.5 - p.targetX * k), y = clamp(0.5 - p.targetY * k);
     // Establish, push in for 0.5 s, hold; return at `back` if it fits (demo.md).
-    tl.set(screen, { xPercent: 0, yPercent: 0, scale: 1 }, at);
-    tl.to(screen, { xPercent: x * 100, yPercent: y * 100, scale: k, duration: 0.5, ease: "power2.inOut" }, s.zoom);
-    if (s.back + 0.5 <= at + dur) tl.to(screen, { xPercent: 0, yPercent: 0, scale: 1, duration: 0.5, ease: "power2.inOut" }, s.back);
+    tl.set(screen, { x: "0%", y: "0%", scale: 1 }, at);
+    tl.to(screen, { x: (x * 100) + "%", y: (y * 100) + "%", scale: k, duration: 0.5, ease: "inOutCubic" }, s.zoom);
+    if (s.back + 0.5 <= at + dur) tl.to(screen, { x: "0%", y: "0%", scale: 1, duration: 0.5, ease: "inOutCubic" }, s.back);
   };
 </script>

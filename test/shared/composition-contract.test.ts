@@ -14,14 +14,14 @@ import { contractProblems } from "@shared/composition/contract.ts";
  * Every rule below is a rule we rely on, not the whole of their schema.
  */
 const ok = `<!doctype html>
-<html><head><script src="vendor/gsap.min.js"></script></head>
+<html><head><script src="vendor/anime.umd.min.js"></script><script src="vendor/timeline.js"></script></head>
 <body>
   <div id="root" data-composition-id="main" data-duration="10">
     <section class="clip" data-start="0" data-duration="4"><img src="assets/a.png" /></section>
   </div>
   <script>
     window.__timelines = window.__timelines || {};
-    const timeline = gsap.timeline({ paused: true });
+    const timeline = window.__timeline();
     window.__timelines.main = timeline;
   </script>
 </body></html>`;
@@ -34,7 +34,7 @@ describe("contractProblems", () => {
   test("catches a script loaded over the network", () => {
     // A CDN makes the render depend on the internet and on whatever that URL
     // serves today. The first version of our builder did exactly this.
-    const bad = ok.replace("vendor/gsap.min.js", "https://cdn.jsdelivr.net/npm/gsap/dist/gsap.min.js");
+    const bad = ok.replace("vendor/anime.umd.min.js", "https://cdn.jsdelivr.net/npm/animejs/dist/bundles/anime.umd.min.js");
     expect(contractProblems(bad).join()).toMatch(/network|cdn|http/i);
   });
 
@@ -51,10 +51,10 @@ describe("contractProblems", () => {
     expect(contractProblems(bad).join()).toMatch(/duration/i);
   });
 
-  test("catches a timeline that is not paused", () => {
-    // An unpaused timeline plays in real time while the renderer seeks it, which
-    // is how a render comes out different every time.
-    const bad = ok.replace("gsap.timeline({ paused: true })", "gsap.timeline()");
+  test("catches a page that drives anime.js itself, not through the paused wrapper", () => {
+    // An autoplaying timeline plays in real time while the renderer seeks it, which
+    // is how a render comes out different every time (ADR 0027).
+    const bad = ok.replace("window.__timeline()", "anime.createTimeline()");
     expect(contractProblems(bad).join()).toMatch(/paused/i);
   });
 
@@ -71,8 +71,10 @@ describe("contractProblems", () => {
   });
 
   test("catches an infinite repeat, which has no value at a given time", () => {
-    const bad = ok.replace("paused: true", "paused: true, repeat: -1");
-    expect(contractProblems(bad).join()).toMatch(/repeat/i);
+    for (const forever of ["repeat: -1", "loop: true", "loop: Infinity"]) {
+      const bad = ok.replace("window.__timeline();", `window.__timeline(); timeline.to("#x", { ${forever} }, 0);`);
+      expect(contractProblems(bad).join()).toMatch(/repeat|loop/i);
+    }
   });
 
   test("catches an absolute asset path, which will not resolve from a file URL", () => {
@@ -81,7 +83,7 @@ describe("contractProblems", () => {
   });
 
   test("names the rule, not just that something is wrong", () => {
-    const bad = ok.replace("paused: true", "");
+    const bad = ok.replace("window.__timeline()", "anime.createTimeline()");
     expect(contractProblems(bad)[0]?.length).toBeGreaterThan(30);
   });
 });

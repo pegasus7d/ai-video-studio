@@ -48,14 +48,15 @@ export function characterTweens(placed: ReadonlyArray<{ dom: string; element: El
 
 function rigTweens(dom: string, e: Character, rig: SvgRig, startMs: number): string {
   const sel = (part: string) => json(`#${dom} [data-part="${part}"]`);
-  const origin = (part: string) => json(rig.parts[part]!.pivot.join(" "));
+  const origin = (part: string) => json(rig.parts[part]!.pivot.map((v) => `${v}px`).join(" "));
   const angle: Record<string, number> = Object.fromEntries(Object.keys(rig.parts).map((p) => [p, rig.poses["idle"]![p] ?? 0]));
   const poseAngles = (name: string) => Object.fromEntries(Object.keys(rig.parts).map((p) => [p, rig.poses[name]?.[p] ?? 0]));
+  // Each part turns about its pivot in the rig's own units: the view box is the reference box.
   let out = Object.keys(rig.parts).map((p) => `
-      timeline.set(${sel(p)}, { rotation: ${angle[p]}, svgOrigin: ${origin(p)} }, 0);`).join("");
+      timeline.set(${sel(p)}, { transformBox: "view-box", transformOrigin: ${origin(p)}, rotate: ${angle[p]} }, 0);`).join("");
   const turn = (part: string, to: number, atMs: number, durationMs: number) => {
     out += `
-      timeline.fromTo(${sel(part)}, { rotation: ${angle[part]}, svgOrigin: ${origin(part)} }, { rotation: ${to}, svgOrigin: ${origin(part)}, duration: ${secs(durationMs)}, ease: "power2.inOut", immediateRender: false }, ${secs(atMs)});`;
+      timeline.fromTo(${sel(part)}, { rotate: ${angle[part]} }, { rotate: ${to}, duration: ${secs(durationMs)}, ease: "inOutCubic" }, ${secs(atMs)});`;
     angle[part] = to;
   };
 

@@ -10,4 +10,4 @@ variables:
   y: { role: layout, type: number, min: 0, max: 1, default: 0.5 }
   label: { role: content, type: text, maxLength: 40, default: "" }
   accent: { role: style, type: color, default: "#ff5a36" }
-origin: "Ours; no code copied."
+origin: "Ours; no code copied. Motion re-expressed for the page timeline over anime.js (ADR 0027)."
