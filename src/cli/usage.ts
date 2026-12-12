@@ -39,5 +39,7 @@ avs redo <stage> --from-run <id> [--set providers.<id>.<key>=<value> ...]
   --topic <text>   overrides <fixtureDir>/topic.txt
   --minutes <n>    target length for the script stage (default: 1)
   --seed <n>       default: 0
+  --animate <lvl>  image-to-video: off | hero (the opening shot, the profile default) | all
+                   (every shot). A shot marked with the \`animate\` edit op moves whatever the level.
   --project <id>   default: the fixture directory name
 `;

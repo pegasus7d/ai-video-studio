@@ -97,6 +97,8 @@ const SHOT_OPS = [
     push: z.number().min(0.01).max(0.5).optional(),
   }),
   z.strictObject({ op: z.literal("level"), shot: shotId, gainDb: z.number().min(-60).max(12) }),
+  /** Image-to-video on this shot (ADR 0027), or `on: false` to keep it a still whatever the level. */
+  z.strictObject({ op: z.literal("animate"), shot: shotId, on: z.boolean().default(true) }),
   z.strictObject({ op: z.literal("overlay"), ...OverlayPlacement.shape }),
   z.strictObject({ op: z.literal("title"), shot: shotId, text: z.string().min(1), as: z.enum(TITLE_NAMES).default("title-card") }),
 ] as const;
@@ -120,6 +122,7 @@ export const Edits = z.strictObject({
     from: KenBurnsRect.optional(),
     to: KenBurnsRect.optional(),
     gainDb: z.number().optional(),
+    animate: z.boolean().optional(),
   })).default({}),
   captions: z.record(shotId, z.record(z.string(), z.strictObject({
     was: z.string(),
@@ -168,6 +171,7 @@ export function foldLog(log: ReadonlyArray<EditOp>): Edits {
         shot["from"] = m.from; shot["to"] = m.to; break;
       }
       case "level": shot["gainDb"] = op.gainDb; break;
+      case "animate": if (shot["cut"] !== true) shot["animate"] = op.on; break;
       case "caption": {
         if (shot["cut"] === true) break;
         ((captions[op.shot] ??= {}))[String(op.ordinal)] = { was: op.was, text: op.text };

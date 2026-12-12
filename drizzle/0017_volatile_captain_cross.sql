@@ -1,0 +1,1 @@
+ALTER TABLE `runs` ADD `animate` text DEFAULT '' NOT NULL;

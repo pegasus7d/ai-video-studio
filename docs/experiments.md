@@ -1084,3 +1084,37 @@ on 1920×1080 and 1080×1920, `caption_over_narrator` clean).
 | — | 5. a whole film, both shapes | `presenter` profile end to end | `--profile presenter` on 16:9 and on 9:16 | `character` (drawn `pip`) | **pending — batch eval** | — | after rows 1–4 pass: the lock line, then `bun run src/cli/index.ts run fixtures/demo --profile presenter --format long` and the same with `--format short`; `avs timeline --run <id>` for each (every `lipsync` unit by `mlx/liveportrait`, none fallen back); `avs check-film --run <id>`. **Gate:** no `caption_over_narrator` on either; at a frame mid-beat the presenter is square, low right, and the caption column ends left of it (exact, tested in `compose-presenter.test.ts`; this row is the look); lipsync wall clock per film second recorded. **Decides:** nothing more switches |
 
 | 2026-12-12 | script length | pending — batch eval | chat: "make a 30 second vertical short about why the sky is blue" | film 26–34 s; trace shows expand only on short sections | decides nothing; verifies 1.7.0 |
+## Image-to-video on stills: affordable on this Mac, and clean? (`i2v`, ADR 0027)
+
+Motion inside the picture: Wan2.2-TI2V-5B on MLX (`mlx/wan2.2-ti2v-5b`, `sidecars/i2v_wan.py`)
+animates a beat's still, controllable `off | hero | all` plus per-shot marks. Built
+code-and-tests only; **nothing below has been run** — no install, no weights, no clip. Every
+row is for the one eval runner, in order, each under the shared heavy lock:
+`until mkdir ~/Lab/avs-wt/.heavy-lock 2>/dev/null; do sleep 30; done; trap 'rmdir ~/Lab/avs-wt/.heavy-lock' EXIT`
+("the lock line" below). The routed profiles fall back to the still while the model is
+absent, so nothing changes for a film until row 1 is done. The chat's time estimate
+(`MINUTES_PER_SHOT = 15` in `src/shared/animate.ts`) is a placeholder until row 2 measures it.
+
+Licences, read 2026-12-12 (ADR 0027 has the detail): weights `Wan-AI/Wan2.2-TI2V-5B` Apache-2.0
+(revision 921dbaf3f1674a56f47e83fb80a34bac8a8f203e); code `Wan-Video/Wan2.2` Apache-2.0
+(LICENSE.txt read); runtime `Blaizzy/mlx-video` MIT (pinned 87db56a); its deps mlx MIT, numpy
+BSD-3, safetensors / huggingface_hub / transformers / opencv-python / ftfy Apache-2.0, tqdm
+MPL-2.0+MIT, Pillow MIT-CMU, mlx-vlm MIT, rich MIT, librosa ISC, imageio / imageio-ffmpeg BSD-2.
+Rejected: LTX-Video weights (LTXV Open Weights License: $10M revenue threshold, mandatory
+machine-generated disclaimer on outputs, remote restriction, pass-through terms); Wan2.1-I2V-14B
+(Apache-2.0, but ~28 GB bf16 — memory).
+
+Also in `bun run check`: `test/shared/animate.test.ts` (levels, marks, fill, prompt, estimate
+text), `test/shared/animate-intent.test.ts` (the chat words, table-driven), `test/stages/video.test.ts`
+(which beats; one more mark = one more unit, the rest unchanged), `test/providers/video-mlx-wan2.2-ti2v-5b.test.ts`
+(fake sidecar: job, model size by orientation, fill argv, a load failure fails units),
+`test/stages/compose-animate.test.ts`, `test/pipeline/none-terminal.test.ts` (no model = still
+film, not a failed run), `test/pipeline/animate-run.test.ts`, `test/api/animate-spawn.test.ts`,
+`ui/src/components/__tests__/chat-turn-animate.test.tsx`.
+
+| date | corpus | model | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| — | 1. install + weights + conversion | `mlx-video` 87db56a, `Wan-AI/Wan2.2-TI2V-5B` 921dbaf | add the package to the sidecar venv, download and convert to 4-bit MLX | not installed | **pending — batch eval** | — | the lock line, then the three commands in docs/08-running.md "Image-to-video" (`uv pip install ...`, `hf download ... --revision 921dbaf...`, `python -m mlx_video.models.wan_2.convert ... --quantize --bits 4 --group-size 64`). Then `sidecars/.venv/bin/python -m pip freeze` and pin every package it added in `sidecars/requirements.txt` (`sidecar:install` runs `--no-deps`), and check each new package's licence permits commercial use (list them in this row). **Gate:** `bun run src/cli/index.ts doctor --profile hybrid-fast` lists `mlx/wan2.2-ti2v-5b` available; `models/wan2.2-ti2v-5b-mlx-q4/` exists; no new package is non-commercial or (A)GPL. The venv is shared with the main checkout: note it here. **Decides:** whether rows 2–4 can run |
+| — | 2. one 5 s clip: time and peak memory | `mlx/wan2.2-ti2v-5b` 1.0.0, 1280×704, 121 frames, model-default steps | one still (`fixtures/demo` beat 0's image, or any 16:9 PNG) | — | **pending — batch eval** | — | the lock line, then `echo '{"unitId":"video-0000","imagePath":"<still.png>","prompt":"<that beat's imagePrompt>, subtle natural motion, slow camera push-in, consistent with the first frame, no new objects","seed":1,"width":1280,"height":704,"frames":121,"fps":24,"rawPath":"evals/i2v/raw.mp4","outPath":"evals/i2v/clip.mp4","ffmpeg":"ffmpeg","fill":["-y","-i","evals/i2v/raw.mp4","-t","5.000","-an","-c:v","libx264","-pix_fmt","yuv420p","-crf","18","evals/i2v/clip.mp4"]}' \| AVS_WAN_MODEL_DIR=models/wan2.2-ti2v-5b-mlx-q4 sidecars/.venv/bin/python -I sidecars/i2v_wan.py` (mkdir `evals/i2v` first); record `seconds`, `msPerFrame`, `peakMemoryGB` from the result line and the load time from `ready`; watch `footprint -p` and thermal state. **Gate:** peak ≤ 11 GB (the Governor's budget; above it, a Governor `totalGB` change first) and ≤ 20 min for the clip. Then set `MINUTES_PER_SHOT` from `seconds` (rounded up) and `meta.ramGB` from the peak, bump `meta.version`. Too slow: re-run with `steps` 20 (the `steps` param) as a new row, not this one. **Decides:** whether `hero` is affordable on this M4 |
+| — | 3. quality: no warping, first frame is the still | as row 2 | `evals/i2v/clip.mp4` against its still | — | **pending — batch eval** | — | no extra model. **Gate (first frame):** `ffmpeg -i evals/i2v/clip.mp4 -i <still.png> -lavfi "[0:v]trim=end_frame=1,scale=1280:704[a];[1:v]scale=1280:704[b];[a][b]ssim" -f null - 2>&1 \| grep SSIM` → All ≥ 0.90. **Gate (look, owner watches once at full speed, then a still with a person in it, e.g. an attached photo):** fail on any face warping or melting, limbs or hands morphing, text or logos appearing, the scene changing identity, a jump at the loop point of a forward-back fill. Fails: routed profiles go `animate: off` (a new row) until a fix. **Decides:** keeping `hero` the default |
+| — | 4. hero vs all on a 1-minute film | `hybrid-fast` end to end | `--animate hero` vs `--animate all` | the same film with `--animate off` | **pending — batch eval** | — | after rows 1–3 pass: the lock line, then `bun run src/cli/index.ts run fixtures/demo --profile hybrid-fast --format long --minutes 1 --animate off --project i2v`, the same with `--animate hero` and with `--animate all` (same `--project`, so stills, voice and script are cache hits and only `video` + render differ); `avs timeline --run <id>` for each: the `video` stage's wall clock, units made, any "shipping without"; render provider (ffmpeg for off, browser for hero/all) and its time. **Gate:** hero adds ≤ 1 clip's time + the browser render; all's time recorded per shot; no `video` unit fell back. Then in the chat, on the `hero` run, "animate shot 3" + render: only `video-0003` is made (timeline shows the rest reused). **Decides:** whether the chat should warn before `all` on long films |

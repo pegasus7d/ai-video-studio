@@ -16,9 +16,9 @@ import { redoCommand } from "@cli/redo-command.ts";
 import { characterCommand } from "@cli/character-command.ts";
 import { USAGE } from "@cli/usage.ts";
 import { parseFlags } from "@cli/flags.ts";
+import { animateFlag } from "@cli/animate-flag.ts";
 import { brief, recordBriefCalls } from "@cli/brief.ts";
 import { report } from "@cli/report.ts";
-
 
 async function main(argv: string[]): Promise<number> {
   const [command, ...tail] = argv;
@@ -105,6 +105,8 @@ async function main(argv: string[]): Promise<number> {
 
   const profile = await loadProfile(`profiles/${profileId}.yaml`);
   const format = await loadFormat(`formats/${formatId}.yaml`);
+  const animate = animateFlag(flags["animate"]);
+  if (!animate.ok) { process.stderr.write(`${animate.error}\n`); return 2; }
 
   // --run-id lets a supervisor name the run before the process starts, so it knows
   // which runs/<id>/run.log to follow without racing the child for the answer.
@@ -132,7 +134,7 @@ async function main(argv: string[]): Promise<number> {
   const db = createDb(join("artifacts", "manifest.db"));
   const started = Date.now();
 
-  process.stdout.write(`avs run ${projectId}  profile=${profileId} format=${formatId} run=${runId}\n`);
+  process.stdout.write(`avs run ${projectId}  profile=${profileId} format=${formatId} animate=${animate.level ?? profile.animate} run=${runId}\n`);
 
   // Every event goes to disk. A 40-minute render that dies at minute 39 should leave
   // more than one manifest row, and a model's own stderr is the first thing you want.
@@ -157,7 +159,7 @@ async function main(argv: string[]): Promise<number> {
     db, profile, format, projectId, runId, workDir, artifactsDir,
     seed: Number(flags["seed"] ?? 0),
     topic, sources, targetMinutes: Number(flags["minutes"] ?? 1),
-    fixtureDir,
+    fixtureDir, ...(animate.level === undefined ? {} : { animate: animate.level }),
     onEvent: (e) => { log.event(e); report(e); },
   });
 

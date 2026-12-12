@@ -36,7 +36,7 @@ bun run demo         # base profile: everything real
 bun run demo:voiced  # real narration, mock images — the fast way to hear it
 bun run demo:fast    # mock models, real renderer — watchable in ~1s
 bun run demo:mock    # no models, no ffmpeg; what CI runs
-avs run <dir> --profile <id> --format <id> [--topic "..."] [--minutes n] [--seed n]
+avs run <dir> --profile <id> --format <id> [--topic "..."] [--minutes n] [--seed n] [--animate off|hero|all]
 ```
 
 | Profile | Script | Images | Render |
@@ -77,6 +77,30 @@ pinned in `sidecars/requirements.txt`) and its weights (`avs doctor --profile pr
 Without either, or without the sheet, each beat falls back to `envelope/rms` and the drawn `pip`.
 Its knobs: `lipOpen` (mouth at level 3, default 100 of LivePortrait's 120), `blink`, `swayDeg`.
 `bun run scripts/experiments/presenter.ts` makes the 10 s test clip and times every frame.
+
+### Image-to-video (ADR 0027)
+
+`--animate hero` (the default: the opening shot), `all` (every shot) or `off`, over the
+profile's `animate:`; the run line prints the level and `runs.animate` records it, so a
+re-render keeps it. `animate shot 3` (the `animate` op) marks one shot on a finished film;
+its re-render makes that clip and reuses every other. The profiles that route
+`video: [mlx/wan2.2-ti2v-5b, none]` are `hybrid`, `hybrid-fast`, `fast-animated`,
+`vertical`, `supplied`, `character` and `presenter`; `base` and the mocks do not.
+
+Install once (pending its batch eval, docs/experiments.md `i2v`), under the shared lock:
+
+```bash
+uv pip install --python sidecars/.venv "mlx-video @ git+https://github.com/Blaizzy/mlx-video@87db56a51758fefb748a359b90a5283bb8ba4837"
+hf download Wan-AI/Wan2.2-TI2V-5B --revision 921dbaf3f1674a56f47e83fb80a34bac8a8f203e --local-dir models/wan2.2-ti2v-5b
+sidecars/.venv/bin/python -m mlx_video.models.wan_2.convert --checkpoint-dir models/wan2.2-ti2v-5b \
+  --output-dir models/wan2.2-ti2v-5b-mlx-q4 --quantize --bits 4 --group-size 64
+```
+
+Without the package or the converted model each animated beat keeps its still and camera
+move (`avs timeline` shows `video` "shipping without"). Knobs on `mlx/wan2.2-ti2v-5b`:
+`modelDir`, `frames` (4n+1, default 121 = 5 s at 24 fps), `steps` and `guideScale`
+(unset: the model's own). An animated film needs the browser renderer, so those profiles
+route `render: [ffmpeg/kenburns, browser/hyperframes]` — a still film still renders in ffmpeg.
 
 A fixture directory may hold `topic.txt`, `script.txt` and `sources.md`. Source notes are
 hashed into the script unit, so editing them regenerates the script and nothing else.
