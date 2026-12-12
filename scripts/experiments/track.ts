@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Provider } from "@core/provider.ts";
 import { runOrThrow } from "@core/sidecar.ts";
@@ -22,6 +22,8 @@ import { cutScore, maskIoU, masksIoU, median, pointError, TrackCorpus } from "@s
  * the two mattes' agreement are printed — neither is accuracy, and the row says so.
  *
  *   bun run scripts/experiments/track.ts [--only <provider id>] [--fps 15]
+ *
+ * `--only` keeps the other providers' rows in latest.json: run one provider per job.
  */
 type ShotsOutT = z.infer<typeof ShotsOut>;
 type MatteOutT = z.infer<typeof MatteOut>;
@@ -76,7 +78,6 @@ const speed = (got: Map<string, { wallMs: number; out: { loadMs?: number } }>, i
   const u = units.find((x) => x.id === id)!;
   return g === undefined ? undefined : r3(g.wallMs / u.durationMs);
 };
-const masks = new Map<string, Map<string, Uint8Array[]>>();
 
 const providers: Array<[Provider<never, unknown>, "landmarks" | "matte" | "shots"]> = [
   [landmarksMp as never, "landmarks"], [selfie as never, "matte"], [sam2 as never, "matte"],
@@ -111,7 +112,6 @@ for (const [p, kind] of providers) {
     if (kind === "matte") {
       const o = g.out as unknown as MatteOutT;
       const frames = await greyFrames(o.maskPath, o.width, o.height);
-      (masks.get(u.id) ?? masks.set(u.id, new Map()).get(u.id)!).set(p.meta.id, frames);
       const step = frames.slice(1).map((f, i) => masksIoU(frames[i]!, f));
       const ious = (c.labels?.masks ?? []).map((m) => maskIoU(frames[Math.min(frames.length - 1, Math.round((m.tMs * fps) / 1000))]!, o.width, o.height, m.polygon));
       Object.assign(row, { stability: r3(median(step)), masks: ious.length, iouMedian: ious.length ? r3(median(ious)) : null });
@@ -120,12 +120,22 @@ for (const [p, kind] of providers) {
   }
 }
 
-// Agreement of the two mattes, per clip: not accuracy, a sign of where they differ.
-for (const [clip, by] of masks) {
-  const [a, b] = [by.get("mediapipe/selfie"), by.get("sam2/tiny")];
-  if (a === undefined || b === undefined) continue;
-  rows.push({ provider: "selfie∩sam2", clip, agreement: r3(median(a.map((f, i) => (b[i] === undefined ? 0 : masksIoU(f, b[i]!))))) });
-}
-
+// Each `--only` run is its own job under the shared heavy lock, so rows of providers not
+// run this time are kept from latest.json, and agreement is read from the masks on disk.
+const LATEST = join(DIR, "latest.json");
+const ran = new Set(rows.map((r) => r["provider"]));
+const kept = (only === undefined || !existsSync(LATEST) ? [] : (JSON.parse(readFileSync(LATEST, "utf8")) as { rows: Record<string, unknown>[] }).rows)
+  .filter((r) => !ran.has(r["provider"]) && r["provider"] !== "selfie∩sam2");
 for (const r of rows) console.log(JSON.stringify(r));
-writeFileSync(join(DIR, "latest.json"), `${JSON.stringify({ date: new Date().toISOString().slice(0, 10), fps, rows }, null, 1)}\n`);
+
+// Agreement of the two mattes, per clip: not accuracy, a sign of where they differ.
+for (const u of units) {
+  const [pa, pb] = ["mediapipe-selfie", "sam2-tiny"].map((m) => join(OUT, `${m}-${u.id}.mkv`)) as [string, string];
+  if (!existsSync(pa) || !existsSync(pb)) continue;
+  const { width, height } = await probeFile(pa);
+  const [a, b] = [await greyFrames(pa, width, height), await greyFrames(pb, width, height)];
+  const row = { provider: "selfie∩sam2", clip: u.id, agreement: r3(median(a.map((f, i) => (b[i] === undefined ? 0 : masksIoU(f, b[i]!))))) };
+  console.log(JSON.stringify(row));
+  rows.push(row);
+}
+writeFileSync(LATEST, `${JSON.stringify({ date: new Date().toISOString().slice(0, 10), fps, rows: [...kept, ...rows] }, null, 1)}\n`);

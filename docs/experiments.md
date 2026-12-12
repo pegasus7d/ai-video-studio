@@ -567,3 +567,26 @@ part leaves its rest, and one frame rendered twice by different seek paths. No m
 Also in `bun run check`: `test/scripts/character-corpus.test.ts` (envelope ≥ 18/20),
 `test/shared/composition-character.test.ts` (rig and Lottie frame n byte-identical
 however reached; mouth shape and gesture by time), `test/shared/mouth-track.test.ts`.
+
+## Can we measure a person in real footage? (`track`, plan 07 S12)
+
+`bun run scripts/experiments/track.ts [--only <provider>] [--fps 15]` — every analysis
+provider over `evals/track/` (seven clips: six CC BY-SA / public domain, one generated;
+ten slots awaiting the owner's clips, §10 Q2; see `evals/track/README.md`). No language
+model. Gates (§S12): fingertip ≤ 2 % of width, matte IoU ≥ 0.90, ≤ 2× real time; the
+default is whichever wins. **No fingertip or mask labels exist yet**, so accuracy is not
+measured: what is measured is the share of frames found, false finds on the empty clip,
+speed, memory, matte stability (IoU of each frame with the next — not accuracy) and cuts
+against cuts checked by eye. Speeds are seconds of analysis per second of footage, wall
+clock, on a machine **shared with four other builders' evals (load average 35–43)**, so
+they are upper bounds; `wave` carries the model load in its figure.
+
+| date | corpus | model | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| 2026-12-12 | track (7) | `mediapipe/tasks` 1.0.0, 15 fps, 720p | hands + pose | — (nothing measured footage) | hands on 100 / 90 / 70 / 46 % of frames (wave, nsl-who, nsl-tomorrow, nsl-believe), 72 % held-camera, **0 % juggling** (small, far person); **0 false hands** on no-person; 1.0–2.8 s/s; load 1.9 s; 0.31–0.35 GB | speed gate **missed under load** on 3/7 (wave 2.8 incl. load, nsl-who 2.4, held-camera 2.3); accuracy **not measured** | fingertip error needs labels; rerun speed on a quiet machine (pending row below) |
+| 2026-12-12 | track (7) | `mediapipe/selfie` 1.0.0, 15 fps | person matte, per frame | — | person on 100 % of frames of the six with one (juggling 88 %), **0 % on no-person**; stability 0.94–0.98, **0.56 juggling**; 0.48–1.22 s/s; load 1.1 s; 0.30 GB | speed gate **met**; IoU **not measured** | IoU needs mask labels |
+| 2026-12-12 | track (7) | `sam2/tiny` **1.0.0**, 15 fps, MPS | person matte, prompted once from the pose, propagated | selfie above | stability 0.94–0.98 (juggling 0.95); **31–39 s/s**; load 5.6 s; **4.37 GB** peak; and **a person on 100 % of no-person's frames** (4 % of each): the pose model fired on one test-pattern frame of 60 (visibility 0.9) and SAM spread it | speed gate **missed ×15–20**; **guessed a person** | fixed in 1.1.0 (a pose must hold 3 sampled frames to prompt; `test/providers/matte-sam2-tiny.test.ts`); so `track` routes `mediapipe/selfie` first, `sam2/tiny` second (`profiles/track.yaml`) |
+| 2026-12-12 | track (7) | `pyscenedetect/content` 1.0.0 vs `ffmpeg/scene` 1.0.0 | cuts | — | held-camera's one cut (2500 ms, checked by eye): **found** by PySceneDetect, **missed** by ffmpeg (threshold 0.3); no false cut on 6 one-shot clips by either; 0.04–0.50 s/s | `pyscenedetect/content` is the default, ffmpeg the fallback | one labelled cut is n = 1; the owner's pan and walk clips are the real test |
+| — | track (7) | `sam2/tiny` 1.1.0 | the steady prompt | 1.0.0 row above | **pending — batch eval** | — | `until mkdir ~/Lab/avs-wt/.heavy-lock 2>/dev/null; do sleep 30; done; trap "rmdir ~/Lab/avs-wt/.heavy-lock" EXIT; bun run scripts/experiments/track.ts --only sam2/tiny` — expect no-person 0 %, others unchanged |
+| — | track (7) | `mediapipe/tasks`, `mediapipe/selfie`, `pyscenedetect/content`, `ffmpeg/scene` | speed on a quiet machine, and selfie∩sam2 agreement | rows above (load 35–43) | **pending — batch eval** | — | the same lock line, once per provider: `bun run scripts/experiments/track.ts --only mediapipe/tasks`, `--only mediapipe/selfie`, `--only pyscenedetect/content`, `--only ffmpeg/scene` (each keeps the others' rows in `evals/track/latest.json`; agreement is read from the saved masks once both mattes have run) |
+| — | track (7 + 10 owner) | all | fingertip ≤ 2 %, IoU ≥ 0.90 | not measured | **pending — labels** (owner's clips, §10 Q2; `evals/track/label.html`) | — | after labelling, the five commands above; the scorer is tested without a model (`test/scripts/track-score.test.ts`) |

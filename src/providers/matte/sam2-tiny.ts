@@ -16,7 +16,7 @@ export default defineProvider<"matte", { fps: number; longEdge: number }>({
   meta: {
     id: "sam2/tiny", stage: "matte", backend: "python",
     // Measured peak (RSS + MPS driver memory) on the track corpus: docs/experiments.md.
-    ramGB: 2, heavy: true, costPerUnit: 0, quality: 0.8, version: "1.0.0",
+    ramGB: 4.5, heavy: true, costPerUnit: 0, quality: 0.8, version: "1.1.0",
   },
   params: z.strictObject({
     fps: z.number().positive().max(60).default(15),

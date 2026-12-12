@@ -179,7 +179,7 @@ years".
 | `compose` | *(pure stage — no provider)* | — | — | — | — | — |
 | `landmarks` | `mediapipe/tasks` | python | 0.4 GB | no | 0.7 | 1.0.0 |
 | `matte` | `mediapipe/selfie` | python | 0.4 GB | no | 0.5 | 1.0.0 |
-| `matte` | `sam2/tiny` | python | 2 GB | **yes** | 0.8 | 1.0.0 |
+| `matte` | `sam2/tiny` | python | 4.5 GB | **yes** | 0.8 | 1.1.0 |
 | `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 2.0.0 |
 | `render` | `ffmpeg/kenburns` | ffmpeg | 0.5 GB | no | 0.7 | 1.3.0 |
 | `render` | `mock/render` | mock | — | no | 0.1 | 1.1.0 |

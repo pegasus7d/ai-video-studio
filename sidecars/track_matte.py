@@ -3,7 +3,7 @@
 - `selfie`: MediaPipe selfie segmenter, frame by frame. Coarse edges, no memory.
   Weights: litert-community/MediaPipe-ImageSegmenter-Selfie-Square (Apache-2.0).
 - `sam2-tiny`: SAM 2.1 tiny, prompted ONCE from the body pose on the first frame a
-  person is found, then propagated through the clip both ways.
+  person is held for three sampled frames, then propagated through the clip both ways.
   Code and weights: facebook/sam2.1-hiera-tiny (Apache-2.0).
 
 Never RobustVideoMatting (GPL-3.0) or MatAnyone (non-commercial).
@@ -32,6 +32,9 @@ POSE = ("litert-community/MediaPipe-PoseLandmarker-Lite", "pose_landmarker_lite.
 SAM2 = "facebook/sam2.1-hiera-tiny"
 # Nose, shoulders, hips: points that are inside a person in almost any pose.
 PROMPT = (0, 11, 12, 23, 24)
+# A pose must hold this many sampled frames to prompt SAM: the pose model once fired on
+# one frame of a test pattern (visibility 0.9), and SAM spread that to the whole clip.
+STEADY = 3
 
 
 def load() -> Any:
@@ -65,6 +68,16 @@ def selfie_masks(model: dict[str, Any], job: dict[str, Any]) -> list[Any]:
     return masks
 
 
+def steady_prompt(poses: list[Any], run: int = STEADY) -> tuple[int, Any] | None:
+    """The first frame of a pose held for `run` sampled frames, with its points; else None."""
+    held = 0
+    for i, pts in enumerate(poses):
+        held = held + 1 if pts else 0
+        if held == run:
+            return (i - run + 1, poses[i - run + 1])
+    return None
+
+
 def sam2_masks(model: dict[str, Any], job: dict[str, Any]) -> list[Any]:
     import cv2
     import mediapipe as mp
@@ -75,22 +88,20 @@ def sam2_masks(model: dict[str, Any], job: dict[str, Any]) -> list[Any]:
     pose = vision.PoseLandmarker.create_from_options(vision.PoseLandmarkerOptions(
         base_options=BaseOptions(model_asset_path=model["pose"]), running_mode=vision.RunningMode.IMAGE))
     with tempfile.TemporaryDirectory() as tmp:
-        prompt: tuple[int, Any] | None = None
-        n, h, w = 0, 0, 0
+        poses: list[list[list[float]] | None] = []
+        h, w = 0, 0
         for _, rgb in frames(job["clipPath"], job["fps"], job["longEdge"]):
             h, w = rgb.shape[:2]
-            cv2.imwrite(os.path.join(tmp, f"{n:05d}.jpg"), cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
-            if prompt is None:
-                found = pose.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)).pose_landmarks
-                if found:
-                    pts = [[found[0][i].x * w, found[0][i].y * h] for i in PROMPT if (found[0][i].visibility or 0) > 0.5]
-                    if pts:
-                        prompt = (n, np.array(pts, dtype=np.float32))
-            n += 1
+            cv2.imwrite(os.path.join(tmp, f"{len(poses):05d}.jpg"), cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
+            found = pose.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)).pose_landmarks
+            pts = [[found[0][i].x * w, found[0][i].y * h] for i in PROMPT if (found[0][i].visibility or 0) > 0.5] if found else []
+            poses.append(pts or None)
         pose.close()
-        masks = [np.zeros((h, w), np.uint8) for _ in range(n)]
-        if prompt is None:
+        masks = [np.zeros((h, w), np.uint8) for _ in poses]
+        steady = steady_prompt(poses)
+        if steady is None:
             return masks
+        prompt = (steady[0], np.array(steady[1], dtype=np.float32))
         predictor = model["sam2"]
         with torch.inference_mode():
             state = predictor.init_state(video_path=tmp, offload_video_to_cpu=True)

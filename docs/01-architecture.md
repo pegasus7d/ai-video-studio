@@ -108,7 +108,7 @@ flowchart LR
   lipsync["<b>lipsync</b><br/>envelope/rms"]
   compose["<b>compose</b><br/>pure stage"]
   landmarks["<b>landmarks</b><br/>mediapipe/tasks"]
-  matte["<b>matte</b><br/>mediapipe/selfie<br/>sam2/tiny (heavy 2GB)"]
+  matte["<b>matte</b><br/>mediapipe/selfie<br/>sam2/tiny (heavy 4.5GB)"]
   render["<b>render</b><br/>browser/hyperframes<br/>ffmpeg/kenburns<br/>mock/render"]
   shots["<b>shots</b><br/>ffmpeg/scene<br/>pyscenedetect/content"]
   script --> beats

@@ -8,7 +8,9 @@ route:
   ingest: [ffmpeg/probe]
   shots: [pyscenedetect/content, ffmpeg/scene]
   landmarks: [mediapipe/tasks]
-  matte: [sam2/tiny, mediapipe/selfie]
+  # selfie is the default by measurement: SAM 2 tiny was 31-39x real time on this
+  # machine against the <= 2x gate (docs/experiments.md, `track`). Name sam2/tiny to use it.
+  matte: [mediapipe/selfie, sam2/tiny]
   script: [none]
   beats:  [none]
   tts:    [none]
