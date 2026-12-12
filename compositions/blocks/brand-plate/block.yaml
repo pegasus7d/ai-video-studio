@@ -1,0 +1,11 @@
+id: brand-plate
+title: Brand plate
+description: The channel's name on a small white rounded plate in a top corner, held for the whole block; for branding a Short, an intro or a section. Empty label means the channel's own name.
+tags: [brand, channel, name, logo, badge, watermark, plate]
+canvas: any
+duration: { min: 1, max: 600 }
+syncPoints: { in: 0 }
+variables:
+  label: { role: content, type: text, maxLength: 24, default: "" }
+  corner: { role: layout, type: enum, options: [tr, tl], default: tr }
+origin: "Ours, after HyperFrames registry/blocks/lt-soft-pill @ e10d4a3 (Apache-2.0; read, no code copied). Text only so the brand stays a file (brands/<id>.yaml `name`), never a logo. Page timeline over anime.js (ADR 0027)."

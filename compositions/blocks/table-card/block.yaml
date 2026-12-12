@@ -1,0 +1,15 @@
+id: table-card
+title: Table card
+description: A white card with a title over a small table, its rows either grey placeholder bars or real cells, and a mark in the last column of each row; for a plan, a comparison or a checklist still to be filled in.
+tags: [table, card, rows, plan, checklist, compare, grid, unknown]
+canvas: any
+duration: { min: 3, max: 14 }
+syncPoints: { in: 0 }
+variables:
+  title: { role: content, type: text, maxLength: 40, default: "The plan" }
+  columns: { role: content, type: text, maxLength: 80, default: "Item|Owner|Status|Notes" }
+  cells: { role: content, type: text, maxLength: 240, default: "" }
+  rows: { role: content, type: number, min: 1, max: 8, default: 5 }
+  mark: { role: content, type: text, maxLength: 2, default: "?" }
+  stagger: { role: style, type: number, min: 0.04, max: 0.4, default: 0.08 }
+origin: "Ours, after HyperFrames registry/components/skeleton-reveal and grid-card-assemble @ e10d4a3 (Apache-2.0; read, no code copied): skeleton bars and staggered rows with no overshoot. Colours and faces from the brand kit (--brand-*); page timeline over anime.js (ADR 0027)."
