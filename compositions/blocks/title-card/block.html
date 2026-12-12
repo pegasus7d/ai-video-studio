@@ -1,0 +1,32 @@
+<!-- title-card. Ported from HyperFrames' titlecard-calm (Apache-2.0, ../LICENSE.hyperframes);
+     changes in block.yaml `origin`. Motion is self-contained in mount() below. -->
+<template>
+  <div class="tc">
+    <div class="tc-lockup">
+      <span class="tc-kicker" data-var="kicker"></span>
+      <span class="tc-title" data-var="title"></span>
+    </div>
+  </div>
+</template>
+<style>
+  .tc { position: absolute; inset: 0; container-type: size; display: grid; place-items: center; }
+  .tc-lockup { width: 78cqw; display: flex; flex-direction: column; gap: 5cqh; }
+  .tc-kicker { font: 600 3.4cqmin ui-monospace, Menlo, monospace; letter-spacing: .18em; text-transform: uppercase; opacity: .72; }
+  .tc-kicker:empty { display: none; }
+  .tc-title { font: 600 14cqmin "Helvetica Neue", Helvetica, Arial, sans-serif; line-height: .95; letter-spacing: -.05em;
+              overflow-wrap: anywhere; text-wrap: balance; }
+</style>
+<script>
+  window.__blocks = window.__blocks || {};
+  window.__blocks["title-card"] = function (tl, host, p, at, dur, s) {
+    var q = function (sel) { return host.querySelector(sel); };
+    host.style.background = p.backdrop;
+    q(".tc").style.color = p.ink;
+    q(".tc-title").style.fontSize = p.size + "cqmin";
+    // In and out are fixed; only the hold stretches, and a short mount compresses both.
+    var k = Math.min(1, dur / 1.75), out = Math.max(s.in + 1.2 * k, at + dur - 0.55 * k);
+    tl.fromTo(q(".tc-kicker"), { opacity: 0, y: "2.2cqh" }, { opacity: 0.72, y: "0cqh", duration: 0.5 * k, ease: "power2.out" }, s.in);
+    tl.fromTo(q(".tc-title"), { opacity: 0, y: "3.2cqh" }, { opacity: 1, y: "0cqh", duration: 0.72 * k, ease: "power3.out" }, s.in + 0.28 * k);
+    tl.to(q(".tc-lockup"), { opacity: 0, y: "-2cqh", duration: 0.55 * k, ease: "power2.in" }, out);
+  };
+</script>

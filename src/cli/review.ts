@@ -1,4 +1,4 @@
-import type { EditOp } from "@core/edits.ts";
+import type { ShotOp } from "@core/edits.ts";
 import { ranked, type FilmFinding, type FilmLevel } from "@shared/film-check/rules.ts";
 import { fixFor, NO_MECHANICAL_FIX, type ShotLike } from "@shared/film-check/fixes.ts";
 
@@ -11,7 +11,7 @@ import { fixFor, NO_MECHANICAL_FIX, type ShotLike } from "@shared/film-check/fix
  * that cannot tell is one that polishes forever.
  */
 export interface Plan {
-  readonly ops: ReadonlyArray<EditOp>;
+  readonly ops: ReadonlyArray<ShotOp>;
   /** Findings with no op that fixes them, with the reason. Reported, never dropped. */
   readonly cannot: ReadonlyArray<string>;
 }
@@ -19,7 +19,7 @@ export interface Plan {
 export interface Pass {
   readonly n: number;
   readonly counts: Record<FilmLevel, number>;
-  readonly ops: ReadonlyArray<EditOp>;
+  readonly ops: ReadonlyArray<ShotOp>;
   readonly cannot: ReadonlyArray<string>;
 }
 
@@ -30,7 +30,7 @@ export function planPass(
   findings: ReadonlyArray<FilmFinding>,
   shots: ReadonlyArray<ShotLike>,
 ): Plan {
-  const ops: EditOp[] = [];
+  const ops: ShotOp[] = [];
   const cannot: string[] = [];
   // One op per shot: two findings on one shot produce two ops that fight, and the
   // fold applies the last, so the first silently did nothing.

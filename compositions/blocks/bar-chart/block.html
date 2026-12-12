@@ -1,0 +1,48 @@
+<!-- bar-chart. Ported from HyperFrames' animated-bar-chart (Apache-2.0, ../LICENSE.hyperframes);
+     changes in block.yaml `origin`. Motion is self-contained in mount() below. -->
+<template>
+  <div class="bc">
+    <div class="bc-card">
+      <div class="bc-title" data-var="title"></div>
+      <div class="bc-bars"></div>
+    </div>
+  </div>
+</template>
+<style>
+  .bc { position: absolute; inset: 0; container-type: size; display: grid; place-items: start center; }
+  .bc-card { margin-top: 8cqh; width: 72cqw; height: 62cqh; padding: 4cqh 4cqw; box-sizing: border-box; border-radius: 2.5cqh; background: #fff;
+             color: #111827; display: flex; flex-direction: column; box-shadow: 0 2.6cqh 7cqh rgba(15, 23, 42, .25); }
+  .bc-title { font: 700 4.4cqh "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: -.02em; margin-bottom: 2cqh; }
+  .bc-title:empty { display: none; }
+  .bc-bars { flex: 1; display: flex; align-items: flex-end; gap: 2cqw; }
+  .bc-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+  .bc-v { font: 700 3.4cqh "Helvetica Neue", Helvetica, Arial, sans-serif; margin-bottom: .8cqh; font-variant-numeric: tabular-nums; }
+  .bc-bar { width: 100%; border-radius: 1.2cqh 1.2cqh .4cqh .4cqh; transform-origin: 50% 100%; }
+  .bc-l { font: 500 3.3cqh "Helvetica Neue", Helvetica, Arial, sans-serif; color: #4b5563; margin-top: 1cqh; white-space: nowrap; }
+</style>
+<script>
+  window.__blocks = window.__blocks || {};
+  window.__blocks["bar-chart"] = function (tl, host, p, at, dur, s) {
+    var q = function (sel) { return host.querySelector(sel); };
+    var values = String(p.values).split(",").map(Number).filter(function (v) { return isFinite(v) && v >= 0; }).slice(0, 8);
+    var labels = String(p.labels).split("|");
+    var top = Math.max.apply(null, values.concat([1]));
+    var el = function (tag, cls, text) { var e = document.createElement(tag); e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+    var cols = values.map(function (v, i) {
+      var col = el("div", "bc-col"), bar = el("div", "bc-bar");
+      bar.style.background = p.accent;
+      bar.style.height = (72 * v / top) + "%";
+      col.appendChild(el("div", "bc-v", v + p.unit)); col.appendChild(bar); col.appendChild(el("div", "bc-l", (labels[i] || "").trim()));
+      q(".bc-bars").appendChild(col);
+      return col;
+    });
+    var gap = Math.min(0.18, (dur - 2) / Math.max(1, cols.length));
+    tl.fromTo(q(".bc-card"), { opacity: 0, y: "3cqh" }, { opacity: 1, y: "0cqh", duration: 0.45, ease: "power3.out" }, s.in);
+    cols.forEach(function (col, i) {
+      var t = s.in + 0.35 + i * gap;
+      tl.fromTo(col.querySelector(".bc-bar"), { scaleY: 0 }, { scaleY: 1, duration: 0.8, ease: "power3.out" }, t);
+      tl.fromTo(col.querySelector(".bc-v"), { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, t + 0.5);
+    });
+    tl.to(q(".bc-card"), { opacity: 0, duration: 0.4, ease: "power2.in" }, Math.max(s.in + 1.5 + cols.length * gap, at + dur - 0.45));
+  };
+</script>

@@ -567,3 +567,33 @@ part leaves its rest, and one frame rendered twice by different seek paths. No m
 Also in `bun run check`: `test/scripts/character-corpus.test.ts` (envelope ≥ 18/20),
 `test/shared/composition-character.test.ts` (rig and Lottie frame n byte-identical
 however reached; mouth shape and gesture by time), `test/shared/mouth-track.test.ts`.
+
+## Does a named block reach the screen, the same twice, without a fault? (`motion`, plan 07 S5)
+
+`bun run scripts/experiments/motion.ts` — ten briefs (opening title, chapter title, a
+person, a place, one figure, a figure with decimals, a quotation, reasons, steps, a
+comparison) over one three-shot film at 640×360 with captions. Each brief is answered by
+a **hand-written op** (the oracle, plan 07 E9) that must pass `checkOp`, then folded and
+composed through the real path (`foldLog` → `buildTimeline` → `withBlocks`) and drawn in
+Chrome. *Deterministic*: every frame at 0.25 s steps across the block's window,
+rendered twice, hash-equal. *P0*: `check_film --source pixels` findings at P0.
+*On screen*: 0.6 s after the sync word starts, the brief's key text is visible and
+wholly inside the frame. Baseline: the same films as stills with Ken Burns.
+
+| date | corpus | model | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| 2026-12-12 | motion (10) | none (oracle ops) | stills + Ken Burns, no block op | — | on screen **0/10** by construction (a still cannot draw a block); P0 0/10; any gating finding 0/10 | baseline | `nothing_new` / `monotone_seams` are still `info` (reserved in `rules.ts`), so the plan's baseline wording — "flagged on every film" — is not measurable yet |
+| 2026-12-12 | motion, run 1 | none | six blocks, `overlay`/`title`, compose emits v2 | 0/10 on screen | checkOp accepts 10/10 · deterministic **9/10** · on screen 10/10 · P0 0/10 · P1 on 4/10 · 282 s | miss (deterministic) | `name a person` differed between two renders once; not reproduced in 28 further renders of that brief at load averages 40–76 (cause unknown; the corpus now prints which frames differ). P1s were real: lower-third detail and bar labels under the type floor (2.6 % of the short side); quote text over the captions; white captions on the white bar-chart card |
+| 2026-12-12 | motion, run 2 | none | type ≥ 3.3 % of the short side; lower third and full-frame blocks out of the bottom 22 % (now a `blocks:check` rule) | P1 on 4/10 | deterministic **10/10** · on screen 10/10 · P0 0/10 · P1 on 2/10 · 540 s | P1 remain | the quote's 20 % “ glyph box overlapped its first line; bar labels #6b7280 measured 4.39:1 on the card |
+| 2026-12-12 | motion, run 3 | none | quote: an accent rule instead of the glyph; labels #4b5563; quote and list centred above the band | P1 on 2/10 | deterministic 10/10 · on screen 10/10 · P0 0/10 · P1 on 1/10 · 585 s | regression on quote | the centring was done with padding on the `container-type: size` root, which shrinks every `cq` unit: the attribution fell to 9.27 px (floor 9.4) |
+| 2026-12-12 | motion, run 4 | none | margins inside the block, never padding on its root | P1 on 1/10 | checkOp accepts **10/10** · deterministic **10/10** · on screen **10/10** · P0 **0/10** · any gating finding **0/10** · 260 s | **gate met** (100 % deterministic, P0 = 0, ≥ 9/10 on screen) | below |
+
+**What this does not establish.** The ops are the oracle's, written by hand: how often
+qwen2.5:7b picks the right block, sync word and values is not measured (the local
+decision schema does not offer `overlay`/`title` yet, and b-eval owns Ollama). Ten briefs
+over one film at one canvas (16:9, 640×360); vertical films and 1080p are untested.
+Determinism is two renders on one machine; run 1's single differing frame is
+unexplained. "On screen" checks the key text is visible and inside the frame 0.6 s after
+its word, not that it reads well. Not run in `bun run check`: minutes, not seconds (E7);
+`blocks:check` (two renders of each block's defaults, the caption band) is what `check`
+enforces.

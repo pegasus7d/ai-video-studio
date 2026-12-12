@@ -4,12 +4,13 @@ import { outOf } from "@core/manifest.ts";
 import { defineStage, unit } from "@core/stage.ts";
 import { BeatsOut } from "@stages/beats/schema.ts";
 import { ComposeIn, ComposeOut } from "@stages/compose/schema.ts";
-import { buildTimeline } from "@stages/compose/build.ts";
+import { buildTimeline, type ComposeInput } from "@stages/compose/build.ts";
 import { buildFootage } from "@stages/compose/footage.ts";
 import { IngestOut } from "@stages/ingest/schema.ts";
 import { withCharacter } from "@stages/compose/character.ts";
 import { LipsyncOut } from "@stages/lipsync/schema.ts";
 import { checkTimeline } from "@shared/film-check/timeline.ts";
+import { withBlocks } from "@shared/overlays.ts";
 import { ImageOut } from "@stages/image/schema.ts";
 import { MusicOut } from "@stages/music/schema.ts";
 import { SttOut } from "@stages/stt/schema.ts";
@@ -99,9 +100,12 @@ export default defineStage<"compose">({
     for (const u of units) {
       try {
         const { clips } = u.input;
+        const input: ComposeInput = u.input;
         // A footage film is built from its clips; a still film may carry a narrator.
-        const still = clips === undefined ? buildTimeline(u.input) : undefined;
-        const timeline = still === undefined ? buildFootage({ ...u.input, clips: clips! }) : withCharacter(still, u.input);
+        const still = clips === undefined ? buildTimeline(input) : undefined;
+        const base = still === undefined ? buildFootage({ ...u.input, clips: clips! }) : withCharacter(still, input);
+        // Blocks go on last, above a cursor they do not move; none, and this is the film it was.
+        const timeline = withBlocks(base, input.edits);
         const timelinePath = ctx.artifactPath("compose", u.unitId, u.inputHash, "json");
         await mkdir(dirname(timelinePath), { recursive: true });
         await writeFile(timelinePath, JSON.stringify(timeline, null, 2));

@@ -91,6 +91,12 @@ Instructions become **typed, validated edits** — never a free-form mutation of
 timeline — and are applied inside the compose fold, so narration and captions stay in
 sync. An edit recomputes compose and render only; everything upstream is reused.
 
+**Motion graphics** are blocks — a title card, a lower third, a list, a counting
+figure, a quote, a bar chart — that an edit names and fills with typed values
+(`overlay`, `title`); a model never writes their HTML. Six ship in
+`compositions/blocks/`, each gated by `bun run blocks:check` and drawn by the browser
+renderer ([ADR 0022](docs/adr/0022-blocks-a-model-fills-and-never-writes.md)).
+
 History is an append-only content-addressed DAG, so you can **branch, go back, and come
 forward again**. Stepping back to a state you have already rendered is a cache hit, not
 a re-render. See [`docs/10-editing.md`](docs/10-editing.md).

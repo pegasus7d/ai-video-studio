@@ -2,7 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { timelineFromArtifact } from "@core/timeline-read.ts";
+import { filmFromArtifact, timelineFromArtifact } from "@core/timeline-read.ts";
+import { TimelineV1 } from "@core/timeline.ts";
+import { withBlocks } from "@shared/overlays.ts";
 
 /**
  * One way to get the Timeline of a run.
@@ -47,5 +49,33 @@ describe("wherever compose put it", () => {
 
   test("something that is not a timeline refuses rather than returning half of one", () => {
     expect(() => timelineFromArtifact({ timeline: { version: 2 } })).toThrow();
+  });
+});
+
+/**
+ * A film with blocks over it (ADR 0022). Its base track is still the film every reader
+ * is written against — shots, words, timing — so an edit after an `overlay` is still
+ * possible; the whole film, blocks and all, is what the pixel check and the sheets draw.
+ */
+describe("a film with blocks over it", () => {
+  const still = { version: 1, canvas: { width: 1920, height: 1080, fps: 30 }, assets: { i: "i.png" },
+    segments: [{ id: "body", kind: "body", startMs: 0, durationMs: 4000, captions: [],
+      shots: [{ id: "shot-0000", assetId: "i", startMs: 0, durationMs: 4000, from: { x: 0, y: 0, w: 1, h: 1 }, to: { x: 0, y: 0, w: 1, h: 1 } }] }],
+    audio: [] };
+  const v2 = withBlocks(TimelineV1.parse(still), { shots: {}, captions: {}, overlays: [{ block: "quote", at: 0, seconds: 3, params: {} }] });
+
+  test("reads as its base track, the same v1 the film was without them", () => {
+    expect(timelineFromArtifact({ timeline: v2 })).toEqual(TimelineV1.parse(still));
+  });
+
+  test("the whole film keeps its blocks", () => {
+    const film = filmFromArtifact({ timeline: v2 });
+    expect(film?.version === 2 ? film.segments[0]?.overlays.map((e) => e.kind) : []).toEqual(["block"]);
+  });
+
+  test("anything else v1 cannot say still refuses, by name", () => {
+    const text = { id: "t", kind: "text", text: "Hi", role: "title", startMs: 0, durationMs: 1000, z: 1, frame: { x: 0, y: 0, w: 1, h: 1 } };
+    const withText = { ...v2, segments: v2.segments.map((s) => ({ ...s, overlays: [text] })) };
+    expect(() => timelineFromArtifact({ timeline: withText })).toThrow(/elements/u);
   });
 });

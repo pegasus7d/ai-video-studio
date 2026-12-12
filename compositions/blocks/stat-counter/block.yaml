@@ -1,0 +1,15 @@
+id: stat-counter
+title: Stat counter
+description: One number counting up from zero to its value, large, with a label under it, then a small landing pulse; for a figure that matters.
+tags: [stat, number, figure, count, statistic, data, metric]
+canvas: any
+duration: { min: 2.5, max: 10 }
+syncPoints: { in: 0, land: 1600 }
+variables:
+  value: { role: content, type: number, min: 0, max: 1000000000, default: 8848 }
+  decimals: { role: content, type: number, min: 0, max: 2, default: 0 }
+  prefix: { role: content, type: text, maxLength: 4, default: "" }
+  suffix: { role: content, type: text, maxLength: 8, default: " m" }
+  label: { role: content, type: text, maxLength: 60, default: "Height of Everest" }
+  accent: { role: style, type: color, default: "#ffd166" }
+origin: "HyperFrames registry/components/count-up @ e10d4a3 (Apache-2.0). Kept: values precomputed per frame and placed with tl.set, so a seek fully decides the digits; the landing pulse. Changed: our mount() contract, params by name, fixed en-style grouping instead of toLocaleString (locale is not part of a frame), no CDN GSAP."

@@ -35,6 +35,7 @@ Instruction: "lose the weakest shot"
 
 ```
   check_film     ms       Timing, pacing and legibility faults in a run's film, worst first.
+  find_block     ms       Up to five motion-graphics blocks matching a few words, with what each lets you fill.
   generate       minutes  Make a new film about a topic. Costs real minutes of GPU.
   look_film      ms       Contact sheets of a run's film (per shot, per seam, phone width) and where its text is drawn.
   probe_video    ms       What a rendered file actually is: length, size, frame rate and how loud it is.

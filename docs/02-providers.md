@@ -177,7 +177,7 @@ years".
 | `ingest` | `ffmpeg/probe` | ffmpeg | — | no | 1 | 1.0.0 |
 | `lipsync` | `envelope/rms` | ffmpeg | — | no | 0.5 | 1.0.0 |
 | `compose` | *(pure stage — no provider)* | — | — | — | — | — |
-| `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 2.0.0 |
+| `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 2.1.0 |
 | `render` | `ffmpeg/kenburns` | ffmpeg | 0.5 GB | no | 0.7 | 1.3.0 |
 | `render` | `mock/render` | mock | — | no | 0.1 | 1.1.0 |
 
