@@ -7,16 +7,12 @@ import { GESTURES, Gesture } from "@core/timeline-character.ts";
 import { chat, evict, isUp, type JsonSchema } from "@shared/ollama.ts";
 import { splitIntoBeats } from "@stages/beats/split.ts";
 import { withoutNarrator } from "@shared/narrator-text.ts";
+import { alignPrompts } from "@shared/image-prompt-check.ts";
 import "@stages/beats/schema.ts";
 
 /**
- * Splits the script into beats AND writes an image prompt for each.
- *
- * The image stage sends `beat.imagePrompt ?? beat.text`, and nothing ever set
- * imagePrompt — so FLUX received raw narration. "He has no friends or family who
- * remember who he is" is a sentence, not a picture: a diffusion model given it produces
- * something arbitrary. A beat needs a VISUAL description, which is a different sentence
- * about the same moment.
+ * Splits the script into beats AND writes an image prompt for each: a sentence is not a
+ * picture, and a diffusion model given raw narration draws something arbitrary.
  */
 const SHOT_DESIGNER = loadPack("agents", "shot-designer");
 
@@ -38,30 +34,40 @@ export const shotDesignerSystem = (avoidFaces: boolean, subject: string, gesture
     turn: { task: "" },
   }).system;
 
-/** The reply's shape; with a drawn narrator, each line also names a gesture from the closed list. */
-export const beatsSchema = (gestures: boolean): JsonSchema => ({
+/** One line's description; with a drawn narrator, also a gesture from the closed list. */
+const lineSchema = (gestures: boolean, withText: boolean): JsonSchema => ({
   type: "object",
   properties: {
-    beats: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          text: { type: "string", description: "The narration sentence, unchanged." },
-          imagePrompt: {
-            type: "string",
-            description:
-              "What the viewer SEES during this line: subject, setting, light, framing. " +
-              "No names, no text, no speech, no abstractions.",
-          },
-          ...(gestures ? { gesture: { type: "string", enum: [...GESTURES, "none"] } } : {}),
-        },
-        required: gestures ? ["text", "imagePrompt", "gesture"] : ["text", "imagePrompt"],
-      },
+    ...(withText ? { text: { type: "string", description: "The narration sentence, unchanged." } } : {}),
+    imagePrompt: {
+      type: "string",
+      description:
+        "What the viewer SEES during this line: subject, setting, light, framing. " +
+        "No names, no text, no speech, no abstractions.",
     },
+    ...(gestures ? { gesture: { type: "string", enum: [...GESTURES, "none"] } } : {}),
   },
+  required: [...(withText ? ["text"] : []), "imagePrompt", ...(gestures ? ["gesture"] : [])],
+});
+
+/** The reply's shape: one description per numbered line. */
+export const beatsSchema = (gestures: boolean): JsonSchema => ({
+  type: "object",
+  properties: { beats: { type: "array", items: lineSchema(gestures, true) } },
   required: ["beats"],
 });
+
+/** A reply item as the aligner sees it: a description string, the rest untouched. */
+type Item = { imagePrompt: string; gesture?: unknown };
+/** A repair reply that is not JSON costs its line the description, not the film. */
+const parseItem = (raw: string): Item | undefined => {
+  try { return itemOf(JSON.parse(raw)); } catch { return undefined; }
+};
+const itemOf = (value: unknown): Item | undefined => {
+  const v = value as { imagePrompt?: unknown; gesture?: unknown } | undefined;
+  // The narrator is drawn over the picture, never in it.
+  return typeof v?.imagePrompt === "string" ? { imagePrompt: withoutNarrator(v.imagePrompt.trim()), gesture: v.gesture } : undefined;
+};
 
 /** A model's gesture, if it is one the rig knows; "none", a typo or a number is no gesture. */
 export const gestureOf = (value: unknown): Gesture | undefined => {
@@ -78,7 +84,7 @@ export default defineProvider<"beats", {
 }>({
   meta: {
     id: "ollama/qwen-beats", stage: "beats", backend: "ollama",
-    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.6.0", // 1.6.0: records the appended style. 1.5.0: never ask a picture for labels. 1.4.0: generic wording, period rule only with an era, no narrator in imagePrompt; long beats split. 1.3.0: gestures
+    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.7.0", // 1.7.0: count check + per-line repair, one-photograph check, never the narration as a picture. 1.6.0: records the appended style. 1.5.0: never ask a picture for labels. 1.4.0: generic wording, period rule only with an era, no narrator in imagePrompt; long beats split. 1.3.0: gestures
   },
   params: z.strictObject({
     model: z.string().default("qwen2.5:7b-instruct"),
@@ -124,11 +130,8 @@ export default defineProvider<"beats", {
       : { ok: false, reason: "ollama is not responding — start it with `ollama serve`" };
   },
   async unload() {
-    // Evict whatever was actually loaded, not a hardcoded name. `unload()` takes no
-    // params by contract, so the model is remembered from the last run. Hardcoding it
-    // meant that switching the `model` param would evict a model that was not loaded
-    // and leave the real one resident — exactly the OOM ADR 0006 exists to prevent,
-    // and it would have fired the first time a bigger model was tried.
+    // Evict what was actually loaded: `unload()` takes no params, and a hardcoded name
+    // would leave a switched-in model resident — the OOM ADR 0006 exists to prevent.
     if (loaded !== undefined) await evict(loaded);
   },
 
@@ -146,6 +149,7 @@ export default defineProvider<"beats", {
         }
 
         ctx.report(unit.unitId, `writing image prompts for ${sentences.length} beats`);
+        const numbered = sentences.map((b, i) => `${i + 1}. ${b.text}`).join("\n");
         const raw = await chat({
           model: params.model,
           temperature: params.temperature,
@@ -153,29 +157,38 @@ export default defineProvider<"beats", {
           schema: beatsSchema(params.gestures),
           purpose: "beats",
           onCall: (call) => ctx.recordLlm({ unitId: unit.unitId, ...call }),
-          // The instruction lives in agents/shot-designer/AGENT.md. `facesRule` is
-          // the already-decided clause rather than a conditional in the template:
-          // a template with logic is code that nothing tests, and this way the
-          // rendered bytes are identical to what this provider always sent.
+          // The instruction lives in agents/shot-designer/AGENT.md; `facesRule` is the
+          // already-decided clause, because a template with logic is code nothing tests.
           system: shotDesignerSystem(params.avoidFaces, ctx.request.topic, params.gestures, params.era),
           prompt:
             `For each numbered line below, describe the single image shown while it is ` +
-            `spoken. Return the line unchanged as "text" and the shot as "imagePrompt".\n\n` +
-            sentences.map((b, i) => `${i + 1}. ${b.text}`).join("\n"),
+            `spoken. Return the line unchanged as "text" and the shot as "imagePrompt".\n\n${numbered}`,
         });
 
-        const parsed = JSON.parse(raw) as { beats?: Array<{ text?: unknown; imagePrompt?: unknown; gesture?: unknown }> };
-        const prompts = Array.isArray(parsed.beats) ? parsed.beats : [];
+        const parsed = JSON.parse(raw) as { beats?: unknown[] };
+        const reply = (Array.isArray(parsed.beats) ? parsed.beats : []).map(itemOf);
 
-        // Pair by POSITION and keep our own sentence text: the model is asked to echo it
-        // back, and a paraphrase there would desynchronise narration from captions.
+        // Never paired by position on a count mismatch, and never the narration as a
+        // picture (quality plan 2, section 0): a line is asked again on its own.
+        const aligned = await alignPrompts(sentences.map((b) => b.text), reply, async (i, reason) => parseItem(await chat({
+          model: params.model, temperature: params.temperature, signal: ctx.signal,
+          schema: lineSchema(params.gestures, false), purpose: "beats:repair",
+          onCall: (call) => ctx.recordLlm({ unitId: unit.unitId, ...call }),
+          system: shotDesignerSystem(params.avoidFaces, ctx.request.topic, params.gestures, params.era),
+          prompt: `The whole narration, for context:\n${numbered}\n\n` +
+            (reason === undefined ? "" : `The last description was rejected: ${reason}.\n`) +
+            `Describe the picture for line ${i + 1}: "${sentences[i]?.text ?? ""}"`,
+        })));
+
         const beats = sentences.map((b, i) => {
-          const raw = prompts[i]?.imagePrompt;
-          // The narrator is drawn over the picture, never in it.
-          const written = typeof raw === "string" ? withoutNarrator(raw.trim()) : "";
-          const visual = written !== "" ? written : b.text;
-          const gesture = params.gestures ? gestureOf(prompts[i]?.gesture) : undefined;
-          return { index: b.index, text: b.text, imagePrompt: `${visual}. ${params.style}`, style: params.style, ...(gesture === undefined ? {} : { gesture }) };
+          const { item, repaired } = aligned[i] ?? { item: undefined };
+          if (repaired !== undefined) ctx.report(unit.unitId, `line ${i + 1}: asked again (${repaired})${item === undefined ? " — no usable description, a photograph of the topic instead" : ""}`);
+          const visual = item?.imagePrompt ?? `a single photograph of ${ctx.request.topic}`;
+          const gesture = params.gestures ? gestureOf(item?.gesture) : undefined;
+          return {
+            index: b.index, text: b.text, imagePrompt: `${visual}. ${params.style}`, style: params.style,
+            ...(gesture === undefined ? {} : { gesture }), ...(item === undefined ? { fallback: true as const } : {}),
+          };
         });
 
         yield { unitId: unit.unitId, ok: true, paths: [], out: { beats } };

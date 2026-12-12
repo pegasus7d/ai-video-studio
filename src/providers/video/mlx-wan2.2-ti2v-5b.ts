@@ -33,8 +33,8 @@ export default defineProvider<"video", {
     id: "mlx/wan2.2-ti2v-5b", stage: "video", backend: "mlx",
     // ponytail: the Governor's budget (16 GB total, 5 reserved) — needs the 4-bit conversion.
     // The sidecar reports peakMemoryGB per clip; the `i2v` batch eval replaces this with this M4's.
-    // 1.1.0: a seamless loop, not forward-and-back (ADR 0030).
-    ramGB: 11, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.1.0",
+    // 1.2.0: the loop starts at frame 5 (ADR 0031). 1.1.0: a seamless loop, not forward-and-back (ADR 0030).
+    ramGB: 11, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.2.0",
   },
   params: z.strictObject({
     /** Converted by `python -m mlx_video.models.wan_2.convert ... --quantize --bits 4` (docs/08-running.md). */

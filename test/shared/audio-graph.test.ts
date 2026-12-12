@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { audioFilter } from "@shared/audio-graph.ts";
+import { audioFilter, LOUDNESS } from "@shared/audio-graph.ts";
 
 /**
  * Narration clips are laid along a timeline, not stacked at zero.
@@ -66,10 +66,20 @@ describe("audioFilter", () => {
   /** ADR 0017's audio out-point: a v2 track plays a window of its asset, with edges. */
   test("a track with an in- and out-point is cut to that window and faded before it is placed", () => {
     const f = audioFilter([track({ startMs: 1000, inMs: 500, outMs: 2500, fadeInMs: 100, fadeOutMs: 200 })]) ?? "";
-    expect(f).toBe("[1:a]atrim=start=0.5:end=2.5,asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.1,afade=t=out:st=1.8:d=0.2,adelay=1000|1000[d0];[d0]amix=inputs=1:normalize=0[a]");
+    expect(f).toBe(`[1:a]atrim=start=0.5:end=2.5,asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.1,afade=t=out:st=1.8:d=0.2,adelay=1000|1000[d0];[d0]amix=inputs=1:normalize=0,${LOUDNESS}[a]`);
   });
 
   test("a v1 track's graph is exactly what it was", () => {
-    expect(audioFilter([track({ startMs: 300, gainDb: -3 })])).toBe("[1:a]adelay=300|300,volume=-3dB[d0];[d0]amix=inputs=1:normalize=0[a]");
+    expect(audioFilter([track({ startMs: 300, gainDb: -3 })])).toBe(`[1:a]adelay=300|300,volume=-3dB[d0];[d0]amix=inputs=1:normalize=0,${LOUDNESS}[a]`);
+  });
+
+  test("the final mix is brought to -14 LUFS, once (quality plan 2, F3: the film measured -25.8)", () => {
+    const f = audioFilter([track(), track({ id: "bed", role: "music", gainDb: -17 })]) ?? "";
+    expect(f.match(/loudnorm/gu)).toHaveLength(1);
+    expect(LOUDNESS).toContain("loudnorm=I=-14:TP=-1.5:LRA=11");
+    // loudnorm resamples to 192 kHz; the mix goes back to 48 kHz. Silence gives NaN, which aac refuses.
+    expect(f.endsWith(`amix=inputs=2:normalize=0,${LOUDNESS}[a]`)).toBe(true);
+    expect(LOUDNESS).toContain("aresample=48000");
+    expect(LOUDNESS).toContain("isnan");
   });
 });

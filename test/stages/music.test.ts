@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import music from "@stages/music/stage.ts";
+import { buildTimeline } from "@stages/compose/build.ts";
 
 /**
  * One bed for the whole film.
@@ -25,7 +26,18 @@ describe("music stage", () => {
       { seed: 0 } as never,
     );
     expect(units).toHaveLength(1);
-    expect(units[0]?.input.durationMs).toBe(5000);
+    // The narration plus compose's 300 ms lead-in and 2 s tail.
+    expect(units[0]?.input.durationMs).toBe(5000 + 2300);
+  });
+
+  test("the bed is as long as the film, tail included: the last 2 s are not silent (quality plan 2, F4)", async () => {
+    const tts = [2000, 3000];
+    const [u] = await music.plan(tts.map((durationMs, i) => ({ stage: "tts", unitId: `tts-000${i}`, out: { durationMs } })) as never, { seed: 0 } as never);
+    const film = buildTimeline({
+      canvas: { width: 1080, height: 1920, fps: 30 }, assets: { i0: "i0.png", i1: "i1.png", a0: "a0.wav", a1: "a1.wav" }, leadInMs: 300, tailMs: 2000,
+      beats: tts.map((audioDurationMs, index) => ({ index, text: "t", imageAsset: `i${index}`, audioAsset: `a${index}`, audioDurationMs, words: [] })),
+    } as never);
+    expect(u?.input.durationMs).toBe(film.segments[0]!.durationMs);
   });
 
   test("no narration, no bed — a drone over silence is a different product", async () => {

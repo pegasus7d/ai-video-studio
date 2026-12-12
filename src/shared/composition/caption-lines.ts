@@ -175,7 +175,18 @@ export function groupIntoLines(
   }
   flush();
 
-  return joinUnreadable(lines, endings, maxWords, maxChars, opts);
+  return holdIntoSilence(joinUnreadable(lines, endings, maxWords, maxChars, opts), opts);
+}
+
+/** A line still under its floor holds into the silence after it, to the floor or 80 ms before the next line (quality plan 2, D). */
+const NEXT_LINE_GAP_MS = 80;
+function holdIntoSilence(lines: ReadonlyArray<CaptionLine>, opts: LineOptions): CaptionLine[] {
+  return lines.map((l, i) => {
+    const next = lines[i + 1];
+    const floor = holdFloorMs(l.words.length, opts);
+    if (next === undefined || l.endMs - l.startMs >= floor) return l;
+    return { ...l, endMs: Math.max(l.endMs, Math.min(l.startMs + floor, next.startMs - NEXT_LINE_GAP_MS)) };
+  });
 }
 
 /**
