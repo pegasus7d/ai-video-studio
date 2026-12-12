@@ -27,19 +27,20 @@ const keptOf = (frames: number) => frames - headOf(frames);
 export const loopFrames = (frames: number, slow: boolean) => (keptOf(frames) - seamOf(keptOf(frames))) * (slow ? 2 : 1);
 
 /**
- * Below this share of the frame moving, a clip is a still that cost minutes (quality plan
- * 2, B). Measured on run_mxkuetws's six clips: 0.2 %, 3.7 %, 31.6 %, 10.5 %, 93.2 %, 2.4 %
- * — the three under 4 % looked still. Provisional: six clips, one subject.
+ * The clip check (ADR 0031 and addendum), measured on 13 clips labelled by eye
+ * (`test/fixtures/clip-check-set.ts`). Below this share moving, a still: the gentlest keep moved 18 %.
  */
 export const MIN_MOVING_AREA = 0.05;
-/**
- * Above this mean grey difference between the first and last frame, the picture turned
- * into another one rather than moved. Same six clips: 8.9, 12.4, 14.6, 8.4, 38.1, 7.5 —
- * the 38.1 was a colour morph repeating every loop. Provisional, as above.
- */
+/** Above this grey drift (first to last frame), the picture turned into another: keeps up to 15.4, drops 31.1+. */
 export const MAX_DRIFT = 25;
-/** A pixel moves when its grey level, the frame's mean removed, varies by more than this (standard deviation). */
-const MOVING_SD = 6;
+/** Above this colour drift, the picture changed colour (lava orange -> purple: 9.2). Keeps measured up to 5.4. */
+export const MAX_COLOUR_DRIFT = 7;
+/**
+ * A pixel moves when its grey level, the frame's mean removed, varies by more than this
+ * (standard deviation). Low on purpose: mist and smoke vary by 2-3. Measured, a pixel
+ * threshold relative to the clip's own frame-to-frame noise lost the mist (2 %).
+ */
+const MOVING_SD = 1.5;
 
 const grey = (f: Uint8Array): Float64Array => {
   const g = new Float64Array(Math.floor(f.length / 3));
@@ -70,6 +71,35 @@ export function drift(frames: ReadonlyArray<Uint8Array>): number {
   if (a === undefined || b === undefined) return 0;
   const [x, y] = [grey(a), grey(b)];
   return x.reduce((s, v, p) => s + Math.abs(v - y[p]!), 0) / Math.max(1, x.length);
+}
+
+/** Mean absolute change of a pixel's colour (r - g, b - g: brightness cancels) between two rgb24 frames. */
+const chromaDiff = (x: Uint8Array, y: Uint8Array) => {
+  let s = 0;
+  for (let p = 0; p + 2 < x.length; p += 3) {
+    s += Math.abs(x[p]! - x[p + 1]! - (y[p]! - y[p + 1]!)) + Math.abs(x[p + 2]! - x[p + 1]! - (y[p + 2]! - y[p + 1]!));
+  }
+  return s / Math.max(1, (x.length / 3) * 2);
+};
+
+/** The largest colour change between the first, middle and last frame (rgb24): what the grey drift cannot see. */
+export function colourDrift(frames: ReadonlyArray<Uint8Array>): number {
+  const [a, m, z] = [frames[0], frames[Math.floor(frames.length / 2)], frames.at(-1)];
+  if (a === undefined || m === undefined || z === undefined) return 0;
+  return Math.max(chromaDiff(a, m), chromaDiff(m, z), chromaDiff(a, z));
+}
+
+/** Why a clip is declined, or undefined to keep it. */
+export function clipVerdict(m: { movingArea: number; drift: number; colourDrift: number }): string | undefined {
+  return m.movingArea < MIN_MOVING_AREA ? `almost nothing moved (${Math.round(m.movingArea * 100)} %)`
+    : m.drift > MAX_DRIFT ? "the picture changed"
+      : m.colourDrift > MAX_COLOUR_DRIFT ? "the colour changed" : undefined;
+}
+
+/** The clip check's three measures of a raw clip's rgb24 frames: motion and colour over the kept frames, drift over all. */
+export function measureClip(all: ReadonlyArray<Uint8Array>): { movingArea: number; drift: number; colourDrift: number } {
+  const kept = all.slice(headOf(all.length));
+  return { movingArea: movingArea(kept), drift: drift(all), colourDrift: colourDrift(kept) };
 }
 
 /** Mean absolute difference between each frame and the next (equal-length byte arrays). */
@@ -142,7 +172,7 @@ export function loopArgs(o: { src: string; out: string; frames: number; fps: num
 }
 
 /** The clip and the still as small rgb24 frames, for the detector and the colour match. */
-async function thumbs(ffmpeg: string, src: string, at: string, frames?: number): Promise<Uint8Array[]> {
+export async function thumbs(ffmpeg: string, src: string, at: string, frames?: number): Promise<Uint8Array[]> {
   await runOrThrow(ffmpeg, ["-y", "-hide_banner", "-loglevel", "error", "-i", src, ...(frames === undefined ? [] : ["-frames:v", String(frames)]),
     "-vf", "scale=64:64,format=rgb24", "-f", "rawvideo", at]);
   const bytes = new Uint8Array(await readFile(at));
@@ -153,10 +183,10 @@ async function thumbs(ffmpeg: string, src: string, at: string, frames?: number):
 
 /**
  * Analyses the raw clip against its still, then writes the loop. Returns the pops it
- * softened, and how much of the kept frames moved and how far the clip drifted.
+ * softened, and the clip check's measures (`measureClip`).
  */
 export async function makeLoop(ffmpeg: string, o: { raw: string; still: string; out: string; frames: number; fps: number; slow: boolean;
-  signal?: AbortSignal | undefined }): Promise<{ durationMs: number; glitches: number[]; movingArea: number; drift: number }> {
+  signal?: AbortSignal | undefined }): Promise<{ durationMs: number; glitches: number[]; movingArea: number; drift: number; colourDrift: number }> {
   const all = await thumbs(ffmpeg, o.raw, `${o.out}.rgb`);
   const frames = all.slice(headOf(o.frames));
   const [still] = await thumbs(ffmpeg, o.still, `${o.out}.still.rgb`, 1);
@@ -164,5 +194,5 @@ export async function makeLoop(ffmpeg: string, o: { raw: string; still: string; 
   const colour = still === undefined || frames.length === 0 ? undefined : colourMatch(frames, still);
   await runOrThrow(ffmpeg, ["-hide_banner", "-loglevel", "error",
     ...loopArgs({ src: o.raw, out: o.out, frames: o.frames, fps: o.fps, glitches: pops, colour, slow: o.slow })], o.signal === undefined ? {} : { signal: o.signal });
-  return { durationMs: Math.round((loopFrames(o.frames, o.slow) / o.fps) * 1000), glitches: pops, movingArea: movingArea(frames), drift: drift(all) };
+  return { durationMs: Math.round((loopFrames(o.frames, o.slow) / o.fps) * 1000), glitches: pops, ...measureClip(all) };
 }

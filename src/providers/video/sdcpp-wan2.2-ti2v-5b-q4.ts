@@ -4,7 +4,7 @@ import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
 import { runCommand } from "@core/sidecar.ts";
 import { CLIP_FPS, CLIP_FRAMES, CLIP_MAX_FRAMES, SLOW_AFTER_MS } from "@shared/animate.ts";
-import { makeLoop, MAX_DRIFT, MIN_MOVING_AREA } from "@shared/cinemagraph.ts";
+import { clipVerdict, makeLoop } from "@shared/cinemagraph.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
 import { VideoOut } from "@stages/video/schema.ts";
 
@@ -83,10 +83,11 @@ export default defineProvider<"video", z.infer<typeof Params>>({
   meta: {
     id: "sdcpp/wan2.2-ti2v-5b-q4", stage: "video", backend: "sdcpp",
     // Measured peak footprint 5.0 GB (docs/experiments.md i2v row 14), plus headroom.
+    // 2.4.0: the clip check counts gentle motion and sees a colour change (ADR 0031 addendum).
     // 2.3.0: loop from frame 5, colour matched to the kept frames; a clip that barely moved
     // or turned into another picture is passed on (quality plan 2). 2.2.0: a seamless loop
     // and a locked-camera prompt, not forward-and-back (ADR 0030).
-    ramGB: 6, heavy: true, costPerUnit: 0, quality: 0.7, version: "2.3.0",
+    ramGB: 6, heavy: true, costPerUnit: 0, quality: 0.7, version: "2.4.0",
   },
   params: Params,
   // Every missing piece at once, so `avs doctor` lists them all.
@@ -133,10 +134,9 @@ export default defineProvider<"video", z.infer<typeof Params>>({
         continue;
       }
       // A clip that barely moved is a still that is softer than the still; one that turned into
-      // another picture is a morph. Either way the shot keeps its still and its camera move:
+      // another picture, or another colour, is a morph. Either way the shot keeps its still and its camera move:
       // declined, the chain's `none` ships without it — a note, not an error.
-      const why = loop.movingArea < MIN_MOVING_AREA ? `almost nothing moved (${Math.round(loop.movingArea * 100)} %)`
-        : loop.drift > MAX_DRIFT ? "the picture changed" : undefined;
+      const why = clipVerdict(loop);
       if (why !== undefined) {
         ctx.report("video", `${u.unitId}: ${why} — still + camera move`);
         yield { unitId: u.unitId, ok: false, declined: true, error: `${why} — still + camera move` };
