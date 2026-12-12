@@ -38,7 +38,7 @@ export function reviewCommand(flags: Record<string, string>): number {
   const counts = { P0: 0, P1: 0, P2: 0, info: 0 } as Record<FilmLevel, number>;
   for (const f of findings) counts[f.level] += 1;
 
-  const plan = planPass(findings, shots);
+  const plan = planPass(findings, shots, timeline.canvas);
   const pass: Pass = { n: 1, counts, ops: plan.ops, cannot: plan.cannot };
 
   process.stdout.write(`${summarise([pass]).text}\n\n`);
