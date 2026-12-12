@@ -268,7 +268,8 @@ the brand kit's `--brand-*` variables; `brand-plate` with no label prints the ki
 
 `brands/<id>.yaml` holds a channel's name, five colours (`highlight`, `accent`, `paper`,
 `ink`, `muted`), three faces and its caption style; `brands/neutral.yaml` is the default.
-A profile names it: `browser/hyperframes: { brand: my-channel }`. Faces must be vendored
+A profile names it: `browser/hyperframes: { brand: my-channel }`, and the same `brand` on
+`ffmpeg/kenburns`, which burns the kit's pill captions through libass (`captionMode` overrides it). Faces must be vendored
 in `compositions/fonts/` (OFL, licences and sources in its `README.md`). Editing a kit,
 a face or `compositions/runtime/timeline.js` changes every browser render's key.
 
