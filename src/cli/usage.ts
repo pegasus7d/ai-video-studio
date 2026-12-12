@@ -23,6 +23,8 @@ avs diff <a.mp4> <b.mp4> [--threshold 0.98] [--json]   two renders frame by fram
            frames (framemd5), SSIM, and the differing frames as cells with their times
            find_block '{"query":"a name"}'    motion-graphics blocks, with what each lets you fill
 avs diff-prompts --run <idA> --against <idB>
+avs character sheet <id> [--dry-run] [--force]   a portrait presenter's sheet, once per channel:
+           FLUX.2-klein-4B front view from the rig's prompt + seed, then each pose by edit mode
 avs redo <stage> --from-run <id> [--set providers.<id>.<key>=<value> ...]
 
   redo re-runs ONE stage against the frozen upstream of an earlier run, instead of

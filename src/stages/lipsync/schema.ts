@@ -16,6 +16,12 @@ export const LipsyncIn = z.strictObject({
 export const LipsyncOut = z.strictObject({
   characterId: z.string().min(1),
   mouth: z.array(z.tuple([z.number().int().nonnegative(), z.number().int().min(0).max(3)])),
+  /** A talking-head provider's silent clip of the beat, and the still it starts and ends on (ADR 0026). */
+  clipPath: z.string().min(1).optional(),
+  stillPath: z.string().min(1).optional(),
+  /** What the clip cost, per frame, on this machine. */
+  msPerFrame: z.number().positive().optional(),
+  peakMemoryGB: z.number().positive().optional(),
 });
 
 // Registers the kind. core/stage-kinds.ts stays empty and is never edited.

@@ -13,6 +13,7 @@ import { traceTools } from "@cli/trace-tools.ts";
 import { diffPromptsCommand } from "@cli/diff-command.ts";
 import { checkFilmCommand } from "@cli/check-film-command.ts";
 import { redoCommand } from "@cli/redo-command.ts";
+import { characterCommand } from "@cli/character-command.ts";
 import { USAGE } from "@cli/usage.ts";
 import { parseFlags } from "@cli/flags.ts";
 import { brief, recordBriefCalls } from "@cli/brief.ts";
@@ -24,6 +25,7 @@ async function main(argv: string[]): Promise<number> {
 
   if (command === "redo") return redoCommand(tail, parseFlags, report);
   if (command === "check-film") return checkFilmCommand(parseFlags(tail));
+  if (command === "character") return characterCommand(tail);
 
   const agent = await agentVerb(command, tail);
   if (agent !== undefined) return agent;
