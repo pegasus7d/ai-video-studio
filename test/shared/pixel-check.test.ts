@@ -78,4 +78,16 @@ describe("contrast", () => {
     expect(f?.level).toBe("P1");
     expect(f?.message).toContain("#000000");
   });
+
+  test("an outlined line is read against its outline; a hairline outline does not count", () => {
+    const at = (outline?: TextUnit["outline"]) => {
+      const u: TextUnit = { ...unit({ x: 100, y: 300, width: 440, height: 40 }), fontPx: 40, bg: { r: 255, g: 255, b: 255 },
+        ...(outline === undefined ? {} : { outline }) };
+      return pixelFindings([{ atMs: 0, drawn: true, units: [u] }, { atMs: 500, drawn: true, units: [u] }],
+        { width: 640, height: 360 }).find((x) => x.rule === "low_contrast");
+    };
+    expect(at()).toBeDefined();
+    expect(at({ color: "rgb(0, 0, 0)", px: 4.8 })).toBeUndefined();
+    expect(at({ color: "rgb(0, 0, 0)", px: 1 })).toBeDefined();
+  });
 });

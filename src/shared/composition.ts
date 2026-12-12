@@ -2,7 +2,8 @@ import type { TimelineV1 as Timeline } from "@core/timeline.ts";
 import { motionScript } from "@shared/composition/motion.ts";
 import { RUNTIME_SCRIPTS } from "@shared/composition/runtime.ts";
 import { brandHead, type BrandKit } from "@shared/brand.ts";
-import { CAPTION_BACKING, groupIntoLines } from "@shared/composition/caption-lines.ts";
+import { CAPTION_BACKING, groupIntoLines, PILL_CSS, PILL_MAX_WORDS } from "@shared/composition/caption-lines.ts";
+import { captionPx, captionZone } from "@shared/composition/caption-zone.ts";
 
 /**
  * Our Timeline IR, as a HyperFrames composition.
@@ -67,9 +68,11 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
   // which the contract does not time at all: all 192 cues of a real video would
   // have been on screen together, over every shot, for the whole film. The
   // children exist because rule 5 forbids animating a clip's own visibility.
-  const lines = groupIntoLines(seg.captions, {});
+  const pill = opts.brand?.captions.style === "pill" ? opts.brand.colours.highlight : undefined;
+  const lines = groupIntoLines(seg.captions, pill === undefined ? {} : { maxWords: PILL_MAX_WORDS });
+  const zone = captionZone(timeline.canvas, "bottom", []);
   const cues = lines.map((line, i) => `
-      <div id="cue-${i}" class="clip cue" data-start="${secs(line.startMs)}"
+      <div id="cue-${i}" class="clip cue${pill === undefined ? "" : " pill"}" data-start="${secs(line.startMs)}"
            data-duration="${secs(line.endMs - line.startMs)}" data-track-index="2"
         ><span>${line.words.map((w, j) =>
           `<b id="cue-${i}-w${j}">${escapeHtml(w.text)}</b>`).join(" ")}</span></div>`).join("");
@@ -77,7 +80,7 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
   // A tween per moving shot. A shot whose from and to match gets none: a no-op tween
   // is work for the engine and noise for anyone reading the output.
   const moving = (opts.motion ?? "standard") !== "none";
-  const { tweens, cueTweens, lookTweens } = motionScript(seg, opts.motion ?? "standard", lines);
+  const { tweens, cueTweens, lookTweens } = motionScript(seg, opts.motion ?? "standard", lines, pill);
 
   // The LOOK, over everything: grain and a vignette.
   //
@@ -116,16 +119,17 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
         visibility: hidden;
       }
       .cue { display: flex; align-items: flex-end; justify-content: center;
-             padding-bottom: ${Math.round(height * 0.11)}px; }
+             padding-bottom: ${Math.round(height - zone.y - zone.height)}px;
+             left: ${Math.round(zone.x)}px; right: ${Math.round(width - zone.x - zone.width)}px; }
       .cue span {
         visibility: hidden;
-        max-width: 80%; text-align: center; line-height: 1.25;
-        font: 700 ${Math.round(height * 0.052)}px ui-sans-serif, sans-serif;
+        max-width: 100%; text-align: center; line-height: 1.25;
+        font: 700 ${captionPx(timeline.canvas)}px ui-sans-serif, sans-serif;
         text-shadow: 0 2px 10px rgba(0,0,0,.9); ${CAPTION_BACKING}
       }
       /* The line is readable; the word being spoken is the one lit. Dimmed
          rather than hidden, so the sentence is there to be read ahead. */
-      .cue b { font-weight: 700; color: rgba(255,255,255,.55); }
+      .cue b { font-weight: 700; color: rgba(255,255,255,.55); }${PILL_CSS}
 
       /* Over everything, never timed: the look is not a clip because it is
          never not there. */
