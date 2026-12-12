@@ -104,3 +104,38 @@ describe("loadPack", () => {
     expect(loadPack(dir, "narrator").hash).not.toBe(before);
   });
 });
+
+/**
+ * Scoped references (plan 07 §4.5, [OM §C.2]): the loop loads only what a turn's
+ * scope needs, from a table in the front matter — data the loop applies, not advice
+ * the model follows. A 7B loses the top of a prompt past its window.
+ */
+describe("scoped references", () => {
+  const scoped = (): string => {
+    const dir = mkdtempSync(join(tmpdir(), "avs-pack-"));
+    mkdirSync(join(dir, "narrator", "references"), { recursive: true });
+    writeFileSync(join(dir, "narrator", "AGENT.md"), PACK.replace("variables:",
+      "references: [voice.md]\nscopes: { fix: [check.md], render: [render.md] }\nvariables:"));
+    for (const [f, t] of [["voice.md", "VOICE"], ["check.md", "CHECK"], ["render.md", "RENDER"]]) {
+      writeFileSync(join(dir, "narrator", "references", f as string), t as string);
+    }
+    return dir;
+  };
+
+  test("a scope adds its own references and no other scope's", () => {
+    const sys = loadPack(scoped(), "narrator", "fix").template.system;
+    expect(sys).toContain("VOICE");
+    expect(sys).toContain("CHECK");
+    expect(sys).not.toContain("RENDER");
+  });
+
+  test("no scope loads only the always-on references", () => {
+    const sys = loadPack(scoped(), "narrator").template.system;
+    expect(sys).toContain("VOICE");
+    expect(sys).not.toContain("CHECK");
+  });
+
+  test("an unknown scope is an error, not a quietly smaller prompt", () => {
+    expect(() => loadPack(scoped(), "narrator", "nope")).toThrow("nope");
+  });
+});

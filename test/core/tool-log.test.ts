@@ -72,3 +72,18 @@ describe("what a turn leaves behind", () => {
     expect((row?.args as { ops: Array<{ shot: string }> }).ops[0]?.shot).toBe("shot-0002");
   });
 });
+
+describe("loop v2 leaves its reasons on the row (plan 07 §5, S9)", () => {
+  test("a repaired call says what was repaired; a look carries its measure", () => {
+    const d = db();
+    putToolCall(d, {
+      turnId: "turn_v2", seq: 0, tool: "propose_edit", caller: "editor", args: {}, ok: true,
+      durationMs: 1, repaired: ["shot 2 read as shot-0002"],
+    });
+    putToolCall(d, { turnId: "turn_v2", seq: 1, tool: "look", caller: "editor", args: {}, ok: true, durationMs: 1, measure: 3 });
+    const [staged, look] = toolCallsFor(d, "turn_v2");
+    expect(staged?.repaired).toEqual(["shot 2 read as shot-0002"]);
+    expect(look?.measure).toBe(3);
+    expect(look?.repaired).toBeUndefined();
+  });
+});

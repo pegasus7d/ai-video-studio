@@ -1,5 +1,8 @@
 import { type AnyTool, type ToolCallRecord, type ToolContext } from "@core/tool.ts";
 import { runTool } from "@core/tool-run.ts";
+import { gateOf, looked, type DirectResult, type Goal, type Measured } from "@core/agent-goal.ts";
+
+export type { DirectResult };
 
 /**
  * The local loop: a model picks a tool, code holds the loop.
@@ -10,16 +13,23 @@ import { runTool } from "@core/tool-run.ts";
  * that decided nothing was wrong. So "do nothing" is not expressible here: a turn
  * ends with an act, a question, or an explicit refusal that says why.
  *
- * Three things end a turn, and all three are enforced by this file rather than asked
- * for in a prompt: a question, a tool that costs minutes (a person sees it before
- * more is spent), and a call budget.
+ * Without a goal, a successful mutation ends the turn (ADR 0016). With one (plan 07
+ * §4.5, loop v2), a turn may take several steps, under rules this file enforces: after
+ * a change the next action must be a `look`, a second change is legal only if the
+ * measure FELL, and the final gate measures what was never looked at and takes off a
+ * change that left things worse. The four-chains trace is the test that keeps it honest.
  */
 
-/** What the model may answer. Exactly one of the three. */
+/** What the model may answer. Exactly one of these. */
 export type Answer =
   | { readonly tool: string; readonly args: unknown }
   | { readonly ask: string }
+  | { readonly look: true }
   | { readonly done: true };
+
+/** Code fixing a small slip before the tool judges it; each repair is named on the row. */
+export type Repair = (tool: string, args: Record<string, unknown>) =>
+  { readonly args: Record<string, unknown>; readonly repairs: ReadonlyArray<string> };
 
 export interface DirectOptions {
   readonly request: string;
@@ -31,65 +41,98 @@ export interface DirectOptions {
   readonly turnId: string;
   /** Hard stop. Not advice — a loop that can spin is one that will. */
   readonly maxCalls?: number;
+  /** Wall-clock bound, ms. Checked between rounds; a call in flight finishes. */
+  readonly maxMs?: number;
   /**
-   * Arguments merged into every tool call, overriding whatever the model said.
-   *
-   * Which run, what the shots are, the person's own sentence: facts the caller
-   * already holds. Making a model echo a fourteen-shot array back is tokens spent
-   * on transcription, and a transcription error becomes a refusal it cannot
-   * understand. See `INJECTED` in decision.ts for what belongs here.
+   * Arguments merged into every tool call, overriding whatever the model said. Facts
+   * the caller holds (which run, the shots, the person's sentence) — see `INJECTED`.
+   * A function when a fact moves during the turn: the head after a staging.
    */
-  readonly inject?: Readonly<Record<string, unknown>>;
+  readonly inject?: Readonly<Record<string, unknown>>
+    | ((calls: ReadonlyArray<ToolCallRecord>) => Readonly<Record<string, unknown>>);
+  /** A measure code computes. Present: the turn may take several steps (loop v2). */
+  readonly goal?: Goal;
+  readonly repair?: Repair;
+  /** A reason to send a question back ONCE, or undefined to accept it. */
+  readonly vetAsk?: (question: string) => string | undefined;
 }
 
-export interface DirectResult {
-  readonly kind: "acted" | "ask" | "refuse";
-  readonly question?: string;
-  readonly reason?: string;
-  readonly calls: ReadonlyArray<ToolCallRecord>;
-}
 
 const MAX_CALLS = 6;
+/** Loop v2's default rounds (plan 07 §4.5). */
+const MAX_ROUNDS = 8;
 /** One retry, then stop. A model that cannot answer twice will not answer five times. */
 const MAX_EMPTY = 2;
 
 export async function direct(opts: DirectOptions): Promise<DirectResult> {
   const byName = new Map(opts.tools.map((t) => [t.meta.name, t]));
   const calls: ToolCallRecord[] = [];
-  const limit = opts.maxCalls ?? MAX_CALLS;
+  const goal = opts.goal;
+  const limit = opts.maxCalls ?? (goal === undefined ? MAX_CALLS : MAX_ROUNDS);
+  const started = Date.now();
 
   // What the model is told happened. Grows by one line a step, rather than by the
   // whole result: a Timeline is thousands of tokens and the window is finite.
   const log: string[] = [];
   let empty = 0;
+  let acted = false;
+  let needLook = false;
+  let bounced = false;
+  const before: Measured | undefined = goal === undefined ? undefined : await goal.measure([]);
+  let last = before?.value;
+  let seen: Measured | undefined;
 
+  const record = (rec: ToolCallRecord): void => { calls.push(rec); opts.ctx.onCall?.(rec); };
   const ctx: ToolContext = {
     ...opts.ctx,
     turnId: opts.turnId,
     onCall: (c) => { calls.push(c); opts.ctx.onCall?.(c); },
   };
+  const end = gateOf({ goal, before, calls, record, caller: ctx.caller, needLook: () => needLook,
+    lastLook: () => seen });
 
-  while (calls.length < limit) {
+  while (calls.length < limit && Date.now() - started < (opts.maxMs ?? Infinity)) {
     const prompt = [
       opts.request,
+      before === undefined ? "" : `\nMeasured at the start: ${before.seen}`,
       log.length === 0 ? "" : `\nSo far:\n${log.join("\n")}`,
     ].join("\n").trim();
 
     const answer = await opts.model(prompt);
 
     if ("ask" in answer) {
-      return { kind: "ask", question: answer.ask, calls };
+      // After a change, a question is a follow-up: the staged change stands. Ending
+      // as a bare question dropped it (measured: edit 12/20 with --with look).
+      if (acted) return end("acted", { question: answer.ask });
+      const back = bounced ? undefined : opts.vetAsk?.(answer.ask);
+      if (back === undefined) return end("ask", { question: answer.ask });
+      bounced = true;
+      log.push(`You asked "${answer.ask}". ${back}`);
+      continue;
     }
 
-    if ("done" in answer) {
+    if ("look" in answer && goal !== undefined) {
+      const m = await looked(goal, calls, record, ctx.caller);
+      seen = m;
+      const was = last ?? m.value;
+      log.push(`look: ${m.seen}`);
+      if (!acted) continue;
+      if (m.value === 0) return end("acted");
+      if (m.value >= was) return end("acted", { reason: `the measure did not fall (${was} → ${m.value})` });
+      last = m.value;
+      needLook = false;
+      log.push(`The measure fell (${was} → ${m.value}). Change one more thing, or answer done.`);
+      continue;
+    }
+
+    if (!("tool" in answer)) {
+      // `done` — or `look` with nothing to measure, which is the same claim.
+      if (acted) return end("acted");
       // Legal only after something was actually done. Otherwise it is the empty
       // answer wearing a different hat.
       empty += 1;
       if (empty >= MAX_EMPTY) {
-        return {
-          kind: "refuse", calls,
-          reason: "the director said it was done without doing anything, twice",
-        };
+        return end("refuse", { reason: "the director said it was done without doing anything, twice" });
       }
       log.push(
         'You answered "done" without acting. Doing nothing is not an option: ' +
@@ -101,34 +144,46 @@ export async function direct(opts: DirectOptions): Promise<DirectResult> {
     const tool = byName.get(answer.tool);
     if (tool === undefined) {
       const known = [...byName.keys()].join(", ");
-      const rec: ToolCallRecord = {
+      record({
         tool: answer.tool, caller: ctx.caller, args: answer.args, ok: false,
-        code: "bad-input", detail: `no tool named ${answer.tool}. Use one of: ${known}`,
-        durationMs: 0,
-      };
-      calls.push(rec);
-      opts.ctx.onCall?.(rec);
+        code: "bad-input", detail: `no tool named ${answer.tool}. Use one of: ${known}`, durationMs: 0,
+      });
       log.push(`${answer.tool}: no such tool. Use one of: ${known}`);
       continue;
     }
 
-    const args = { ...(answer.args as Record<string, unknown>), ...(opts.inject ?? {}) };
-    const res = await runTool(tool, args, ctx);
+    if (tool.meta.mutates && needLook) {
+      const detail = "you changed the film and have not looked at the result. Answer look first.";
+      record({ tool: tool.meta.name, caller: ctx.caller, args: answer.args, ok: false, code: "look-first", detail, durationMs: 0 });
+      log.push(`${tool.meta.name} was refused (look-first): ${detail}`);
+      continue;
+    }
+
+    const said = { ...(answer.args as Record<string, unknown>) };
+    const fixed = opts.repair?.(tool.meta.name, said) ?? { args: said, repairs: [] };
+    const extra = typeof opts.inject === "function" ? opts.inject(calls) : opts.inject ?? {};
+    const repaired = fixed.repairs.length === 0 ? {} : { repaired: fixed.repairs };
+    const res = await runTool(tool, { ...fixed.args, ...extra }, {
+      ...ctx, onCall: (c) => ctx.onCall?.({ ...c, ...repaired }),
+    });
     if (res.ok) {
       log.push(`${tool.meta.name}: ${summarise(res.value)}`);
-      // A successful mutation ends the turn. Found by reading a trace: "slow it down
-      // a bit" staged FOUR separate edit chains for one instruction, because staging
-      // costs milliseconds and nothing stopped the loop. A turn is one decision, and
-      // a second staging is the model arguing with itself at the person's expense.
-      // A REFUSED mutation does not end it — that is a mistake, and the point of
-      // feeding refusals back is that the next answer can be different.
-      if (tool.meta.mutates) return { kind: "acted", calls };
+      // Without a goal a successful mutation ends the turn. Found by reading a trace:
+      // "slow it down a bit" staged FOUR separate edit chains for one instruction. With
+      // a goal it must be looked at next; a minutes-costing one always ends the turn.
+      // A REFUSED mutation does not end it: the refusal is fed back to be corrected.
+      if (tool.meta.mutates) {
+        acted = true;
+        if (goal === undefined || tool.meta.costs === "minutes") return end("acted");
+        needLook = true;
+      }
     } else {
       log.push(`${tool.meta.name} was refused (${res.code}): ${res.detail}`);
     }
   }
 
-  return { kind: "refuse", reason: `used all ${limit} calls without acting`, calls };
+  return acted ? end("acted")
+    : end("refuse", { reason: `used all ${limit} calls without acting` });
 }
 
 /** One line, not the whole value: the window is finite and a Timeline is not. */

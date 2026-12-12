@@ -72,3 +72,19 @@ describe("reading what came back", () => {
     expect(readAnswer({ tool: "check_film" })).toEqual({ tool: "check_film", args: {} });
   });
 });
+
+describe("look (loop v2)", () => {
+  const props = (s: ReturnType<typeof decisionSchema>) =>
+    (s as { properties: Record<string, unknown> }).properties;
+
+  test("offered only to a turn with a goal: there is nothing to look at otherwise", () => {
+    expect(props(decisionSchema(tools))["look"]).toBeUndefined();
+    expect(props(decisionSchema(tools, { look: true }))["look"]).toBeDefined();
+  });
+
+  test("look true is read as look; a tool in the same answer wins, a question wins over both", () => {
+    expect(readAnswer({ look: true })).toEqual({ look: true });
+    expect(readAnswer({ look: true, tool: "check_film", args: {} })).toEqual({ tool: "check_film", args: {} });
+    expect(readAnswer({ look: true, ask: "Which?" })).toEqual({ ask: "Which?" });
+  });
+});
