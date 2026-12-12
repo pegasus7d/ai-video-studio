@@ -59,7 +59,8 @@ facts from `AGENTS.md`, so the two cannot drift apart.
 
 `docs/adr/` records decisions already argued through, with reasoning. Several of them look
 wrong at a glance and are not — ADR 0013 (no agentic framework) and ADR 0014 (no local
-generative video) are the two most likely to be re-proposed.
+generative video; 0026 and 0027 supersede it only for a talking head and for
+image-to-video on a beat's still) are the two most likely to be re-proposed.
 
 If you disagree with an ADR, **write a new one superseding it**. Do not edit the old one,
 and do not quietly implement the opposite.

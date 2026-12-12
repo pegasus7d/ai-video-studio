@@ -39,6 +39,9 @@ providers:
     steps: 4
 ```
 
+`animate: off | hero | all` (default `hero`) is how much of a film is image-to-video
+(ADR 0027) wherever `video` routes a model; `avs run --animate` overrides it per run.
+
 `route` maps a stage to an **ordered chain**. `providers` holds each provider's own
 settings block, validated by that provider's `params` schema — which is why this schema
 leaves the values `unknown` and the provider decides.
@@ -53,6 +56,9 @@ leaves the values `unknown` and the provider decides.
    by the memory budget, so the worst case stays two load/unload cycles per stage.
 4. **`none` terminates the chain.** `[mlx/wan2.1-1.3b, none]` means "try wan, otherwise
    ship without video" (ADR 0014). It does not mean "skip to whatever is listed after".
+   Units nothing in such a chain could make are shipped without — a `stage:note`, not a
+   failure — so `video: [mlx/wan2.2-ti2v-5b, none]` with no model installed is a still film.
+   A chain with no `none` still fails what it could not make.
 
 A stage with an empty chain, or one routed only to `none`, is skipped entirely.
 

@@ -83,7 +83,8 @@ Check `06-build-order.md`'s deferred table before adding one back; each entry ha
 reason, and the ADR process exists for disagreeing with it.
 
 Most likely to be re-proposed, per `CLAUDE.md`: an agentic orchestration framework
-(ADR 0013) and local generative video (ADR 0014). Both were argued through. If you
+(ADR 0013) and local generative video (ADR 0014; superseded only for a talking head by
+0026 and for image-to-video on a beat's still by 0027). Both were argued through. If you
 disagree, write a superseding ADR — do not edit the old one and do not quietly implement
 the opposite.
 

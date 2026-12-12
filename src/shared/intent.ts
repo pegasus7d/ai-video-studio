@@ -1,6 +1,8 @@
 import { parseInstruction, type ShotFacts } from "@shared/edit-parse.ts";
 import { reshapeIn, SHAPE_TRAILING, shapeIn, type Shape } from "@shared/shape-intent.ts";
 import type { NarratedOp as EditOp } from "@core/edits.ts";
+import type { AnimateLevel } from "@core/config/profile.schema.ts";
+import { animateIn, levelIn, withoutAnimateClause, type AnimateWords } from "@shared/animate-intent.ts";
 
 /**
  * One text box, many jobs: generate a video, edit a shot, show something, explain
@@ -32,9 +34,13 @@ export type Intent =
       images?: number;
       /** The shape the words ask for; `ask` when they contradict each other. */
       format: Shape | "ask";
+      /** The animate level the words set (ADR 0027); unset means the profile's. */
+      animate?: AnimateLevel;
     }
   | { kind: "reshape"; format: Shape }
   | { kind: "edit"; op: EditOp }
+  /** One sentence, several ops: "animate everything" on a finished film marks every shot. */
+  | { kind: "edits"; ops: EditOp[] }
   | { kind: "render" }
   | { kind: "frames" }
   | { kind: "shots" }
@@ -124,7 +130,8 @@ function generateFrom(said: string, rawTopic: string): Intent {
     .exec(bare);
   const counted = withoutAttached(trailing === null ? bare : bare.slice(0, trailing.index).trim());
   const shaped = SHAPE_TRAILING.exec(counted);
-  const topic = shaped === null ? counted : counted.slice(0, shaped.index).trim();
+  const { topic, level } = withoutAnimateClause(shaped === null ? counted : counted.slice(0, shaped.index).trim());
+  const animate = level ?? levelIn(prefix);
 
   const lengthIn = LENGTH.exec(prefix);
   const lengthValue = lengthIn === null ? undefined : numberIn(lengthIn[1] ?? "");
@@ -141,7 +148,16 @@ function generateFrom(said: string, rawTopic: string): Intent {
     format: shapeIn(`${prefix} ${shaped?.[0] ?? ""}`),
     ...(minutes === undefined ? {} : { minutes }),
     ...(images === undefined ? {} : { images }),
+    ...(animate === undefined ? {} : { animate }),
   };
+}
+
+/** Animate words on a finished film, as ops on its shots; undefined for a shot it does not have. */
+function animateOps(w: AnimateWords, shots: IntentContext["shots"]): EditOp[] | undefined {
+  const mark = (id: string | undefined, on: boolean): EditOp[] | undefined => (id === undefined ? undefined : [{ op: "animate", shot: id, on }]);
+  if (w.kind === "shot") return mark(shots[w.shot - 1]?.id, w.on);
+  if (w.kind === "opening" || w.level === "hero") return mark(shots[0]?.id, w.kind === "opening" ? w.on : true);
+  return shots.length === 0 ? undefined : shots.map((s) => ({ op: "animate", shot: s.id, on: w.level === "all" }));
 }
 
 export function routeIntent(input: string, ctx: IntentContext): Intent {
@@ -162,6 +178,13 @@ export function routeIntent(input: string, ctx: IntentContext): Intent {
 
   const reshape = reshapeIn(t);
   if (reshape !== undefined) return { kind: "reshape", format: reshape };
+
+  const words = animateIn(t);
+  if (words !== undefined) {
+    const ops = animateOps(words, ctx.shots);
+    if (ops === undefined) return { kind: "unknown" };
+    return words.kind === "shot" ? { kind: "edit", op: ops[0]! } : { kind: "edits", ops };
+  }
 
   if (CHECK.test(t)) return { kind: "check" };
   if (UNDO.test(t)) return { kind: "undo" };

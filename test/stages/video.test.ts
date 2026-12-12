@@ -1,0 +1,46 @@
+import { describe, expect, test } from "bun:test";
+import stage from "@stages/video/stage.ts";
+
+/**
+ * Image-to-video (ADR 0027): one unit for each beat the animate level picks, from that
+ * beat's still and image prompt, as long as its narration plus the film's breath.
+ */
+describe("video stage", () => {
+  test("declares its kind and upstream", () => {
+    expect(stage.kind).toBe("video");
+    expect(stage.upstream).toEqual(["beats", "image", "tts"]);
+  });
+
+  const beats = [0, 1, 2].map((index) => ({ index, text: `beat ${index}`, imagePrompt: `a harbour at dawn ${index}` }));
+  const upstream = [
+    { stage: "beats", unitId: "beats-0000", out: { beats } },
+    ...[0, 1, 2].map((i) => ({ stage: "image", unitId: `image-000${i}`, out: { imagePath: `/i/${i}.png`, width: 1280, height: 704 } })),
+    ...[0, 1, 2].map((i) => ({ stage: "tts", unitId: `tts-000${i}`, out: { audioPath: `/a/${i}.wav`, durationMs: 4000 + i, sampleRate: 24000 } })),
+  ] as never;
+  const ctx = (animate: string, shots: Record<string, unknown> = {}) =>
+    ({ seed: 10, request: { animate, edits: { shots, captions: {} }, canvas: { width: 1920, height: 1080, fps: 30 } } }) as never;
+
+  test("hero: the opening beat only", async () => {
+    const units = await stage.plan(upstream, ctx("hero"));
+    expect(units.map((u) => u.unitId)).toEqual(["video-0000"]);
+    const input = units[0]!.input;
+    expect(input.imagePath).toBe("/i/0.png");
+    expect(input.prompt.startsWith("a harbour at dawn 0, ")).toBe(true);
+    // The narration plus the lead-in and the tail, so the clip covers the first and last shot whole.
+    expect(input.durationMs).toBe(4000 + 2300);
+    expect([input.width, input.height]).toEqual([1920, 1080]);
+  });
+
+  test("all: every beat; off: none", async () => {
+    expect((await stage.plan(upstream, ctx("all"))).map((u) => u.unitId)).toEqual(["video-0000", "video-0001", "video-0002"]);
+    expect(await stage.plan(upstream, ctx("off"))).toEqual([]);
+  });
+
+  test("a marked shot joins the hero, and the hero's unit is unchanged by it — only the new shot is made", async () => {
+    const before = await stage.plan(upstream, ctx("hero"));
+    const after = await stage.plan(upstream, ctx("hero", { "shot-0002": { animate: true } }));
+    expect(after.map((u) => u.unitId)).toEqual(["video-0000", "video-0002"]);
+    expect(after[0]!.input).toEqual(before[0]!.input);
+    expect(after[0]!.seed).toBe(before[0]!.seed);
+  });
+});

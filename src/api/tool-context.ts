@@ -83,6 +83,7 @@ export function contextFor(opts: ContextOptions): ToolContext {
         minutes: opts.minutes ?? req.minutes ?? 4,
         stages: topoSort(allStages()).map((s) => s.kind),
         ...(req.images === undefined ? {} : { images: req.images }),
+        ...(req.animate === undefined ? {} : { animate: req.animate }),
         ...(req.topic === undefined ? {} : { topic: req.topic }),
         ...(opts.sources ?? req.sources === undefined
           ? {} : { sources: opts.sources ?? req.sources }),

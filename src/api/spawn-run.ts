@@ -6,6 +6,7 @@ import { writeFixtureSync } from "@api/fixture-dir.ts";
 import { copyUploadsInto } from "@api/upload-store.ts";
 import { follow } from "@api/supervise.ts";
 import * as live from "@api/live.ts";
+import type { AnimateLevel } from "@core/config/profile.schema.ts";
 
 /**
  * Start the pipeline as a CHILD PROCESS.
@@ -44,6 +45,22 @@ export interface SpawnOptions {
    * a run takes those rather than everything ever attached to the conversation.
    */
   attachments?: ReadonlyArray<string>;
+  /** The animate level the person said (ADR 0027); absent means the profile's. */
+  animate?: AnimateLevel;
+}
+
+/** The child's argv: pure, so a test can read it without starting a render. */
+export function argvForRun(opts: SpawnOptions, fixtureDir: string): string[] {
+  return [
+    "run", "src/cli/index.ts", "run", fixtureDir,
+    "--profile", opts.profileId,
+    "--format", opts.formatId,
+    "--project", opts.projectId,
+    "--minutes", String(opts.minutes),
+    ...(opts.images === undefined ? [] : ["--images", String(opts.images)]),
+    ...(opts.animate === undefined ? [] : ["--animate", opts.animate]),
+    "--run-id", opts.runId,
+  ];
 }
 
 export function spawnRun(opts: SpawnOptions): void {
@@ -71,15 +88,7 @@ export function spawnRun(opts: SpawnOptions): void {
   }
   const child = spawn(
     "bun",
-    [
-      "run", "src/cli/index.ts", "run", fixtureDir,
-      "--profile", opts.profileId,
-      "--format", opts.formatId,
-      "--project", opts.projectId,
-      "--minutes", String(opts.minutes),
-      ...(opts.images === undefined ? [] : ["--images", String(opts.images)]),
-      "--run-id", opts.runId,
-    ],
+    argvForRun(opts, fixtureDir),
     // detached + unref: the render outlives the server. That is the entire point.
     // stderr goes to a file rather than /dev/null: a child that dies before it can
     // write its own run.log otherwise leaves NOTHING, and the only symptom is a run

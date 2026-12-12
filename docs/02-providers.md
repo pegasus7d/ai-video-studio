@@ -193,6 +193,7 @@ years".
 | `matte` | `mediapipe/selfie` | python | 0.4 GB | no | 0.5 | 1.0.0 |
 | `matte` | `mock/matte` | mock | — | no | 0.1 | 1.0.0 |
 | `matte` | `sam2/tiny` | python | 4.5 GB | **yes** | 0.8 | 1.1.0 |
+| `video` | `mlx/wan2.2-ti2v-5b` | mlx | 11 GB | **yes** | 0.7 | 1.0.0 |
 | `compose` | *(pure stage — no provider)* | — | — | — | — | — |
 | `depth` | `python/depth-anything-v2-small` | python | 2.2 GB | **yes** | 0.5 | 1.0.0 |
 | `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 2.3.0 |
@@ -201,7 +202,7 @@ years".
 | `shots` | `ffmpeg/scene` | ffmpeg | — | no | 0.5 | 1.0.0 |
 | `shots` | `pyscenedetect/content` | python | 0.3 GB | no | 0.7 | 1.0.0 |
 
-31 providers across 16 stages.
+32 providers across 17 stages.
 
 RAM is measured, not estimated — see `07-conventions.md`. `heavy` means at
 most one resident at a time, which the Governor enforces.

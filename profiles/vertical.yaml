@@ -8,9 +8,9 @@ route:
   tts:    [mlx/kokoro, mock/tts]
   stt:    [mlx/whisper-small, mock/stt]
   image:  [hybrid/photo-or-generate]
-  video:  [none]
+  video:  [mlx/wan2.2-ti2v-5b, none]   # ADR 0027: image-to-video, `animate` picks the shots
   music: [ffmpeg/bed, none]
-  render: [ffmpeg/kenburns]
+  render: [ffmpeg/kenburns, browser/hyperframes]   # an animated film needs the browser
 
 providers:
   hybrid/photo-or-generate:
