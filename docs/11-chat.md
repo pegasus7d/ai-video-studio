@@ -69,6 +69,19 @@ tables, `threads` and `messages` (`core/db/chat-schema.ts`), and the shape did n
 change, because it was already references. The browser remembers only which thread is
 open.
 
+A **director turn** is the same idea (plan 07 S10). Its message holds a `turnId`;
+`TurnStream` (`ui/src/components/turn-stream.tsx`) subscribes to
+`GET /api/turns/:id/events` and shows each tool call as a row the moment the model has
+chosen it — what it is for, the model's one-sentence `why` when the profile asks for one,
+and, opened, its arguments and result. A refusal stays on screen with its code and the
+next attempt sits beneath it; a call that starts a run embeds the ordinary run card.
+Events are named per AG-UI (`RUN_STARTED`, `REASONING_MESSAGE_CONTENT`,
+`TOOL_CALL_START/ARGS/END/RESULT`, `CUSTOM` run, `RUN_FINISHED`). Live, they come from
+memory; after a reload or a restart they are **replayed from `tool_calls`** by the same
+function, so the scrollback shows the turn the person watched — the turn's answer is a
+`reply` row for exactly that reason. `GET /api/turns/:id` still serves the raw rows,
+which `TurnTrace` reads under a staged card.
+
 ## What the sentence says
 
 The whole brief is read from the one text box, deterministically, with no model

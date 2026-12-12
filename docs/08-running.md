@@ -216,7 +216,10 @@ bun run eval edit --accept --force "why" # accept a regression; the reason is ke
 bun run eval edit --give tool            # ablation: no question allowed (also target, no-examples)
 bun run eval edit --model <id>           # another model through the same harness
 bun run eval edit --with repair,look     # loop v2's arms, one row each (also bounce)
+bun run eval edit --with why             # the decision schema leads with a one-sentence reason (S10)
 bun run eval orchestrate --repeat 5      # the director loop: 15 tasks + 5 bias probes
+bun run eval stream --caller oracle      # six edit turns over the SSE route, replayed from rows
+bun run eval stream                      # the same with qwen saying why (the chat's live view)
 ```
 
 `--with` adds loop v2's parts (plan 07 §4.5) to the shipping loop one at a time:
@@ -224,6 +227,11 @@ bun run eval orchestrate --repeat 5      # the director loop: 15 tasks + 5 bias 
 goal (P0 + P1 over the film as staged) so it may stage again only after a measure that
 fell, `bounce` sends back once a question that already names one shot. An arm's run is
 never written to `latest.json` and cannot be `--accept`ed: it is a row, not the pack.
+`why` asks the model for one sentence before its choice; it is stored in
+`tool_calls.why` and streamed to the chat, and measured on `edit` before the chat asks
+for it (plan 07 §8). `stream` passes a turn when every row reached the live stream, the
+replay from rows equals what streamed, and each call's first event arrived within
+500 ms of the call starting; its oracle run is a test in `bun run check`.
 `orchestrate`'s oracle passes only with `--with look`, since five of its tasks need two
 stagings — that is the point of the corpus.
 
