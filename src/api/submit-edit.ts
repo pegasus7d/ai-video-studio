@@ -11,6 +11,7 @@ import { argvForRedo } from "@api/render-command.ts";
 import { allStages } from "@core/registry.ts";
 import { topoSort } from "@pipeline/topo.ts";
 import * as live from "@api/live.ts";
+import { follow } from "@api/supervise.ts";
 
 const db = (): ReturnType<typeof createDb> => createDb(join("artifacts", "manifest.db"));
 
@@ -68,5 +69,8 @@ export async function submitEdit(
     stdio: ["ignore", "ignore", openSync(join(workDir, "spawn.err"), "a")],
   });
   child.unref();
+  // Tail its log like any run. Without this an edit's re-render sat on "running"
+  // forever: the view never saw run:end, so the chat and every waiter hung.
+  void follow(runId);
   return { status: 202, body: { runId } };
 }
