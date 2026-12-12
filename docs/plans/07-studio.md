@@ -64,13 +64,14 @@ Plans 01–06 were written against older commits. Checked against `b767510`:
 | `Direction` (03 D2) | **partly** — `Look` only | `src/core/direction.ts`; no `styles/` directory |
 | Measurement on its row (06 S0), `avs timeline` | **built** | commits `c21573d`, `05c1765`, `30c6463` |
 | Decisions as rows, chatter out of the stream, `/why` card (06 S1–S4) | **not built** | no `run_decisions`, `decide(`, `chatter(` under `src/` (grep) |
-| IR v2 (02 B2, 07 S4); IR v1.5 (04 §2) dropped | **built** (S4, commit `4fbdf8a`) — the IR, `requirements/upgrade/downgrade`, ffmpeg's refusal, browser draws v2 except video (S6) and blocks (S5); nothing emits v2 yet | `src/core/timeline{,-v1,-elements,-upgrade}.ts`, `src/shared/composition/v2*.ts`, ADRs 0017–0018, `ir-compat` row in `docs/experiments.md` |
+| IR v2 (02 B2, 07 S4); IR v1.5 (04 §2) dropped | **built** (S4, commit `4fbdf8a`) — the IR, `requirements/upgrade/downgrade`, ffmpeg's refusal, browser draws v2 except video (S6); blocks since S5, and compose emits v2 when an edit adds one | `src/core/timeline{,-v1,-elements,-upgrade}.ts`, `src/shared/composition/v2*.ts`, ADRs 0017–0018, `ir-compat` row in `docs/experiments.md` |
 | Trim, split, reorder, replace image (04 F2, F5, F7) | **not built** | `EditOp` is five variants (`src/core/edits.ts`) |
 | Review stage with a vision model (03 D4) | **not built** | no `src/stages/review/` |
 | `compositions/`, `styles/`, templates (02 §4.3, 04 §5.3) | **not built** | neither directory exists |
 | `bun run bench`, `avs bench:compare` | **not built** | named in `AGENTS.md` and `docs/experiments.md`; no such script in `package.json` |
 | **07 S2** — `verify_render`, three-state evidence in `check_film` and the chat card | **built** | commit `c62df34`; `src/tools/verify_render.ts`, `src/shared/render-verify.ts`; `render-verify` 8/8, 0/4 (`docs/experiments.md`) |
 | **07 S3** — pixel audit in the page, `check_film --source pixels`, `look_film` and its three sheets | **built** (sheets not yet in the chat card; reading time not built) | commit `d269cfe`; `src/shared/pixel-check/`, `src/tools/look_film.ts`; `pixels` 18/20, 0/10 (`docs/experiments.md`) |
+| **07 S5** — (a) motion graphics: `BlockManifest`, `blocks:check`, six blocks, ops `overlay`/`title`, `find_block`, `motion.md`, 12 kB pack budget, ADR 0022 | **built** (shot designer's per-beat `block?` not built — its pack is hashed and eval-gated; `overlay`/`title` not yet offered to the local 7B; `nothing_new`/`monotone_seams` still `info`) | commits `3f85fb0`, `9fbbfe0`; `compositions/blocks/`, `src/core/block.ts`, `src/shared/{overlays,composition/v2-blocks}.ts`, `src/tools/find_block.ts`; `motion` 10/10 deterministic, P0 0/10, 10/10 on screen with oracle ops (`docs/experiments.md`) |
 
 Three more facts the plan leans on:
 
