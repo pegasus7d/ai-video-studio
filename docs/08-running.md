@@ -18,6 +18,15 @@ with "No such filter: subtitles" deep inside a render. `ffmpeg-full` is keg-only
 carries libass, freetype, fontconfig and harfbuzz; the binary is found automatically, or
 set `AVS_FFMPEG`.
 
+**Bun must satisfy `engines.bun` in package.json.** Bun 1.2.17 has its test run
+SIGKILLed late, near the ffmpeg-spawning tests: macOS kills it with EXC_GUARD because it
+closes a file descriptor that was already closed and has since been reused by a guarded
+system descriptor (`~/Library/Logs/DiagnosticReports/bun.exe-*.ips`). 1.4.5 runs green.
+Bun does not enforce `engines`, and `bun run` hands nested `bun` calls to whatever is
+first on PATH, so `bun --version` in one shell proves nothing about another. Check every
+copy with `which -a bun`. `test/scripts/bun-version.test.ts` fails by name when the wrong
+one runs the suite.
+
 ---
 
 ## Running
