@@ -21,8 +21,13 @@ export const isNarrator = (e: Element): boolean => e.kind === "character" || e.i
 
 export interface Zone { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
 
-/** Caption type: 5.2 % of the height, but no more than 7 % of the width (a Short's 1920 px would be 100 px). */
-export const captionPx = (c: { width: number; height: number }): number => Math.round(Math.min(c.height * 0.052, c.width * 0.07));
+/**
+ * Caption type, as an em: Shorts-sized — 5.5 % of an upright frame's height (106 px on
+ * 1920, no more than a tenth of its width), 4 % of a landscape one's (43 px on 1080).
+ * The owner, on run_mxkhpf9a: the 76 px ASS size libass drew as a 43 px face was too small.
+ */
+export const captionPx = (c: { width: number; height: number }): number =>
+  Math.round(c.height > c.width ? Math.min(c.height * 0.055, c.width * 0.1) : c.height * 0.04);
 /** ponytail: three lines is the tallest a 4-word group wraps to in the narrowest column. */
 const LINES = 3;
 const SAFE = {

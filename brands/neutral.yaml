@@ -5,7 +5,9 @@ id: neutral
 # Drawn by the brand-plate block, top corner. Text only: no logo file to license or swap.
 name: Your Channel
 colours:
-  highlight: "#5b5fef"  # the spoken word's caption pill
+  # The spoken word's pill or colour: a vivid purple, never lilac. White on it is 5.7:1,
+  # it on a white sky 4.1:1, on a night 3.3:1 (#8b5cf6 left white text at 4.2:1).
+  highlight: "#7c3aed"
   accent: "#10b981"     # pill tags, the marks in a table card
   paper: "#ffffff"      # cards and plates
   ink: "#111827"        # text on paper
@@ -15,5 +17,7 @@ fonts:
   caption: { family: Poppins, weight: 800 }
   heading: { family: Poppins, weight: 700 }
   body: { family: Inter, weight: 400 }
-# For a film whose caption track chose no style: plain, karaoke or pill.
+# For a film whose caption track chose no style: plain, karaoke, or one of the presets
+# both renderers draw alike — pop (the spoken word purple and 110 %), pill (a rounded
+# purple pill behind it) or plate (a dark plate behind the line, the word purple).
 captions: { style: pill }

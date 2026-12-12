@@ -6,6 +6,7 @@ import { TimelineV1, TimelineV2 } from "@core/timeline.ts";
 import { loadBrand } from "@shared/brand.ts";
 import { toComposition } from "@shared/composition.ts";
 import { captionZone } from "@shared/composition/caption-zone.ts";
+import { placeCaptions } from "@shared/composition/caption-presets.ts";
 import { stageComposition } from "@shared/composition/stage.ts";
 import { toCompositionV2 } from "@shared/composition/v2.ts";
 import { findChrome, openComposition } from "@shared/browser-page.ts";
@@ -46,7 +47,7 @@ const cueWords = (html: string) => [...html.matchAll(/<div id="cue-\d+"[\s\S]*?<
 describe("pill captions", () => {
   test("a v2 film whose track chose no style takes the kit's pill, in groups of at most four", () => {
     const html = toCompositionV2(v2(1920, 1080, "plain", 6), { assetBase: ".", brand: kit });
-    expect(html).toContain("cue bottom pill");
+    expect(html).toContain("clip cue preset pill");
     expect(Math.max(...cueWords(html))).toBeLessThanOrEqual(4);
     expect(cueWords(html).reduce((a, b) => a + b, 0)).toBe(words.length);
   });
@@ -57,7 +58,7 @@ describe("pill captions", () => {
 
   test("a v1 film takes the kit's pill too, in groups of at most four", () => {
     const html = toComposition(v1(1920, 1080), { assetBase: ".", brand: kit });
-    expect(html).toContain("clip cue pill");
+    expect(html).toContain("clip cue preset pill");
     expect(Math.max(...cueWords(html))).toBeLessThanOrEqual(4);
   });
 
@@ -94,14 +95,22 @@ describe("in the page", () => {
       const p = await openComposition({ url: `file://${page}`, width: w, height: h });
       try {
         await p.seek(0.65); // words[1] "river" is 500-760
-        const bg = async (j: number) => p.style(`#cue-0-w${j}`, "background-color");
-        expect(await bg(1)).toBe(css(kit.colours.highlight));
-        expect(await bg(0)).toBe("rgba(0, 0, 0, 0)");
-        expect(await bg(2)).toBe("rgba(0, 0, 0, 0)");
+        const lit = async (j: number) => p.style(`#cue-0-p${j}`, "opacity");
+        expect(await lit(1)).toBe("1");
+        expect(await lit(0)).toBe("0");
+        expect(await lit(2)).toBe("0");
+        expect(await p.style("#cue-0-p1", "background-color")).toBe(css(kit.colours.highlight));
         const box = (await p.rect("#cue-0 span"))!;
         expect(box.y + box.height).toBeLessThanOrEqual(h * (w > h ? 0.9 : 0.75));
         expect(box.x + box.width).toBeLessThanOrEqual(w * (w > h ? 0.9 : 0.8));
-        expect(await p.style("#cue-0 span", "font-family")).toContain("Poppins");
+        expect(await p.style("#cue-0-w1", "font-family")).toContain("Poppins");
+        // The glyphs Chrome draws are as wide as the layout (and libass) measured them.
+        const zone = captionZone({ width: w, height: h }, "bottom", []);
+        const laid = placeCaptions(words, { width: w, height: h }, zone, kit, "pill").groups[0]!.words;
+        const drawn = await p.evaluate<number[]>(`[...document.querySelectorAll("#cue-0 b")].map((b) => {
+          const r = document.createRange(); r.selectNodeContents(b); return r.getBoundingClientRect().width; })`);
+        expect(drawn.length).toBe(laid.length);
+        for (const [j, wd] of laid.entries()) expect(Math.abs((drawn[j] ?? 0) - wd.width)).toBeLessThan(1);
       } finally { await p.close(); }
     }, 30_000);
   }

@@ -99,6 +99,12 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `AssStyle` / `CaptionMode` | type | `src/shared/ass.ts` | — | defined |
 | `Line` / `LineOptions` | interface | `src/shared/ass.ts` | `CaptionCue` | defined |
 | `CaptionLine` | interface | `src/shared/composition/caption-lines.ts` | `CaptionCue` | defined |
+| `CaptionPreset` | type | `src/shared/composition/caption-presets.ts` | `BrandKit.captions.style`: pop, pill, plate — drawn alike by libass and the browser | defined |
+| `RoundBox` | interface | `src/shared/composition/caption-presets.ts` | a pill or plate, canvas px, with its corner radius | defined |
+| `PlacedWord` | type | `src/shared/composition/caption-presets.ts` | `CaptionCue` + x, width, baseline from the caption face's advances | defined |
+| `PlacedGroup` | interface | `src/shared/composition/caption-presets.ts` | a 2-4 word group laid out: size, words, pills, plate | defined |
+| `PlacedCaptions` | interface | `src/shared/composition/caption-presets.ts` | every `PlacedGroup` of a film + the face's `FontMetrics` | defined |
+| `FontMetrics` | interface | `src/shared/font-metrics.ts` | a vendored woff2's advances and win/hhea/cap metrics, in em | defined |
 | `CompositionOptions` | interface | `src/shared/composition.ts` | — | defined |
 | `ShotPlan` | interface | `src/shared/composition/v2-motion.ts` | a `ShotV2` placed in film time, with its transition hold | defined |
 | `Placed` | interface | `src/shared/composition/v2-motion.ts` | an `Element` placed in film time | defined |

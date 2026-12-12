@@ -223,11 +223,13 @@ Formats: `long` 1920×1080 · `short` 1080×1920 · `demo` 960×540.
 
 A channel's look is one file, `brands/<id>.yaml` — name, colours, faces (vendored OFL
 Poppins and Inter), caption style — named by a profile as `browser/hyperframes: { brand: <id> }`.
-The neutral kit's captions are **pills**: two to four words in heavy outlined type, the
-word being spoken on a pill of the kit's highlight; on a 9:16 canvas they stay above a
+The neutral kit's captions are **pills**: two to four Shorts-sized words in heavy outlined
+type, the word being spoken on a rounded purple pill; `pop` (the word turns purple and grows)
+and `plate` (a dark plate behind the line) are the other presets, and `bun run caption:preview`
+burns all three onto real frames in seconds. On a 9:16 canvas they stay above a
 Short's bottom quarter and left of its button rail, and beside a narrator or presenter,
-never across it — on both render paths: `browser/hyperframes` draws them, `ffmpeg/kenburns` burns
-the same pills through libass (its `captionMode` overrides the kit's).
+never across it — on both render paths, from one layout: `browser/hyperframes` draws them,
+`ffmpeg/kenburns` burns the same through libass (its `captionMode` overrides the kit's).
 A picture whose shape is not the canvas's — a supplied 4:3 photo, a landscape still in a
 Short — is drawn whole over a blurred cover of itself rather than cropped to its middle.
 
