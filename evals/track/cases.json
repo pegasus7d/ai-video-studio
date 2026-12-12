@@ -1,0 +1,158 @@
+{
+  "cases": [
+    {
+      "id": "wave",
+      "clip": "clips/wave.webm",
+      "breaks": "an open hand waving, 1080p landscape",
+      "source": {
+        "url": "https://commons.wikimedia.org/wiki/File:HandWaveExample.webm",
+        "licence": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)",
+        "author": "NMu11er",
+        "changes": "none"
+      },
+      "sha256": "4be68b156d3281f5c4c2a777c75060479635eb75486b704f183a70c5db08972e"
+    },
+    {
+      "id": "nsl-who",
+      "clip": "clips/nsl-who.webm",
+      "breaks": "signing hands, phone-vertical, 60 fps",
+      "source": {
+        "url": "https://commons.wikimedia.org/wiki/File:%E2%80%98who_is_that%E2%80%99_in_Nigerian_Sign_Language.webm",
+        "licence": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)",
+        "author": "Monday Amos7",
+        "changes": "none"
+      },
+      "sha256": "fe142488105b08dfab425cc68da5ab17a88da99f7ab88a8dab70289376c155ed"
+    },
+    {
+      "id": "nsl-tomorrow",
+      "clip": "clips/nsl-tomorrow.webm",
+      "breaks": "signing hands at low resolution (360x640)",
+      "source": {
+        "url": "https://commons.wikimedia.org/wiki/File:%E2%80%98Tomorrow_will_be_Tuesday%E2%80%99_in_Nigerian_Sign_Language_01.webm",
+        "licence": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)",
+        "author": "Sayvhior",
+        "changes": "none"
+      },
+      "sha256": "a669e112c266ed97aa002792aef79f34e1de0b97851c4e5af0fc648510305f5d"
+    },
+    {
+      "id": "nsl-believe",
+      "clip": "clips/nsl-believe.webm",
+      "breaks": "signing hands crossing the body, odd frame rate",
+      "source": {
+        "url": "https://commons.wikimedia.org/wiki/File:%E2%80%98I_believe_in_God%E2%80%99_in_Nigerian_Sign_Language.webm",
+        "licence": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)",
+        "author": "Sayvhior",
+        "changes": "none"
+      },
+      "sha256": "c56dff5545ba2e1a183369578d92211ec35a1dadef08120ba07e5fbd67f66ead"
+    },
+    {
+      "id": "juggling",
+      "clip": "clips/juggling.mov",
+      "breaks": "fast motion, held objects, a small distant person over a crowd",
+      "source": {
+        "url": "https://commons.wikimedia.org/wiki/File:Juggling_on_the_street_-_slowmotion_-_yokohama_-_2026_Oct_11.webm",
+        "licence": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)",
+        "author": "Nesnad",
+        "changes": "seconds 6-14 only, re-encoded to H.264 without sound"
+      },
+      "sha256": "828860b0bb53b577d4df39a84b38bc8412829f6268a03556241c43c7b3607fa6"
+    },
+    {
+      "id": "held-camera",
+      "clip": "clips/held-camera.mov",
+      "breaks": "a held object (a camera at the face), burned-in caption",
+      "source": {
+        "url": "https://commons.wikimedia.org/wiki/File:All_of_this_filming_of_Anna_is_just_for_a_few_seconds_in_an_upcoming_video!.webm",
+        "licence": "Public domain (None)",
+        "author": "VOA Learning English",
+        "changes": "seconds 20-28 only, re-encoded to H.264 without sound"
+      },
+      "sha256": "2b8235d28ff7e7e3664220866ab80f723b9bfd17138b0e72e6627f24851baed0",
+      "labels": {
+        "by": "builder, by eye on frames 2.40-2.57 s (2026-12-12): the camera cuts to a new angle",
+        "cuts": [
+          2500
+        ]
+      }
+    },
+    {
+      "id": "no-person",
+      "clip": "clips/no-person.mov",
+      "breaks": "nothing to find: every frame must be unresolved",
+      "source": {
+        "url": "generated: ffmpeg -f lavfi -i testsrc2=size=1280x720:rate=30:duration=4",
+        "licence": "none (generated)",
+        "author": "ffmpeg testsrc2",
+        "changes": "none"
+      },
+      "sha256": "29bc94a2a6499646861c37fa56394e56df021241eba1341f688e2e12d429adb7",
+      "labels": {
+        "by": "by construction (a generated test pattern, one take)",
+        "cuts": []
+      }
+    },
+    {
+      "id": "owner-01",
+      "clip": "owner/01.mov",
+      "breaks": "a fist",
+      "awaiting": "owner"
+    },
+    {
+      "id": "owner-02",
+      "clip": "owner/02.mov",
+      "breaks": "a hand behind the body",
+      "awaiting": "owner"
+    },
+    {
+      "id": "owner-03",
+      "clip": "owner/03.mov",
+      "breaks": "fast motion",
+      "awaiting": "owner"
+    },
+    {
+      "id": "owner-04",
+      "clip": "owner/04.mov",
+      "breaks": "a held object",
+      "awaiting": "owner"
+    },
+    {
+      "id": "owner-05",
+      "clip": "owner/05.mov",
+      "breaks": "low light",
+      "awaiting": "owner"
+    },
+    {
+      "id": "owner-06",
+      "clip": "owner/06.mov",
+      "breaks": "a second person",
+      "awaiting": "owner"
+    },
+    {
+      "id": "owner-07",
+      "clip": "owner/07.mov",
+      "breaks": "a pan",
+      "awaiting": "owner"
+    },
+    {
+      "id": "owner-08",
+      "clip": "owner/08.mov",
+      "breaks": "hand shake",
+      "awaiting": "owner"
+    },
+    {
+      "id": "owner-09",
+      "clip": "owner/09.mov",
+      "breaks": "a walk with parallax",
+      "awaiting": "owner"
+    },
+    {
+      "id": "owner-10",
+      "clip": "owner/10.mov",
+      "breaks": "a locked-off shot",
+      "awaiting": "owner"
+    }
+  ]
+}

@@ -105,7 +105,7 @@ export interface ToolCallRecord {
  * without the tool knowing.
  */
 export interface RunRequest {
-  readonly kind: "generate" | "render" | "redo";
+  readonly kind: "generate" | "render" | "redo" | "analyze";
   readonly topic?: string;
   readonly sources?: string;
   readonly minutes?: number;

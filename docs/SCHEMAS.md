@@ -238,6 +238,8 @@ here so the next person finds the owner instead of writing a second one.
 | Name | Kind | Owning file | Derived from | Status |
 |---|---|---|---|---|
 | `CommandOptions` / `CommandResult` | interface | `src/core/sidecar.ts` | — | defined |
+| `TrackJob` | interface | `src/shared/track-sidecar.ts` | what one analysis provider tells the shared sidecar runner (script, stage, ext, env, job) | defined |
+| `HandSummary` | interface | `src/shared/tracks-summary.ts` | `LandmarkTracks` — share measured, spans in view, reach moments (`read_tracks`) | defined |
 | `JsonlOptions` / `SidecarEvent` | interface + union | `src/core/sidecar.ts` | — | defined |
 | `ChatOptions` | interface | `src/shared/ollama.ts` | `JsonSchema` | defined |
 | `GroundingOptions` / `GroundedReviseOptions` | interface | `src/shared/grounding.ts` | — | defined |
@@ -334,3 +336,7 @@ IO but no provider.
 | `video` | `src/stages/video/schema.ts` | reserved |
 | `upscale` | `src/stages/upscale/schema.ts` | reserved |
 | `ingest` | `src/stages/ingest/schema.ts` — a supplied clip's name + sha256 in; ffprobe's reading and the clip's copy out (ADR 0023) | defined |
+| `shots` (`ShotsIn`, `ShotsOut`) | `src/stages/shots/schema.ts` re-exports `src/shared/tracks.ts` — one clip in (`ClipIn`); abutting shots, each optionally `resumes` an earlier one (plan 07 S12) | defined |
+| `landmarks` (`LandmarksIn`, `LandmarksOut`) | `src/stages/landmarks/schema.ts` re-exports `src/shared/tracks.ts` — one clip in; the tracks file's path, share measured, load ms, peak GB out (S12) | defined |
+| `matte` (`MatteIn`, `MatteOut`) | `src/stages/matte/schema.ts` re-exports `src/shared/tracks.ts` — one clip in; a grey FFV1 mask video and per-frame coverage out (S12) | defined |
+| `TrackFrame`, `LandmarkTracks` | `src/shared/tracks.ts` — the file a `landmarks` artifact points at; an `unresolved` frame carries no hand, by refinement | defined |
