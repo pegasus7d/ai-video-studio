@@ -162,6 +162,17 @@ camera moves; where the path is lost they hold their last place, and
 params, another seed) re-runs compose and render only; every analysis is a cache hit.
 `--profile mock-track` exercises the whole path without a model.
 
+**Supplied photos in 2.5D (motion B), off by default.** `--profile parallax` is
+`fast-animated` plus `depth: [python/depth-anything-v2-small]` in `route`. The `depth` stage then also takes each
+*supplied* picture (never a generated one; a picture held across beats once) and
+`sidecars/track_depth.py` writes `<unit>.fg.png` (the near part by Otsu's split of depth,
+feathered) and `<unit>.bg.png` (the rest, the near part inpainted by OpenCV Telea), both
+edge-stretched 5% each side. Compose marks those images `parallax`, and the browser slides
+the near layer up to ±4% of the frame, the far one a quarter of that, on top of the Ken
+Burns move; across a long shot's moves the slide is one sweep. `ffmpeg/kenburns`
+refuses such a film by name. On by default only once the `motion` batch row in
+`docs/experiments.md` passes.
+
 Output lands in `artifacts/<project>/render/<provider>/`, not in `runs/`. `runs/` is
 scratch and disposable; `artifacts/` and the manifest survive deleting it.
 
@@ -266,7 +277,7 @@ bun run eval locate [--caller oracle]    # locate through qwen (sampled, 3 runs)
 
 A render refused a film it cannot draw rather than flattening it (ADR 0017). The
 Timeline is v2 and asks for something the renderer lacks — `elements`, `transitions`,
-`captionMotion`, `audioTrim`, `video` or `blocks`. Route `render:` to
+`captionMotion`, `audioTrim`, `video`, `blocks` or `parallax`. Route `render:` to
 `browser/hyperframes` (it draws every v2 requirement: elements, transitions, video, blocks, a character). A reader of
 a recorded film (`avs check-film`, the editor) says the same thing, because it reads v1
 and will not read a richer film with its layers lost — except blocks laid over a film,

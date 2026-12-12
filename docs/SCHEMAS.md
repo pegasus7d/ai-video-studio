@@ -280,7 +280,7 @@ here so the next person finds the owner instead of writing a second one.
 | `Split` | interface | `src/shared/split-notes.ts` | — | defined |
 | `Rgb` | interface | `src/shared/png.ts` | — | defined |
 | `WavSpec` | interface | `src/shared/wav.ts` | — | defined |
-| `ComposeBeat` / `ComposeInput` | interface | `src/stages/compose/build.ts` | upstream artifacts | defined |
+| `ComposeBeat` / `ComposeInput` | interface | `src/stages/compose/input.ts` (re-exported by `build.ts`) | upstream artifacts | defined |
 | `FootageInput` | interface | `src/stages/compose/footage.ts` | `ComposeIn.clips` from `IngestOut` (ADR 0023) | defined |
 | `DemoInput` | interface | `src/stages/compose/demo.ts` | narration words + `CaptureEvents` steps (plan 07 S8) | defined |
 | `Point` | interface | `src/shared/demo-zoom.ts` | a fraction of the frame, as `ElementFrame` | defined |

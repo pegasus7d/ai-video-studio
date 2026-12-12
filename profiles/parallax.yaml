@@ -1,0 +1,33 @@
+# fast-animated, with supplied photos drawn in 2.5D (motion B): the one difference is
+# `depth` in `route`. The depth stage layers each SUPPLIED picture (never a generated
+# one) into a near layer over an inpainted far one, and the browser slides them at
+# different rates. Opt-in until the `motion` batch rows in docs/experiments.md pass;
+# then `depth` moves into fast-animated itself and this file goes.
+id: parallax
+
+route:
+  script: [ollama/qwen, fixture]
+  beats:  [ollama/qwen-beats, naive]
+  tts:    [mlx/kokoro, mock/tts]
+  stt:    [mlx/whisper-small, mock/stt]
+  image:  [hybrid/photo-or-generate]
+  video:  [none]
+  music: [ffmpeg/bed, none]
+  depth:  [python/depth-anything-v2-small]
+  render: [browser/hyperframes]
+
+providers:
+  hybrid/photo-or-generate:
+    # No dir: the photos are the ones attached to this run (fixture images/), never a
+    # fixed folder. With none, every image is generated and the log says so.
+    photoProvider: local/folder
+    generateProvider: mlx/flux2-klein
+    match: embedding
+    embedModel: nomic-embed-text
+    threshold: 0.62
+  mlx/flux2-klein: { steps: 4, genScale: 0.67 }
+  browser/hyperframes: { crf: 23, preset: veryfast, scale: 1 }
+
+# The agent that turns a vague instruction into edits. Conversation only:
+# it never runs inside a render, and a render stays a pure function of its inputs.
+director: editor

@@ -47,6 +47,7 @@ export const TimelineV2 = z
     const placed = t.segments.flatMap(placedElements);
     for (const { element: e } of placed) {
       if (e.kind === "image" || e.kind === "video") need(e.assetId, `element ${e.id}`);
+      if (e.kind === "image" && e.parallax !== undefined) for (const id of [e.parallax.foreground, e.parallax.background]) need(id, `element ${e.id}`);
       if (e.kind === "block") for (const id of Object.values(e.tracks)) need(id, `block ${e.id}`);
     }
     for (const a of t.audio) need(a.assetId, `audio track ${a.id}`);

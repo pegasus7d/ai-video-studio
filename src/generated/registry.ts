@@ -25,8 +25,8 @@ import lipsyncStage from "@stages/lipsync/stage.ts";
 import landmarksStage from "@stages/landmarks/stage.ts";
 import matteStage from "@stages/matte/stage.ts";
 import videoStage from "@stages/video/stage.ts";
-import composeStage from "@stages/compose/stage.ts";
 import depthStage from "@stages/depth/stage.ts";
+import composeStage from "@stages/compose/stage.ts";
 import renderStage from "@stages/render/stage.ts";
 import shotsStage from "@stages/shots/stage.ts";
 
@@ -77,8 +77,8 @@ export const STAGES: ReadonlyArray<Stage<StageKind>> = [
   landmarksStage,
   matteStage,
   videoStage,
-  composeStage,
   depthStage,
+  composeStage,
   renderStage,
   shotsStage,
 ];

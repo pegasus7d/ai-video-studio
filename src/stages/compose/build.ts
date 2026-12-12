@@ -1,85 +1,19 @@
 import { TimelineV1 } from "@core/timeline.ts";
 import { beatShots } from "@shared/kenburns.ts";
-import type { Edits } from "@core/edits.ts";
-import type { Gesture } from "@core/timeline-character.ts";
+import type { Point } from "@shared/demo-zoom.ts";
+import type { ComposeInput } from "@stages/compose/input.ts";
+export type { ComposeBeat, ComposeInput } from "@stages/compose/input.ts";
 
 /**
  * The pure fold (ADR 0005): every upstream artifact in, one Timeline out. No provider,
  * no I/O, no ffmpeg knowledge — which is exactly why the renderer stays swappable.
+ *
+ * `focus`: per image, where an overlong shot pushes (`saliency.ts`) — a function of the
+ * image its path already pins, so not in the input.
  */
-export interface ComposeBeat {
-  readonly index: number;
-  readonly text: string;
-  readonly audioAsset: string;
-  readonly audioDurationMs: number;
-  readonly imageAsset: string;
-  /** More pictures for this beat; each gets its own shot inside it, the voice unmoved. */
-  readonly moreImageAssets?: ReadonlyArray<string> | undefined;
-  /** The same picture as the beat before (fewer pictures than beats): move it differently. */
-  readonly held?: boolean | undefined;
-  /** Word timings relative to the START of this beat's audio. */
-  readonly words: ReadonlyArray<{ word: string; startMs: number; endMs: number }>;
-  /** A character film only (`character.ts`): this beat's mouth track, the gesture named for it, and a presenter's clip (`presenter.ts`). */
-  readonly mouth?: ReadonlyArray<readonly [number, number]> | undefined;
-  readonly gesture?: Gesture | undefined;
-  readonly clipAsset?: string | undefined;
-  /** This beat's image-to-video clip (ADR 0027, `animate.ts`) and how long it runs. */
-  readonly animation?: { readonly assetId: string; readonly durationMs: number } | undefined;
-}
-
-export interface ComposeInput {
-  readonly canvas: { width: number; height: number; fps: number };
-  readonly beats: ReadonlyArray<ComposeBeat>;
-  /** assetId -> path relative to the run workspace. */
-  readonly assets: Readonly<Record<string, string>>;
-  readonly seed?: number;
-  /**
-   * Edits applied INSIDE this fold, never to the Timeline it returns.
-   *
-   * The cursor below is the only thing keeping shots, narration offsets and caption
-   * cues aligned. Lengthening a shot in the finished Timeline would leave its audio
-   * and every later cue where they were, and the video would drift out of sync. So
-   * `retime` and `cut` must change the cursor, which means they belong here.
-   *
-   * An edit naming a shot that no longer exists is ignored: beats renumber when the
-   * script changes, and a stale edit should cost its own effect, not the whole run.
-   */
-  readonly edits?: Edits;
-  /**
-   * A music bed under the whole film.
-   *
-   * One track, not one per beat: a bed is continuous, and cutting it at every
-   * image change is what makes a bed sound stitched. Absent means silence,
-   * which is what every film here was until the check pointed out that six of
-   * eight had no sound under the voice at all.
-   */
-  readonly bed?: { assetId: string; gainDb: number } | undefined;
-  /**
-   * A beat of picture before the first word.
-   *
-   * `captions.md`: a caption already on screen when the film starts reads as
-   * part of the player rather than part of the film. The check calls it
-   * `caption_at_zero` and it fired on every film this project has made. The
-   * picture still starts at zero — the first frame is the thumbnail — the
-   * VOICE starts late and the first shot is longer by the same amount.
-   */
-  readonly leadInMs?: number;
-  /**
-   * How long the last shot outlives its narration.
-   *
-   * `motion.md`: the film's final line holds at least two seconds, because it
-   * is the one a viewer is still reading when the picture goes. Ours held 400
-   * ms and then cut to black.
-   */
-  readonly tailMs?: number;
-  /** The rig the narrator is drawn as; absent, the film has no character and stays v1. */
-  readonly character?: string | undefined;
-}
-
-export function buildTimeline(input: ComposeInput): TimelineV1 {
+export function buildTimeline(input: ComposeInput, focus: Readonly<Record<string, Point>> = {}): TimelineV1 {
   const ordered = [...input.beats].sort((a, b) => a.index - b.index);
   if (ordered.length === 0) throw new Error("buildTimeline: no beats to compose");
-
   // The voice starts a beat late; the picture does not.
   const leadInMs = Math.max(0, Math.round(input.leadInMs ?? 0));
   const tailMs = Math.max(0, Math.round(input.tailMs ?? 0));
@@ -122,7 +56,7 @@ export function buildTimeline(input: ComposeInput): TimelineV1 {
     // that here, and a fixed push across a fifteen-second shot is invisible.
     shots.push(...beatShots({
       id: shotId, assets: [beat.imageAsset, ...(beat.moreImageAssets ?? [])],
-      startMs: cursor, durationMs, seed: (input.seed ?? 0) + beat.index,
+      startMs: cursor, durationMs, seed: (input.seed ?? 0) + beat.index, focus,
       ...(beat.held === true && shots.length > 0 ? { after: shots[shots.length - 1] } : {}),
       ...(edit?.from !== undefined && edit.to !== undefined ? { motion: { from: edit.from, to: edit.to } } : {}),
     }));

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { buildTimeline } from "@stages/compose/build.ts";
+import { kenBurnsPair } from "@shared/kenburns.ts";
 
 /**
  * The person's own pictures, animated. More pictures than beats puts several on
@@ -21,13 +22,14 @@ describe("a beat carrying several pictures", () => {
   const shots = split.segments[0]?.shots ?? [];
 
   test("becomes one shot per picture, filling the beat exactly", () => {
-    expect(shots.map((s) => s.assetId)).toEqual(["img-0", "img-0-1", "img-0-2", "img-1"]);
+    // img-1 holds a 6 s beat alone, so since compose 1.2.0 it is two moves (every shot over 4 s is).
+    expect(shots.map((s) => s.assetId)).toEqual(["img-0", "img-0-1", "img-0-2", "img-1", "img-1"]);
     expect(shots.slice(0, 3).reduce((n, s) => n + s.durationMs, 0)).toBe(6000);
     expect(shots[3]?.startMs).toBe(6000);
   });
 
   test("keeps the beat's own id on its first shot, so edits still name it", () => {
-    expect(shots.map((s) => s.id)).toEqual(["shot-0000", "shot-0000-1", "shot-0000-2", "shot-0001"]);
+    expect(shots.map((s) => s.id)).toEqual(["shot-0000", "shot-0000-1", "shot-0000-2", "shot-0001", "shot-0001-m1"]);
   });
 
   test("moves each picture differently", () => {
@@ -47,14 +49,16 @@ describe("a picture held across beats", () => {
   const move = (m: { from: unknown; to: unknown }) => JSON.stringify([m.from, m.to]);
 
   test("seeds 0 and 1 are mirror moves, which is the problem", () => {
-    const [a, b] = buildTimeline({ canvas, beats: [beat(0), beat(1)], assets }).segments[0]?.shots ?? [];
-    expect(move(b!)).toBe(reverse(a!));
+    expect(move(kenBurnsPair({ seed: 1, durationMs: 4000 }))).toBe(reverse(kenBurnsPair({ seed: 0, durationMs: 4000 })));
   });
 
   for (const seed of [0, 1, 2, 3, 4, 5, 6, 7]) {
     test(`held, seed ${seed}: the second beat neither reverses nor repeats the first move`, () => {
       const held = { ...beat(1), held: true };
-      const [a, b] = buildTimeline({ canvas, beats: [beat(0), held], assets, seed }).segments[0]?.shots ?? [];
+      // The held beat's first move against the move the picture was last seen making (6 s beats are two moves each).
+      const shots = buildTimeline({ canvas, beats: [beat(0), held], assets, seed }).segments[0]?.shots ?? [];
+      const a = shots.filter((s) => s.id.startsWith("shot-0000")).at(-1);
+      const b = shots.find((s) => s.id === "shot-0001");
       expect(move(b!)).not.toBe(reverse(a!));
       expect(move(b!)).not.toBe(move(a!));
     });

@@ -26,7 +26,7 @@ import { brandHead } from "@shared/brand.ts";
  * A v2 that needs nothing new never comes here — the renderer draws it as the v1 it
  * is, so a still film is the same HTML whichever version carried it.
  */
-export const BROWSER_DRAWS: ReadonlySet<Requirement> = new Set(["elements", "transitions", "captionMotion", "audioTrim", "video", "character", "blocks"]);
+export const BROWSER_DRAWS: ReadonlySet<Requirement> = new Set(["elements", "transitions", "captionMotion", "audioTrim", "video", "character", "blocks", "parallax"]);
 
 const secs = (ms: number): string => String(Math.round(ms) / 1000);
 const pct = (v: number): string => `${(v * 100).toFixed(4)}%`;
@@ -111,6 +111,8 @@ export function toCompositionV2(t: TimelineV2, opts: CompositionOptions): string
       .el { position: absolute; overflow: hidden; visibility: hidden; }
       .in { position: absolute; inset: 0; }
       .in img { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 0 0; }
+      /* Parallax (motion B): Ken Burns moves the pair; each layer is 5% wider each side (track_depth.py MARGIN) and slides. */
+      .in .kbw { position: absolute; inset: 0; transform-origin: 0 0; } .in .px { position: absolute; top: 0; bottom: 0; left: -5%; right: -5%; }
       .fit-cover { object-fit: cover; } .fit-contain { object-fit: contain; }
       /* The person of the matte sandwich: the clip through its grey mask (footage.ts sets it per frame).
          The mask spans the element box; an effect's person layer gets the clip's own on-screen box (S14), so it is exact. */
@@ -151,6 +153,12 @@ function content(e: Element, asset: (id: string) => string): string {
     case "character": return characterMarkup(e);
     case "image": {
       const src = asset(e.assetId);
+      const p = e.parallax;
+      if (p !== undefined) {
+        const fit = `fit-${e.fit === "contain" ? "contain" : "cover"}`;
+        return `<div class="kb kbw"><div class="px b"><img class="${fit}" src="${asset(p.background)}" alt="" /></div>` +
+          `<div class="px f"><img class="${fit}" src="${asset(p.foreground)}" alt="" /></div></div>`;
+      }
       // "blur" is contain over a blurred, darkened cover of the same picture. A full-frame
       // "cover" gets the same when the picture's shape is not the canvas's (fill.ts).
       if (e.fit === "blur") return `<img class="bg" src="${src}" alt="" /><img class="kb fit-contain" src="${src}" alt="" />`;

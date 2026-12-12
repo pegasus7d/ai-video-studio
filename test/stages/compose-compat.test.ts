@@ -18,9 +18,19 @@ import { TimelineV1 } from "@core/timeline.ts";
  * timeline hash is what the renderers actually read, so if it moves a still film
  * changes even where the key did not. Never update them to make this pass — a new
  * value here means the IR change touched v1, and that is the bug.
+ *
+ * The one sanctioned move: the artifactId hashes compose's `version`, so a deliberate
+ * logic bump moves it while the timeline hash stays put. 1.0.0 -> 1.1.0 (overlong shots
+ * split into moves, sub-shots.ts) moved it from c72656c8…; the demo has no overlong
+ * shot, so its timeline is byte-for-byte what it was.
+ *
+ * And one deliberate move of BOTH, decided by the owner (2026-12-12, "a picture should
+ * never sit on one move for long"): compose 1.2.0 splits every shot over 4 s, so every
+ * film's timeline changes, the demo's included (its 4.8–7.5 s shots are two moves each).
+ * Was artifactId 60e958b9…, timeline b44511d0…. Not a v1 field change: still v1.
  */
-const DEMO_COMPOSE_ARTIFACT_ID = "c72656c85c188c1aa289486d24c53e8602c1b2fdab3e2ccd6dc72b90ab00ea3b";
-const DEMO_TIMELINE_HASH = "b44511d02a0d2e4a058acb6ffbb946e47c0ee45162469d79be5bbab0f0084511";
+const DEMO_COMPOSE_ARTIFACT_ID = "9cc2a18ad209d4dc1b72f0c02ea133e1d6715c1680234def63f4cf1068e3e063";
+const DEMO_TIMELINE_HASH = "0ba921d0376d589565d72d92cacb0e95cbdc80ebd889becc6598dab17ed6fdce";
 
 const dir = mkdtempSync(join(tmpdir(), "avs-compat-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));

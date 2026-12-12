@@ -1,4 +1,6 @@
 import type { KenBurnsRect } from "@core/timeline.ts";
+import type { Point } from "@shared/demo-zoom.ts";
+import { CENTRE, MAX_MOVE_MS, subMoves } from "@shared/sub-shots.ts";
 
 /**
  * Deterministic slow pan/zoom for one shot. Stills over narration is the genre
@@ -77,20 +79,31 @@ const same = (a: Move, b: Move): boolean => JSON.stringify(a) === JSON.stringify
  * back out of it — so a held picture played its move backwards. A held beat takes
  * the first nearby move that is neither that reverse nor a repeat. Only held beats:
  * every other film keeps exactly the moves it always had.
+ *
+ * A shot longer than `MAX_MOVE_MS` (4 s) becomes several moves over its picture
+ * (`sub-shots.ts`), pushing to `focus[assetId]`; the first keeps the id, the rest are
+ * `<id>-m1`, `<id>-m2`. The owner's rule: a picture never sits on one move for long. A
+ * shot of 4 s or less, and a move an edit asked for, are untouched.
  */
 export function beatShots(beat: {
   id: string; assets: ReadonlyArray<string>; startMs: number; durationMs: number; seed: number;
-  motion?: Move | undefined; after?: Move | undefined;
+  motion?: Move | undefined; after?: Move | undefined; focus?: Readonly<Record<string, Point>> | undefined;
 }): Array<{ id: string; assetId: string; startMs: number; durationMs: number } & Move> {
   const n = Math.max(1, beat.assets.length);
-  return beat.assets.map((assetId, k) => {
+  return beat.assets.flatMap((assetId, k) => {
     const startMs = beat.startMs + Math.round((k * beat.durationMs) / n);
     const durationMs = beat.startMs + Math.round(((k + 1) * beat.durationMs) / n) - startMs;
+    const id = k === 0 ? beat.id : `${beat.id}-${k}`;
+    const asked = k === 0 ? beat.motion : undefined;
+    if (asked === undefined && durationMs > MAX_MOVE_MS) {
+      return subMoves(durationMs, beat.seed + k, beat.focus?.[assetId] ?? CENTRE).map((m, j) => ({
+        id: j === 0 ? id : `${id}-m${j}`, assetId, startMs: startMs + m.offsetMs, durationMs: m.durationMs, from: m.from, to: m.to,
+      }));
+    }
     const pick = (j: number): Move => kenBurnsPair({ seed: beat.seed + k + j, durationMs });
     const prev = k === 0 ? beat.after : undefined;
-    const move = k === 0 && beat.motion !== undefined ? beat.motion
-      : prev === undefined ? pick(0)
-      : [0, 1, 2, 3].map(pick).find((m) => !same(m, prev) && !same(m, { from: prev.to, to: prev.from })) ?? pick(0);
-    return { id: k === 0 ? beat.id : `${beat.id}-${k}`, assetId, startMs, durationMs, ...move };
+    const move = asked ?? (prev === undefined ? pick(0)
+      : [0, 1, 2, 3].map(pick).find((m) => !same(m, prev) && !same(m, { from: prev.to, to: prev.from })) ?? pick(0));
+    return [{ id, assetId, startMs, durationMs, ...move }];
   });
 }
