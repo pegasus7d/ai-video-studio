@@ -42,6 +42,8 @@ export const toolCalls = sqliteTable(
     repaired: text("repaired"),
     /** On a `look` row: the goal's measure after it (loop v2). */
     measure: integer("measure"),
+    /** The model's one-sentence reason, when the decision schema asked for it (plan 07 S10). */
+    why: text("why"),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   },
   (t) => [primaryKey({ columns: [t.turnId, t.seq] }), index("tool_calls_run").on(t.runId)],

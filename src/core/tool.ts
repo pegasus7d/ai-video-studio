@@ -101,6 +101,8 @@ export interface ToolCallRecord {
   readonly repaired?: ReadonlyArray<string>;
   /** On a `look`: the goal's measure after it. Lower is better; 0 is met. */
   readonly measure?: number;
+  /** The model's one-sentence reason for this call, when the schema asked for one (S10). */
+  readonly why?: string;
 }
 
 /**
