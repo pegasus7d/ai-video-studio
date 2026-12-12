@@ -108,7 +108,7 @@ export function toCompositionV2(t: TimelineV2, opts: CompositionOptions): string
       .in img { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 0 0; }
       .fit-cover { object-fit: cover; } .fit-contain { object-fit: contain; }
       /* The person of the matte sandwich: the clip through its grey mask (footage.ts sets it per frame).
-         ponytail: the mask spans the element box, exact when the clip has the canvas's aspect. */
+         The mask spans the element box; an effect's person layer gets the clip's own on-screen box (S14), so it is exact. */
       .in img.matted { mask-mode: luminance; mask-size: 100% 100%; mask-repeat: no-repeat; -webkit-mask-size: 100% 100%; }
       .in img.bg { object-fit: cover; filter: blur(24px) brightness(.7); transform: scale(1.1); }
       .solid { position: absolute; inset: 0; }
@@ -154,7 +154,10 @@ function content(e: Element, asset: (id: string) => string): string {
     }
     case "text": return `<p class="text ${e.role}">${escapeHtml(e.text)}</p>`;
     // Empty on purpose: the renderer puts the extracted frame in before each shot (footage.ts).
-    case "video": return `<img class="vid fit-${e.fit === "blur" ? "contain" : e.fit}${e.matte === undefined ? "" : " matted"}" alt="" />`;
+    // "blur" as for an image: the frame contained, over a blurred cover of the same frame.
+    case "video": return e.fit === "blur" && e.matte === undefined
+      ? `<img class="vid bg" alt="" /><img class="vid fit-contain" alt="" />`
+      : `<img class="vid fit-${e.fit === "blur" ? "contain" : e.fit}${e.matte === undefined ? "" : " matted"}" alt="" />`;
     case "solid": return `<div class="solid" style="background:${e.color};opacity:${e.opacity}"></div>`;
     default: throw new Error(`toCompositionV2: cannot draw a ${e.kind} element`);
   }

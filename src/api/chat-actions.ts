@@ -56,8 +56,12 @@ export async function doGenerate(opts: {
 
 /** The request's own format wins; then the words; the model only when they contradict. */
 // ponytail: the model's one-word call is not in `llm_calls`; record it if it is ever wrong.
-export async function decideFormat(explicit: unknown, words: Shape | "ask", said: string): Promise<string> {
+export async function decideFormat(
+  explicit: unknown, words: Shape | "ask", said: string, sent: ReadonlyArray<string> = [],
+): Promise<string> {
   if (typeof explicit === "string") return explicit;
+  // No shape in the words and a clip attached: `auto`, the clip's own shape (footage-format.ts).
+  if (words === "ask" && sent.some((n) => /\.(mp4|mov|m4v|webm|mkv)$/i.test(n))) return "auto";
   return formatFor(undefined, words === "ask" ? await shapeByModel(said) : words);
 }
 

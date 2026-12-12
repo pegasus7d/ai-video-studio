@@ -114,14 +114,14 @@ export function withFootage(page: CompositionPage, footage: Footage, fps: number
         const swaps = ${JSON.stringify(swaps)};
         const els = [...document.querySelectorAll("[data-el]")];
         await Promise.all(swaps.map(async ([id, src, mask]) => {
-          const img = els.find((e) => e.getAttribute("data-el") === id)?.querySelector("img.vid");
-          if (!img) throw new Error("no <img class=vid> for video " + id);
+          // Every <img class=vid> of the element: a "blur" fit is the frame twice, fill and picture.
+          const imgs = [...(els.find((e) => e.getAttribute("data-el") === id)?.querySelectorAll("img.vid") ?? [])];
+          if (imgs.length === 0) throw new Error("no <img class=vid> for video " + id);
           if (mask) {
             const m = new Image(); m.src = mask; await m.decode();
-            img.style.maskImage = "url('" + mask + "')";
+            imgs[0].style.maskImage = "url('" + mask + "')";
           }
-          img.src = src;
-          await img.decode();
+          await Promise.all(imgs.map((img) => { img.src = src; return img.decode(); }));
         }));
       })()`);
     },

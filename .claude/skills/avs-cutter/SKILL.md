@@ -48,7 +48,7 @@ anything is kept; a refusal says why, and you may try once more.
 ## The tools
 
 ```
-  analyze        minutes  Measure a footage film's clips (cuts, hands, matte) so effects can follow them; minutes, cached.
+  analyze        minutes  Measure a footage film's clips (cuts, hands, matte, camera path) so effects can follow them; minutes, cached.
   capture        ms       Click through a web app with Playwright; a screenshot per step and where each target was.
   check_film     ms       Timing, pacing and legibility faults in a run's film, worst first.
   find_block     ms       Up to five motion-graphics blocks matching a few words, with what each lets you fill.

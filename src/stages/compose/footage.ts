@@ -6,7 +6,9 @@ import type { ClipOp } from "@core/clip-ops.ts";
  * The fold for a footage project (plan 07 §4.4, ADR 0023): clips and no narration.
  *
  * The clips go end to end on the base track, in the order they were ingested, each a
- * full-frame video keeping its own sound as a linked source track. Nothing is
+ * full-frame video keeping its own sound as a linked source track, fitted `blur` — whole,
+ * over a blurred fill of itself, as the explainer's stills are — so a 16:9 clip on a
+ * 9:16 short has no black bars. Nothing is
  * transcoded and nothing is cut: this is the film before anyone has edited it, and
  * the clip verbs (S7) edit from here.
  */
@@ -33,7 +35,7 @@ function laidOut(input: FootageInput): TimelineV2 {
     return {
       id: c.assetId, startMs, durationMs: c.durationMs,
       elements: [{
-        id: `${c.assetId}-v`, kind: "video" as const, assetId: c.assetId, inMs: 0, rate: 1, fit: "contain" as const,
+        id: `${c.assetId}-v`, kind: "video" as const, assetId: c.assetId, inMs: 0, rate: 1, fit: "blur" as const,
         keepAudio: c.hasAudio, startMs: 0, durationMs: c.durationMs, z: 0, frame: { ...FULL }, motion: [],
       }],
       transitionIn: { kind: "cut" as const, durationMs: 80 },

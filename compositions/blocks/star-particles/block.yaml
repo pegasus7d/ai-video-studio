@@ -5,8 +5,11 @@ tags: [vfx, particles, stars, sparkle, magic, reach, hand, footage, reactive]
 canvas: any
 duration: { min: 1, max: 30 }
 # The hand the stars run from: either hand's index fingertip, as measured by `landmarks`.
+# The scene the stars live in: with a measured camera path they stay put in it as the
+# camera pans or shakes (plan 07 S14); without one they are drawn in screen space.
 follows:
   hand: { of: hand.index, as: path }
+  scene: { of: camera, as: lock }
 bake: particles
 sandwich: true
 variables:
