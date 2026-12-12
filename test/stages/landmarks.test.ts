@@ -17,7 +17,8 @@ const ctx = (seed: number, fps: number) => ({ seed, request: { canvas: { width: 
 describe("analysis stages", () => {
   for (const stage of [landmarks, shots, matte, camera, depth]) {
     test(`${stage.kind}: one unit per clip, in clip order`, async () => {
-      expect(stage.upstream).toEqual(["ingest"]);
+      // depth also reads `image`: it layers supplied stills for parallax (depth-still.test.ts).
+      expect(stage.upstream).toEqual(stage.kind === "depth" ? ["ingest", "image"] : ["ingest"]);
       const units = await stage.plan(upstream, ctx(1, 30));
       expect(units.map((u) => u.unitId)).toEqual([`${stage.kind}-0000`, `${stage.kind}-0001`]);
       expect(units[0]!.input.clipPath).toBe("/store/ingest/a.mov");

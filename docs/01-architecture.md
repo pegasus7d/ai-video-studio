@@ -110,8 +110,8 @@ flowchart LR
   lipsync["<b>lipsync</b><br/>envelope/rms<br/>mlx/liveportrait (heavy 2.5GB)"]
   landmarks["<b>landmarks</b><br/>mediapipe/tasks<br/>mock/landmarks"]
   matte["<b>matte</b><br/>mediapipe/selfie<br/>mock/matte<br/>sam2/tiny (heavy 4.5GB)"]
-  compose["<b>compose</b><br/>pure stage"]
   depth["<b>depth</b><br/>python/depth-anything-v2-small (heavy 2.2GB)"]
+  compose["<b>compose</b><br/>pure stage"]
   render["<b>render</b><br/>browser/hyperframes<br/>ffmpeg/kenburns<br/>mock/render"]
   shots["<b>shots</b><br/>ffmpeg/scene<br/>pyscenedetect/content"]
   script --> beats
@@ -126,6 +126,8 @@ flowchart LR
   stt --> lipsync
   ingest --> landmarks
   ingest --> matte
+  ingest --> depth
+  image --> depth
   beats --> compose
   tts --> compose
   stt --> compose
@@ -137,7 +139,7 @@ flowchart LR
   landmarks --> compose
   matte --> compose
   camera --> compose
-  ingest --> depth
+  depth --> compose
   compose --> render
   ingest --> shots
 ```
@@ -182,7 +184,7 @@ What the two renderers are for:
 | Motion | one Ken Burns push per shot (an overlong one: push, pan, pull, `sub-shots.ts`), hard cuts | blur-swap transitions, eased moves, captions that rise |
 | Captions | burned by libass as a subtitle track | elements on the timeline, word by word |
 | Chosen by | the default | saying "animated" (`shared/intent.ts`) |
-| IR v2 | draws a v2 only when `requirements()` is empty; otherwise refuses, naming `browser/hyperframes` | draws elements, overlays, transitions, caption styles, trimmed audio, video from extracted frames (ADR 0023), blocks (ADR 0022), and a video drawn through a matte with baked particles either side of it (ADR 0025) |
+| IR v2 | draws a v2 only when `requirements()` is empty; otherwise refuses, naming `browser/hyperframes` | draws elements, overlays, transitions, caption styles, trimmed audio, video from extracted frames (ADR 0023), blocks (ADR 0022), a video drawn through a matte with baked particles either side of it (ADR 0025), and a still as two parallax layers (motion B) |
 
 The browser path adopts the HyperFrames **composition contract** — every timed element is
 `class="clip"` with `data-start`/`data-duration`, one paused timeline per composition on

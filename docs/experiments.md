@@ -1105,3 +1105,18 @@ Tests: `test/stages/compose-overlong.test.ts`, `test/shared/saliency.test.ts`.
 |---|---|---|---|---|---|---|
 | 2026-12-12 | run_mxkeuevl's own timeline, re-split in a scratch test (focus from its real images; no render) | sub-shots | P0 `shot_overlong` shot-0003; longest single move 12.2 s | **no P0/P1**; shot-0003 is 4 moves of 3.05 s (push 0→15% toward the focus, pan 10% of the frame, closer to 23%, pull to wide); focus ~65 ms an image (10 images, after the first ffmpeg spawn at ~105 ms) | kept | shots of 4–9 s still get one move each (the demo's 4.8–7.5 s shots among them): splitting at 4 s moves every film's hash; say so and the trigger becomes `MAX_MOVE_MS` |
 | — | the same five images, end to end | sub-shots | as above | **pending — batch eval**: the lock line (`until mkdir ~/Lab/avs-wt/.heavy-lock 2>/dev/null; do sleep 30; done; trap 'rmdir ~/Lab/avs-wt/.heavy-lock' EXIT`), then `mkdir -p /tmp/rocket5/images && cp ~/Lab/ai-video-studio/runs/run_mxkeuevl/fixture/images/* /tmp/rocket5/images/ && printf 'how a rocket reaches orbit' > /tmp/rocket5/topic.txt && bun run src/cli/index.ts run /tmp/rocket5 --profile fast-animated --format long --minutes 1`, then `avs timeline <id>` and `avs check-film --run <id>` | — | gate: no `shot_overlong`, no `move_lurch`/`move_imperceptible`; by eye: every image visibly moves, the 12 s picture pushes, pans and pulls, captions on the words |
+
+**(B) 2.5D parallax, built as code + tests, switch off** (`python/depth-anything-v2-small`
+1.1.0 layers a still; compose's `parallax.ts`; `ImageElement.parallax`, requirement
+`parallax`; `browser/hyperframes` 2.4.0 draws it). Depth Anything V2 **Small** only
+(Apache-2.0; Base/Large are CC-BY-NC); OpenCV inpainting Apache-2.0. The switch is
+`--profile parallax` (fast-animated + `depth`); no default profile routes `depth` until rows below pass. Tests:
+`test/stages/compose-parallax.test.ts` (IR, refusal by ffmpeg, a seamless sweep across
+sub-shots, the page deterministic and the near layer moving 4× the far),
+`test/stages/depth-still.test.ts` (supplied pictures only, once each; the sidecar's layers on
+a synthetic depth map, real numpy/OpenCV).
+
+| date | corpus | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|
+| — | 1. ms per image | depth + layers, one still at a time | not measured | **pending — batch eval**: the lock line, then the row 2 run (`--profile parallax`); `grep 'still layered' runs/<id>/run.log` gives ms per image, `avs timeline <id>` the stage total and the depth sidecar's load | — | record: load ms, ms per image (5 images), peak GB (S14 measured 0.15–0.23 s a frame and 2.11 GB at 720p for clips) |
+| — | 2. the five images, end to end, with parallax | layers on, `browser/hyperframes` 2.4.0 | the (A) render above | **pending — batch eval**: the lock line, then `mkdir -p /tmp/rocket5/images && cp ~/Lab/ai-video-studio/runs/run_mxkeuevl/fixture/images/* /tmp/rocket5/images/ && printf 'how a rocket reaches orbit' > /tmp/rocket5/topic.txt && bun run src/cli/index.ts run /tmp/rocket5 --profile parallax --format long --minutes 1`, then `avs check-film --run <id>` and `check_film '{"source":"pixels"}'` | — | gate: render succeeds; no new P0/P1; by eye on all 5 pictures: depth reads (subject slides over its background), no tearing or ghost at the subject's edge, no edge strip at the frame sides. Pass → a new row routes `depth` in `profiles/fast-animated.yaml` (ON for supplied images) and deletes `profiles/parallax.yaml`; miss → stays off, record which picture and why |

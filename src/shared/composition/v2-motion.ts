@@ -83,6 +83,14 @@ export function elementTweens(placed: ReadonlyArray<Placed>, canvas: Canvas): st
       out += fromTo(`${inner} .kb`, `{ transform: "${kenBurnsTransform(e.kenBurns.from)}" }`,
         `{ transform: "${kenBurnsTransform(e.kenBurns.to)}", duration: ${secs(e.durationMs)}, ease: "power2.inOut" }`, startMs);
     }
+    if (e.kind === "image" && e.parallax !== undefined) {
+      // Linear, so the sweep across an overlong shot's moves has no seam; the far layer goes a quarter as far.
+      const px = (v: number) => String(Math.round(v * canvas.width * e.frame.w * 100) / 100);
+      const { from, to } = e.parallax;
+      for (const [cls, k] of [["f", 1], ["b", 0.25]] as const) {
+        out += fromTo(`${inner} .px.${cls}`, `{ x: ${px(from * k)} }`, `{ x: ${px(to * k)}, duration: ${secs(e.durationMs)}, ease: "none" }`, startMs);
+      }
+    }
     for (const t of e.motion) {
       out += fromTo(inner, `{ ${vars(t, t.from, canvas)} }`,
         `{ ${vars(t, t.to, canvas)}, duration: ${secs(t.durationMs)}, ease: "${t.ease}" }`, startMs + t.startMs);

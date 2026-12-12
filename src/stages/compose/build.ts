@@ -73,13 +73,13 @@ export interface ComposeInput {
   readonly tailMs?: number;
   /** The rig the narrator is drawn as; absent, the film has no character and stays v1. */
   readonly character?: string | undefined;
+  /** Per image asset, its parallax layers, drawn after the fold (`parallax.ts`). */ readonly parallax?: Readonly<Record<string, { foreground: string; background: string }>> | undefined;
 }
 
 /** `focus`: per image, where an overlong shot pushes (`saliency.ts`); a function of the image its path pins, so not in the input. */
 export function buildTimeline(input: ComposeInput, focus: Readonly<Record<string, Point>> = {}): TimelineV1 {
   const ordered = [...input.beats].sort((a, b) => a.index - b.index);
   if (ordered.length === 0) throw new Error("buildTimeline: no beats to compose");
-
   // The voice starts a beat late; the picture does not.
   const leadInMs = Math.max(0, Math.round(input.leadInMs ?? 0));
   const tailMs = Math.max(0, Math.round(input.tailMs ?? 0));

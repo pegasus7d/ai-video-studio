@@ -21,6 +21,7 @@ import { MusicOut } from "@stages/music/schema.ts";
 import { SttOut } from "@stages/stt/schema.ts";
 import { TtsOut } from "@stages/tts/schema.ts";
 import { focusOf } from "@shared/saliency.ts";
+import { layersFrom, withParallax } from "@stages/compose/parallax.ts";
 
 const pad = (n: number) => String(n).padStart(4, "0");
 const indexOf = (unitId: string) => Number(unitId.split("-").at(-1));
@@ -30,7 +31,7 @@ export default defineStage<"compose">({
   pure: true,
   // 1.1.0: an overlong shot is several moves over its picture, pushing to its focus (sub-shots.ts).
   version: "1.1.0",
-  upstream: ["beats", "tts", "stt", "image", "music", "ingest", "transcribe", "lipsync", "landmarks", "matte", "camera"],
+  upstream: ["beats", "tts", "stt", "image", "music", "ingest", "transcribe", "lipsync", "landmarks", "matte", "camera", "depth"],
   io: { in: ComposeIn, out: ComposeOut },
 
   async plan(upstream, ctx) {
@@ -110,6 +111,7 @@ export default defineStage<"compose">({
     const bedArtifact = upstream.find((a) => a.stage === "music");
     const bedOut = bedArtifact === undefined ? undefined : outOf(bedArtifact, MusicOut);
     if (bedOut !== undefined) assets["bed"] = relative(ctx.artifactsDir, bedOut.audioPath);
+    const parallax = layersFrom(upstream, ctx.artifactsDir, assets);
 
     return [unit("compose-0000",
       {
@@ -121,6 +123,7 @@ export default defineStage<"compose">({
         leadInMs: 300,
         tailMs: 2000,
         ...(bedOut === undefined ? {} : { bed: { assetId: "bed", gainDb: bedOut.gainDb } }),
+        ...(parallax === undefined ? {} : { parallax }),
       },
       ctx.seed)];
   },
@@ -133,8 +136,9 @@ export default defineStage<"compose">({
         // A footage film is built from its clips; a still film may carry a narrator.
         const still = clips === undefined ? await stillFilm(input, ctx.artifactsDir) : undefined;
         const base = still === undefined ? buildFootage({ ...u.input, clips: clips! }) : withCharacter(still, input);
+        const layered = withParallax(base, input.parallax);
         // Blocks go on last, above a cursor they do not move; none, and this is the film it was.
-        const timeline = withEffects(withBlocks(base, input.edits), u.input.clipOps, u.input.analysis);
+        const timeline = withEffects(withBlocks(layered, input.edits), u.input.clipOps, u.input.analysis);
         const timelinePath = ctx.artifactPath("compose", u.unitId, u.inputHash, "json");
         await mkdir(dirname(timelinePath), { recursive: true });
         await writeFile(timelinePath, JSON.stringify(timeline, null, 2));

@@ -14,7 +14,8 @@ import { DepthOut } from "@stages/depth/schema.ts";
 export default defineProvider<"depth", { fps: number; longEdge: number }>({
   meta: {
     id: "python/depth-anything-v2-small", stage: "depth", backend: "python",
-    ramGB: 2.2, heavy: true, costPerUnit: 0, quality: 0.5, version: "1.0.0",
+    // 1.1.0: a still (a supplied picture, motion B) is also two parallax layers.
+    ramGB: 2.2, heavy: true, costPerUnit: 0, quality: 0.5, version: "1.1.0",
   },
   params: z.strictObject({
     fps: z.number().positive().max(30).default(5),
@@ -28,6 +29,7 @@ export default defineProvider<"depth", { fps: number; longEdge: number }>({
     const spec = { script: "sidecars/track_depth.py", stage: "depth", ext: "mkv", job: { ...params, ffmpeg } };
     yield* runTrackSidecar(spec, units, ctx, (e, depthPath, loadMs) =>
       DepthOut.parse({ depthPath, fps: params.fps, loadMs, frames: e["frames"], measured: e["measured"],
-        width: e["width"], height: e["height"], peakMemoryGB: e["peakMemoryGB"] }));
+        width: e["width"], height: e["height"], peakMemoryGB: e["peakMemoryGB"],
+        ...(e["layers"] === undefined ? {} : { layers: e["layers"], ms: e["ms"] }) }));
   },
 });
