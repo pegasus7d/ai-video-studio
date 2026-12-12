@@ -1,0 +1,65 @@
+{
+  "url": "file:///Users/debayan/Lab/avs-wt/s8-demo/evals/demo/fixtures/apps/invoices.html",
+  "width": 1280,
+  "height": 720,
+  "steps": [
+    {
+      "index": 0,
+      "do": "click",
+      "target": "New invoice",
+      "screen": "step-01.png",
+      "box": {
+        "x": 0.1890625,
+        "y": 0.17708333333333334,
+        "w": 0.08723144531250002,
+        "h": 0.048611111111111105
+      },
+      "point": {
+        "x": 0.23267822265625,
+        "y": 0.2013888888888889
+      },
+      "label": "New invoice",
+      "say": "New invoice",
+      "tMs": 1161
+    },
+    {
+      "index": 1,
+      "do": "type",
+      "target": "css=#customer",
+      "screen": "step-02.png",
+      "box": {
+        "x": 0.20390625,
+        "y": 0.3236111111111111,
+        "w": 0.203125,
+        "h": 0.048611111111111105
+      },
+      "point": {
+        "x": 0.30546875,
+        "y": 0.34791666666666665
+      },
+      "label": "",
+      "say": "name",
+      "tMs": 1460
+    },
+    {
+      "index": 2,
+      "do": "click",
+      "target": "Export",
+      "screen": "step-03.png",
+      "box": {
+        "x": 0.2841064453125,
+        "y": 0.17708333333333334,
+        "w": 0.05794677734374998,
+        "h": 0.048611111111111105
+      },
+      "point": {
+        "x": 0.313079833984375,
+        "y": 0.2013888888888889
+      },
+      "label": "Export",
+      "say": "Export",
+      "tMs": 1691
+    }
+  ],
+  "after": "after.png"
+}

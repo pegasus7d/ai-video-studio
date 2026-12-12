@@ -1,0 +1,65 @@
+{
+  "url": "file:///Users/debayan/Lab/avs-wt/s8-demo/evals/demo/fixtures/apps/analytics.html",
+  "width": 1280,
+  "height": 720,
+  "steps": [
+    {
+      "index": 0,
+      "do": "click",
+      "target": "Retention",
+      "screen": "step-01.png",
+      "box": {
+        "x": 0.0125,
+        "y": 0.19305555555555556,
+        "w": 0.13828125,
+        "h": 0.04583333333333334
+      },
+      "point": {
+        "x": 0.081640625,
+        "y": 0.21597222222222223
+      },
+      "label": "Retention",
+      "say": "Retention",
+      "tMs": 150
+    },
+    {
+      "index": 1,
+      "do": "click",
+      "target": "Add widget",
+      "screen": "step-02.png",
+      "box": {
+        "x": 0.78099365234375,
+        "y": 0.1111111111111111,
+        "w": 0.08333740234375009,
+        "h": 0.048611111111111105
+      },
+      "point": {
+        "x": 0.822662353515625,
+        "y": 0.13541666666666666
+      },
+      "label": "Add widget",
+      "say": "Add widget",
+      "tMs": 379
+    },
+    {
+      "index": 2,
+      "do": "click",
+      "target": "Download CSV",
+      "screen": "step-03.png",
+      "box": {
+        "x": 0.8721435546875,
+        "y": 0.1111111111111111,
+        "w": 0.10285644531249993,
+        "h": 0.048611111111111105
+      },
+      "point": {
+        "x": 0.92357177734375,
+        "y": 0.13541666666666666
+      },
+      "label": "Download CSV",
+      "say": "Download",
+      "tMs": 611
+    }
+  ],
+  "after": "after.png"
+}

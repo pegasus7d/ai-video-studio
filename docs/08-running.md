@@ -128,6 +128,30 @@ a fault seen at one sample is `info`, held across two it gates. `verify_render` 
 its expectation from the Timeline before reading the file, and always lists
 `remaining` — what even a clean result does not establish.
 
+### Product demos: capture a walkthrough, point at a target
+
+Both are tools a host (or a person) calls; neither is offered to the local director's loop.
+
+```bash
+avs tool capture --json '{"url":"http://localhost:3000","steps":[{"do":"click","target":"New invoice","say":"New invoice"},{"do":"type","target":"css=#customer","text":"Acme"}]}'
+#   → artifacts/capture/<hash>/step-NN.png (before each step), after.png, events.json (box + centre of every target)
+avs tool locate --json '{"image":"artifacts/capture/<hash>/step-01.png","target":"the Export button"}'
+#   → {found, id, text, point, box} or {found:false, ask}; OCR cached in artifacts/ocr/<sha>.json
+```
+
+A target is visible text, or `css=<selector>`. A demo step's click lands on the start of
+the narration word its `say` names (`src/shared/sync-points.ts`); `focus-zoom` zooms just
+far enough to centre it (1.8–3x), and `zoom_off_target` reports a target it still cannot.
+
+Measuring it:
+
+```bash
+bun run scripts/demo-fixtures.ts         # re-capture evals/demo/fixtures from the five fixture apps
+bun run scripts/eval-demo.ts             # geometry: clicks within 2 % of centre, sync error, P0
+bun run scripts/eval-demo.ts --text      # locate, the no-model baseline
+bun run eval locate [--caller oracle]    # locate through qwen (sampled, 3 runs) or the oracle
+```
+
 ### "this timeline needs transitions, which ffmpeg/kenburns cannot draw"
 
 A render refused a film it cannot draw rather than flattening it (ADR 0017). The
