@@ -27,8 +27,9 @@ export function reactScore(tracks: LandmarkTracks, o: { placedMs: number; labelM
   if (b.firstPush === undefined) return { inside: 0, left: 0 };
   const f = b.firstPush;
   const fireMs = Math.round(o.placedMs + (f * 1000) / o.fps);
-  const at = path[f]!;
-  const near = (xy: number[], i: number) => Math.hypot(xy[2 * i]! - at[0], xy[2 * i + 1]! - at[1]) < DEFAULTS.radius;
+  // Every hand in view at the firing frame pushes; a star counts if it is in reach of any.
+  const hands = path[f] ?? [];
+  const near = (xy: number[], i: number) => hands.some((h) => Math.hypot(xy[2 * i]! - h[0], xy[2 * i + 1]! - h[1]) < DEFAULTS.radius);
   const inside = b.layer.map((_, i) => i).filter((i) => near(b.xy[f]!, i));
   const later = b.xy[Math.min(b.xy.length - 1, f + LATER)]!;
   const left = inside.length === 0 ? 0 : inside.filter((i) => !near(later, i)).length / inside.length;

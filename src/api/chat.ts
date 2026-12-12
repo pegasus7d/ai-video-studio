@@ -116,7 +116,8 @@ export function chat(): Hono {
           animated: reply.animated,
           ...(reply.images === undefined ? {} : { images: reply.images }),
           minutes: reply.minutes ?? Number(body["minutes"] ?? 4),
-          formatId: String(body["format"] ?? "long"),
+          // `auto`: a topic film is long, a footage film follows its clips (CLI, footage-format.ts).
+          formatId: String(body["format"] ?? "auto"),
           ...(typeof body["profile"] === "string" ? { profileId: body["profile"] } : {}),
           ...(sources === undefined ? {} : { sources }),
           ...(threadId === undefined ? {} : { threadId }),

@@ -12,6 +12,9 @@
  * ponytail: plain Euler and an O(n) loop a step; 400 particles x 30 s is ~360k updates.
  */
 export type PathPoint = readonly [number, number] | undefined;
+/** Every followed point on one frame (each hand in view); empty when none was measured. */
+export type Hands = ReadonlyArray<readonly [number, number]>;
+const handsOf = (h: PathPoint | Hands): Hands => (h === undefined ? [] : typeof h[0] === "number" ? [h as readonly [number, number]] : (h as Hands));
 
 export interface ParticleParams {
   readonly count: number;
@@ -56,7 +59,7 @@ const DAMP = 0.9;
 const EXIT_FRAMES = 4;
 const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
 
-export function bakeParticles(path: ReadonlyArray<PathPoint>, p: ParticleParams, fps: number): Baked {
+export function bakeParticles(path: ReadonlyArray<PathPoint | Hands>, p: ParticleParams, fps: number): Baked {
   const rand = rng(p.seed);
   const n = Math.round(p.count);
   const dt = 1 / fps;
@@ -72,20 +75,20 @@ export function bakeParticles(path: ReadonlyArray<PathPoint>, p: ParticleParams,
   for (let f = 0; f < path.length; f++) {
     // Frame f is drawn as it stands; the step after it moves to f + 1.
     xy.push(pos.flatMap(([x, y]) => [r4(x!), r4(y!)]));
-    const hand = path[f];
+    const hands = handsOf(path[f]);
     const t = f * dt;
     for (let i = 0; i < n; i++) {
       const q = pos[i]!, v = vel[i]!, h = home[i]!, ph = phase[i]!;
       const tx = h[0] + SWAY * Math.sin(0.7 * t + ph), ty = h[1] + SWAY * Math.cos(0.5 * t + ph);
       v[0] = (v[0]! + SPRING * (tx - q[0]!) * dt) * DAMP;
       v[1] = (v[1]! + SPRING * (ty - q[1]!) * dt) * DAMP;
-      if (hand !== undefined) {
+      for (const hand of hands) {
         const dx = q[0]! - hand[0], dy = q[1]! - hand[1];
         const d = Math.hypot(dx, dy);
         if (d < p.radius) {
           // Dead centre has no "away": the particle's own phase picks a direction.
           const [ux, uy] = d > 1e-9 ? [dx / d, dy / d] : [Math.cos(ph), Math.sin(ph)];
-          const out = v[0]! * ux + v[1]! * uy;
+          const out: number = v[0]! * ux + v[1]! * uy;
           if (out < exitSpeed) { v[0] = v[0]! + (exitSpeed - out) * ux; v[1] = v[1]! + (exitSpeed - out) * uy; }
           firstPush ??= f;
         }

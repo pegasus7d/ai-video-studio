@@ -45,7 +45,7 @@ export default defineProvider<"render", {
     // heavy, but it is not free either, and the Governor's only input is this
     // number.
     ramGB: 0.8, heavy: false, costPerUnit: 0, quality: 0.85, // 2.2.0: a baked effect that follows `camera` is carried
-    // by the clip's camera path (plan 07 S14). 2.1.0: draws blocks (ADR 0022). 2.0.0: draws video elements from
+    // by the clip's camera path; a `blur` video is drawn over a blurred fill of its own frame (plan 07 S14). 2.1.0: draws blocks (ADR 0022). 2.0.0: draws video elements from
     // frames ffmpeg extracts, never from Chrome's own seek (ADR 0023). 1.3.0: draws IR v2 — elements,
     // overlays, transitions, caption styles, trimmed audio (ADR 0017); a v1 is the same page. 1.2.0: captions are lines with the spoken word lit, and seams blur-swap
     // instead of cutting. 1.1.0: the composition's transform order, caption

@@ -82,3 +82,40 @@ describe("browser/hyperframes draws a video element from extracted frames", () =
     } finally { await page.close(); }
   }, 60_000);
 });
+
+describe("a 16:9 clip on a 9:16 canvas (owner, S14 V3)", () => {
+  // The clip is bright orange; with `contain` the bars above and below it are black.
+  // `blur` fills them with a blurred, darkened cover of the same frame.
+  withChrome("fitted `blur`, the band above the clip is not black", async () => {
+    const { path: ffmpeg } = await resolveFfmpeg();
+    const dir = mkdtempSync(join(tmpdir(), "avs-footage-blur-"));
+    await runOrThrow(ffmpeg, ["-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "color=0xff8000:s=320x180:r=30:d=1",
+      "-c:v", "libx264", "-pix_fmt", "yuv420p", join(dir, "clip.mp4")]);
+    mkdirSync(join(dir, "vendor"));
+    copyFileSync(join(process.cwd(), "node_modules", "gsap", "dist", "gsap.min.js"), join(dir, "vendor", "gsap.min.js"));
+    const top = async (fit: "contain" | "blur") => {
+      const t = TimelineV2.parse({
+        version: 2, canvas: { width: 180, height: 320, fps: 30 }, assets: { clip: "clip.mp4" },
+        segments: [{ id: "body", kind: "body", startMs: 0, durationMs: 1000, captions: { cues: [] }, shots: [
+          { id: "clip", startMs: 0, durationMs: 1000, elements: [
+            { id: "v", kind: "video", assetId: "clip", inMs: 0, rate: 1, fit, startMs: 0, durationMs: 1000, z: 0, frame: full }] }] }],
+        audio: [],
+      });
+      writeFileSync(join(dir, `${fit}.html`), toCompositionV2(t, { assetBase: `file://${dir}` }));
+      const footage = await extractFootage(t, (id) => join(dir, t.assets[id]!), join(dir, `frames-${fit}`), 1);
+      const page = await openComposition({ url: `file://${join(dir, `${fit}.html`)}`, width: 180, height: 320 });
+      try {
+        const source = withFootage(page, footage, 30);
+        await source.seek(0.5);
+        // The top 40 rows, averaged to one pixel: the bar above a contained 16:9 clip.
+        const proc = Bun.spawn([ffmpeg, "-hide_banner", "-loglevel", "error", "-f", "image2pipe", "-i", "-",
+          "-vf", "crop=180:40:0:0,scale=1:1:flags=area", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], { stdin: await source.shot(), stdout: "pipe" });
+        return [...new Uint8Array(await new Response(proc.stdout).arrayBuffer())];
+      } finally { await page.close(); }
+    };
+    expect(Math.max(...(await top("contain")))).toBeLessThan(10);
+    const [r, g] = await top("blur");
+    expect(r).toBeGreaterThan(60);
+    expect(g).toBeGreaterThan(20);
+  }, 60_000);
+});

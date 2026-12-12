@@ -77,6 +77,8 @@ export const ComposeIn = z.strictObject({
   analysis: z.record(z.string(), z.strictObject({
     landmarks: z.string().min(1).optional(),
     camera: z.string().min(1).optional(),
+    /** The clip as seen (after rotation): where on the canvas its footage, and so its effect, is drawn. */
+    size: z.strictObject({ width: z.number().int().positive(), height: z.number().int().positive() }).optional(),
     matte: z.string().min(1).optional(),
     coverage: z.strictObject({ fps: z.number().positive(), coverage: z.array(z.number()) }).optional(),
   })).optional(),
