@@ -567,9 +567,7 @@ wrong-target).
 | date | corpus | model | change | before (min/med/max) | after | verdict |
 |---|---|---|---|---|---|---|
 | 2026-12-12 | clip-edit | qwen2.5:7b-instruct | first baseline: the cutter pack, clip schema, preserve-set gate; listing without file names | — | 15/15/16 | gate missed (median ≥ 21, min ≥ 18) |
-
-The "after" row — the same corpus with the listing naming each clip's file — is queued
-behind other builders' live evals (one at a time); it lands here when measured.
+| 2026-12-12 | clip-edit | qwen2.5:7b-instruct | listing names each clip's file (`ffmpeg/probe` 1.1.0 records it) | 15/15/16 | **22/23/23** | score gate met (median ≥ 21, min ≥ 18); collateral 5 and refused 5 over 25 runs, not 0 — **missed** |
 
 Baseline failures over five runs: collateral 35 · wrong-target 20 · asked-when-clear 10 ·
 refused 8. Ten of run 1's fifteen misses name a clip by what is in it — "the drone shot",
@@ -592,6 +590,13 @@ Both lost the one "Hmm". Synthetic speech, so an upper bound on phone audio.
 `sidecars/.venv` is shared with the main checkout, so installing them from a slice branch
 would change another checkout's environment. `cut_words silences` reads word gaps from the
 transcript instead of a VAD.
+
+With names, five runs fail on: wrong-target 16 · asked-when-clear 11 · refused 5 ·
+collateral 5. What is left is counting and arithmetic, not naming: "move clip 1 to the end"
+(1-based numbering against `clip-0000`), "cut the intro down to the first 5 seconds" and
+"drop the last 4 seconds" (a source-time `toMs` the model must compute), "split in half and
+put the drone in between" (two dependent ops), and two questions where the instruction was
+clear.
 
 Remaining: one three-clip film; instructions written by the builder, not by people;
 `match_loudness` not built; scored on the Timeline, not on a render.
