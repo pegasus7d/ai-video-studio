@@ -7,7 +7,7 @@ import type { RunContext } from "@core/run-context.ts";
 import type { Db } from "@core/db/client.ts";
 import { paramsFor } from "@core/config/load.ts";
 import { Edits } from "@core/edits.ts";
-import type { Format, Profile } from "@core/config/profile.schema.ts";
+import type { AnimateLevel, Format, Profile } from "@core/config/profile.schema.ts";
 
 /** What building a context needs, without dragging in the whole RunOptions. */
 export interface ContextInput {
@@ -23,6 +23,7 @@ export interface ContextInput {
   readonly sources?: string;
   readonly targetMinutes: number;
   readonly edits?: Edits;
+  readonly animate?: AnimateLevel;
   readonly fixtureDir?: string;
   readonly signal?: AbortSignal;
 }
@@ -57,6 +58,7 @@ export function makeContext(opts: ContextInput, hooks: ContextHooks): RunContext
       sources: opts.sources ?? "",
       language: opts.profile.language,
       edits: opts.edits ?? Edits.parse({}),
+      animate: opts.animate ?? opts.profile.animate,
       canvas: opts.format.canvas,
       fixtureDir: opts.fixtureDir ?? "",
     },

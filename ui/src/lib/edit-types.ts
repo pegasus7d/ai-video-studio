@@ -9,6 +9,7 @@ export type EditOp =
   | { op: "caption"; shot: string; ordinal: number; was: string; text: string }
   | { op: "motion"; shot: string; preset: "still" | "zoomIn" | "zoomOut" | "panLeft" | "panRight"; push?: number }
   | { op: "level"; shot: string; gainDb: number }
+  | { op: "animate"; shot: string; on: boolean }
   | ClipOp;
 
 /** A footage film's clip ops (src/core/clip-ops.ts), as far as the UI reads them: the verb and its target. */

@@ -31,7 +31,6 @@ import * as live from "@api/live.ts";
  */
 const db = (): ReturnType<typeof createDb> => createDb(join("artifacts", "manifest.db"));
 
-
 /** The thread stands on a run; everything else is read from it. */
 function contextFor(runId: string | undefined, head: string | undefined): ChatContext {
   const timeline = runId === undefined ? undefined : timelineOf(runId);
@@ -115,6 +114,7 @@ export function chat(): Hono {
           topic: reply.topic,
           animated: reply.animated,
           ...(reply.images === undefined ? {} : { images: reply.images }),
+          ...(reply.animate === undefined ? {} : { animate: reply.animate }),
           minutes: reply.minutes ?? Number(body["minutes"] ?? 4),
           formatId: await decideFormat(body["format"], reply.format, text, attachments.map((a) => a.name)),
           ...(typeof body["profile"] === "string" ? { profileId: body["profile"] } : {}),

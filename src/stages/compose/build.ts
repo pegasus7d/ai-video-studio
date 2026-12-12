@@ -23,6 +23,8 @@ export interface ComposeBeat {
   readonly mouth?: ReadonlyArray<readonly [number, number]> | undefined;
   readonly gesture?: Gesture | undefined;
   readonly clipAsset?: string | undefined;
+  /** This beat's image-to-video clip (ADR 0027, `animate.ts`) and how long it runs. */
+  readonly animation?: { readonly assetId: string; readonly durationMs: number } | undefined;
 }
 
 export interface ComposeInput {

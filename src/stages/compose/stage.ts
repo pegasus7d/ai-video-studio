@@ -10,6 +10,8 @@ import { IngestOut } from "@stages/ingest/schema.ts";
 import { TranscribeOut } from "@stages/transcribe/schema.ts";
 import { withCharacter } from "@stages/compose/character.ts";
 import { LipsyncOut } from "@stages/lipsync/schema.ts";
+import { VideoOut } from "@stages/video/schema.ts";
+import { withAnimation } from "@stages/compose/animate.ts";
 import { checkTimeline } from "@shared/film-check/timeline.ts";
 import { withBlocks } from "@shared/overlays.ts";
 import { withEffects } from "@shared/effects.ts";
@@ -27,7 +29,7 @@ const indexOf = (unitId: string) => Number(unitId.split("-").at(-1));
 export default defineStage<"compose">({
   kind: "compose",
   pure: true,
-  upstream: ["beats", "tts", "stt", "image", "music", "ingest", "transcribe", "lipsync", "landmarks", "matte", "camera"],
+  upstream: ["beats", "tts", "stt", "image", "music", "ingest", "transcribe", "lipsync", "landmarks", "matte", "camera", "video"],
   io: { in: ComposeIn, out: ComposeOut },
 
   async plan(upstream, ctx) {
@@ -63,6 +65,8 @@ export default defineStage<"compose">({
     const image = byIndex("image", (a) => outOf(a, ImageOut));
     // Present only when a profile routes `lipsync`: then the narrator is drawn.
     const lipsync = byIndex("lipsync", (a) => outOf(a, LipsyncOut));
+    // Present for the beats the animate level picked and the model made (ADR 0027).
+    const video = byIndex("video", (a) => outOf(a, VideoOut));
 
     const assets: Record<string, string> = {};
     const beats = outOf(beatsArtifact, BeatsOut).beats.map((beat) => {
@@ -89,6 +93,9 @@ export default defineStage<"compose">({
       const clipAsset = talk?.clipPath === undefined ? undefined : `narrator-${pad(beat.index)}`;
       if (clipAsset !== undefined) assets[clipAsset] = relative(ctx.artifactsDir, talk!.clipPath!);
       if (talk?.stillPath !== undefined) assets["narrator-still"] ??= relative(ctx.artifactsDir, talk.stillPath);
+      const moving = video.get(beat.index);
+      const animAsset = `anim-${pad(beat.index)}`;
+      if (moving !== undefined) assets[animAsset] = relative(ctx.artifactsDir, moving.clipPath);
       return {
         index: beat.index, text: beat.text,
         audioAsset, audioDurationMs: audio.durationMs, imageAsset,
@@ -98,6 +105,7 @@ export default defineStage<"compose">({
         ...(mouth === undefined ? {} : { mouth }),
         ...(mouth === undefined || beat.gesture === undefined ? {} : { gesture: beat.gesture }),
         ...(clipAsset === undefined ? {} : { clipAsset }),
+        ...(moving === undefined ? {} : { animation: { assetId: animAsset, durationMs: moving.durationMs } }),
       };
     });
 
@@ -129,7 +137,7 @@ export default defineStage<"compose">({
         const input: ComposeInput = u.input;
         // A footage film is built from its clips; a still film may carry a narrator.
         const still = clips === undefined ? buildTimeline(input) : undefined;
-        const base = still === undefined ? buildFootage({ ...u.input, clips: clips! }) : withCharacter(still, input);
+        const base = still === undefined ? buildFootage({ ...u.input, clips: clips! }) : withAnimation(withCharacter(still, input), input);
         // Blocks go on last, above a cursor they do not move; none, and this is the film it was.
         const timeline = withEffects(withBlocks(base, input.edits), u.input.clipOps, u.input.analysis);
         const timelinePath = ctx.artifactPath("compose", u.unitId, u.inputHash, "json");

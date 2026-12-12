@@ -31,11 +31,13 @@ export default defineTool({
       .describe("How many shots; one generated image each."),
     animated: z.boolean().default(false)
       .describe("Motion over the stills, rendered in a browser, rather than hard cuts."),
+    animate: z.enum(["off", "hero", "all"]).optional()
+      .describe("Image-to-video: hero is the opening shot, all every shot, off none. Unset: the profile's."),
     sources: z.string().optional()
       .describe("Reference notes. Without them a local model invents history."),
   }),
   output: z.strictObject({ runId: z.string() }),
-  run: async ({ topic, minutes, images, animated, sources }, ctx) => {
+  run: async ({ topic, minutes, images, animated, animate, sources }, ctx) => {
     if (ctx.spawn === undefined) throw new Error("this caller cannot start runs");
     const runId = await ctx.spawn({
       kind: "generate",
@@ -44,6 +46,7 @@ export default defineTool({
       formatId: "auto",
       ...(minutes === undefined ? {} : { minutes }),
       ...(images === undefined ? {} : { images }),
+      ...(animate === undefined ? {} : { animate }),
       ...(sources === undefined ? {} : { sources }),
     });
     return { runId };

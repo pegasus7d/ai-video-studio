@@ -34,5 +34,6 @@ export function describeOp(op: EditOp): string {
     case "level": return `Shot ${n} ${op.gainDb >= 0 ? "louder" : "quieter"} ` +
       `(${op.gainDb >= 0 ? "+" : ""}${op.gainDb}dB)`;
     case "caption": return `Shot ${n} caption: "${op.was}" to "${op.text}"`;
+    case "animate": return op.on ? `Animate shot ${n}` : `Shot ${n} stays a still`;
   }
 }
