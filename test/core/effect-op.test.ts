@@ -41,4 +41,11 @@ describe("effect", () => {
     expect(foldLog([effect()]).effects).toEqual([{ block: "star-particles", clip: 0, fromMs: 1000, seconds: 4, params: {} }]);
     expect("effects" in foldLog([])).toBe(false);
   });
+
+  test("`overlay` refuses a block that follows a track: it has no clip to bind to", () => {
+    const op = EditOp.parse({ op: "overlay", block: "star-particles", at: 1, seconds: 3 });
+    const refusal = checkOp(op, clips, { tracks: analysed });
+    expect(refusal?.code).toBe("no-track");
+    expect(refusal?.message).toContain("effect");
+  });
 });
