@@ -23,11 +23,11 @@ const kit = (over: Record<string, unknown>) => {
 };
 
 describe("brand kit", () => {
-  test("the neutral kit loads: a name, five colours, three vendored faces, pill captions", () => {
+  test("the neutral kit loads: a name, five colours, three vendored faces, pop captions (owner: white words, no box)", () => {
     const k = loadBrand();
     expect(k.id).toBe("neutral");
     expect(Object.keys(k.colours).sort()).toEqual(["accent", "highlight", "ink", "muted", "paper"]);
-    expect(k.captions.style).toBe("pill");
+    expect(k.captions.style).toBe("pop");
   });
 
   test("stays neutral: no real company's name in the default kit", () => {

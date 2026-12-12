@@ -43,7 +43,7 @@ describe("the look's blocks", () => {
 
   withChrome("pill-tag takes the kit's highlight when asked, its accent otherwise", async () => {
     const bg = `getComputedStyle(document.querySelector(".pt-pill")).backgroundColor`;
-    expect(await textAt("pill-tag", { tone: "highlight" }, 1, bg)).toBe("rgb(124, 58, 237)");
+    expect(await textAt("pill-tag", { tone: "highlight" }, 1, bg)).toBe("rgb(255, 255, 255)");
     expect(await textAt("pill-tag", {}, 1, bg)).toBe("rgb(16, 185, 129)");
   }, 30_000);
 });
