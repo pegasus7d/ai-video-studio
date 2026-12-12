@@ -25,5 +25,13 @@ test("a thread's debug facts, and 404 for one that does not exist", async () => 
   expect(facts.chat.id).toBe(id);
   expect(facts.problems.some((p) => p.includes("x.png"))).toBe(true);
 
+  // The same report `avs chat` prints, for the UI's "Debug this chat" — readable in a tab.
+  const text = await threads().request(`/threads/${id}/debug?format=text`);
+  expect(text.status).toBe(200);
+  expect(String(text.headers.get("content-type"))).toContain("text/plain");
+  const body = await text.text();
+  expect(body).toContain(id);
+  expect(body).toContain("problems:");
+
   expect((await threads().request("/threads/thr_none/debug")).status).toBe(404);
 });
