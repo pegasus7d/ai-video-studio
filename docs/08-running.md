@@ -239,7 +239,17 @@ bun run scripts/experiments/motion.ts                    # the `motion` corpus: 
 ```
 
 A block is `compositions/blocks/<id>/block.yaml` + `block.html` (ADR 0022). Editing
-one changes the render key of every film that draws it, and only those.
+one changes the render key of every film that draws it, and only those. A block animates
+through the page timeline (`timeline.set/to/fromTo`, seconds, anime.js property names —
+ADR 0027); `blocks:check` renders it twice forwards and steps it once backwards.
+
+### A channel's look: the brand kit
+
+`brands/<id>.yaml` holds a channel's name, five colours (`highlight`, `accent`, `paper`,
+`ink`, `muted`), three faces and its caption style; `brands/neutral.yaml` is the default.
+A profile names it: `browser/hyperframes: { brand: my-channel }`. Faces must be vendored
+in `compositions/fonts/` (OFL, licences and sources in its `README.md`). Editing a kit,
+a face or `compositions/runtime/timeline.js` changes every browser render's key.
 
 ### It looks hung
 

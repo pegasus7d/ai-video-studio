@@ -195,6 +195,9 @@ providers:
 
 Formats: `long` 1920×1080 · `short` 1080×1920 · `demo` 960×540.
 
+A channel's look is one file, `brands/<id>.yaml` — name, colours, faces (vendored OFL
+Poppins and Inter), caption style — named by a profile as `browser/hyperframes: { brand: <id> }`.
+
 ## Things worth knowing
 
 **Faces, and why nobody has one.** A diffusion model cannot be asked for a *specific*
