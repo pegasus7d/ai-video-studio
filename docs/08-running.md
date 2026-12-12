@@ -223,6 +223,8 @@ To force regeneration, change something real: a param, a seed, or the provider's
 ## When something is wrong
 
 ```bash
+avs chat <link | thr_id>         # a pasted chat link (127.0.0.1:4321/#/t/thr_…): every turn,
+                                 # every run it started, problems last; --json the same facts
 avs timeline                     # START HERE: last run step by step, stage > unit > model call
 avs timeline --failed            # just the failing units and the calls they made
 bun run doctor                   # ffmpeg+libass, sidecar venv, weights per profile
@@ -231,6 +233,14 @@ bun run trace --failed           # just the failures
 bun run trace --unit image-0003  # one unit: identity, paths, out, error, PARENTS
 bun run trace --json             # the rows, verbatim
 ```
+
+`avs chat` starts from a conversation instead of a run. It reads the thread's messages
+(text, attachment names, each reply's kind, refusal reason, runId, topic, shape, animate
+level), folds each run the chat started from its `run.log` exactly as `GET /api/runs/:id`
+does, and adds model-call counts, failed tool calls and the output file. The `problems`
+section at the end lists refused turns, failed or interrupted runs, stage errors, missing
+outputs and attachments a message names that are not uploads of that thread (the cause
+of 404 thumbnails). Read-only. `GET /api/threads/:id/debug` serves the `--json` facts.
 
 `avs timeline` joins `stage_runs`, the run's artifacts and `llm_calls` into one ordered
 tree, leads with the first failure and the slowest step, and ends every line with the

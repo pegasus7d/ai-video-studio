@@ -6,6 +6,9 @@ import {
   adoptRun, createThread, deleteThread, listThreads, messagesFor, renameThread,
 } from "@core/thread-store.ts";
 import * as live from "@api/live.ts";
+import { gatherChat } from "@api/chat-debug.ts";
+import { allStages } from "@core/registry.ts";
+import { topoSort } from "@pipeline/topo.ts";
 
 /**
  * The conversations themselves: listing, naming, deleting, replaying.
@@ -66,6 +69,13 @@ export function threads(): Hono {
     });
   });
 
+  /** Everything this chat did and what is wrong with it — `avs chat --json`, served. */
+  app.get("/threads/:id/debug", async (c) => {
+    const facts = await gatherChat(db(), c.req.param("id"), {
+      runsRoot: "runs", stages: topoSort(allStages()).map((s) => s.kind),
+    });
+    return facts === undefined ? c.json({ error: "no such thread" }, 404) : c.json(facts);
+  });
 
   return app;
 }
