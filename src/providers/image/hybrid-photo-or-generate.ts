@@ -3,12 +3,11 @@ import { basename, join, resolve } from "node:path";
 import { z } from "zod";
 import { defineProvider, type UnitResult, type WorkUnit } from "@core/provider.ts";
 import type { StageIn, StageOut } from "@core/stage-kinds.ts";
-import { readFile } from "node:fs/promises";
 import { cosine, embed } from "@shared/ollama.ts";
 import {
-  bestByEmbedding, keysFor, matchImage,
-  type DescribedImage, type SuppliedImage,
+  bestByEmbedding, keysFor, matchImage, type SuppliedImage,
 } from "@shared/image-match.ts";
+import { describe, spreadImages, storyOrder } from "@shared/spread-images.ts";
 import "@stages/image/schema.ts";
 
 /**
@@ -27,18 +26,19 @@ const IMAGE_EXT = /\.(png|jpe?g|webp|avif)$/iu;
 export default defineProvider<"image", {
   dir: string; photoProvider: string; generateProvider: string;
   match: "lexical" | "embedding"; embedModel: string; threshold: number;
-  reusePenalty: number;
+  reusePenalty: number; useAll: boolean; generate: number;
 }>({
   meta: {
     id: "hybrid/photo-or-generate", stage: "image", backend: "mock",
     // The work happens in whichever sibling it delegates to; this provider holds
     // nothing itself, so the Governor leases on the sibling's own meta.
+    // 1.3.0: useAll — attached images are all used, in story order; none is scored out.
     // 1.2.0: the delegate now receives the profile's params, so its output changes.
     // 1.1.0: the reuse penalty changed WHICH image a beat gets. artifactId hashes
     // providerVersion, so leaving this at 1.0.0 let a run after the fix reuse images
     // chosen before it — the duplicate peter-parker survived the fix that removed it.
     // Behaviour changes here must bump this; params alone do not cover logic.
-    ramGB: 0, heavy: false, costPerUnit: 0, quality: 0.9, version: "1.2.0",
+    ramGB: 0, heavy: false, costPerUnit: 0, quality: 0.9, version: "1.3.0",
   },
   params: z.strictObject({
     dir: z.string().default(""),
@@ -62,6 +62,14 @@ export default defineProvider<"image", {
      * by the third. Set 0 to score every beat independently again.
      */
     reusePenalty: z.number().min(0).max(1).default(0.05),
+    /**
+     * The person attached these images to the message, so they ARE the film: every one
+     * is used, spread across the beats (`spread-images.ts`), and the match only orders
+     * them. Set by the brief (`apply-brief.ts`), never by a profile.
+     */
+    useAll: z.boolean().default(false),
+    /** With useAll: how many beats the person asked to be generated beyond their images. */
+    generate: z.number().int().min(0).default(0),
   }),
 
   async isAvailable() {
@@ -80,9 +88,18 @@ export default defineProvider<"image", {
     // models per unit, so alternating photo/generate unit by unit is not an option.
     const forPhoto: WorkUnit<StageIn<"image">>[] = [];
     const forGenerate: WorkUnit<StageIn<"image">>[] = [];
-    const assign: Record<string, string> = {};
+    const assign: Record<string, string[]> = {};
 
-    if (params.match === "embedding" && supplied.length > 0) {
+    if (params.useAll && supplied.length > 0) {
+      const ordered = await storyOrder(supplied, units.map((u) => u.input.prompt), params, ctx.signal);
+      const plan = spreadImages(ordered, units.length, params.generate);
+      for (const [i, unit] of units.entries()) {
+        const images = plan[i] ?? [];
+        if (images.length === 0) { forGenerate.push(unit); continue; }
+        assign[unit.unitId] = images;
+        forPhoto.push(unit);
+      }
+    } else if (params.match === "embedding" && supplied.length > 0) {
       const described = await describe(supplied);
       const vectors = await embed(
         params.embedModel,
@@ -103,7 +120,7 @@ export default defineProvider<"image", {
         if (hit === undefined) forGenerate.push(unit);
         else {
           used.set(hit.image.path, (used.get(hit.image.path) ?? 0) + 1);
-          assign[unit.unitId] = hit.image.path;
+          assign[unit.unitId] = [hit.image.path];
           forPhoto.push(unit);
           const repeat = hit.raw === hit.score ? "" : ` after ${hit.raw.toFixed(2)}`;
           ctx.report(unit.unitId, `photo ${basename(hit.image.path)} (${hit.score.toFixed(2)}${repeat})`);
@@ -116,7 +133,7 @@ export default defineProvider<"image", {
         if (hit === undefined) forGenerate.push(unit);
         else {
           spent.add(hit.path);
-          assign[unit.unitId] = hit.path;
+          assign[unit.unitId] = [hit.path];
           forPhoto.push(unit);
         }
       }
@@ -125,7 +142,9 @@ export default defineProvider<"image", {
     // a run with nothing attached generates every image — and says so, once.
     ctx.report("-", supplied.length === 0
       ? `no photos attached to this run: generating all ${forGenerate.length} images`
-      : `${forPhoto.length} from photos, ${forGenerate.length} generated (${params.match})`);
+      : params.useAll
+        ? `using your ${supplied.length} image${supplied.length === 1 ? "" : "s"}, generating ${forGenerate.length}`
+        : `${forPhoto.length} from photos, ${forGenerate.length} generated (${params.match})`);
 
     for (const [group, provider, id] of [
       [forPhoto, photo, params.photoProvider],
@@ -161,14 +180,3 @@ async function readSupplied(dir: string): Promise<SuppliedImage[]> {
     .map((f) => ({ path: join(root, f), keys: keysFor(f) }));
 }
 
-/** A sidecar `.txt` beside an image describes it better than its filename can. */
-async function describe(images: ReadonlyArray<SuppliedImage>): Promise<DescribedImage[]> {
-  return Promise.all(images.map(async (image) => {
-    const sidecar = image.path.replace(/\.[^.]+$/u, ".txt");
-    const text = await readFile(sidecar, "utf8").catch(() => "");
-    return {
-      ...image,
-      description: text.trim() !== "" ? text.trim() : image.keys.join(" "),
-    };
-  }));
-}

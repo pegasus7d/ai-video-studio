@@ -41,6 +41,15 @@ describe("withFixtureImages", () => {
     expect(providers["mlx/flux2-klein"]?.["referenceDir"]).toBe(join(dir, "images"));
   });
 
+  test("a photo router whose profile names no dir still gets them (fdb5d27 dropped every dir)", () => {
+    const dir = fixtureWith(["rocket.png"]);
+    const providers: Record<string, Record<string, unknown>> = {
+      "hybrid/photo-or-generate": { photoProvider: "local/folder", match: "embedding" },
+    };
+    expect(withFixtureImages(providers, dir)).toBe(true);
+    expect(providers["hybrid/photo-or-generate"]?.["dir"]).toBe(join(dir, "images"));
+  });
+
   test("leaves every other setting alone", () => {
     const dir = fixtureWith(["a.png"]);
     const providers: Record<string, Record<string, unknown>> = {

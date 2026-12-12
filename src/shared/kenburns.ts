@@ -62,3 +62,35 @@ function paceFor(durationMs: number): number {
 function clamp(n: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, n));
 }
+
+type Move = { from: KenBurnsRect; to: KenBurnsRect };
+const same = (a: Move, b: Move): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * One beat's shots: its picture, or several of the person's pictures splitting the
+ * beat evenly, each with its own move. The first keeps the beat's id, so an edit
+ * naming the shot still finds it; the rest are `<id>-1`, `<id>-2`. Only the PICTURE
+ * changes inside a beat — narration and captions are placed by the beat, untouched.
+ *
+ * `after` is the previous shot's move when this beat HOLDS the same picture (fewer
+ * pictures than beats). Seeds 2k and 2k+1 are mirror moves — in to a corner, then
+ * back out of it — so a held picture played its move backwards. A held beat takes
+ * the first nearby move that is neither that reverse nor a repeat. Only held beats:
+ * every other film keeps exactly the moves it always had.
+ */
+export function beatShots(beat: {
+  id: string; assets: ReadonlyArray<string>; startMs: number; durationMs: number; seed: number;
+  motion?: Move | undefined; after?: Move | undefined;
+}): Array<{ id: string; assetId: string; startMs: number; durationMs: number } & Move> {
+  const n = Math.max(1, beat.assets.length);
+  return beat.assets.map((assetId, k) => {
+    const startMs = beat.startMs + Math.round((k * beat.durationMs) / n);
+    const durationMs = beat.startMs + Math.round(((k + 1) * beat.durationMs) / n) - startMs;
+    const pick = (j: number): Move => kenBurnsPair({ seed: beat.seed + k + j, durationMs });
+    const prev = k === 0 ? beat.after : undefined;
+    const move = k === 0 && beat.motion !== undefined ? beat.motion
+      : prev === undefined ? pick(0)
+      : [0, 1, 2, 3].map(pick).find((m) => !same(m, prev) && !same(m, { from: prev.to, to: prev.from })) ?? pick(0);
+    return { id: k === 0 ? beat.id : `${beat.id}-${k}`, assetId, startMs, durationMs, ...move };
+  });
+}
