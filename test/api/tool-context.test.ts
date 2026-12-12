@@ -75,3 +75,23 @@ describe("the budget the server hands a caller", () => {
     expect(ctx.budget.left()).toBe(2);
   });
 });
+
+describe("measuring a footage film", () => {
+  test("`analyze` reruns the film's own clips and project under the track profile", async () => {
+    const { mkdtempSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const { createDb } = await import("@core/db/client.ts");
+    const { putRun } = await import("@core/manifest.ts");
+    const dbPath = join(mkdtempSync(join(tmpdir(), "ctx-")), "m.db");
+    putRun(createDb(dbPath), {
+      runId: "run_f", projectId: "proj_f", profileId: "footage", formatId: "vertical",
+      topic: "", sources: "", targetMinutes: 1, seed: 0, fixtureDir: "/clips/beach", edits: "{}", startedAt: new Date(),
+    });
+    started.length = 0;
+    const ctx = contextFor({ caller: "chat", spawnWith: fakeSpawn, dbPath });
+    await ctx.spawn?.({ kind: "analyze", fromRun: "run_f" });
+    expect(started[0]).toMatchObject({ profileId: "track", fixtureDir: "/clips/beach", projectId: "proj_f", formatId: "vertical" });
+    await expect(ctx.spawn?.({ kind: "analyze", fromRun: "run_nope" })).rejects.toThrow("no run run_nope");
+  });
+});

@@ -1,6 +1,7 @@
 """Stub sidecar for protocol tests. Mimics a real one without loading anything."""
 import os
 import sys
+import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "sidecars"))
 from _proto import log, serve  # noqa: E402
@@ -15,6 +16,13 @@ def load():
 
 
 def handle(model, job):
+    if job.get("sleepMs"):
+        log("working on it")
+        time.sleep(job["sleepMs"] / 1000)
+    if job.get("die"):
+        for i in range(60):
+            log(f"line {i}")
+        os._exit(3)
     if model["noisy"]:
         log("a progress bar would go here")
         # A real library does this (mlx_audio prints "Creating new KokoroPipeline").

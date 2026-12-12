@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<!--
+  Label a `track` corpus clip (plan 07 §4.8). Open this file in a browser, pick the clip,
+  step to a frame and click. Nothing is uploaded; the labels appear below as JSON to paste
+  into that case's "labels" in cases.json (coordinates are fractions of the frame as seen).
+
+  point: click the WRIST, then the INDEX FINGERTIP, of one hand.  (20 frames a clip)
+  mask:  click round the person, then "close mask".                (5 frames a clip)
+  cut:   at the first frame of a new shot, press "cut here".
+-->
+<meta charset="utf-8">
+<title>track labeller</title>
+<style>
+  body { font: 14px system-ui; margin: 16px; }
+  #stage { position: relative; display: inline-block; }
+  video, canvas { max-width: 90vw; max-height: 70vh; display: block; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+  textarea { width: 90vw; height: 10em; font: 12px ui-monospace, monospace; }
+  button.on { outline: 2px solid #06c; }
+</style>
+<p>
+  <input type="file" id="file" accept="video/*">
+  fps <input id="fps" type="number" value="30" style="width:4em">
+  <button id="back">◀ frame</button> <button id="next">frame ▶</button>
+  <span id="time">0 ms</span> ·
+  <button data-mode="point" class="on">point</button>
+  <button data-mode="mask">mask</button>
+  <button id="close">close mask</button>
+  <button id="cut">cut here</button>
+  <button id="undo">undo</button>
+</p>
+<div id="stage"><video id="video" muted playsinline></video><canvas id="canvas"></canvas></div>
+<p>by <input id="by" value="owner, clicked in evals/track/label.html" style="width:30em"></p>
+<textarea id="out" readonly></textarea>
+<script>
+const $ = (id) => document.getElementById(id);
+const video = $("video"), canvas = $("canvas"), ctx = canvas.getContext("2d");
+const labels = { points: [], masks: [], cuts: [] };
+let mode = "point", pending = [];
+const tMs = () => Math.round(video.currentTime * 1000);
+const step = (n) => { video.currentTime = Math.max(0, video.currentTime + n / Number($("fps").value)); };
+
+$("file").onchange = (e) => { video.src = URL.createObjectURL(e.target.files[0]); };
+video.onloadedmetadata = () => { canvas.width = video.videoWidth; canvas.height = video.videoHeight; draw(); };
+video.onseeked = draw;
+$("back").onclick = () => step(-1);
+$("next").onclick = () => step(1);
+document.querySelectorAll("[data-mode]").forEach((b) => b.onclick = () => {
+  mode = b.dataset.mode; pending = [];
+  document.querySelectorAll("[data-mode]").forEach((x) => x.classList.toggle("on", x === b)); draw();
+});
+$("close").onclick = () => { if (pending.length >= 3) labels.masks.push({ tMs: tMs(), polygon: pending }); pending = []; draw(); };
+$("cut").onclick = () => { labels.cuts.push(tMs()); draw(); };
+$("undo").onclick = () => {
+  if (pending.length) pending.pop(); else labels[mode === "mask" ? "masks" : mode === "cut" ? "cuts" : "points"].pop();
+  draw();
+};
+canvas.onclick = (e) => {
+  const r = canvas.getBoundingClientRect();
+  const p = [+((e.clientX - r.left) / r.width).toFixed(4), +((e.clientY - r.top) / r.height).toFixed(4)];
+  pending.push(p);
+  if (mode === "point" && pending.length === 2) { labels.points.push({ tMs: tMs(), wrist: pending[0], index: pending[1] }); pending = []; }
+  draw();
+};
+
+function draw() {
+  $("time").textContent = `${tMs()} ms`;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const W = canvas.width, H = canvas.height, here = (l) => Math.abs(l.tMs - tMs()) < 1;
+  const dot = (p, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(p[0] * W, p[1] * H, Math.max(3, W / 300), 0, 7); ctx.fill(); };
+  for (const l of labels.points.filter(here)) { dot(l.wrist, "#0af"); dot(l.index, "#f30"); }
+  ctx.strokeStyle = "#0f0"; ctx.lineWidth = Math.max(2, W / 500);
+  for (const poly of [...labels.masks.filter(here).map((m) => m.polygon), pending]) {
+    ctx.beginPath(); poly.forEach((p, i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, p[0] * W, p[1] * H)); ctx.stroke();
+  }
+  pending.forEach((p) => dot(p, "#ff0"));
+  $("out").value = JSON.stringify({ by: $("by").value, ...labels }, null, 1);
+}
+</script>
