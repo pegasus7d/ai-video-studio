@@ -49,5 +49,8 @@ function serveStatic(path: string): Response {
 // still in flight.
 await rehydrate(topoSort(allStages()).map((s) => s.kind));
 
-Bun.serve({ port, hostname: "127.0.0.1", fetch: app.fetch });
+// idleTimeout 0: Bun's default closes a connection idle for 10 s, which cut every SSE
+// stream (run events, turn events) between its 15 s heartbeats — the browser saw
+// ERR_INCOMPLETE_CHUNKED_ENCODING every ~12 s while an image was generating.
+Bun.serve({ port, hostname: "127.0.0.1", fetch: app.fetch, idleTimeout: 0 });
 process.stdout.write(`avs ui  http://127.0.0.1:${port}\n`);
