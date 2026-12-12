@@ -72,8 +72,14 @@ describe("an overlong shot becomes several moves over the same picture", () => {
     expect(JSON.stringify(other)).not.toBe(JSON.stringify(shots(film).filter((s) => s.assetId === "img-1")));
   });
 
-  test("shots under the overlong floor are exactly what they were: one move each", () => {
-    expect(shots(film).filter((s) => s.assetId !== "img-1").map((s) => s.id)).toEqual(["shot-0000", "shot-0002"]);
+  test("no picture sits on one move past ~4 s, in ANY shot: the 5.3 s and 5.5 s beats split too (owner, 2026-12-12)", () => {
+    for (const s of shots(film)) expect(s.durationMs).toBeLessThanOrEqual(MAX_MOVE_MS);
+    expect(shots(film).filter((s) => s.assetId === "img-0").map((s) => s.id)).toEqual(["shot-0000", "shot-0000-m1"]);
+  });
+
+  test("a shot of 4 s or less is one move, as it always was", () => {
+    const short = buildTimeline({ ...input, beats: [beat(0, 4000), beat(1, 3000)] });
+    expect(shots(short).map((s) => s.id)).toEqual(["shot-0000", "shot-0001"]);
   });
 
   test("the push goes to the region of interest it is given", () => {

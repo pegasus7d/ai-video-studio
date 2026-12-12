@@ -37,8 +37,8 @@ script → beats → tts → stt → image → (lipsync) → compose → render
   nothing is generated unless you ask for more images than you gave. With none
   attached, FLUX draws each beat.
 - **compose** — a pure stage emitting a `Timeline`: canvas, shots, Ken Burns rects,
-  caption cues, audio tracks. No picture holds one move for longer than ~4 s: a shot the
-  film check would call overlong becomes several continuous moves over the same image —
+  caption cues, audio tracks. No picture holds one move for longer than ~4 s: any longer
+  shot becomes several continuous moves over the same image —
   push to its busiest region (edge saliency, no model), pan across, pull back to wide —
   with the voice and captions untouched (`src/shared/sub-shots.ts`). With `depth` routed
   (off by default until its batch gate passes), each supplied photo is also split by

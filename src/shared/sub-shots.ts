@@ -2,12 +2,13 @@ import type { KenBurnsRect } from "@core/timeline.ts";
 import type { Point } from "@shared/demo-zoom.ts";
 
 /**
- * An overlong shot as several moves over the same picture.
+ * A long shot as several moves over the same picture.
  *
  * run_mxkeuevl held one supplied photo for 12.2 s under a single 27% pull and the
  * owner said "animation did not happen": one slow move across twelve seconds is a
- * photograph. HyperFrames' films run 1.8–3 s a shot "with motion inside them". So a
- * shot the film check would call overlong is cut into moves of at most ~4 s — push to
+ * photograph. HyperFrames' films run 1.8–3 s a shot "with motion inside them". So any
+ * shot over 4 s (owner: "a picture should never sit on one move for long") is cut into
+ * moves of at most ~4 s — push to
  * what the picture is about, pan across, pull back to wide — each starting where the
  * last ended, so the cut between them is invisible: one camera, changing its mind.
  * Narration and captions are placed by the beat and never see this.

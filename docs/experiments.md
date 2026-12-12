@@ -1092,19 +1092,22 @@ The owner watched run_mxkeuevl (in `~/Lab/ai-video-studio`: 5 supplied images, 5
 image for 12.2 s under a single 27% pull, and compose raised P0 `shot_overlong` and
 shipped it.
 
-**(A) sub-shots, built** (compose 1.1.0, `src/shared/sub-shots.ts`, `src/shared/saliency.ts`).
-A shot over the film check's `maxShotMs` (9 s) becomes ⌈d / 4 s⌉ continuous moves over
+**(A) sub-shots, built** (compose 1.2.0, `src/shared/sub-shots.ts`, `src/shared/saliency.ts`).
+A shot over 4 s (1.1.0 split only over the film check's 9 s; the owner moved it to 4 s:
+"a picture should never sit on one move for long") becomes ⌈d / 4 s⌉ continuous moves over
 the same image — push to its region of interest, lateral pan, a closer look on long
 shots, pull back to wide — each starting where the last ended, so the cut between them
 is invisible. Region of interest: forward-difference edges on a 64×36 grey thumbnail, a
 ⅓-frame box sum, a centre weight (σ 0.3 of the frame); no model. Seeded: the seed's
-parity picks the side visited first. Shots of 9 s and under are untouched, so the demo's
-timeline hash is unchanged (its compose artifactId moved once, by the version bump).
+parity picks the side visited first. Shots of 4 s and under are untouched. Every longer
+film's timeline changed, the demo's included (its pinned `ir-compat` hashes were moved
+deliberately, with the reason in `test/stages/compose-compat.test.ts`).
 Tests: `test/stages/compose-overlong.test.ts`, `test/shared/saliency.test.ts`.
 
 | date | corpus | change | before | after | verdict | remaining |
 |---|---|---|---|---|---|---|
-| 2026-12-12 | run_mxkeuevl's own timeline, re-split in a scratch test (focus from its real images; no render) | sub-shots | P0 `shot_overlong` shot-0003; longest single move 12.2 s | **no P0/P1**; shot-0003 is 4 moves of 3.05 s (push 0→15% toward the focus, pan 10% of the frame, closer to 23%, pull to wide); focus ~65 ms an image (10 images, after the first ffmpeg spawn at ~105 ms) | kept | shots of 4–9 s still get one move each (the demo's 4.8–7.5 s shots among them): splitting at 4 s moves every film's hash; say so and the trigger becomes `MAX_MOVE_MS` |
+| 2026-12-12 | run_mxkeuevl's own timeline, re-split in a scratch test (focus from its real images; no render) | sub-shots | P0 `shot_overlong` shot-0003; longest single move 12.2 s | **no P0/P1**; shot-0003 is 4 moves of 3.05 s (push 0→15% toward the focus, pan 10% of the frame, closer to 23%, pull to wide); focus ~65 ms an image (10 images, after the first ffmpeg spawn at ~105 ms) | kept (1.1.0) | superseded by the 4 s row below |
+| 2026-12-12 | the same, at 4 s (compose 1.2.0) | split every shot over 4 s | 10 shots, longest move 12.2 s, P0 `shot_overlong`, every move 42 px/s | **no P0/P1**; 19 moves, longest 3.65 s, 42–144 px/s (floor 20, lurch 160) | kept | the render row below |
 | — | the same five images, end to end | sub-shots | as above | **pending — batch eval**: the lock line (`until mkdir ~/Lab/avs-wt/.heavy-lock 2>/dev/null; do sleep 30; done; trap 'rmdir ~/Lab/avs-wt/.heavy-lock' EXIT`), then `mkdir -p /tmp/rocket5/images && cp ~/Lab/ai-video-studio/runs/run_mxkeuevl/fixture/images/* /tmp/rocket5/images/ && printf 'how a rocket reaches orbit' > /tmp/rocket5/topic.txt && bun run src/cli/index.ts run /tmp/rocket5 --profile fast-animated --format long --minutes 1`, then `avs timeline <id>` and `avs check-film --run <id>` | — | gate: no `shot_overlong`, no `move_lurch`/`move_imperceptible`; by eye: every image visibly moves, the 12 s picture pushes, pans and pulls, captions on the words |
 
 **(B) 2.5D parallax, built as code + tests, switch off** (`python/depth-anything-v2-small`
