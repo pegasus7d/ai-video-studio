@@ -21,6 +21,8 @@ providers:
     embedModel: nomic-embed-text
     threshold: 0.62
   ollama/qwen-beats:
-    style: cinematic still, rain-slick New York at night, muted teal and amber grade
+    # The default look (Direction): the era from the brief leads it. A fixed look here
+    # (it was the Spider-Man rain-slick NYC) drew every topic as New York at night.
+    style: cinematic still, muted colour grade, shallow depth of field, natural light
   mlx/flux2-klein: { steps: 4 }
   ffmpeg/kenburns: { crf: 28, preset: veryfast, captions: true, fit: blur }
