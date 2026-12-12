@@ -875,3 +875,34 @@ with the `mock-track` analysis providers — the keys are the stages', not the p
 | — | react (5) | `mediapipe/tasks` 1.0.0 → bake | `star-particles` defaults, placed at each reach `read_tracks` finds | none (nothing reacted) | **pending — batch eval** | — | `until mkdir ~/Lab/avs-wt/.heavy-lock 2>/dev/null; do sleep 30; done; trap "rmdir ~/Lab/avs-wt/.heavy-lock" EXIT; bun run scripts/experiments/react.ts` (or `--reuse` after the `track` rows above have run, to read their tracks and load no model). Without labels it reports reaches found, fire time and the share that left; the ±3-frame gate needs `reachMs` in `evals/react/cases.json` |
 | — | react (5) | — | a full render of one effect on a real clip, looked at | — | **pending — batch eval** | — | the same lock line, then `bun run src/cli/index.ts run <dir-with-video/> --profile track`, stage `{"op":"effect","block":"star-particles","clip":"clip-0000","fromMs":<a reach from read_tracks>,"seconds":3}` through `avs tool propose_edit`, render, and `avs diff` against the plain run: the stars must scatter at the reach and pass behind the person |
 
+
+## Do the prompts fit any video, and does a film come out the length asked? (flow-fix, owner audit)
+
+The owner read `avs trace --llm` for three runs — run_mxk9x4jd (rocket), run_mxk99ypo
+(Romans), run_mxkait9n (sky, character, 9:16) — and found every prompt written for a history
+documentary, a period paragraph with a Roman-aqueduct example sent to the rocket and the sky,
+the narrator written into `imagePrompt` (FLUX drew fingers), a 16.5 s shot shipped with a P0,
+a "1-minute" film of 39 s, and captions drawn across the narrator.
+
+Kokoro's speaking rate, measured from those runs' `tts` artifacts (words ÷ `durationMs`):
+23 w / 9.5 s, 33 w / 14.5 s, 24 w / 10.6 s, 17 w / 6.55 s → **2.3 words a second (~140 wpm)**.
+That rate sets `ollama/qwen`'s `wordsPerMinute` default (140, was 150) and the beat splitter's
+limit (19 words; 15 for the last beat, which also holds the 2 s tail).
+
+| date | corpus | model | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| 2026-12-12 | 3 owner runs (arithmetic) | — | word target is a band, not a ceiling | rocket: 77 words for "1 minute" → 39 s (the prompt: "at most 75 words … a short section is correct") | `wordBudget(1, 140, 2)` = 140 (119–161), 70 a section; `fitToWords` trims at 161 | deterministic (`test/shared/word-budget.test.ts`) | whether qwen lands in the band: the run row below, then the pending row |
+| 2026-12-12 | 3 owner runs (arithmetic) | — | a beat longer than a shot is split at its middle clause | Romans: 33 w → 14.5 s, P0; sky: last line 24 w → 12.6 s, P0 | every beat ≤ 19 words (≤ 15 last): ≤ 8.3 s spoken, ≤ 8.5 s + tail | deterministic (`test/stages/beats/overlong.test.ts`) | an asked image count becomes a floor where a beat would overrun |
+| 2026-12-12 | sky, 1 min, `character`, 9:16 (run_flowfix_sky, stopped at the first image by the owner's halt) | qwen2.5:7b-instruct; `ollama/qwen` 1.6.0, `ollama/qwen-beats` 1.4.0 | generic prompts, period rule only with an era, words as a band, long beats split, no narrator in `imagePrompt` | run_mxkait9n (same brief): outline "a 1-minute narrated documentary", period paragraph sent with era "", 6 beats (11–24 words, last 24), "The narrator nods …" in an image prompt | era `""` → **no period paragraph** (0 matches for period/aqueduct/documentary in the beats system); outline "a 1-minute narrated video"; script **145 words** (band 119–161; ~62 s at 2.3 w/s; was 77 for the rocket); **11 beats, 9–18 words**, last 12; **0** narrator mentions in the beats response | prompts and length: met on n = 1 | the 11th beat (a fragment the split made) got no image prompt — qwen returned 10 for 11 lines, so it fell back to narration text; whether a split fragment confuses the shot designer is the first pending row |
+
+Pending — batch eval (the owner halted heavy runs on 2026-12-12). Each line runs under
+`until mkdir ~/Lab/avs-wt/.heavy-lock 2>/dev/null; do sleep 30; done; trap "rmdir ~/Lab/avs-wt/.heavy-lock" EXIT;`
+on main, in this order:
+
+| date | corpus | model | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| — | sky, 1 min, character, 9:16 | qwen2.5:7b + kokoro + FLUX | everything above, end to end | run_mxkait9n: 39 s-class length, P0 shot_overlong at 32.2 s, captions over the narrator | **pending — batch eval** | — | `mkdir -p /tmp/sky && printf 'why the sky is blue' > /tmp/sky/topic.txt && bun run src/cli/index.ts run /tmp/sky --profile character --format short --minutes 1`, then `avs timeline --run <id>` and `avs tool check_film --json '{"run":"<id>"}'`. Gate: film 51–69 s; **no** `shot_overlong`, **no** `caption_over_narrator`; every beat has its own image prompt (none equal to its narration). Decides: `wordsPerMinute` 140 and the 19/15-word beat limit stay; if a fragment beat loses its prompt again, the split moves after the shot designer |
+| — | the same run | — | caption plate | text shadow only | **pending — batch eval** | — | `avs tool check_film --json '{"run":"<id>","source":"pixels"}'`. Gate: 0 held `low_contrast` on any `cue-*` unit; frame at 8 s looked at — captions left of the narrator. Decides: `CAPTION_BACKING` alpha .75 (`composition/caption-lines.ts`) |
+| — | rocket and Romans, 1 min, `hybrid-fast` | qwen2.5:7b | words as a band | 77 words / 39 s (rocket); P0 16.5 s shot (Romans) | **pending — batch eval** | — | `mkdir -p /tmp/rocket /tmp/romans && printf 'how a rocket reaches orbit' > /tmp/rocket/topic.txt && bun run src/cli/index.ts run /tmp/rocket --profile hybrid-fast --minutes 1`; the same for `/tmp/romans` with `how the Romans built aqueducts` and `--images 3`. Gate: script words 119–161 on both; Romans: more than 3 beats, none over 19 words, no P0. Decides: `LENGTH_TOLERANCE` 0.15; that an asked image count becomes a floor |
+| — | narrator, shot-designer | qwen2.5:7b (replay) | the generic packs over every recorded call | 2/2 and 1/1 on run_flowfix_sky only | **pending — batch eval** | — | after the three runs above: `bun run eval narrator --accept` and `bun run eval shot-designer --accept`. Gate: 100 % clean, and `sqlite3 artifacts/manifest.db "select count(*) from llm_calls where purpose='beats' and response like '%narrator%' and created_at > <first run>"` is 0 on character runs. Decides nothing new; confirms C on more than one call |
+| — | chat, "make a YouTube Short about black holes" | qwen2.5:7b (only if ambiguous) | shape from the words | rendered 16:9 | **pending — batch eval** | — | `bun run ui`, type it in the chat; then `make it landscape`. Gate: the reply reads "9:16 vertical"; `avs tool verify_render --json '{"run":"<id>"}'` reports 1080×1920, the reshape run 1920×1080. Decides nothing switchable; the deterministic table is tested (`test/api/chat-shape.test.ts`) |
