@@ -53,8 +53,31 @@ export async function writeSections(input: SectionsInput): Promise<string[]> {
       });
     }
 
-    parts.push(input.clean(prose));
+    parts.push(await atLeast(input.clean(prose), perSection, input));
   }
 
   return parts;
+}
+
+const count = (s: string): number => s.split(/\s+/u).filter((w) => w !== "").length;
+
+/**
+ * A 7B writes short whatever it is told (sky Short: asked 30-40 a section, wrote 22
+ * and 25, so 30 s came out 20.8 s). Long is trimmed later (fitToWords); short was
+ * never mended. One expand pass, kept only if it lands longer and not past the band.
+ * ponytail: one retry, no loop; a second miss ships short rather than doubling the wait.
+ */
+async function atLeast(prose: string, words: number, input: SectionsInput): Promise<string> {
+  const have = count(prose);
+  if (words <= 0 || have >= Math.round(words * 0.85)) return prose;
+  input.report(`section came out at ${have} words of ~${words}; expanding once`);
+  const longer = input.clean(await input.ask(
+    `This narration is ${have} words. It must be about ${words} words ` +
+    `(${Math.round(words * 0.85)}-${Math.round(words * 1.15)}). Rewrite it to that length: ` +
+    `explain the same facts more fully — how, why, what it looks like. Add no new facts, ` +
+    `names, numbers or dates. Reply with the narration only.\n\n"""${prose}"""${input.language}`,
+    "expand",
+  ));
+  const n = count(longer);
+  return n > have && n <= Math.round(words * 1.3) ? longer : prose;
 }

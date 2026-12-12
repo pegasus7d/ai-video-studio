@@ -169,7 +169,7 @@ years".
 | Stage | Provider | Backend | RAM | Heavy | Quality | Version |
 |---|---|---|---|---|---|---|
 | `script` | `fixture` | fixture | — | no | 0.5 | 1.0.0 |
-| `script` | `ollama/qwen` | ollama | 4.8 GB | **yes** | 0.7 | 1.6.0 |
+| `script` | `ollama/qwen` | ollama | 4.8 GB | **yes** | 0.7 | 1.7.0 |
 | `beats` | `naive` | fixture | — | no | 0.4 | 1.1.0 |
 | `beats` | `ollama/qwen-beats` | ollama | 4.8 GB | **yes** | 0.7 | 1.5.0 |
 | `ingest` | `ffmpeg/probe` | ffmpeg | — | no | 1 | 1.1.0 |

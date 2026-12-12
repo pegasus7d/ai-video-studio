@@ -54,6 +54,7 @@ export default defineProvider<"script", {
     // The accuracy argument for 14b still stands (docs/experiments.md), so this is a
     // headroom decision, not a quality one. Raise `model` in a profile when the machine
     // is otherwise idle and the take matters.
+    // 1.7.0: a section that comes out short is expanded once (write-sections atLeast).
     // 1.6.0: no prompt assumes a documentary — the video's kind (length, `genre`)
     // is a parameter — and the words are a TARGET with a band, at kokoro's
     // measured rate, not a ceiling. 1.5.0: the script is asked for a SENTENCE COUNT when the brief names one,
@@ -61,7 +62,7 @@ export default defineProvider<"script", {
     // budget binds — the script is trimmed at sentence boundaries, because a 7B
     // writes one length whatever the prompt asks, and a ten-second request
     // produced a thirty-eight second film.
-    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.6.0",
+    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.7.0",
   },
   params: z.strictObject({
     model: z.string().default("qwen2.5:7b-instruct"),
