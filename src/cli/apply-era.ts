@@ -19,6 +19,11 @@ export function applyEra(profile: Profile, era: string): string | undefined {
   const base = Direction.parse({}).look.prompt;
   let changed = 0;
 
+  // The shot designer's period rule is sent only when this is set: it used to go to
+  // rocket and sky films too. Set whatever the style — the period is a fact, not a look.
+  // By id, as `applyBrief` sets `beats`: a profile lists only the params it changes.
+  profile.providers["ollama/qwen-beats"] = { ...profile.providers["ollama/qwen-beats"], era: trimmed };
+
   for (const params of Object.values(profile.providers)) {
     if (params === null || typeof params !== "object" || !("style" in params)) continue;
     // Only the untouched default is rewritten. An explicit style is a DECISION, and
@@ -28,5 +33,6 @@ export function applyEra(profile: Profile, era: string): string | undefined {
     changed += 1;
   }
 
-  return changed === 0 ? undefined : `era: ${trimmed} — leads the style of every image`;
+  return changed === 0 ? `era: ${trimmed} — the shot designer draws every shot in it`
+    : `era: ${trimmed} — leads the style of every image`;
 }

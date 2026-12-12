@@ -27,15 +27,15 @@ describe("the pack", () => {
     expect(pack.template.variables["subject"]?.scope).toBe("run");
   });
 
-  test("the instruction demands the period, not merely the scene", () => {
-    const text = pack.template.system.toLowerCase();
-    expect(text).toContain("period");
+  test("the period rule demands the period, not merely the scene — sent when there is one", () => {
+    expect(pack.snippets["period"]?.toLowerCase()).toContain("period");
+    expect(pack.template.system).toContain("{{periodRule}}");
   });
 });
 
 describe("what a call actually carries", () => {
   const composed = compose(pack.template, {
-    run: { subject: "How a Roman aqueduct carried water", gestureRule: "", facesRule: "" },
+    run: { subject: "How a Roman aqueduct carried water", gestureRule: "", facesRule: "", periodRule: "" },
     turn: { task: "1. Workers carefully chisel stones." },
   });
 
@@ -50,7 +50,7 @@ describe("what a call actually carries", () => {
   test("a call without a subject is refused rather than silently period-free", () => {
     // The whole failure was a missing anchor that nothing complained about.
     expect(() => compose(pack.template, {
-      run: { gestureRule: "", facesRule: "" },
+      run: { gestureRule: "", facesRule: "", periodRule: "" },
       turn: { task: "1. Workers chisel stones." },
     })).toThrow();
   });

@@ -14,13 +14,15 @@ import { shotDesignerSystem } from "@providers/beats/ollama-qwen-beats.ts";
  * `artifactId` hashes params, not prose, so a drift here would silently reuse
  * artifacts written under a different instruction.
  */
+// The documentary wording was retired on purpose (owner audit, flow-fix): the tool
+// makes any kind of video, so the voice names none. The rest is the original, byte for byte.
 const VOICE =
-  "You write narration for documentary videos. Plain declarative sentences a narrator " +
-  "can speak aloud. No headings, no bullet points, no stage directions, no meta " +
+  "You write the spoken narration for a video — an explainer, a how-to, a demo, a story, " +
+  "whatever the task names. Plain sentences a narrator can speak aloud. No headings, no bullet points, no stage directions, no meta " +
   "commentary. Concrete detail over adjectives. Never address the viewer directly.";
 
 const SHOTS_BASE =
-  "You turn narration into shot descriptions for a documentary editor. " +
+  "You turn narration into shot descriptions for a video editor. " +
   "Each description says what is ON SCREEN — subject, setting, light, framing. " +
   "Never include names, dialogue, on-screen text, or abstract ideas.";
 
@@ -52,7 +54,7 @@ describe("agents/shot-designer", () => {
     // always did. A trailing space would be invisible in review and would change
     // every hash downstream.
     const p = compose(loadPack("agents", "shot-designer").template, {
-      run: { gestureRule: "", facesRule: "", subject: "a test film" }, turn: { task: "1. x" },
+      run: { gestureRule: "", facesRule: "", periodRule: "", subject: "a test film" }, turn: { task: "1. x" },
     });
     expect(p.system.startsWith(SHOTS_BASE)).toBe(true);
   });
@@ -64,7 +66,7 @@ describe("agents/shot-designer", () => {
           "silhouette, cropped at the shoulders, as hands or as a figure at distance — or " +
           "show the place and the objects instead of the person. Vary it: a run of empty " +
           "streets is as monotonous as a run of portraits.",
-        subject: "a test film",
+        subject: "a test film", periodRule: "",
       },
       turn: { task: "1. x" },
     });
@@ -73,9 +75,9 @@ describe("agents/shot-designer", () => {
 
   test("the two instructions hash differently, so a run says which one it used", () => {
     const pack = loadPack("agents", "shot-designer").template;
-    const a = compose(pack, { run: { gestureRule: "", facesRule: "", subject: "s" }, turn: { task: "x" } });
+    const a = compose(pack, { run: { gestureRule: "", facesRule: "", periodRule: "", subject: "s" }, turn: { task: "x" } });
     const b = compose(pack, {
-      run: { gestureRule: "", facesRule: " No identifiable face.", subject: "s" }, turn: { task: "x" },
+      run: { gestureRule: "", facesRule: " No identifiable face.", periodRule: "", subject: "s" }, turn: { task: "x" },
     });
     expect(a.instructionHash).not.toBe(b.instructionHash);
   });
@@ -107,12 +109,13 @@ describe("the provider's own composition", () => {
    * one — the period rule is an addition, not a rewrite, and a silent rewrite is
    * what this file was built to catch.
    */
-  test("the original instruction is still there, with the period rule added", () => {
+  test("the original instruction is still there, with the period rule added only for an era", () => {
     for (const [avoidFaces, original] of [[false, SHOTS_BASE], [true, SHOTS_NO_FACES]] as const) {
-      const now = shotDesignerSystem(avoidFaces, "How a Roman aqueduct carried water");
+      const now = shotDesignerSystem(avoidFaces, "How a Roman aqueduct carried water", false, "Roman imperial");
       expect(now.startsWith(original)).toBe(true);
       expect(now).toContain("Roman aqueduct");
-      expect(now.toLowerCase()).toContain("period");
+      expect(now).toContain("set in Roman imperial");
+      expect(shotDesignerSystem(avoidFaces, "How a rocket reaches orbit").toLowerCase()).not.toContain("period");
     }
   });
 });
