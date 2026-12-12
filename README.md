@@ -76,7 +76,15 @@ script → beats → tts → stt → image → (lipsync) → compose → render
   the words Whisper timed, and who gestures (wave, point, present, shrug, nod, think,
   walk) on the line the shot designer chose. A Lottie character loops instead. Drawn,
   never generated ([ADR 0014](docs/adr/0014-scope-no-generative-video.md)). Route
-  `lipsync` in a profile (`character`, `mock-character`) to get one.
+  `lipsync` in a profile (`character`, `mock-character`) to get one. Captions take the
+  column beside the narrator, on a dark plate, on every canvas shape; the image prompts
+  never describe the narrator (it is drawn over the picture, not in it).
+
+The prompts assume no genre: an explainer, a how-to, a demo or a story is narrated as
+asked, and `ollama/qwen`'s `genre` param names one when a profile wants it. A requested
+length is a target (±15 %), and no image is held longer than the film check allows — a
+long sentence gets two. The chat reads the shape from the words: "a YouTube Short" is
+9:16, "make it landscape" re-renders 16:9 ([`docs/11-chat.md`](docs/11-chat.md)).
 
 **Product demos — the parts, not yet a run** (plan 07 S8). `capture` clicks through a web
 app with Playwright and keeps a screenshot per step plus an events file with each

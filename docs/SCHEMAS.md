@@ -88,6 +88,7 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `FilmFacts` | type | `src/shared/edit-check.ts` | canvas + `Block` map a block op is checked against | defined |
 | `Intent` | type | `src/shared/intent.ts` | `EditOp` | defined |
 | `ChatMessage` | type | `src/api/chat-reply.ts` | `EditOp` | defined |
+| `Shape` | type | `src/shared/shape-intent.ts` | the format ids `short` / `long` | defined |
 | `ChatContext` | interface | `src/api/chat-reply.ts` | `ShotFacts` | defined |
 | `ShotFacts` | interface | `src/shared/edit-parse.ts` | — | defined |
 | `IntentContext` | interface | `src/shared/intent.ts` | `ShotFacts` | defined |
@@ -170,6 +171,7 @@ become its defaults.
 | `FilmRule` | zod + type | `src/shared/film-check/rules.ts` | — | defined |
 | `FilmLevel` | zod + type | `src/shared/film-check/rules.ts` | — | defined |
 | `FilmFinding` | zod + type | `src/shared/film-check/rules.ts` | `FilmRule` + `FilmLevel` | defined |
+| `Zone` | interface | `src/shared/composition/caption-zone.ts` | canvas + `CaptionTrack.placement` + character frames; read by v2 and `caption_over_narrator` | defined |
 | `Evidence` | zod + type | `src/shared/film-check/rules.ts` | `passed / failed / not_run` per rule (plan 07 S2) | defined |
 | `EvidenceState` | type | `ui/src/components/film-check.tsx` | mirrors `Evidence` for the card | defined |
 | `THRESHOLDS` | const | `src/shared/film-check/rules.ts` | becomes `Direction`'s defaults | defined |
