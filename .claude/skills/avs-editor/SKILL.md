@@ -34,12 +34,14 @@ Instruction: "lose the weakest shot"
 ## The tools
 
 ```
+  analyze        minutes  Measure a footage film's clips (cuts, hands, matte) so effects can follow them; minutes, cached.
   check_film     ms       Timing, pacing and legibility faults in a run's film, worst first.
   generate       minutes  Make a new film about a topic. Costs real minutes of GPU.
   look_film      ms       Contact sheets of a run's film (per shot, per seam, phone width) and where its text is drawn.
   probe_video    ms       What a rendered file actually is: length, size, frame rate and how loud it is.
   propose_edit   ms       Stage up to three edit ops against a film; refused ops stage nothing.
   read_timeline  ms       The shots, their timings and their captions, for a run (default: the latest).
+  read_tracks    ms       Per clip of a footage film: its cuts, when hands are in view and reach out, and how much each analysis resolved.
   redo_stage     minutes  Re-run one stage of an existing film; everything upstream is reused.
   render         minutes  Re-render a film with the staged edits applied. Reuses whatever did not change.
   verify_render  ms       Whether a run's rendered file matches its Timeline: size, fps, length, sound, decodes.

@@ -1,0 +1,22 @@
+# A footage project, measured (plan 07 §4.7, ADR 0025): the `footage` profile plus the
+# analysis stages. Kept apart from `footage` because analysis costs minutes and a plain
+# cut of supplied clips needs none of it; every track is cached per clip, so running a
+# film under this profile once makes every later re-style free of it.
+#   avs run <dir-with-video/> --profile track      (or the `analyze` tool)
+id: track
+route:
+  ingest: [ffmpeg/probe]
+  shots: [pyscenedetect/content, ffmpeg/scene]
+  landmarks: [mediapipe/tasks]
+  matte: [sam2/tiny, mediapipe/selfie]
+  script: [none]
+  beats:  [none]
+  tts:    [none]
+  stt:    [none]
+  image:  [none]
+  video:  [none]
+  upscale: [none]
+  music: [none]
+  render: [browser/hyperframes]
+providers:
+  browser/hyperframes: { crf: 20, preset: veryfast, scale: 1 }

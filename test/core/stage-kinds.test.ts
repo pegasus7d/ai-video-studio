@@ -12,13 +12,17 @@ import "@stages/compose/schema.ts";
 import "@stages/render/schema.ts";
 import "@stages/video/schema.ts";
 import "@stages/upscale/schema.ts";
+import "@stages/matte/schema.ts";
+import "@stages/landmarks/schema.ts";
+import "@stages/shots/schema.ts";
 import "@stages/ingest/schema.ts";
 import "@stages/lipsync/schema.ts";
 import "@stages/music/schema.ts";
 
 type Expected =
   | "script" | "beats" | "tts" | "stt" | "image"
-  | "compose" | "render" | "video" | "upscale" | "music" | "ingest" | "lipsync";
+  | "compose" | "render" | "video" | "upscale" | "music" | "ingest" | "lipsync"
+  | "shots" | "landmarks" | "matte";
 
 /** Compile-time equality. A missing augmentation makes `bun run typecheck` fail. */
 type Equals<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
