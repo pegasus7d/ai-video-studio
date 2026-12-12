@@ -1,0 +1,30 @@
+# A character explainer (plan 07 §4.3): `fast-animated`, plus a drawn narrator who
+# talks with the narration and gestures where the shot designer says. Routing
+# `lipsync` is what makes a film a character film; the rig is named on its provider.
+id: character
+
+route:
+  script: [ollama/qwen, fixture]
+  beats:  [ollama/qwen-beats, naive]
+  tts:    [mlx/kokoro, mock/tts]
+  stt:    [mlx/whisper-small, mock/stt]
+  image:  [hybrid/photo-or-generate]
+  video:  [none]
+  music: [ffmpeg/bed, none]
+  lipsync: [envelope/rms]
+  render: [browser/hyperframes]
+
+providers:
+  ollama/qwen-beats: { gestures: true }
+  envelope/rms: { character: pip }
+  hybrid/photo-or-generate:
+    dir: fixtures/spiderman/images
+    photoProvider: local/folder
+    generateProvider: mlx/flux2-klein
+    match: embedding
+    embedModel: nomic-embed-text
+    threshold: 0.62
+  mlx/flux2-klein: { steps: 4, genScale: 0.67 }
+  browser/hyperframes: { crf: 23, preset: veryfast, scale: 1 }
+
+director: editor

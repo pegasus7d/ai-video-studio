@@ -546,3 +546,24 @@ default, played in this Chrome; that was checked, not assumed.) Synthetic flat c
 the easiest content for JPEG and h264: real phone footage was not run. A first run of this
 corpus reported "256 frames off" on the 10 s clip in both arms — the index colour had two
 digits and wrapped at 256; fixed in the corpus, not in the renderer.
+
+## Does a drawn narrator's mouth keep time with the voice? (`character`, plan 07 S11)
+
+`bun run scripts/experiments/character.ts [--rhubarb <bin>] [--browser]` — 20 real
+Kokoro sentences with the Whisper timings the pipeline had for them (`evals/character/`).
+A sentence passes when the mouth's best alignment with the audio's loudness is within 2
+frames AND the median distance from each voiced onset to a mouth opening is ≤ 2 frames
+(30 fps). Gestures: each of the seven cued at frame 30 in Chrome; the first frame any
+part leaves its rest, and one frame rendered twice by different seek paths. No model.
+
+| date | corpus | model | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| 2026-12-12 | character (20), corpus v1 | none (exact) | `envelope/rms`, stt word gate on | — (none: nothing drew a mouth) | 18/20 · 4.6 s | corpus bug | both misses (s10, s12) were second halves of split clips whose straddling word the builder gave only to the first half, so the gate shut a speaking mouth |
+| 2026-12-12 | character (20) | none | builder: a straddling word belongs to both halves | 18/20 | **20/20**; xcorr 0 on 19, +1 on 1; onset median 0–1 | **gate met** (≥ 18/20) | the envelope reads loudness, so xcorr is near-true by construction; onset is the informative half |
+| 2026-12-12 | character (20) | none | ablation: loudness only, no word gate | 20/20 | 20/20 (onset 0 on 3 more sentences) | no change | the gate did not cost a pass once the corpus was right; kept, because it is what shuts the jaw on breaths a real voice has and Kokoro mostly does not |
+| 2026-12-12 | character (20) | none | `rhubarb` 1.14.0 macOS release (MIT), PocketSphinx, with the dialog text | 20/20 | **0/20 ran**: the release is x86_64 only, and under Rosetta 2 on this M4 it segfaults (exit 139) in recognition on 20/20; 6.7 MB RSS before the crash | **not shipped** | needs an arm64 build from source (CMake + Boost), not attempted; the mapping (X/A→0, B/F/G→1, C/E/H→2, D→3) is in the script, ready |
+| 2026-12-12 | character, gestures (7) | none | SVG rig `pip`, keys eased by GSAP with per-part lag | — | **7/7 start at +1 frame** of their cue (gate ±3); **7/7 frame identical twice** · 60 s | **gate met** | onset is the first frame a part moves (frame 30 is progress 0); "reads as the gesture" is not measured, only looked at |
+
+Also in `bun run check`: `test/scripts/character-corpus.test.ts` (envelope ≥ 18/20),
+`test/shared/composition-character.test.ts` (rig and Lottie frame n byte-identical
+however reached; mouth shape and gesture by time), `test/shared/mouth-track.test.ts`.
