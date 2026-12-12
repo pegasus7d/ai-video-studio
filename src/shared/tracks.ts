@@ -59,6 +59,34 @@ export const MatteOut = z.strictObject({
   maskPath: z.string().min(1), coverage: z.array(z.number().min(0).max(1)), ...Measured,
 });
 
+/**
+ * The camera's path (plan 07 §4.7, S14): per sampled frame, the planar homography that
+ * carries a point of the anchor frame to where that scene point is on this frame, in
+ * fractions of the frame. Not a 3D solve: where matches do not fit one plane (parallax,
+ * a cut) the frame is `unresolved` with the reason — never a guessed matrix. A new
+ * `anchorMs` starts after a lost stretch; transforms relate only frames of one anchor.
+ */
+const M3 = z.array(z.array(z.number()).length(3)).length(3);
+export const CameraFrame = z.strictObject({
+  tMs: z.number().int().nonnegative(),
+  status: z.enum(["measured", "unresolved"]),
+  reason: z.string().optional(),
+  anchorMs: z.number().int().nonnegative().optional(),
+  anchorToFrame: M3.optional(),
+  inliers: z.number().int().nonnegative().optional(),
+  inlierRatio: z.number().optional(),
+  medianResidualPx: z.number().optional(),
+}).refine((f) => (f.status === "measured" ? f.anchorToFrame !== undefined && f.anchorMs !== undefined : f.anchorToFrame === undefined && f.reason !== undefined), {
+  message: "a measured frame has its transform and anchor; an unresolved one has none, and says why",
+});
+export type CameraFrame = z.infer<typeof CameraFrame>;
+export const CameraPath = z.strictObject({
+  fps: z.number().positive(), width: z.number().int().nonnegative(), height: z.number().int().nonnegative(),
+  frames: z.array(CameraFrame),
+});
+export type CameraPath = z.infer<typeof CameraPath>;
+export const CameraOut = z.strictObject({ cameraPath: z.string().min(1), ...Measured });
+
 /** Cut list. `resumes` names an earlier shot the camera came back to, when one did. */
 export const ShotsOut = z.strictObject({
   shots: z.array(z.strictObject({

@@ -1,5 +1,5 @@
 # The `track` profile with made-up analysis (plan 07 S13): a hand that reaches out once
-# and a still ellipse for the person, so an `effect` and its matte sandwich render in
+# a still ellipse for the person and a slow pan for the camera, so an `effect` and its matte sandwich render in
 # seconds with no model. What the effect tests run; not a measurement of anything.
 #   avs run <dir-with-video/> --profile mock-track
 id: mock-track
@@ -7,6 +7,7 @@ route:
   ingest: [ffmpeg/probe]
   landmarks: [mock/landmarks]
   matte: [mock/matte]
+  camera: [mock/camera]
   script: [none]
   beats:  [none]
   tts:    [none]

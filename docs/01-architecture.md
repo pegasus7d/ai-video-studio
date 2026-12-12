@@ -100,11 +100,12 @@ because it is the code. `bun run gen:diagram --check` is a gate.
 flowchart LR
   script["<b>script</b><br/>fixture<br/>ollama/qwen (heavy 4.8GB)"]
   beats["<b>beats</b><br/>naive<br/>ollama/qwen-beats (heavy 4.8GB)"]
+  ingest["<b>ingest</b><br/>ffmpeg/probe"]
+  camera["<b>camera</b><br/>mock/camera<br/>opencv/planar"]
   tts["<b>tts</b><br/>mlx/kokoro<br/>mock/tts"]
   stt["<b>stt</b><br/>mlx/whisper-small<br/>mock/stt"]
   image["<b>image</b><br/>hybrid/photo-or-generate<br/>local/folder<br/>mlx/flux2-klein (heavy 6.5GB)<br/>mock/image"]
   music["<b>music</b><br/>ffmpeg/bed"]
-  ingest["<b>ingest</b><br/>ffmpeg/probe"]
   transcribe["<b>transcribe</b><br/>mlx/whisper-asr<br/>mock/transcribe"]
   lipsync["<b>lipsync</b><br/>envelope/rms"]
   landmarks["<b>landmarks</b><br/>mediapipe/tasks<br/>mock/landmarks"]
@@ -113,6 +114,7 @@ flowchart LR
   render["<b>render</b><br/>browser/hyperframes<br/>ffmpeg/kenburns<br/>mock/render"]
   shots["<b>shots</b><br/>ffmpeg/scene<br/>pyscenedetect/content"]
   script --> beats
+  ingest --> camera
   beats --> tts
   beats --> stt
   tts --> stt

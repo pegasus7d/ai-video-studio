@@ -44,12 +44,14 @@ script → beats → tts → stt → image → (lipsync) → compose → render
   a clip from frames ffmpeg extracts, never from the browser's own seek, so a frame of
   footage is as repeatable as a still. `avs diff a.mp4 b.mp4` compares two renders frame
   by frame.
-- **shots, landmarks, matte** — for a footage project run under `--profile track` (or
+- **shots, landmarks, matte, camera** — for a footage project run under `--profile track` (or
   the `analyze` tool): each clip's cuts (PySceneDetect), its hands and body pose
   (MediaPipe Tasks) and a matte of the person (MediaPipe's selfie segmenter; SAM 2.1
-  tiny is there and far slower), measured once per clip and cached, so restyling a film never re-measures
+  tiny is there and far slower), and the camera's path (a planar homography per
+  frame, CPU OpenCV, no model), measured once per clip and cached, so restyling a film never re-measures
   it. A frame where no hand was found says so (`unresolved`) instead of guessing.
-  `read_tracks` summarises them: when the hands are in view, when an arm reaches out.
+  `read_tracks` summarises them: when the hands are in view, when an arm reaches out,
+  how much of the clip the camera was locked and where it was lost and why.
   Measurement, not generation; every model is open (Apache-2.0 / BSD-3-Clause).
 - **transcribe** — for a footage project: each clip's own words, by Whisper on MLX in
   transcription mode, in source time. Then edit the clips in plain words, across two or
@@ -64,7 +66,10 @@ script → beats → tts → stt → image → (lipsync) → compose → render
   (the clip's matte is drawn between them). The motion is a seeded, fixed-step bake of
   our own, so a frame renders the same every time; the block only draws it
   ([ADR 0025](docs/adr/0025-measurements-are-artifacts-effects-bind-by-code.md)).
-  How well it reacts on real footage is not measured yet.
+  With a camera path the stars stay put in the scene as the camera pans or shakes; a
+  homography is not a 3D solve, so past strong parallax the path says `unresolved` and
+  the stars hold still there, with a finding that says so.
+  How well it reacts and locks on real phone footage is not measured yet.
 - **render** — ffmpeg turns the Timeline into an MP4; or, for an animated film, a
   browser draws it frame by frame. The Timeline has two versions
   ([ADR 0017](docs/adr/0017-timeline-ir-v2.md)): v1 is stills, and what compose emits

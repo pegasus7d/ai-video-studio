@@ -3,7 +3,8 @@ import { fileURLToPath } from "node:url";
 import type { Block } from "@core/block.ts";
 import type { Element } from "@core/timeline-elements.ts";
 import { bakeParticles, type Baked, type PathPoint } from "@shared/bake/particles.ts";
-import { LandmarkTracks, type TrackFrame } from "@shared/tracks.ts";
+import { apply, fromTo, IDENTITY, invert, type M3 } from "@shared/camera-path.ts";
+import { CameraPath, LandmarkTracks, type TrackFrame } from "@shared/tracks.ts";
 
 /**
  * A baked block's frames, made while the page is written (plan 07 §4.7, ADR 0025).
@@ -13,6 +14,11 @@ import { LandmarkTracks, type TrackFrame } from "@shared/tracks.ts";
  * result inline and only draws frame n of it. A sandwiched half gets only its own layer.
  * The render's key covers all of it: the Timeline names the tracks and params, and
  * `blockFilesHash` hashes the bake's code.
+ *
+ * World lock (S14): a block that follows `camera` is baked in the scene as seen on the
+ * frame where it starts. A hand seen on screen is carried into that frame before the
+ * bake reads it, and each baked frame is carried back to the screen by the camera path.
+ * Where the path is lost the last transform holds; with no path at all it is screen space.
  */
 type BlockEl = Extract<Element, { kind: "block" }>;
 type Of = Block["manifest"]["follows"][string]["of"];
@@ -43,25 +49,41 @@ export function followedPath(tracks: LandmarkTracks, of: Of, inMs: number, frame
   });
 }
 
+/** Per film frame, start-frame scene -> screen: the last one seen held over a lost stretch. */
+export function sceneToScreen(camera: CameraPath | undefined, inMs: number, frames: number, fps: number): M3[] {
+  let last = IDENTITY;
+  return Array.from({ length: frames }, (_, k) => (last = (camera && fromTo(camera, inMs, inMs + (k * 1000) / fps)) ?? last));
+}
+
+const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
+
+/** `read` returns an asset's parsed JSON; each follow parses its own kind. */
 export function bakedFor(e: BlockEl, block: Block, params: Record<string, string | number | boolean>,
-  durationMs: number, fps: number, read: (assetId: string) => LandmarkTracks): Pick<Baked, "fps" | "xy"> | undefined {
+  durationMs: number, fps: number, read: (assetId: string) => unknown): Pick<Baked, "fps" | "xy"> | undefined {
   const m = block.manifest;
   if (m.bake === undefined) return undefined;
   const frames = Math.max(1, Math.round((durationMs * fps) / 1000));
-  const [slot, follow] = Object.entries(m.follows)[0] ?? [];
+  const follows = Object.entries(m.follows);
+  const [slot, follow] = follows.find(([, f]) => f.of !== "camera") ?? [];
   const asset = slot === undefined ? undefined : e.tracks[slot];
+  const cameraAsset = follows.filter(([, f]) => f.of === "camera").map(([k]) => e.tracks[k]).find((a) => a !== undefined);
+  const inMs = e.tracksInMs ?? 0;
+  const toScreen = cameraAsset === undefined ? undefined : sceneToScreen(CameraPath.parse(read(cameraAsset)), inMs, frames, fps);
   // No track: a field that drifts and is never pushed (how blocks:check draws it). An
   // effect that follows a track it has none of is refused before it gets here (`no-track`).
-  const path: PathPoint[] = asset === undefined || follow === undefined
+  const seen: PathPoint[] = asset === undefined || follow === undefined || follow.of === "camera"
     ? Array.from({ length: frames }, () => undefined)
-    : followedPath(read(asset), follow.of, e.tracksInMs ?? 0, frames, fps);
+    : followedPath(LandmarkTracks.parse(read(asset)), follow.of, inMs, frames, fps);
+  const path = toScreen === undefined ? seen : seen.map((p, k) => (p === undefined ? p : apply(invert(toScreen[k]!), p)));
   const num = (k: string) => Number(params[k]);
   const baked = bakeParticles(path, { count: num("count"), radius: num("radius"), front: num("front"), seed: num("seed") }, fps);
-  if (e.layer === undefined) return { fps, xy: baked.xy };
+  const xy = toScreen === undefined ? baked.xy : baked.xy.map((pts, k) => pts.map((_, j) =>
+    r4(apply(toScreen[k]!, [pts[j & ~1]!, pts[j | 1]!])[j & 1]!)));
+  if (e.layer === undefined) return { fps, xy };
   const mine = baked.layer.map((l) => l === (e.layer === "front" ? 1 : 0));
-  return { fps, xy: baked.xy.map((xy) => xy.filter((_, j) => mine[j >> 1])) };
+  return { fps, xy: xy.map((pts) => pts.filter((_, j) => mine[j >> 1])) };
 }
 
-/** A landmarks asset, read from the page's asset base (local files). */
-export const tracksReader = (assetBase: string, assets: Readonly<Record<string, string>>) => (id: string): LandmarkTracks =>
-  LandmarkTracks.parse(JSON.parse(readFileSync(fileURLToPath(`${assetBase}/${assets[id] ?? id}`), "utf8")));
+/** An analysis asset's JSON, read from the page's asset base (local files). */
+export const tracksReader = (assetBase: string, assets: Readonly<Record<string, string>>) => (id: string): unknown =>
+  JSON.parse(readFileSync(fileURLToPath(`${assetBase}/${assets[id] ?? id}`), "utf8"));

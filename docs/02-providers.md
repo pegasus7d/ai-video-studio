@@ -165,6 +165,9 @@ years".
 | `script` | `ollama/qwen` | ollama | 4.8 GB | **yes** | 0.7 | 1.5.0 |
 | `beats` | `naive` | fixture | — | no | 0.4 | 1.0.0 |
 | `beats` | `ollama/qwen-beats` | ollama | 4.8 GB | **yes** | 0.7 | 1.3.0 |
+| `ingest` | `ffmpeg/probe` | ffmpeg | — | no | 1 | 1.1.0 |
+| `camera` | `mock/camera` | mock | — | no | 0.5 | 1.0.0 |
+| `camera` | `opencv/planar` | opencv | — | no | 0.5 | 1.0.0 |
 | `tts` | `mlx/kokoro` | mlx | 0.6 GB | no | 0.75 | 1.0.0 |
 | `tts` | `mock/tts` | mock | — | no | 0.1 | 1.0.0 |
 | `stt` | `mlx/whisper-small` | mlx | 1.2 GB | no | 0.8 | 1.1.0 |
@@ -174,7 +177,6 @@ years".
 | `image` | `mlx/flux2-klein` | mlx | 6.5 GB | **yes** | 0.85 | 1.3.0 |
 | `image` | `mock/image` | mock | — | no | 0.1 | 1.0.0 |
 | `music` | `ffmpeg/bed` | ffmpeg | — | no | 0.4 | 1.0.0 |
-| `ingest` | `ffmpeg/probe` | ffmpeg | — | no | 1 | 1.1.0 |
 | `transcribe` | `mlx/whisper-asr` | mlx | 1.2 GB | no | 0.8 | 1.0.0 |
 | `transcribe` | `mock/transcribe` | mock | — | no | 0.1 | 1.0.0 |
 | `lipsync` | `envelope/rms` | ffmpeg | — | no | 0.5 | 1.0.0 |
@@ -190,7 +192,7 @@ years".
 | `shots` | `ffmpeg/scene` | ffmpeg | — | no | 0.5 | 1.0.0 |
 | `shots` | `pyscenedetect/content` | python | 0.3 GB | no | 0.7 | 1.0.0 |
 
-27 providers across 14 stages.
+29 providers across 15 stages.
 
 RAM is measured, not estimated — see `07-conventions.md`. `heavy` means at
 most one resident at a time, which the Governor enforces.

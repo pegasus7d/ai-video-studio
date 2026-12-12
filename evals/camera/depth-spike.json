@@ -1,0 +1,36 @@
+{
+  "clip": "evals/track/clips/wave.webm",
+  "model": "depth-anything/Depth-Anything-V2-Small-hf",
+  "device": "mps",
+  "frames": [
+    0,
+    15,
+    30,
+    45,
+    60
+  ],
+  "loadMs": 84048,
+  "inferMs": [
+    1153,
+    154,
+    165,
+    200,
+    229
+  ],
+  "secondsPerSecondAt5fps": 1.0,
+  "peakGB": 2.11,
+  "backgroundDrift": [
+    0.0224,
+    0.0096,
+    0.0188,
+    0.0198
+  ],
+  "personNearer": [
+    0.488,
+    0.493,
+    0.522,
+    0.518,
+    0.512
+  ],
+  "backgroundShare": 0.564
+}
