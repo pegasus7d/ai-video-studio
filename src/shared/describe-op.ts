@@ -5,7 +5,8 @@
  * same sentence the editor shows on its card, and two copies would drift into two
  * vocabularies for one product.
  */
-import type { EditOp } from "@core/edits.ts";
+import { isClipOp, type EditOp } from "@core/edits.ts";
+import type { ClipOp } from "@core/clip-ops.ts";
 
 /** `shot-0011` -> 12. Ids are zero-based; people count from one. */
 export function shotNumber(id: string): number | undefined {
@@ -29,8 +30,8 @@ const MOTION_WORDS: Record<string, string> = {
  * a thing you can agree or disagree with at a glance.
  */
 export function describeOp(op: EditOp): string {
+  if (isClipOp(op)) return describeClipOp(op);
   if (op.op === "overlay") return `${op.block} at ${op.at}s for ${op.seconds}s`;
-  if (op.op === "effect") return `${op.block} on clip ${op.clip} from ${op.fromMs / 1000}s for ${op.seconds}s`;
   const n = shotNumber(op.shot) ?? op.shot;
   switch (op.op) {
     case "retime": return `Shot ${n} runs ${op.seconds}s`;
@@ -42,5 +43,23 @@ export function describeOp(op: EditOp): string {
       `(${op.gainDb >= 0 ? "+" : ""}${op.gainDb}dB)`;
     case "caption": return `Shot ${n} caption: "${op.was}" to "${op.text}"`;
     case "title": return `Shot ${n} titled "${op.text}" (${op.as})`;
+  }
+}
+
+const secs = (ms: number): string => `${(ms / 1000).toFixed(1)}s`;
+
+/** A clip op, by the clip's stable id — what the listing shows, so the card and the film agree. */
+function describeClipOp(op: ClipOp): string {
+  switch (op.op) {
+    case "trim": return `${op.clip} now ${op.edge === "start" ? "starts" : "ends"} at ${secs(op.toMs)} of its source`;
+    case "split": return `Split ${op.clip} ${secs(op.atMs)} in`;
+    case "move": return op.after === "start" ? `${op.clip} first` : `${op.clip} after ${op.after}`;
+    case "delete": return `Delete ${op.clip}`;
+    case "speed": return `${op.clip} at ${op.rate}x${op.rate === 1 ? "" : ", without its sound"}`;
+    case "place": return `${op.asset} in the ${op.slot} corner over ${op.over}${op.seconds === undefined ? "" : ` for ${op.seconds}s`}`;
+    case "transition": return `${op.kind} into ${op.into} (${op.ms} ms)`;
+    case "audio": return `${op.clip} ${op.keep ? "keeps its sound" : "muted"}${op.gainDb === undefined ? "" : ` at ${op.gainDb}dB`}`;
+    case "effect": return `${op.block} on ${op.clip} from ${secs(op.fromMs)} for ${op.seconds}s`;
+    case "cut_words": return `Cut ${typeof op.remove === "string" ? (op.remove === "fillers" || op.remove === "silences" ? op.remove : `"${op.remove}"`) : `${secs(op.remove.fromMs)}–${secs(op.remove.toMs)}`} from ${op.clip}`;
   }
 }

@@ -1,5 +1,5 @@
 import type { ShotOp } from "@core/edits.ts";
-import type { FilmFinding, FilmRule } from "@shared/film-check/rules.ts";
+import { THRESHOLDS, type FilmFinding, type FilmRule } from "@shared/film-check/rules.ts";
 
 /**
  * The findings a machine can fix without asking anyone.
@@ -18,6 +18,17 @@ export interface ShotLike {
   readonly id: string;
   readonly durationMs: number;
 }
+
+/** The floor is in pixels, so how far a move must go depends on the frame it is in. */
+export interface CanvasLike {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** zoomIn's own travel: a fix never pushes less than the preset it replaces. */
+const PRESET_PUSH = 0.16;
+/** The schema's cap on `push`: past half the frame the crop is visibly soft. */
+const MAX_PUSH = 0.5;
 
 /**
  * Why a finding has no op that fixes it. Each is a product gap, named, rather than
@@ -76,6 +87,7 @@ export const MECHANICAL = ["last_line_short", "move_imperceptible", "move_lurch"
 export function fixFor(
   finding: FilmFinding,
   shots: ReadonlyArray<ShotLike>,
+  canvas: CanvasLike,
 ): ShotOp | undefined {
   switch (finding.rule) {
     case "last_line_short": {
@@ -98,11 +110,19 @@ export function fixFor(
     }
 
     case "move_imperceptible": {
-      // A move nobody can see becomes one they can. zoomIn travels furthest of the
-      // presets, and over a long shot that is the whole difference between a film
-      // and a slideshow.
+      // A move nobody can see becomes one they can. The preset alone does not do it:
+      // its travel is fixed, so past ~7 s it was still under the floor — the fix the
+      // check named did not clear the check. The push is sized to the shot instead,
+      // with 2% margin so rounding never lands it a hair under the floor.
       const shot = shots.find((s) => s.id === finding.shot);
-      return shot === undefined ? undefined : { op: "motion", shot: shot.id, preset: "zoomIn" };
+      if (shot === undefined) return undefined;
+      const px = THRESHOLDS.motion.minPxPerSecond * (shot.durationMs / 1000) * 1.02;
+      const push = Math.max(PRESET_PUSH, Math.ceil((px / Math.max(canvas.width, canvas.height)) * 100) / 100);
+      // ponytail: past half the frame no crop is worth it (a 1920 frame clears up to ~47 s,
+      // 1280 up to ~31 s); offering nothing beats offering a fix that is not one.
+      if (push > MAX_PUSH) return undefined;
+      return { op: "motion", shot: shot.id, preset: "zoomIn",
+        ...(push > PRESET_PUSH ? { push } : {}) };
     }
 
     case "move_lurch": {

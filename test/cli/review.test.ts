@@ -9,6 +9,7 @@ import { planPass, summarise, type Pass } from "@cli/review.ts";
  * measure — a pass that does not lower the counts has achieved nothing, and a loop
  * that cannot tell is a loop that polishes forever.
  */
+const canvas = { width: 1920, height: 1080 };
 const shots = [
   { id: "shot-0000", durationMs: 9000 },
   { id: "shot-0001", durationMs: 5000 },
@@ -22,7 +23,7 @@ describe("what one pass proposes", () => {
   test("a mechanical finding becomes an op", () => {
     const plan = planPass([
       finding("last_line_short", { measured: { shownMs: 480 }, floor: { lastLineMs: 2000 } }),
-    ], shots);
+    ], shots, canvas);
     expect(plan.ops).toHaveLength(1);
     expect(plan.ops[0]?.op).toBe("retime");
   });
@@ -31,32 +32,32 @@ describe("what one pass proposes", () => {
     const plan = planPass([
       finding("move_lurch", { level: "P2", shot: "shot-0001" }),
       finding("move_imperceptible", { level: "P1", shot: "shot-0000" }),
-    ], shots);
+    ], shots, canvas);
     expect(plan.ops[0]?.shot).toBe("shot-0000");
   });
 
   test("at most three ops a pass, like every other edit this system makes", () => {
     const many = ["shot-0000", "shot-0001", "shot-0000", "shot-0001"]
       .map((shot) => finding("move_imperceptible", { shot }));
-    expect(planPass(many, shots).ops.length).toBeLessThanOrEqual(3);
+    expect(planPass(many, shots, canvas).ops.length).toBeLessThanOrEqual(3);
   });
 
   test("one op per shot: two findings on one shot would fight", () => {
     const plan = planPass([
       finding("move_imperceptible", { shot: "shot-0000" }),
       finding("move_lurch", { shot: "shot-0000" }),
-    ], shots);
+    ], shots, canvas);
     expect(plan.ops).toHaveLength(1);
   });
 
   test("findings with no mechanical fix are reported, not silently dropped", () => {
-    const plan = planPass([finding("shot_overlong", { shot: "shot-0000" })], shots);
+    const plan = planPass([finding("shot_overlong", { shot: "shot-0000" })], shots, canvas);
     expect(plan.ops).toHaveLength(0);
     expect(plan.cannot[0]).toContain("narration");
   });
 
   test("a clean film proposes nothing and says so", () => {
-    expect(planPass([], shots).ops).toEqual([]);
+    expect(planPass([], shots, canvas).ops).toEqual([]);
   });
 });
 

@@ -1,4 +1,6 @@
-import type { TimelineV2 } from "@core/timeline.ts";
+import type { TimelineV2, Word } from "@core/timeline.ts";
+import { applyClipOps } from "@shared/clip-apply.ts";
+import type { ClipOp } from "@core/clip-ops.ts";
 
 /**
  * The fold for a footage project (plan 07 §4.4, ADR 0023): clips and no narration.
@@ -10,13 +12,20 @@ import type { TimelineV2 } from "@core/timeline.ts";
  */
 export interface FootageInput {
   readonly canvas: { width: number; height: number; fps: number };
-  readonly clips: ReadonlyArray<{ assetId: string; durationMs: number; hasAudio: boolean }>;
+  readonly clips: ReadonlyArray<{ assetId: string; name?: string | undefined; durationMs: number; hasAudio: boolean; words?: ReadonlyArray<Word> | undefined }>;
   readonly assets: Readonly<Record<string, string>>;
+  /** The clip edits made since (S7), replayed in order on the film as ingested. */
+  readonly clipOps?: ReadonlyArray<ClipOp> | undefined;
 }
 
 const FULL = { x: 0, y: 0, w: 1, h: 1 };
 
 export function buildFootage(input: FootageInput): TimelineV2 {
+  const raw = laidOut(input);
+  return input.clipOps === undefined || input.clipOps.length === 0 ? raw : applyClipOps(raw, input.clipOps);
+}
+
+function laidOut(input: FootageInput): TimelineV2 {
   let cursor = 0;
   const shots = input.clips.map((c) => {
     const startMs = cursor;
@@ -42,5 +51,8 @@ export function buildFootage(input: FootageInput): TimelineV2 {
       id: `${e.id}-audio`, assetId: e.assetId, role: "source" as const, linkId: e.id,
       startMs: s.startMs, gainDb: 0, inMs: 0, outMs: e.durationMs, fadeInMs: 0, fadeOutMs: 0,
     }))),
+    sources: Object.fromEntries(input.clips.map((c) => [c.assetId, {
+      durationMs: c.durationMs, hasAudio: c.hasAudio, ...(c.name === undefined ? {} : { name: c.name }), ...(c.words === undefined ? {} : { words: [...c.words] }),
+    }])),
   };
 }

@@ -37,6 +37,8 @@ export function timelineCommand(flags: Record<string, string>): number {
       turnId: c.turnId, seq: c.seq, tool: c.tool, caller: c.caller, ok: c.ok,
       ...(c.code === undefined ? {} : { code: c.code }),
       ...(c.detail === undefined ? {} : { detail: c.detail }),
+      ...(c.repaired === undefined ? {} : { repaired: c.repaired }),
+      ...(c.measure === undefined ? {} : { measure: c.measure }),
       durationMs: c.durationMs, endedAt: ms(c.createdAt),
     }));
   const firstStage = Math.min(...stages.map((s) => ms(s.startedAt)));

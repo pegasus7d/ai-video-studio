@@ -51,6 +51,14 @@ script → beats → tts → stt → image → (lipsync) → compose → render
   it. A frame where no hand was found says so (`unresolved`) instead of guessing.
   `read_tracks` summarises them: when the hands are in view, when an arm reaches out.
   Measurement, not generation; every model is open (Apache-2.0 / BSD-3-Clause).
+- **transcribe** — for a footage project: each clip's own words, by Whisper on MLX in
+  transcription mode, in source time. Then edit the clips in plain words, across two or
+  more videos — "put the drone shot first", "cut the ums from the intro", "show clip 3
+  in the corner of clip 2", "crossfade into the beach clip" — through the `cutter` agent:
+  trim, split, reorder, delete, speed, picture-in-picture, transitions, keep or drop a
+  clip's sound, and `cut_words` (fillers, silences, or the exact words). Every edit is
+  applied to the film before it is staged, and refused if it changes a clip the
+  instruction did not name (the preserve-set gate).
 - **effects** — on a measured clip, the `effect` op places a reactive block: stars that
   scatter when the person reaches into them, some behind the person and some in front
   (the clip's matte is drawn between them). The motion is a seeded, fixed-step bake of

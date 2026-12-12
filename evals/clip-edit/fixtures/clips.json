@@ -1,0 +1,196 @@
+{
+ "canvas": {
+  "width": 1280,
+  "height": 720,
+  "fps": 30
+ },
+ "assets": {
+  "clip-0000": "ingest/intro.mp4",
+  "clip-0001": "ingest/beach.mp4",
+  "clip-0002": "ingest/drone.mp4"
+ },
+ "clips": [
+  {
+   "assetId": "clip-0000",
+   "name": "intro.mp4",
+   "durationMs": 14000,
+   "hasAudio": true,
+   "words": [
+    {
+     "word": "Hi,",
+     "startMs": 300,
+     "endMs": 600
+    },
+    {
+     "word": "um,",
+     "startMs": 800,
+     "endMs": 1300
+    },
+    {
+     "word": "welcome",
+     "startMs": 1500,
+     "endMs": 1900
+    },
+    {
+     "word": "to",
+     "startMs": 1950,
+     "endMs": 2050
+    },
+    {
+     "word": "the",
+     "startMs": 2100,
+     "endMs": 2200
+    },
+    {
+     "word": "channel.",
+     "startMs": 2250,
+     "endMs": 2800
+    },
+    {
+     "word": "Today,",
+     "startMs": 3500,
+     "endMs": 3900
+    },
+    {
+     "word": "uh,",
+     "startMs": 4000,
+     "endMs": 4400
+    },
+    {
+     "word": "we're",
+     "startMs": 4600,
+     "endMs": 4850
+    },
+    {
+     "word": "going",
+     "startMs": 4900,
+     "endMs": 5200
+    },
+    {
+     "word": "to",
+     "startMs": 5250,
+     "endMs": 5350
+    },
+    {
+     "word": "the",
+     "startMs": 5400,
+     "endMs": 5500
+    },
+    {
+     "word": "beach.",
+     "startMs": 5550,
+     "endMs": 6200
+    },
+    {
+     "word": "So",
+     "startMs": 9000,
+     "endMs": 9300
+    },
+    {
+     "word": "let's",
+     "startMs": 9350,
+     "endMs": 9600
+    },
+    {
+     "word": "go.",
+     "startMs": 9650,
+     "endMs": 10100
+    }
+   ]
+  },
+  {
+   "assetId": "clip-0001",
+   "name": "beach.mp4",
+   "durationMs": 20000,
+   "hasAudio": true,
+   "words": [
+    {
+     "word": "Wow,",
+     "startMs": 1000,
+     "endMs": 1400
+    },
+    {
+     "word": "look",
+     "startMs": 1600,
+     "endMs": 1900
+    },
+    {
+     "word": "at",
+     "startMs": 1950,
+     "endMs": 2050
+    },
+    {
+     "word": "those",
+     "startMs": 2100,
+     "endMs": 2400
+    },
+    {
+     "word": "waves.",
+     "startMs": 2450,
+     "endMs": 3000
+    },
+    {
+     "word": "Um,",
+     "startMs": 3600,
+     "endMs": 4000
+    },
+    {
+     "word": "this",
+     "startMs": 4200,
+     "endMs": 4400
+    },
+    {
+     "word": "is,",
+     "startMs": 4450,
+     "endMs": 4700
+    },
+    {
+     "word": "uh,",
+     "startMs": 4900,
+     "endMs": 5300
+    },
+    {
+     "word": "amazing.",
+     "startMs": 5500,
+     "endMs": 6200
+    },
+    {
+     "word": "Okay,",
+     "startMs": 14000,
+     "endMs": 14500
+    },
+    {
+     "word": "that's",
+     "startMs": 14600,
+     "endMs": 14900
+    },
+    {
+     "word": "it",
+     "startMs": 14950,
+     "endMs": 15100
+    },
+    {
+     "word": "for",
+     "startMs": 15150,
+     "endMs": 15300
+    },
+    {
+     "word": "the",
+     "startMs": 15350,
+     "endMs": 15450
+    },
+    {
+     "word": "beach.",
+     "startMs": 15500,
+     "endMs": 16100
+    }
+   ]
+  },
+  {
+   "assetId": "clip-0002",
+   "name": "drone.mp4",
+   "durationMs": 12000,
+   "hasAudio": false
+  }
+ ]
+}

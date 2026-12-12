@@ -1,5 +1,5 @@
 import { parseInstruction, type ShotFacts } from "@shared/edit-parse.ts";
-import type { EditOp } from "@core/edits.ts";
+import type { NarratedOp as EditOp } from "@core/edits.ts";
 
 /**
  * One text box, many jobs: generate a video, edit a shot, show something, explain

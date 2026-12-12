@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { Timeline } from "@core/timeline.ts";
+import { Timeline, Word } from "@core/timeline.ts";
+import { ClipOp } from "@core/clip-ops.ts";
 import { Gesture } from "@core/timeline-character.ts";
 
 /**
@@ -59,12 +60,18 @@ export const ComposeIn = z.strictObject({
    */
   clips: z.array(z.strictObject({
     assetId: z.string().min(1),
+    /** The file it was supplied as (S7): the listing shows it, because it is what a person calls the clip. */
+    name: z.string().min(1).optional(),
     durationMs: z.number().int().positive(),
     hasAudio: z.boolean(),
+    /** Its transcript, in source time, when `transcribe` ran (S7). */
+    words: z.array(Word).optional(),
   })).min(1).optional(),
+  /** A footage film's clip edits (S7), replayed in order. Absent when there are none. */
+  clipOps: z.array(ClipOp).optional(),
   /**
    * Per clip of a footage film (`clip-0000`), its resolved analyses, as paths in the
-   * artifact store (ADR 0025). Present only when an `effect` is placed, so no other
+   * artifact store (ADR 0025). Present only when an `effect` clip op is placed, so no other
    * film's input hash moves; the matte's coverage rides along for `matte_flicker`.
    */
   analysis: z.record(z.string(), z.strictObject({
