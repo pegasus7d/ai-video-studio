@@ -31,6 +31,23 @@ export const MOTION = {
 } as const satisfies Record<string, { from: z.input<typeof KenBurnsRect>; to: z.input<typeof KenBurnsRect> }>;
 
 export type MotionPreset = keyof typeof MOTION;
+
+/** How far a preset travels, as the largest change of any rect edge: zoomIn's is 0.16. */
+const reach = (p: MotionPreset): number => {
+  const { from, to } = MOTION[p];
+  return Math.max(...(["x", "y", "w", "h"] as const).map((k) => Math.abs(to[k] - from[k])));
+};
+
+/**
+ * A preset pushed to travel `push` of the frame: each rect's offset from the full frame,
+ * scaled. Stays inside the frame because every preset does (x + w <= 1 scales with it).
+ */
+export function pushed(p: MotionPreset, push: number): { from: KenBurnsRect; to: KenBurnsRect } {
+  const k = reach(p) === 0 ? 0 : push / reach(p);
+  const scale = (r: KenBurnsRect): KenBurnsRect =>
+    ({ x: r.x * k, y: r.y * k, w: 1 - (1 - r.w) * k, h: 1 - (1 - r.h) * k });
+  return { from: scale(MOTION[p].from), to: scale(MOTION[p].to) };
+}
 const MOTION_NAMES = Object.keys(MOTION) as [MotionPreset, ...MotionPreset[]];
 
 const shotId = z.string().min(1);
@@ -69,7 +86,15 @@ export const EditOp = z.discriminatedUnion("op", [
     was: z.string(),
     text: z.string().min(1),
   }),
-  z.strictObject({ op: z.literal("motion"), shot: shotId, preset: z.enum(MOTION_NAMES) }),
+  z.strictObject({
+    op: z.literal("motion"), shot: shotId, preset: z.enum(MOTION_NAMES),
+    /**
+     * How far the move travels, as a fraction of the frame, in place of the preset's own.
+     * Set by `fixFor`, which sizes it to the shot: a preset's travel is fixed, and a fixed
+     * push across a long shot is invisible. Capped at half the frame — deeper is soft.
+     */
+    push: z.number().min(0.01).max(0.5).optional(),
+  }),
   z.strictObject({ op: z.literal("level"), shot: shotId, gainDb: z.number().min(-60).max(12) }),
   z.strictObject({ op: z.literal("overlay"), ...OverlayPlacement.shape }),
   z.strictObject({ op: z.literal("title"), shot: shotId, text: z.string().min(1), as: z.enum(TITLE_NAMES).default("title-card") }),
@@ -122,7 +147,10 @@ export function foldLog(log: ReadonlyArray<EditOp>): Edits {
       // resurrect half of it.
       case "cut": shots[op.shot] = { cut: true }; delete captions[op.shot]; delete titles[op.shot]; break;
       case "title": if (shot["cut"] !== true) titles[op.shot] = { text: op.text, as: op.as }; break;
-      case "motion": shot["from"] = MOTION[op.preset].from; shot["to"] = MOTION[op.preset].to; break;
+      case "motion": {
+        const m = op.push === undefined ? MOTION[op.preset] : pushed(op.preset, op.push);
+        shot["from"] = m.from; shot["to"] = m.to; break;
+      }
       case "level": shot["gainDb"] = op.gainDb; break;
       case "caption": {
         if (shot["cut"] === true) break;

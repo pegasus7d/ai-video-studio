@@ -724,6 +724,9 @@ the `repaired`/`measure` columns — off by default, each one measurable by `--w
 **Found on the way (not this slice's to fix):** `fixFor(move_imperceptible)` in
 `src/shared/film-check/fixes.ts` returns `zoomIn`, which does not clear the finding on any shot
 over ~7 s on this film — the presets' travel is fixed, so `MECHANICAL` overstates it.
+*Fixed on `fix-zoom`:* the fix now sizes a `push` to the shot and canvas (cleared at 12–30 s on
+1920×1080, 1080×1920, 1280×720 in `test/shared/fixes.test.ts`); past half the frame — ~47 s at
+1920, ~31 s at 1280 — it offers no op rather than one that would not clear the finding.
 
 `remaining`: one film; shot edits only (S7's clip verbs and `combine-two-clips` tasks wait);
 the measure is the timeline check, not pixels; the next lever the numbers point at is telling

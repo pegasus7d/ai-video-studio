@@ -1,6 +1,6 @@
 import type { ShotOp } from "@core/edits.ts";
 import { ranked, type FilmFinding, type FilmLevel } from "@shared/film-check/rules.ts";
-import { fixFor, NO_MECHANICAL_FIX, type ShotLike } from "@shared/film-check/fixes.ts";
+import { fixFor, NO_MECHANICAL_FIX, type CanvasLike, type ShotLike } from "@shared/film-check/fixes.ts";
 
 /**
  * Check, fix, render, check again — the loop HyperFrames has and this did not.
@@ -29,6 +29,7 @@ const MAX_OPS = 3;
 export function planPass(
   findings: ReadonlyArray<FilmFinding>,
   shots: ReadonlyArray<ShotLike>,
+  canvas: CanvasLike,
 ): Plan {
   const ops: ShotOp[] = [];
   const cannot: string[] = [];
@@ -43,7 +44,7 @@ export function planPass(
       continue;
     }
     if (ops.length >= MAX_OPS) continue;
-    const op = fixFor(finding, shots);
+    const op = fixFor(finding, shots, canvas);
     if (op === undefined || touched.has(op.shot)) continue;
     touched.add(op.shot);
     ops.push(op);

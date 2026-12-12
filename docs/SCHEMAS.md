@@ -52,7 +52,7 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `BlockVariable` | zod + type | `src/core/block.ts` | `BlockManifest` | defined |
 | `Block` | type | `src/core/block.ts` | `BlockManifest` + `block.html` | defined |
 | `Edits` | zod + type | `src/core/edits.ts` | `KenBurnsRect` | defined |
-| `MOTION` / `MotionPreset` | const + type | `src/core/edits.ts` | `KenBurnsRect` | defined |
+| `MOTION` / `MotionPreset` | const + type | `src/core/edits.ts` | `KenBurnsRect`; a `motion` op's optional `push` (0.01–0.5 of the frame) scales a preset's travel via `pushed()` | defined |
 | `EditNode` | zod + type | `src/core/edit-history.ts` | `EditOp` | defined |
 | `EditGraph` | zod + type | `src/core/edit-history.ts` | `EditNode` | defined |
 
@@ -224,6 +224,7 @@ persisted: they are the shapes of a run in memory.
 | `DirectorRequest` | interface | `src/api/run-director.ts` | one turn of the editor, from the chat | defined |
 | `LiveTurn` | interface | `src/api/director-turns.ts` | a turn in flight, in memory; the durable copy is `tool_calls` | defined |
 | `ShotLike` | interface | `src/shared/film-check/fixes.ts` | the two fields a fix needs from a `Shot` | defined |
+| `CanvasLike` | interface | `src/shared/film-check/fixes.ts` | width/height: `move_imperceptible`'s floor is in px, so its fix's `push` depends on the frame | defined |
 | `Plan` / `Pass` | interface | `src/cli/review.ts` | one review pass: its ops and what it cannot fix | defined |
 | `Verdict` | interface | `src/cli/review.ts` | whether the counts fell, so whether to keep going | defined |
 | `Film` / `Comparison` | interface | `src/cli/compare.ts` | two runs' findings, and whether it got better | defined |

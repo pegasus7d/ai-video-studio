@@ -7,7 +7,7 @@ export type EditOp =
   | { op: "retime"; shot: string; seconds: number }
   | { op: "cut"; shot: string }
   | { op: "caption"; shot: string; ordinal: number; was: string; text: string }
-  | { op: "motion"; shot: string; preset: "still" | "zoomIn" | "zoomOut" | "panLeft" | "panRight" }
+  | { op: "motion"; shot: string; preset: "still" | "zoomIn" | "zoomOut" | "panLeft" | "panRight"; push?: number }
   | { op: "level"; shot: string; gainDb: number };
 
 export interface ShotFacts {
