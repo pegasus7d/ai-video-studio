@@ -4,13 +4,16 @@ import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
 import { streamJsonl } from "@core/sidecar.ts";
 import type { ImageOut } from "@stages/image/schema.ts";
+import { ocrWords } from "@shared/ocr.ts";
+import { noText, PHOTO, textIn, verifyNoText } from "@shared/no-text.ts";
 
 /**
  * FLUX.2-klein via mflux. THE heavy model of the pipeline — at ~9s an image, a 15-minute
  * video is ~180 images and ~27 minutes of wall clock. One spawn per batch is doing the
  * most work here: a reload per image would add 6-10s each plus thermal churn (ADR 0002).
  */
-const PYTHON = process.env["AVS_PYTHON"] ?? resolve("sidecars/.venv/bin/python");
+/** Read per call, so a test can point it at a fake sidecar whatever imported this first. */
+const python = (): string => process.env["AVS_PYTHON"] ?? resolve("sidecars/.venv/bin/python");
 const SCRIPT = resolve("sidecars/mlx_image.py");
 
 export default defineProvider<"image", {
@@ -26,7 +29,7 @@ export default defineProvider<"image", {
     // this number can be checked rather than trusted.
     // heavy: true — on 16 GB this is the model that must be alone, which is the whole
     // reason the Governor exists.
-    ramGB: 6.5, heavy: true, costPerUnit: 0, quality: 0.85, version: "1.3.0",
+    ramGB: 6.5, heavy: true, costPerUnit: 0, quality: 0.85, version: "1.4.0", // 1.4.0: an image that reads words is regenerated once
   },
   params: z.strictObject({
     variant: z.enum(["flux2_klein_4b", "flux2_klein_9b"]).default("flux2_klein_4b"),
@@ -66,7 +69,7 @@ export default defineProvider<"image", {
   weights: (params) => [params.modelPath],
   async isAvailable() {
     try {
-      await access(PYTHON);
+      await access(python());
       await access(SCRIPT);
       return { ok: true };
     } catch {
@@ -94,7 +97,8 @@ export default defineProvider<"image", {
             referencePath: references[i % references.length],
             imageStrength: params.imageStrength,
           }),
-      prompt: unit.input.prompt,
+      // Never ask FLUX for lettering: it cannot spell (shared/no-text.ts).
+      prompt: noText(unit.input.prompt),
       ...scaled(unit.input.width, unit.input.height, params.genScale),
       seed: unit.seed,
       steps: params.steps,
@@ -109,30 +113,29 @@ export default defineProvider<"image", {
       }
     }
 
-    const events = streamJsonl(PYTHON, ["-I", SCRIPT], jobs, {
-      env: {
-        AVS_IMAGE_VARIANT: params.variant,
-        AVS_IMAGE_MODEL_PATH: params.modelPath,
-        AVS_IMAGE_SMALL_TEXT_ENCODER: params.smallTextEncoder ? "1" : "0",
-      },
-      signal: ctx.signal,
-      onLog: (line) => ctx.report("image", line),
-    });
-
-    for await (const event of events) {
-      if (event.type === "fatal") throw new Error(`mlx/flux2-klein failed to load: ${event.error}`);
-      if (event.type !== "result") continue;
-
-      if (!event.ok) {
-        yield { unitId: event.unitId, ok: false, error: event.error };
-        continue;
+    // Each image is read back; one that reads words is regenerated once (`verifyNoText`).
+    const generate = async function* (batch: ReadonlyArray<(typeof jobs)[number]>) {
+      const events = streamJsonl(python(), ["-I", SCRIPT], batch, {
+        env: {
+          AVS_IMAGE_VARIANT: params.variant,
+          AVS_IMAGE_MODEL_PATH: params.modelPath,
+          AVS_IMAGE_SMALL_TEXT_ENCODER: params.smallTextEncoder ? "1" : "0",
+        },
+        signal: ctx.signal,
+        onLog: (line) => ctx.report("image", line),
+      });
+      for await (const event of events) {
+        if (event.type === "fatal") throw new Error(`mlx/flux2-klein failed to load: ${event.error}`);
+        if (event.type !== "result") continue;
+        if (!event.ok) {
+          yield { unitId: event.unitId, ok: false as const, error: event.error };
+          continue;
+        }
+        const out = outOfResult(event);
+        yield { unitId: event.unitId, ok: true as const, paths: [String(out.imagePath)], out: out as never };
       }
-      const out = outOfResult(event);
-      yield {
-        unitId: event.unitId, ok: true, paths: [String(out.imagePath)],
-        out: out as never,
-      };
-    }
+    };
+    yield* verifyNoText(jobs, generate, async (path) => textIn(await ocrWords(path, undefined, PHOTO)), ctx.report);
   },
 });
 

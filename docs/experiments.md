@@ -906,3 +906,75 @@ on main, in this order:
 | — | rocket and Romans, 1 min, `hybrid-fast` | qwen2.5:7b | words as a band | 77 words / 39 s (rocket); P0 16.5 s shot (Romans) | **pending — batch eval** | — | `mkdir -p /tmp/rocket /tmp/romans && printf 'how a rocket reaches orbit' > /tmp/rocket/topic.txt && bun run src/cli/index.ts run /tmp/rocket --profile hybrid-fast --minutes 1`; the same for `/tmp/romans` with `how the Romans built aqueducts` and `--images 3`. Gate: script words 119–161 on both; Romans: more than 3 beats, none over 19 words, no P0. Decides: `LENGTH_TOLERANCE` 0.15; that an asked image count becomes a floor |
 | — | narrator, shot-designer | qwen2.5:7b (replay) | the generic packs over every recorded call | 2/2 and 1/1 on run_flowfix_sky only | **pending — batch eval** | — | after the three runs above: `bun run eval narrator --accept` and `bun run eval shot-designer --accept`. Gate: 100 % clean, and `sqlite3 artifacts/manifest.db "select count(*) from llm_calls where purpose='beats' and response like '%narrator%' and created_at > <first run>"` is 0 on character runs. Decides nothing new; confirms C on more than one call |
 | — | chat, "make a YouTube Short about black holes" | qwen2.5:7b (only if ambiguous) | shape from the words | rendered 16:9 | **pending — batch eval** | — | `bun run ui`, type it in the chat; then `make it landscape`. Gate: the reply reads "9:16 vertical"; `avs tool verify_render --json '{"run":"<id>"}'` reports 1080×1920, the reshape run 1920×1080. Decides nothing switchable; the deterministic table is tested (`test/api/chat-shape.test.ts`) |
+## Can a film's images cost half? And no fake text in them (image speed, photos, lettering)
+
+Images are 85 % of a run: run_mxk9x4jd (`hybrid-fast`, 9:16, FLUX.2-klein-4B q4, 4 steps,
+genScale 0.67 → 720x1280) spent **850 s of 985 s** on 8 images — ~24 s/step, 93–104 s an
+image, **5.33 GB** MLX peak (all from its `run.log`). The bench is
+`scripts/experiments/img_speed.py`: six fixed prompts (three rocket, three aqueduct beats
+from real runs, the Spider-Man style removed), seeds 100–105, the real sidecar unchanged,
+one arm per hold of the heavy lock; it writes `artifacts/img-speed/<arm>/stats.json`
+(s/step from tqdm, steady s/image without the first, peak GB, thermal) and `sheet` draws
+each image whole over a 1:1 crop at canvas pixels after the renderer's bicubic scale,
+which is where lost detail shows. **No arm has run** (the owner stopped heavy runs);
+every default is unchanged.
+
+Gate for every speed arm: steady s/image ≤ half of `base` (the ≥2x per film) AND no
+visible loss in the crop row of its sheet, judged by the owner. Only an arm passing both
+changes a default. `L` = `until mkdir ~/Lab/avs-wt/.heavy-lock 2>/dev/null; do sleep 30;
+done; trap 'rmdir ~/Lab/avs-wt/.heavy-lock' EXIT;`, `B` = `sidecars/.venv/bin/python -I
+scripts/experiments/img_speed.py`, `O` = `artifacts/img-speed`. One line per hold, in order.
+
+| # | arm | command | decides |
+|---|---|---|---|
+| 1 | base (q4, 0.67, 4 steps) | `L $B gen $O base` | the reference |
+| 2 | (a) genScale 0.5 → 528x960 | `L $B gen $O s050 --scale 0.5` | `mlx/flux2-klein.genScale` in `hybrid-fast`, `vertical`, `character`, `fast-animated` |
+| 3 | (a) genScale 0.4 → 432x768 | `L $B gen $O s040 --scale 0.4` | same |
+| 4 | (b) 3 steps | `L $B gen $O st3 --steps 3` | `mlx/flux2-klein.steps` in the same profiles |
+| 5 | (b) 2 steps | `L $B gen $O st2 --steps 2` | same |
+| 6 | (d) Real-ESRGAN x2plus after 0.5 | `L $B esrgan $O s050-esr2 s050 --weights ~/.cache/avs/realesrgan/RealESRGAN_x2plus.pth` | whether to BUILD the `upscale` stage (only its schema exists; not built). Gate uses `genPlusUpscaleSPerImage` |
+| 7 | (d) x2plus after 0.4 | `L $B esrgan $O s040-esr2 s040 --weights …/RealESRGAN_x2plus.pth` | same |
+| 8 | (d) realesr-general-x4v3 after 0.5 | `L $B esrgan $O s050-esrgen4 s050 --weights …/realesr-general-x4v3.pth` | same, the light model |
+| 9 | (c) q8 weights | `L $B gen $O q8 --model reverie-studio/flux2-klein-4b-mflux-q8` | `mlx/flux2-klein.modelPath`; also its `ramGB` (6.5) if peak > 6.5 |
+| 10 | drift | `L $B gen $O base2` | nothing — if base2 differs from base by > 10 %, rows 1–9 were thermally confounded; rerun |
+| 11 | sheets (no lock, PIL only) | `$B sheet $O base s050 s040 s050-esr2 s040-esr2 s050-esrgen4` and `$B sheet $O base st3 st2 q8` | the owner's quality call; PNGs in `$O/sheets/` |
+
+Setup the batch needs: `uv pip install --python sidecars/.venv/bin/python spandrel`;
+`mkdir -p ~/.cache/avs/realesrgan` and the two `.pth` from xinntao/Real-ESRGAN releases
+v0.2.1 and v0.2.5.0 (BSD-3); `sidecars/.venv/bin/hf download reverie-studio/flux2-klein-4b-mflux-q8`
+(Apache-2.0, 8.6 GB, the mflux layout of the q4 repo).
+
+(e) image in parallel with tts/stt — **not built, by arithmetic**: in run_mxk9x4jd tts +
+stt took 26.5 s (10:32:15.6 → 10:32:42.1) of 985 s, and `runPipeline` runs stages one
+at a time (`src/pipeline/run.ts`). Overlap would need a concurrent scheduler for at most
+**2.7 %**. Reopen only if a run's tts+stt grows past a minute.
+
+(f) 0 photos for 'how a rocket reaches orbit' and 'how the Romans built aqueducts' — **not
+a matcher bug**: `hybrid`, `hybrid-fast` and `vertical` pointed at
+`fixtures/spiderman/images`, five Spider-Man portraits (Peter Parker, MJ, the Punisher,
+Sadie Sink, the suit). There was nothing to match, and 0 was right. Fixed at the cause
+by (g) below; no number claimed.
+
+(g) Photos come from the run. The general profiles name no folder; attached images
+(`<fixture>/images/`) fill it, for `avs redo` too; with none, the log says `no photos
+attached to this run: generating all N images`. `spiderman` alone keeps its folder and
+now routes `hybrid/photo-or-generate` to use it. Tested in
+`test/providers/hybrid-photos.test.ts`; no model needed.
+
+(h) No fake lettering. 'why the sky is blue' (run_mxkait9n) had FLUX gibberish in 3 of 4
+shots, after qwen wrote "each color labeled", "a ruler with a spectrum line marked",
+"a diagram showing". The fix is the harness, not the model (`src/shared/no-text.ts`):
+`mlx/flux2-klein` 1.4.0 scrubs text-asking words and appends `, no text, no letters`
+(in the provider, not the image stage: there it would have moved every image artifact,
+the mock demo's too, which the `ir-compat` gate caught), then reads each image with OCR (photo preparation `PHOTO`, doubled
+and grey — the UI preparation thresholds at luma 170 and missed grey lettering) and
+regenerates once with the next seed if it reads ≥ 2 confident words; the shot-designer
+pack says labels belong in motion-graphics blocks.
+
+| date | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|
+| 2026-12-12 | OCR rule calibration: ≥ 2 words of ≥ 3 letters at conf ≥ 80 | — | 33 real generations (21 from five runs, 12 below): **9/9 lettered caught, 0/24 false** with `PHOTO`; the UI preparation missed one (grey on dark) | kept | ~2 s an image against ~100 s to generate |
+| 2026-12-12 | scrub + tail, 6 sky prompts, seeds 0–5, 720x1280, 4 steps (`bun scripts/experiments/no-text.ts before\|after`) | **5/6** read text (0–2 reproduce the owner's shots word for word; 4 and 5 asked for none and drew it anyway) | **0/6 by OCR, 1/6 by eye** (two grey lines under the sunset, `artifacts/no-text/after-v1/5.png`) — run before `PHOTO` existed, so no retry fired | scrub kept; the miss is what `PHOTO` fixes | row below |
+| — | the same, with `PHOTO` and the retry | 5/6 | **pending — batch eval**: `L bun scripts/experiments/no-text.ts after` | — | gate 0/6 by OCR AND by eye; decides nothing switchable (the fix is always on) — a miss means the threshold or `PHOTO` is wrong |
+| — | shot-designer pack: "labels belong in motion-graphics blocks" (`ollama/qwen-beats` 1.4.0) | recorded run: 3/6 prompts ask for text | **pending — batch eval**: old pack `mkdir -p /tmp/oldpack/agents/shot-designer && git show b8299b3:agents/shot-designer/AGENT.md > /tmp/oldpack/agents/shot-designer/AGENT.md && cd /tmp/oldpack && L bun ~/Lab/ai-video-studio/scripts/experiments/no-text-beats.ts` (the pack loads from the cwd's `agents/`), new pack, from the repo, `L bun scripts/experiments/no-text-beats.ts` (3 runs each, `no-screen-text` count) | — | gate: new < old summed over 3 runs, else revert the pack line |
+| — | `bun run eval shot-designer` over a manifest with recorded beats calls | 2/2 (100 %), old pack and old rule | **pending — batch eval**: `L bun run eval shot-designer` on main (its `artifacts/manifest.db` has them) | — | clears `agents:check` ("instruction changed since it was last measured"); the widened `no-screen-text` rule will now count the old 'sky' call as a breach — that is the rule working, not a regression |

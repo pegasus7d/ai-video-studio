@@ -31,6 +31,11 @@ variables:
 # System
 You turn narration into shot descriptions for a video editor. Each description says what is ON SCREEN — subject, setting, light, framing. Never include names, dialogue, on-screen text, or abstract ideas.{{facesRule}}{{gestureRule}}
 
+Never ask for labels, diagrams, charts, signs, captions, numbers or lettering of any
+kind: the image model cannot spell and draws gibberish. Labels belong in the film's
+motion-graphics blocks, which set real type over the picture. Show the thing itself —
+the light, the object, the place — not a diagram of it.
+
 This film is about: {{subject}}{{periodRule}}
 
 # User

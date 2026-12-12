@@ -7,12 +7,20 @@ route:
   beats:  [ollama/qwen-beats, naive]
   tts:    [mlx/kokoro, mock/tts]
   stt:    [mlx/whisper-small, mock/stt]
-  image:  [mlx/flux2-klein, mock/image]
+  image:  [hybrid/photo-or-generate, mock/image]
   video:  [none]
   music: [ffmpeg/bed, none]
   render: [ffmpeg/kenburns]
 
 providers:
+  # The ONE profile with a fixed photo folder: these stills are what the film is about.
+  hybrid/photo-or-generate:
+    dir: fixtures/spiderman/images
+    photoProvider: local/folder
+    generateProvider: mlx/flux2-klein
+    match: embedding
+    embedModel: nomic-embed-text
+    threshold: 0.62
   ollama/qwen: { model: qwen2.5:7b-instruct, temperature: 0.7, revise: true }
   ollama/qwen-beats:
     style: cinematic still from a modern superhero film, rain-slick New York at night, muted teal and amber grade, shallow depth of field
