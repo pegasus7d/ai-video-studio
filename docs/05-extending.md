@@ -101,7 +101,11 @@ drift ADR 0008 exists to prevent.
 
 It writes `agents/<name>/AGENT.md` and nothing else — `git status` afterwards shows one
 new directory and no change under `src/`. Edit the TODOs, name it in a profile's
-`director:` line, and `bun run agents:check`. A director is discovered at run time, the
+`director:` line (`director: editor`, or `director: { pack: editor, model: <id> }` to
+pick the model in the profile rather than in the hashed pack), and `bun run
+agents:check`. A pack may list `scopes: { <scope>: [file.md] }` in its front matter:
+`loadPack(root, id, scope)` adds those `references/` only for that scope, so a turn
+does not carry instructions it will not use. A director is discovered at run time, the
 way `profiles/` are; there is no registry to remember.
 
 A **stage** agent is different and is bound to its provider by nature: the provider

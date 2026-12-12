@@ -158,10 +158,11 @@ export function chat(): Hono {
         // The one place a local model decides anything in this product. In the
         // CONVERSATION, never in the render path: it changes an input, and the
         // pipeline cannot tell an agent's edit from a person's.
+        const named = await directorOf(String(body["profile"] ?? "hybrid-fast"));
         const door = shouldDirect({
           hasRun: chatContext.hasRun,
           busy: chatContext.busy,
-          director: await directorOf(String(body["profile"] ?? "hybrid-fast")),
+          ...(named === undefined ? {} : { director: named.pack }),
         });
         if (!door.run) {
           const out = { kind: "refused", reason: door.why };
@@ -172,6 +173,7 @@ export function chat(): Hono {
         // watches. Eight seconds of a blank screen is the whole complaint.
         const turnId = startDirector({
           director: door.director as string,
+          ...(named?.model === undefined ? {} : { model: named.model }),
           request: reply.instruction,
           runId: runId as string,
           shots: chatContext.shots,

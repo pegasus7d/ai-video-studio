@@ -11,6 +11,7 @@ import findBlock from "@tools/find_block.ts";
 import generate from "@tools/generate.ts";
 import locate from "@tools/locate.ts";
 import lookFilm from "@tools/look_film.ts";
+import plan from "@tools/plan.ts";
 import probeVideo from "@tools/probe_video.ts";
 import proposeEdit from "@tools/propose_edit.ts";
 import readTimeline from "@tools/read_timeline.ts";
@@ -25,6 +26,7 @@ export const TOOLS: ReadonlyArray<Tool<never, unknown>> = [
   generate as unknown as Tool<never, unknown>,
   locate as unknown as Tool<never, unknown>,
   lookFilm as unknown as Tool<never, unknown>,
+  plan as unknown as Tool<never, unknown>,
   probeVideo as unknown as Tool<never, unknown>,
   proposeEdit as unknown as Tool<never, unknown>,
   readTimeline as unknown as Tool<never, unknown>,

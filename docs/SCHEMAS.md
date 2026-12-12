@@ -151,6 +151,7 @@ artifacts the old wording produced.
 | `Corpus` / `RunOptions` | interface | `scripts/eval-corpora.ts` | `EvalScore` | defined (plan 07 S1) |
 | `EditRunOptions` / `Give` | interface + type | `scripts/eval-editor.ts` | — | defined (plan 07 S1) |
 | `EditCase` / `EditOpLike` / `OracleAnswer` | interface | `evals/edit/cases.ts` | — | defined (plan 07 S1) |
+| `OrchestrateCase` / `EndState` / `OrchestrateOracle` | interface | `evals/orchestrate/cases.ts` | a task judged on the film as staged; stagings per reference answer | defined (plan 07 S9) |
 | `agentCalls` / `AgentCall` | drizzle table | `src/core/db/agents-schema.ts` | — | reserved (A3) |
 | `agentSteps` / `AgentStep` | drizzle table | `src/core/db/agents-schema.ts` | — | reserved (A3) |
 | `REFUSALS` | const | `src/shared/edit-check.ts` | `OpRefusal` | reserved (A1) |
@@ -213,8 +214,11 @@ persisted: they are the shapes of a run in memory.
 | `ToolCallIn` / `ToolCall` | interface | `src/core/tool-log.ts` | `toolCalls` — values at the boundary, JSON in the table | defined |
 | `ToolCallRecord` | interface | `src/core/tool.ts` | what `runTool` hands `ctx.onCall`; becomes a `ToolCallIn` | defined |
 | `TraceToolsOptions` | interface | `src/cli/trace-tools.ts` | — reads `toolCalls` for one turn | defined |
-| `Answer` | type | `src/core/agent-run.ts` | a tool call, a question, or done — the only three | defined |
-| `DirectOptions` / `DirectResult` | interface | `src/core/agent-run.ts` | one turn of the local loop | defined |
+| `Answer` | type | `src/core/agent-run.ts` | a tool call, a question, a look (loop v2), or done | defined |
+| `DirectOptions` | interface | `src/core/agent-run.ts` | one turn of the local loop | defined |
+| `DirectResult` | interface | `src/core/agent-goal.ts` (re-exported by `agent-run.ts`) | how a turn ended, with the measure before/after | defined (plan 07 S9) |
+| `Repair` | type | `src/core/agent-run.ts` | code fixing a slip in a tool's args before it judges them | defined (plan 07 S9) |
+| `Goal` / `Measured` | interface | `src/core/agent-goal.ts` | a measure code computes for a turn; lower is better, `blocking` is the P0 part | defined (plan 07 S9) |
 | `LocalModelOptions` | interface | `src/shared/local-director.ts` | joins `decisionSchema` to `chat`; never throws | defined |
 | `DoorInput` / `DoorDecision` | interface | `src/api/editor-door.ts` | whether a vague instruction reaches the editor | defined |
 | `DirectorRequest` | interface | `src/api/run-director.ts` | one turn of the editor, from the chat | defined |
