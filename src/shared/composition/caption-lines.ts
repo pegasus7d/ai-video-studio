@@ -160,3 +160,22 @@ export function groupIntoLines(
 export const CAPTION_BACKING =
   "background: rgba(0,0,0,.75); padding: 0 .3em; border-radius: .15em; " +
   "-webkit-box-decoration-break: clone; box-decoration-break: clone;";
+
+/**
+ * Pill captions (report youtube-look §1.2): heavy type in the kit's caption face, white
+ * with a black outline outside the glyph (`paint-order`), and no plate — the word being
+ * spoken carries one, a pill of the kit's highlight. Groups of at most four words.
+ */
+export const PILL_MAX_WORDS = 4;
+export const PILL_CSS = `
+      .cue.pill span { background: none; padding: 0; text-shadow: none;
+                       font-family: var(--brand-caption-font, ui-sans-serif, sans-serif); font-weight: var(--brand-caption-weight, 800); }
+      .cue.pill b { color: #fff; padding: 0 .18em; border-radius: .28em; -webkit-text-stroke: .12em #000; paint-order: stroke fill; }`;
+
+/** Each word lit from its start until the next word's (no blink in the gap between two), the last until its line ends. */
+export function pillTweens(lines: ReadonlyArray<CaptionLine>, highlight: string): string {
+  const at = (sel: string, colour: string, ms: number) => `
+      timeline.set("${sel}", { backgroundColor: "${colour}" }, ${Math.round(ms) / 1000});`;
+  return lines.map((line, i) => line.words.map((w, j) =>
+    at(`#cue-${i}-w${j}`, highlight, w.startMs) + at(`#cue-${i}-w${j}`, "rgba(0,0,0,0)", line.words[j + 1]?.startMs ?? line.endMs)).join("")).join("");
+}

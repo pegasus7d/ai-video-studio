@@ -1,6 +1,6 @@
 import type { Segment } from "@core/timeline.ts";
 import { kenBurnsTransform, tweenableTransform } from "@shared/composition/transform.ts";
-import type { CaptionLine } from "@shared/composition/caption-lines.ts";
+import { pillTweens, type CaptionLine } from "@shared/composition/caption-lines.ts";
 
 /**
  * What moves, and how — the half of a composition that makes a browser worth
@@ -32,6 +32,8 @@ const same = (a: { x: number; y: number; w: number; h: number }, b: typeof a): b
 
 export function motionScript(
   seg: Segment, motion: "none" | "standard", lines: ReadonlyArray<CaptionLine>,
+  /** Pill captions (the brand kit's): the spoken word on this colour instead of lit. */
+  pill?: string,
 ): { tweens: string; cueTweens: string; lookTweens: string } {
   const moving = motion !== "none";
   const ease = moving ? "inOutCubic" : "linear";
@@ -97,7 +99,7 @@ export function motionScript(
       : `
       timeline.set("#cue-${i} span", { opacity: 1, visibility: "visible" }, ${secs(line.startMs)});`;
 
-    const words = line.words.map((w, j) => {
+    const words = pill !== undefined ? "" : line.words.map((w, j) => {
       const lit = `
       timeline.set("#cue-${i}-w${j}", { color: "#ffffff" }, ${secs(w.startMs)});`;
       // Back to the resting colour when the next word takes over, so exactly one
@@ -109,7 +111,7 @@ export function motionScript(
 
     return `${show}${words}
       timeline.set("#cue-${i} span", { opacity: 0, visibility: "hidden" }, ${secs(line.endMs)});`;
-  }).join("");
+  }).join("") + (pill === undefined ? "" : pillTweens(lines, pill));
 
 
   // Grain, stepped from the TIMELINE rather than by a CSS animation.
