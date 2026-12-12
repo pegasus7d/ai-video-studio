@@ -11,8 +11,8 @@ import * as live from "@api/live.ts";
  */
 /** A line of run.log is an ISO timestamp, a space, then JSON. */
 export type LogRecord =
-  | { kind: "event"; event: RunEvent }
-  | { kind: "end"; status: "done" | "failed"; outputs: string[] };
+  | { kind: "event"; event: RunEvent; at?: number }
+  | { kind: "end"; status: "done" | "failed"; outputs: string[]; at?: number };
 
 export function parseLogLine(line: string): LogRecord | undefined {
   const brace = line.indexOf("{");
@@ -26,16 +26,19 @@ export function parseLogLine(line: string): LogRecord | undefined {
   }
   if (typeof parsed !== "object" || parsed === null) return undefined;
   const record = parsed as Record<string, unknown>;
+  const ms = Date.parse(line.slice(0, brace).trim());
+  const at = Number.isNaN(ms) ? {} : { at: ms };
   const kind = record["kind"];
   if (kind === "run:end") {
     return {
       kind: "end",
       status: record["status"] === "failed" ? "failed" : "done",
       outputs: Array.isArray(record["outputs"]) ? record["outputs"] as string[] : [],
+      ...at,
     };
   }
   if (typeof kind !== "string" || !kind.includes(":")) return undefined;
-  return { kind: "event", event: parsed as RunEvent };
+  return { kind: "event", event: parsed as RunEvent, ...at };
 }
 
 /** Apply a whole log to a run's view. Used both for tailing and for rebuilding. */
@@ -45,10 +48,10 @@ export function applyLog(runId: string, text: string): { ended: boolean } {
     const record = parseLogLine(line);
     if (record === undefined) continue;
     if (record.kind === "end") {
-      live.finish(runId, record.status, record.outputs);
+      live.finish(runId, record.status, record.outputs, record.at);
       ended = true;
     } else {
-      live.apply(runId, record.event);
+      live.apply(runId, record.event, record.at);
     }
   }
   return { ended };
