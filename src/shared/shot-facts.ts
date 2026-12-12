@@ -1,4 +1,5 @@
 import type { ShotFacts } from "@shared/edit-parse.ts";
+import { namedShots } from "@shared/sub-shots.ts";
 
 /**
  * The shot facts a parser — or a model — needs from a Timeline.
@@ -20,7 +21,7 @@ export interface TimelineLike {
 export function shotFacts(timeline: TimelineLike): ShotFacts[] {
   const seg = timeline.segments[0];
   if (seg === undefined) return [];
-  return seg.shots.map((s) => ({
+  return namedShots(seg.shots).map((s) => ({
     id: s.id,
     startMs: s.startMs,
     durationMs: s.durationMs,

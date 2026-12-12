@@ -21,6 +21,8 @@ export interface Stage<K extends StageKind> {
    * The pipeline routes through the profile only for stages where `pure` is not true.
    */
   readonly pure?: boolean;
+  /** A pure stage's `meta.version` (default 1.0.0): bump it when its logic changes, as a provider would, so its artifacts go stale. */
+  readonly version?: string;
 
   readonly io: {
     readonly in: z.ZodType<StageIn<K>>;
