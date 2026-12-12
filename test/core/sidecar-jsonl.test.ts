@@ -70,4 +70,22 @@ describe("streamJsonl", () => {
   test("an empty batch still loads and exits cleanly", async () => {
     expect((await drain([])).map((e) => e.type)).toEqual(["ready"]);
   });
+
+  // 06 S3, the part S12 needs: an analysis sidecar talks for minutes, and its chatter
+  // has to be readable while it does, not after.
+  test("stderr lines arrive before the first result, not after the last", async () => {
+    const seen: string[] = [];
+    for await (const e of streamJsonl(PY, ["-I", STUB], [{ unitId: "a", sleepMs: 400 }], {
+      onLog: (l) => seen.push(`log:${l}`),
+    })) seen.push(e.type);
+    expect(seen.indexOf("log:working on it")).toBeGreaterThan(-1);
+    expect(seen.indexOf("log:working on it")).toBeLessThan(seen.indexOf("result"));
+  });
+
+  test("an unexplained exit's error contains the last stderr lines", async () => {
+    const err = await drain([{ unitId: "a", die: true }]).catch((e: unknown) => e);
+    expect(String(err)).toContain("exited 3");
+    expect(String(err)).toContain("line 59");
+    expect(String(err)).not.toContain("line 0\n");
+  });
 });

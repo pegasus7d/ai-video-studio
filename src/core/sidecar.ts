@@ -93,6 +93,9 @@ export type SidecarEvent =
       | { readonly ok: false; readonly error: string }
     ));
 
+/** How many stderr lines an unexplained exit carries in its error. */
+const TAIL = 40;
+
 export interface JsonlOptions {
   readonly cwd?: string;
   readonly env?: Readonly<Record<string, string>>;
@@ -124,11 +127,26 @@ export async function* streamJsonl(
   });
   track(proc);
 
-  const stderr = opts.onLog === undefined
-    ? Promise.resolve()
-    : new Response(proc.stderr).text().then((text) => {
-        for (const line of text.split("\n")) if (line !== "") opts.onLog?.(line);
-      });
+  // Read as it arrives (06 S3): a sidecar that loads or analyses for minutes must be
+  // seen doing so, not heard from after the last result. The tail goes into the error
+  // of an unexplained exit, which is otherwise only a number.
+  const tail: string[] = [];
+  const stderr = (async () => {
+    let partial = "";
+    const decoder = new TextDecoder();
+    const take = (line: string) => {
+      if (line === "") return;
+      tail.push(line);
+      if (tail.length > TAIL) tail.shift();
+      opts.onLog?.(line);
+    };
+    for await (const bytes of proc.stderr) {
+      const lines = (partial + decoder.decode(bytes as Uint8Array, { stream: true })).split(/\r\n|\r|\n/u);
+      partial = lines.pop() ?? "";
+      lines.forEach(take);
+    }
+    take(partial);
+  })();
 
   const writer = proc.stdin;
   for (const job of jobs) writer.write(`${JSON.stringify(job)}\n`);
@@ -162,7 +180,7 @@ export async function* streamJsonl(
   if (code !== 0 && !reportedFatal) {
     throw new CommandError(cmd, {
       code, stdout: "",
-      stderr: `sidecar exited ${code} without reporting a reason`,
+      stderr: `sidecar exited ${code} without reporting a reason${tail.length === 0 ? "" : `; last stderr:\n${tail.join("\n")}`}`,
     });
   }
 }
