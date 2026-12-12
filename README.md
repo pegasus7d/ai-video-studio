@@ -85,6 +85,11 @@ bun run ui:build && bun run ui     # http://127.0.0.1:4321
 Renders launched from the UI run as **detached child processes** followed through their
 log, so restarting the server does not kill a render in flight.
 
+When the editor agent takes a vague instruction ("the middle drags"), its turn
+**streams**: each tool call appears as it is chosen, a refusal shows its code with the
+next attempt beneath it, and a reload replays the same turn from the recorded calls
+([`docs/11-chat.md`](docs/11-chat.md)).
+
 ## Editing
 
 A render takes minutes; wanting one shot longer should not cost another one.
