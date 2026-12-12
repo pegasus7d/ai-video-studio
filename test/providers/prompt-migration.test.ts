@@ -52,7 +52,7 @@ describe("agents/shot-designer", () => {
     // always did. A trailing space would be invisible in review and would change
     // every hash downstream.
     const p = compose(loadPack("agents", "shot-designer").template, {
-      run: { facesRule: "", subject: "a test film" }, turn: { task: "1. x" },
+      run: { gestureRule: "", facesRule: "", subject: "a test film" }, turn: { task: "1. x" },
     });
     expect(p.system.startsWith(SHOTS_BASE)).toBe(true);
   });
@@ -60,7 +60,7 @@ describe("agents/shot-designer", () => {
   test("with faces avoided, the original instruction opens it unchanged", () => {
     const p = compose(loadPack("agents", "shot-designer").template, {
       run: {
-        facesRule: " No identifiable face is ever the subject. Frame people from behind, in " +
+        gestureRule: "", facesRule: " No identifiable face is ever the subject. Frame people from behind, in " +
           "silhouette, cropped at the shoulders, as hands or as a figure at distance — or " +
           "show the place and the objects instead of the person. Vary it: a run of empty " +
           "streets is as monotonous as a run of portraits.",
@@ -73,9 +73,9 @@ describe("agents/shot-designer", () => {
 
   test("the two instructions hash differently, so a run says which one it used", () => {
     const pack = loadPack("agents", "shot-designer").template;
-    const a = compose(pack, { run: { facesRule: "", subject: "s" }, turn: { task: "x" } });
+    const a = compose(pack, { run: { gestureRule: "", facesRule: "", subject: "s" }, turn: { task: "x" } });
     const b = compose(pack, {
-      run: { facesRule: " No identifiable face.", subject: "s" }, turn: { task: "x" },
+      run: { gestureRule: "", facesRule: " No identifiable face.", subject: "s" }, turn: { task: "x" },
     });
     expect(a.instructionHash).not.toBe(b.instructionHash);
   });

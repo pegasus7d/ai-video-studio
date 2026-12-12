@@ -325,6 +325,7 @@ IO but no provider.
 | `image` | `src/stages/image/schema.ts` | reserved |
 | `compose` | `src/stages/compose/schema.ts` | reserved |
 | `music` | `src/stages/music/schema.ts` | defined |
+| `lipsync` (`LipsyncIn`, `LipsyncOut`) | `src/stages/lipsync/schema.ts` — one beat's mouth track and the rig it is for (plan 07 S11) | defined |
 | `render` | `src/stages/render/schema.ts` | reserved |
 | `video` | `src/stages/video/schema.ts` | reserved |
 | `upscale` | `src/stages/upscale/schema.ts` | reserved |

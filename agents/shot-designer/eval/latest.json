@@ -1,6 +1,19 @@
 {
-  "packHash": "c3312d8eb5e95040ec5612809c47c4638069f2c09607c172a33ed2916d4d8fce",
-  "score": "14/14 clean (100%)",
-  "ran": "2026-12-11",
-  "note": "its own pack's prohibitions, over every recorded call; not a judgement of prose"
+  "packHash": "71bfd287a6be0dc7e0794c38ca4f669c23c6e36f8ed5e8768a1be9dbd38e27ed",
+  "score": "2/2 (100%)",
+  "ran": "2026-12-12",
+  "note": "its own pack's prohibitions, over every recorded call; not a judgement of prose",
+  "passed": 2,
+  "total": 2,
+  "runs": 1,
+  "min": 2,
+  "median": 2,
+  "max": 2,
+  "model": "qwen2.5:7b-instruct",
+  "wallMs": 259,
+  "remaining": [
+    "not a judgement of prose",
+    "2 recorded calls: a read-only copy of the main checkout's manifest on 2026-12-12 (the 14 of 2026-12-11 are no longer in it)",
+    "no call yet made with the gesture wording; with gestures off the instruction is byte-identical to the one measured"
+  ]
 }

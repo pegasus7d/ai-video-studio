@@ -1,0 +1,19 @@
+# A character explainer with no models: mock voice and pictures, the narrator drawn
+# by the browser renderer. Mock TTS is silence, so the mouth stays shut — this proves
+# the plumbing in seconds; `character` is the one that talks.
+id: mock-character
+
+route:
+  script: [fixture]
+  beats:  [naive]
+  tts:    [mock/tts]
+  stt:    [mock/stt]
+  image:  [mock/image]
+  video:  [none]
+  music: [none]
+  lipsync: [envelope/rms]
+  render: [browser/hyperframes]
+
+providers:
+  envelope/rms: { character: pip }
+  browser/hyperframes: { crf: 28, preset: ultrafast, scale: 0.5 }
