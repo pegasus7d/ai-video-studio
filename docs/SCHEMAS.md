@@ -257,8 +257,8 @@ here so the next person finds the owner instead of writing a second one.
 | `ClipCheck` | type | `src/shared/edit-check.ts` — a clip-op batch accepted with its film, or refused with a code | `ClipRefusalCode` | defined |
 | `ClipRefusalCode` | type | `src/shared/clip-apply.ts` — stable codes a clip op is refused with | — | defined |
 | `Range` / `Ranges` | type | `src/shared/clip-words.ts` — source ranges `cut_words` removes, or why it cannot | `Word` | defined |
-| `Baked` / `ParticleParams` / `PathPoint` | interface + type | `src/shared/bake/particles.ts` | the particle bake (S13, ADR 0025): followed point per frame + params in, positions per frame + layer per particle + first push out | defined |
-| `ClipAnalysis` | type | `src/shared/effects.ts` | per clip, the `landmarks`/`matte`/`camera` paths an `effect` binds to (`ComposeIn.analysis`) | defined |
+| `Baked` / `ParticleParams` / `PathPoint` / `Hands` | interface + type | `src/shared/bake/particles.ts` | the particle bake (S13, ADR 0025): followed point per frame + params in, positions per frame + layer per particle + first push out | defined |
+| `ClipAnalysis` | type | `src/shared/effects.ts` | per clip, the `landmarks`/`matte`/`camera` paths an `effect` binds to, and the clip's size as seen (where on the canvas it is drawn) (`ComposeIn.analysis`) | defined |
 | `M3` | type | `src/shared/camera-path.ts` | a 3×3 homography over fractions of the frame; what a `CameraPath` frame carries (S14) | defined |
 | `MatteCoverage` | interface | `src/shared/film-check/effects.ts` | `MatteOut` — fps + per-frame coverage, what `matte_flicker` reads | defined |
 | `JsonlOptions` / `SidecarEvent` | interface + union | `src/core/sidecar.ts` | — | defined |

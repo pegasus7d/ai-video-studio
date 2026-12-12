@@ -78,7 +78,7 @@ export function contextFor(opts: ContextOptions): ToolContext {
         runId,
         projectId: req.fromRun ?? runId,
         profileId: opts.profileId ?? req.profileId ?? "hybrid-fast",
-        formatId: opts.formatId ?? req.formatId ?? "long",
+        formatId: opts.formatId ?? req.formatId ?? "auto",
         fixtureDir: "fixtures/demo",
         minutes: opts.minutes ?? req.minutes ?? 4,
         stages: topoSort(allStages()).map((s) => s.kind),

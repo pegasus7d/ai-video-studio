@@ -20,7 +20,23 @@ import { LandmarksOut, MatteOut } from "@shared/tracks.ts";
  */
 export type ClipAnalysis = Readonly<Record<string, {
   readonly landmarks?: string | undefined; readonly matte?: string | undefined; readonly camera?: string | undefined;
+  readonly size?: { readonly width: number; readonly height: number } | undefined;
 }>>;
+
+/**
+ * Where a clip's footage is on the canvas: the rectangle a `contain` (or `blur`, which is
+ * contain over a blurred fill) puts it in. Tracks are fractions of the clip, so an effect
+ * drawn in this rectangle meets the hands where they are on screen and stays off the
+ * fill. ponytail: `cover` and unknown sizes get the whole canvas — the fold places base
+ * clips with `blur`, so an effect never lands on a cover clip today.
+ */
+export function clipRect(canvas: { width: number; height: number }, size: { width: number; height: number } | undefined,
+  fit: "cover" | "contain" | "blur"): { x: number; y: number; w: number; h: number } {
+  if (size === undefined || fit === "cover") return FULL;
+  const s = Math.min(canvas.width / size.width, canvas.height / size.height);
+  const [w, h] = [(size.width * s) / canvas.width, (size.height * s) / canvas.height];
+  return { x: (1 - w) / 2, y: (1 - h) / 2, w, h };
+}
 
 const FULL = { x: 0, y: 0, w: 1, h: 1 };
 const Z = 10;
@@ -51,7 +67,8 @@ export function withEffects(t: Timeline, clipOps: ReadonlyArray<ClipOp> | undefi
     }
     const startMs = shot.startMs + fx.fromMs;
     const durationMs = Math.min(Math.round(fx.seconds * 1000), shot.durationMs - fx.fromMs);
-    const at = { startMs, durationMs, frame: FULL, motion: [] };
+    const rect = clipRect(t.canvas, a.size, video.fit);
+    const at = { startMs, durationMs, frame: rect, motion: [] };
     const half = (layer: "behind" | "front" | undefined, z: number): Element => ({
       id: `effect-${i}${layer === undefined ? "" : `-${layer}`}`, kind: "block", blockId: fx.block, params: fx.params,
       sync: {}, tracks, tracksInMs: video.inMs + fx.fromMs, ...(layer === undefined ? {} : { layer }), z, ...at,
@@ -60,7 +77,8 @@ export function withEffects(t: Timeline, clipOps: ReadonlyArray<ClipOp> | undefi
     assets[`matte-${video.assetId}`] = a.matte;
     els.push(half("behind", Z), {
       id: `effect-${i}-person`, kind: "video", assetId: video.assetId, inMs: video.inMs + fx.fromMs, rate: video.rate,
-      fit: video.fit, keepAudio: false, matte: `matte-${video.assetId}`, z: Z + 1, ...at,
+      // Its box is the clip's own shape, so the mask, stretched to the box, lies on the picture.
+      fit: rect === FULL ? video.fit : "cover", keepAudio: false, matte: `matte-${video.assetId}`, z: Z + 1, ...at,
     }, half("front", Z + 2));
   }
 

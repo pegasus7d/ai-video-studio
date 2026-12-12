@@ -32,7 +32,8 @@ avs redo <stage> --from-run <id> [--set providers.<id>.<key>=<value> ...]
   --fetch          pre-download the weights the profile needs, so a first
                    render is a render and not a silent download
   --profile <id>   routing profile (default: base)
-  --format <id>    output shape    (default: demo)
+  --format <id>    output shape    (default: demo; with clips in video/, long or short by the
+                   first clip's shape; \`auto\` does the same and is long without clips)
   --topic <text>   overrides <fixtureDir>/topic.txt
   --minutes <n>    target length for the script stage (default: 1)
   --seed <n>       default: 0

@@ -67,6 +67,8 @@ script → beats → tts → stt → image → (lipsync) → compose → render
   (the clip's matte is drawn between them). The motion is a seeded, fixed-step bake of
   our own, so a frame renders the same every time; the block only draws it
   ([ADR 0025](docs/adr/0025-measurements-are-artifacts-effects-bind-by-code.md)).
+  The effect is drawn on the clip's own rectangle, so on a 16:9 clip in a 9:16 short it
+  stays on the footage, and every hand in view scatters it.
   With a camera path the stars stay put in the scene as the camera pans or shakes; a
   homography is not a 3D solve, so past strong parallax the path says `unresolved` and
   the stars hold still there, with a finding that says so.

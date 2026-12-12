@@ -7,6 +7,7 @@ import { outOf } from "@core/manifest.ts";
 import type { TimelineV2 } from "@core/timeline.ts";
 import { checkEffects } from "@shared/film-check/effects.ts";
 import type { FilmFinding } from "@shared/film-check/rules.ts";
+import { IngestOut } from "@stages/ingest/schema.ts";
 import { CameraOut, LandmarksOut, MatteOut } from "@shared/tracks.ts";
 
 /**
@@ -24,6 +25,10 @@ export function analysisOf(upstream: ReadonlyArray<Artifact>, artifactsDir: stri
     if (a.stage === "landmarks") {
       const o = outOf(a, LandmarksOut);
       if (o.measured > 0) clip(a).landmarks = relative(artifactsDir, o.tracksPath);
+    }
+    if (a.stage === "ingest") {
+      const o = outOf(a, IngestOut);
+      clip(a).size = { width: o.width, height: o.height };
     }
     if (a.stage === "camera") {
       const o = outOf(a, CameraOut);

@@ -67,7 +67,11 @@ Put images in a folder and point a profile at it; `fixtures/spiderman/images/` h
 README covering both routes.
 
 For `--profile footage`, put clips (`.mp4 .mov .m4v .webm`) in `<dir>/video/`; they play
-in name order. Nothing else in the directory is needed. The render's notes say how many
+in name order. Nothing else in the directory is needed. With no `--format` (or
+`--format auto`, which the chat sends) the film takes its first clip's shape: a 16:9
+clip makes a `long`, an upright phone clip a `short`; a named format always wins. A
+clip whose shape is not the canvas's is drawn whole over a blurred fill of itself
+(`fit: blur`, as the explainer's stills), never between black bars. The render's notes say how many
 frames were extracted and how long that took; extraction writes about 120 KB a frame at
 1080p into `runs/<id>/frames/`, scratch like the rest of `runs/`.
 
@@ -93,7 +97,10 @@ provider: `bun run scripts/experiments/track.ts` over `evals/track/` (see its RE
 On a measured footage film, an `effect` op (docs/10-editing.md) puts a reactive block on
 a clip: `star-particles` scatters from the hand and is drawn either side of the person
 (ADR 0025). Its motion is baked in `src/shared/bake/particles.ts` while the page is
-written, from the clip's hand track, and the page draws frame n of it. With a `camera`
+written, from the clip's hand track — every hand in view pushes — and the page draws
+frame n of it. Every layer of an effect is drawn in the clip's own rectangle on the
+canvas, so the stars sit on the footage (not the fill around it) and meet the hands
+where they are on screen; the person's matte is exact for the same reason. With a `camera`
 path the bake runs in the scene as seen when the effect starts — the hand carried into
 it, every frame carried back to the screen by the path — so the stars stay put as the
 camera moves; where the path is lost they hold their last place, and

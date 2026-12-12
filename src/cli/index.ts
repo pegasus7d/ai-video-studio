@@ -3,6 +3,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createDb } from "@core/db/client.ts";
 import { loadFormat, loadProfile } from "@core/config/load.ts";
+import { defaultFormat } from "@shared/footage-format.ts";
 import { runPipeline } from "@pipeline/run.ts";
 import { makeRunLog } from "@cli/run-log.ts";
 import { diagnose, fetchWeights } from "@cli/doctor.ts";
@@ -21,13 +22,8 @@ import { report } from "@cli/report.ts";
 async function main(argv: string[]): Promise<number> {
   const [command, ...tail] = argv;
 
-  if (command === "redo") {
-    return redoCommand(tail, parseFlags, report);
-  }
-
-  if (command === "check-film") {
-    return checkFilmCommand(parseFlags(tail));
-  }
+  if (command === "redo") return redoCommand(tail, parseFlags, report);
+  if (command === "check-film") return checkFilmCommand(parseFlags(tail));
 
   const agent = await agentVerb(command, tail);
   if (agent !== undefined) return agent;
@@ -100,7 +96,7 @@ async function main(argv: string[]): Promise<number> {
   const fixtureDir = resolve(target);
   const projectId = flags["project"] ?? fixtureDir.split("/").at(-1) ?? "demo";
   const profileId = flags["profile"] ?? "base";
-  const formatId = flags["format"] ?? "demo";
+  const formatId = await defaultFormat(fixtureDir, flags["format"], flags["format"] === "auto" ? "long" : "demo");
   const topic = flags["topic"] ?? (await readIfPresent(join(fixtureDir, "topic.txt"))) ?? projectId;
   // Optional reference material. Without it a local model invents history confidently.
   const sources = (await readIfPresent(join(fixtureDir, "sources.md"))) ?? "";
