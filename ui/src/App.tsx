@@ -12,6 +12,7 @@ import { useFrames } from "@/lib/use-frames";
 import { useRun } from "@/lib/use-run";
 import { EditorPage } from "@/pages/editor-page";
 import { ChatPage } from "@/pages/chat-page";
+import { threadFromHash } from "@/lib/use-thread";
 import type { RunView } from "@/lib/types";
 
 const PROFILES = [
@@ -94,7 +95,7 @@ export default function App() {
 
   // Chat is the product. The status page stays reachable at #/runs for a CLI-started
   // render, which the chat does not know about.
-  if (hash === "" || hash === "#/" || hash === "#/chat") return <ChatPage />;
+  if (hash === "" || hash === "#/" || hash === "#/chat" || threadFromHash(hash) !== undefined) return <ChatPage />;
 
   if (editing !== undefined) {
     return (

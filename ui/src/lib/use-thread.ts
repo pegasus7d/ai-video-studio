@@ -13,6 +13,13 @@ import type { Reply, Turn } from "@/lib/chat-types";
  */
 const OPEN_KEY = "avs.thread.open";
 
+/** Each chat has its own address (`#/t/<id>`), so a reload, a bookmark or a second
+ *  tab opens that chat; localStorage only covers a bare `/`. */
+export const threadHash = (id: string): string => `#/t/${id}`;
+export function threadFromHash(hash: string): string | undefined {
+  return /^#\/t\/([^/]+)$/u.exec(hash)?.[1];
+}
+
 export interface ThreadSummary {
   id: string;
   title: string;
@@ -50,8 +57,15 @@ function positionOf(turns: Turn[]): { runId?: string | undefined; head?: string 
 
 export function useThread(): UseThread {
   const [threadId, setThreadId] = useState<string | undefined>(
-    () => localStorage.getItem(OPEN_KEY) ?? undefined,
+    () => threadFromHash(window.location.hash) ?? localStorage.getItem(OPEN_KEY) ?? undefined,
   );
+
+  // A pasted link, or back/forward between chats, opens that chat.
+  useEffect(() => {
+    const on = (): void => { const id = threadFromHash(window.location.hash); if (id !== undefined) setThreadId(id); };
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [threads, setThreads] = useState<ThreadSummary[]>([]);
   const [position, setPos] = useState<{ runId?: string | undefined; head?: string | undefined }>({});
@@ -69,6 +83,9 @@ export function useThread(): UseThread {
   useEffect(() => {
     if (threadId === undefined) { setTurns([]); setPos({}); return; }
     localStorage.setItem(OPEN_KEY, threadId);
+    if (threadFromHash(window.location.hash) !== threadId && !window.location.hash.startsWith("#/runs/")) {
+      window.location.hash = threadHash(threadId);
+    }
     void fetch(`/api/threads/${threadId}/messages`)
       .then((r) => r.json() as Promise<{ messages: Array<{ role: string; payload: unknown }> }>)
       .then((b) => {
@@ -122,6 +139,7 @@ export function useThread(): UseThread {
       if (id === threadId) {
         localStorage.removeItem(OPEN_KEY);
         setThreadId(undefined);
+        history.replaceState(null, "", window.location.pathname);
       }
       void fetch(`/api/threads/${id}`, { method: "DELETE" })
         .then(refreshThreads).catch(refreshThreads);
