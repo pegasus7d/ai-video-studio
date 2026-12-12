@@ -77,7 +77,8 @@ export function list(): RunView[] {
 }
 
 /** Fold one pipeline event into the run's view, then fan it out to open pages. */
-export function apply(runId: string, event: RunEvent): void {
+/** `at`: when it happened — the log line's own time when rebuilding, so a restart keeps durations. */
+export function apply(runId: string, event: RunEvent, at = Date.now()): void {
   const run = runs.get(runId);
   if (run === undefined) return;
   const stage = run.stages.find((s) => s.stage === event.stage);
@@ -89,12 +90,12 @@ export function apply(runId: string, event: RunEvent): void {
         stage.providerId = event.providerId;
         stage.units = event.units;
         stage.reused = event.reused;
-        stage.startedAt = Date.now();
+        stage.startedAt = at;
         // A stage with nothing to compute is finished the moment it starts. Without
         // this it would sit on "running" forever and the page would look stuck.
         if (event.units === 0) {
           stage.status = "done";
-          stage.endedAt = Date.now();
+          stage.endedAt = at;
         }
         break;
       }
@@ -102,14 +103,14 @@ export function apply(runId: string, event: RunEvent): void {
         stage.completed += 1;
         if (stage.completed >= stage.units && stage.status === "running") {
           stage.status = "done";
-          stage.endedAt = Date.now();
+          stage.endedAt = at;
         }
         break;
       }
       case "unit:error": {
         stage.errors.push(`${event.unitId}: ${event.error}`);
         stage.status = "failed";
-        stage.endedAt = Date.now();
+        stage.endedAt = at;
         break;
       }
       case "stage:note": {
@@ -119,7 +120,7 @@ export function apply(runId: string, event: RunEvent): void {
       case "stage:skip": {
         stage.status = "skipped";
         stage.skipReason = event.reason;
-        stage.endedAt = Date.now();
+        stage.endedAt = at;
         break;
       }
     }
@@ -128,18 +129,18 @@ export function apply(runId: string, event: RunEvent): void {
   emit(runId, { kind: "event", event });
 }
 
-export function finish(runId: string, status: "done" | "failed", outputs: ReadonlyArray<string>): void {
+export function finish(runId: string, status: "done" | "failed", outputs: ReadonlyArray<string>, at = Date.now()): void {
   const run = runs.get(runId);
   if (run === undefined) return;
   run.status = status;
-  run.endedAt = Date.now();
+  run.endedAt = at;
   run.outputs.push(...outputs);
   // A stage still marked running when the pipeline stopped did not finish; saying so is
   // better than a spinner that never resolves.
   for (const stage of run.stages) {
     if (stage.status === "running") {
       stage.status = status === "done" ? "done" : "failed";
-      stage.endedAt = Date.now();
+      stage.endedAt = at;
     }
   }
   emit(runId, { kind: "end", status, outputs: [...outputs] });

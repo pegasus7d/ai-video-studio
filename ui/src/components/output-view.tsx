@@ -16,7 +16,7 @@ export function OutputView({ path }: { path: string }) {
   const name = path.replace(/^.*\//u, "");
 
   if (VIDEO.test(path)) {
-    return <video controls className="mt-5 w-full rounded-lg border border-border bg-black" src={href} />;
+    return <video controls className="mx-auto mt-5 block max-h-[80vh] max-w-full rounded-lg border border-border bg-black" src={href} />;
   }
   return (
     <Card className="mt-5 flex items-center gap-2.5 px-3 py-2.5 text-muted-foreground">

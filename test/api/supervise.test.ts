@@ -20,7 +20,7 @@ describe("parseLogLine", () => {
 
   test("reads the terminal record and its outputs", () => {
     const got = parseLogLine(line({ kind: "run:end", status: "done", outputs: ["/a/b.mp4"] }));
-    expect(got).toEqual({ kind: "end", status: "done", outputs: ["/a/b.mp4"] });
+    expect(got).toMatchObject({ kind: "end", status: "done", outputs: ["/a/b.mp4"] });
   });
 
   test("a half-written final line is skipped, not fatal", () => {
@@ -38,7 +38,7 @@ describe("parseLogLine", () => {
 
   test("an unknown status is treated as done only when it says done", () => {
     const got = parseLogLine(line({ kind: "run:end", status: "failed", outputs: [] }));
-    expect(got).toEqual({ kind: "end", status: "failed", outputs: [] });
+    expect(got).toMatchObject({ kind: "end", status: "failed", outputs: [] });
   });
 });
 

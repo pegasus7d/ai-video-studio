@@ -104,6 +104,15 @@ export function ChatTurn({ turn }: { turn: Turn }) {
   }
 }
 
+/**
+ * The stages worth a row. A stage this profile never routes (ingest on a narrated
+ * film, matte without footage) is skipped by design; six rows of "routed to none"
+ * buried the stages that ran.
+ */
+export function shownStages<T extends { status: string; skipReason?: string | undefined }>(stages: readonly T[]): T[] {
+  return stages.filter((s) => !(s.status === "skipped" && s.skipReason === "routed to none or unrouted"));
+}
+
 /** Live: subscribes to the run rather than snapshotting it. */
 function RunTurn({ runId, topic }: { runId: string; topic?: string | undefined }) {
   const run = useRun(runId);
@@ -123,7 +132,7 @@ function RunTurn({ runId, topic }: { runId: string; topic?: string | undefined }
           <Hero run={run} {...(frames.at(-1) !== undefined ? { poster: frames.at(-1)!.path } : {})} />
           <FrameGrid frames={frames} expected={expected} />
           <div className="flex flex-col gap-1">
-            {run.stages.map((s) => <StageRow key={s.stage} stage={s} />)}
+            {shownStages(run.stages).map((s) => <StageRow key={s.stage} stage={s} />)}
           </div>
         </>
       )}
