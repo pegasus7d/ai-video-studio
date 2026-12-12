@@ -15,6 +15,7 @@ import { withBlocks } from "@shared/overlays.ts";
 import { withEffects } from "@shared/effects.ts";
 import { analysisOf, effectFindings } from "@stages/compose/analysis.ts";
 import { checkDemo } from "@shared/film-check/demo.ts";
+import { checkNarrator } from "@shared/film-check/narrator.ts";
 import { ImageOut } from "@stages/image/schema.ts";
 import { MusicOut } from "@stages/music/schema.ts";
 import { SttOut } from "@stages/stt/schema.ts";
@@ -131,7 +132,7 @@ export default defineStage<"compose">({
         // ponytail: the Timeline rules read v1 (the still film, before narrator or blocks); a v2
         // film also gets the demo rules here, and pixels (S3) for the rest.
         const findings = [...(still === undefined ? [] : checkTimeline(still)),
-          ...(timeline.version === 2 ? [...checkDemo(timeline), ...effectFindings(timeline, u.input.analysis, ctx.artifactsDir)] : [])];
+          ...(timeline.version === 2 ? [...checkDemo(timeline), ...checkNarrator(timeline), ...effectFindings(timeline, u.input.analysis, ctx.artifactsDir)] : [])];
         for (const f of findings.slice(0, 8)) {
           ctx.report(u.unitId, `${f.level} ${f.rule} · ${f.message}`);
         }

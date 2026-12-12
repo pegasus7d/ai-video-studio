@@ -12,8 +12,9 @@ import type { ComposeInput } from "@stages/compose/build.ts";
  * a cut or retimed beat carries its mouth with it. A gesture starts on its beat's cue
  * word. A model picked the gesture's NAME; where it lands is code's.
  */
-// ponytail: one placement, low right, whatever the canvas; a `layout` per format when a vertical film wants one.
-const FRAME = { x: 0.7, y: 0.28, w: 0.28, h: 0.72 };
+// ponytail: one placement, low right, whatever the canvas; captions take the column left of it
+// (`caption-zone.ts`), on every shape. A `layout` per format when a vertical film wants more room.
+export const NARRATOR_FRAME = { x: 0.7, y: 0.28, w: 0.28, h: 0.72 };
 
 /** The first word of four letters or more: a cheap stand-in for the stressed word. */
 // ponytail: no stress model; the shot designer naming its cue word is the upgrade if this reads early.
@@ -45,7 +46,7 @@ export function withCharacter(still: TimelineV1, input: ComposeInput): Timeline 
     ...film,
     segments: [{ ...seg, overlays: [...seg.overlays, {
       id: "character", kind: "character", characterId: input.character,
-      startMs: 0, durationMs: seg.durationMs, z: 10, frame: FRAME,
+      startMs: 0, durationMs: seg.durationMs, z: 10, frame: NARRATOR_FRAME,
       gestures, mouth: mouth.filter(([ms]) => ms < seg.durationMs),
     }] }],
   });
