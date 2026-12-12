@@ -15,6 +15,9 @@ const ICON = {
   skipped: <MinusCircle className="h-3.5 w-3.5 text-muted-foreground/40" />,
 } as const;
 
+const isP0 = (note: string): boolean => note.startsWith("P0 ");
+
+
 function seconds(ms: number): string {
   return ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`;
 }
@@ -44,6 +47,8 @@ export function StageRow({ stage }: { stage: StageView }) {
     : Math.round((stage.completed / stage.units) * 100);
 
   const latest = stage.notes.at(-1);
+  // A P0 film finding is a fault in what shipped; a grey note among eight hid one.
+  const p0 = stage.notes.find(isP0);
   const counter = stage.units === 0
     ? `all ${stage.reused} reused`
     : `${stage.completed}/${stage.units}` + (stage.reused > 0 ? ` · ${stage.reused} reused` : "");
@@ -54,13 +59,14 @@ export function StageRow({ stage }: { stage: StageView }) {
   const headline =
     stage.status === "pending" ? "waiting"
     : stage.status === "skipped" ? (stage.skipReason ?? "skipped")
+    : stage.status === "done" && p0 !== undefined ? p0
     : stage.status === "done" && stage.notes.length > 0 && stage.startedAt !== undefined
       ? `thought for ${seconds((stage.endedAt ?? Date.now()) - stage.startedAt)}`
     : !open && stage.status === "running" && latest !== undefined ? latest
     : counter;
 
   const lines = [
-    ...stage.notes.map((text) => ({ text, bad: false })),
+    ...stage.notes.map((text) => ({ text, bad: isP0(text) })),
     ...stage.errors.map((text) => ({ text, bad: true })),
   ];
 
@@ -78,7 +84,8 @@ export function StageRow({ stage }: { stage: StageView }) {
             {stage.stage}
           </span>
           <span className={cn("flex-1 truncate",
-            !open && stage.status === "running" ? "text-foreground" : "text-muted-foreground")}>
+            headline === p0 ? "text-destructive"
+              : !open && stage.status === "running" ? "text-foreground" : "text-muted-foreground")}>
             {headline}
           </span>
           {stage.providerId !== "" && (

@@ -1,4 +1,5 @@
 import { parseInstruction, type ShotFacts } from "@shared/edit-parse.ts";
+import { reshapeIn, SHAPE_TRAILING, shapeIn, type Shape } from "@shared/shape-intent.ts";
 import type { NarratedOp as EditOp } from "@core/edits.ts";
 
 /**
@@ -29,7 +30,10 @@ export type Intent =
       minutes?: number;
       /** How many images, i.e. how many beats. Unset means one per sentence. */
       images?: number;
+      /** The shape the words ask for; `ask` when they contradict each other. */
+      format: Shape | "ask";
     }
+  | { kind: "reshape"; format: Shape }
   | { kind: "edit"; op: EditOp }
   | { kind: "render" }
   | { kind: "frames" }
@@ -44,7 +48,7 @@ const GENERATE = [
   /^\/run\s+(.+)$/iu,
   // Up to four modifier words between the article and the noun, so "a 10 second
   // animated reel" needs no new alternative every time someone adds an adjective.
-  /^(?:please\s+)?(?:make|create|generate|build)\s+(?:me\s+)?(?:a|an)?\s*(?:[\w-]+\s+){0,4}?(?:short|video|documentary|film|clip|animation|reel)s?\s*(?:with\s+[\w\s]*?)?\b(?:about|on|covering)\s+(.+)$/iu,
+  /^(?:please\s+)?(?:make|create|generate|build)\s+(?:me\s+)?(?:a|an)?\s*(?:[\w:-]+\s+){0,4}?(?:short|video|documentary|film|clip|animation|reel|tiktok|story|stories)s?\s*(?:with\s+[\w\s]*?)?\b(?:about|on|covering)\s+(.+)$/iu,
 ] as const;
 
 /**
@@ -103,7 +107,9 @@ function generateFrom(said: string, rawTopic: string): Intent {
   // A trailing "with three images" belongs to the brief, not the subject.
   const trailing = /\s+(?:with\s+)?(\d+|[a-z]+)\s+(?:images?|shots?|scenes?|pictures?)\s*$/iu
     .exec(rawTopic);
-  const topic = trailing === null ? rawTopic : rawTopic.slice(0, trailing.index).trim();
+  const counted = trailing === null ? rawTopic : rawTopic.slice(0, trailing.index).trim();
+  const shaped = SHAPE_TRAILING.exec(counted);
+  const topic = shaped === null ? counted : counted.slice(0, shaped.index).trim();
 
   const lengthIn = LENGTH.exec(prefix);
   const lengthValue = lengthIn === null ? undefined : numberIn(lengthIn[1] ?? "");
@@ -117,6 +123,7 @@ function generateFrom(said: string, rawTopic: string): Intent {
   return {
     kind: "generate", topic,
     animated: ANIMATED.test(prefix),
+    format: shapeIn(`${prefix} ${shaped?.[0] ?? ""}`),
     ...(minutes === undefined ? {} : { minutes }),
     ...(images === undefined ? {} : { images }),
   };
@@ -137,6 +144,9 @@ export function routeIntent(input: string, ctx: IntentContext): Intent {
   // Everything below acts on a run. Without one they are not those intents at all —
   // "render it" with nothing to render is a misunderstanding, not a command.
   if (!ctx.hasRun) return { kind: "unknown" };
+
+  const reshape = reshapeIn(t);
+  if (reshape !== undefined) return { kind: "reshape", format: reshape };
 
   if (CHECK.test(t)) return { kind: "check" };
   if (UNDO.test(t)) return { kind: "undo" };

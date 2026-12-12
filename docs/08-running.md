@@ -154,6 +154,12 @@ Two renders, frame by frame — after a renderer change, or to check a render re
 avs diff a.mp4 b.mp4 [--threshold 0.98] [--json]   # identical frames (framemd5), mean SSIM, differing frames as timed cells
 ```
 
+On a character film the Timeline check also runs `caption_over_narrator`: the caption
+column the composition draws (`composition/caption-zone.ts`) against the narrator's
+frame. Captions move to the free side by themselves, so it fires only when no readable
+column exists. A P0 finding turns the compose row red in the UI, with the finding as
+its header — it no longer ships as one grey note among eight.
+
 `check_film --source pixels` samples each caption line and each shot at 25/50/75 %;
 a fault seen at one sample is `info`, held across two it gates. `verify_render` fixes
 its expectation from the Timeline before reading the file, and always lists

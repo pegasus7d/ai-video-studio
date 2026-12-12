@@ -151,3 +151,12 @@ export function groupIntoLines(
 
   return joinUnreadable(lines, endings, maxWords, maxChars, opts);
 }
+
+/**
+ * A dark plate behind every caption line. A text shadow alone left captions unread over
+ * busy, bright or lettered pictures (run_mxkait9n). .75: a dimmed (.55 white) word over
+ * it still passes the pixel check's 3:1 on a white picture.
+ */
+export const CAPTION_BACKING =
+  "background: rgba(0,0,0,.75); padding: 0 .3em; border-radius: .15em; " +
+  "-webkit-box-decoration-break: clone; box-decoration-break: clone;";

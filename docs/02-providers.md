@@ -162,9 +162,9 @@ years".
 | Stage | Provider | Backend | RAM | Heavy | Quality | Version |
 |---|---|---|---|---|---|---|
 | `script` | `fixture` | fixture | — | no | 0.5 | 1.0.0 |
-| `script` | `ollama/qwen` | ollama | 4.8 GB | **yes** | 0.7 | 1.5.0 |
-| `beats` | `naive` | fixture | — | no | 0.4 | 1.0.0 |
-| `beats` | `ollama/qwen-beats` | ollama | 4.8 GB | **yes** | 0.7 | 1.3.0 |
+| `script` | `ollama/qwen` | ollama | 4.8 GB | **yes** | 0.7 | 1.6.0 |
+| `beats` | `naive` | fixture | — | no | 0.4 | 1.1.0 |
+| `beats` | `ollama/qwen-beats` | ollama | 4.8 GB | **yes** | 0.7 | 1.4.0 |
 | `tts` | `mlx/kokoro` | mlx | 0.6 GB | no | 0.75 | 1.0.0 |
 | `tts` | `mock/tts` | mock | — | no | 0.1 | 1.0.0 |
 | `stt` | `mlx/whisper-small` | mlx | 1.2 GB | no | 0.8 | 1.1.0 |
@@ -184,7 +184,7 @@ years".
 | `matte` | `mock/matte` | mock | — | no | 0.1 | 1.0.0 |
 | `matte` | `sam2/tiny` | python | 4.5 GB | **yes** | 0.8 | 1.1.0 |
 | `compose` | *(pure stage — no provider)* | — | — | — | — | — |
-| `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 2.1.0 |
+| `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 2.2.0 |
 | `render` | `ffmpeg/kenburns` | ffmpeg | 0.5 GB | no | 0.7 | 1.3.0 |
 | `render` | `mock/render` | mock | — | no | 0.1 | 1.1.0 |
 | `shots` | `ffmpeg/scene` | ffmpeg | — | no | 0.5 | 1.0.0 |

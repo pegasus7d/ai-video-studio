@@ -13,7 +13,7 @@ import { replyTo, type ChatContext } from "@api/chat-reply.ts";
 import { splitNotes } from "@shared/split-notes.ts";
 import { contextFor as toolContext } from "@api/tool-context.ts";
 import { shouldDirect } from "@api/editor-door.ts";
-import { doGenerate, doStage } from "@api/chat-actions.ts";
+import { decideFormat, doGenerate, doReshape, doStage } from "@api/chat-actions.ts";
 import { directorOf, startDirector } from "@api/run-director.ts";
 import { runTool } from "@core/tool-run.ts";
 import renderTool from "@tools/render.ts";
@@ -116,7 +116,7 @@ export function chat(): Hono {
           animated: reply.animated,
           ...(reply.images === undefined ? {} : { images: reply.images }),
           minutes: reply.minutes ?? Number(body["minutes"] ?? 4),
-          formatId: String(body["format"] ?? "long"),
+          formatId: await decideFormat(body["format"], reply.format, text),
           ...(typeof body["profile"] === "string" ? { profileId: body["profile"] } : {}),
           ...(sources === undefined ? {} : { sources }),
           ...(threadId === undefined ? {} : { threadId }),
@@ -126,6 +126,10 @@ export function chat(): Hono {
         return c.json(out.body, out.status);
       }
 
+      case "reshape": { // "make it vertical": the same film, the other shape
+        const out = await doReshape(db(), { runId: reply.runId, format: reply.format, threadId });
+        remember(out.body); return c.json(out.body, out.status);
+      }
       case "staged": {
         const out = await doStage({
           runId, shots: chatContext.shots, ops: reply.ops,

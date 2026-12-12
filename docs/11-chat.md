@@ -93,6 +93,18 @@ The whole brief is read from the one text box, deterministically, with no model
 | `make an **animated** video about X` | the browser renderer instead of ffmpeg |
 | `make a **10 second** reel about X` | 0.17 minutes; `reel` and `short` imply 30s |
 | `...**with three images**` | three beats, so three images |
+| `make a **YouTube Short** / **reel** / **tiktok** / **vertical** / **portrait** / **9:16** video / an **instagram story** about X` | format `short`, 1080×1920 |
+| `make a **landscape** / **16:9** / **youtube video** about X`, or no shape word | format `long`, 1920×1080 |
+| `make a video about X **in 9:16**` / `..., landscape` | the trailing shape clause is the brief's, not the topic's |
+| `make a **vertical landscape** video about X` | the words contradict: qwen picks, once (`shapeByModel`) |
+| `make it vertical` / `turn it into a reel` / `make it 16:9` (with a run) | a new run of the same topic, length, profile and notes in the other shape |
+
+The shape (`shared/shape-intent.ts`): an orientation word beats a platform word ("a
+landscape short" is landscape); an explicit `format` in the request beats both. The
+reply names the shape it chose — "making “X” · 9:16 vertical — say “make it landscape”
+to change" — so a wrong reading costs one message, not a render. A reshape is a fresh
+run, not an edit: the canvas is a run input and every picture is redrawn for it; staged
+edits and an asked image count do not carry over.
 
 Everything but the subject is read from the words BEFORE it, or from a trailing clause.
 "a video about the history of animation" is a film about animation made of stills, and

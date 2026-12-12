@@ -28,6 +28,8 @@ export const FilmRule = z.enum([
   "zoom_off_target", "cursor_size",
   // Over a footage film's effects and the tracks they follow (plan 07 S13; `film-check/effects.ts`).
   "effect_over_face", "track_unresolved", "matte_flicker",
+  // Over a character film's captions and narrator (`film-check/narrator.ts`).
+  "caption_over_narrator",
   // Needs IR v2. Reported as `info`, never as a fault, so the list stays honest
   // about what it cannot yet see.
   "monotone_seams", "nothing_new",

@@ -52,6 +52,11 @@ export type RecordCall = (call: {
   prompt: string; response: string; durationMs: number;
 }) => void;
 
+/** Asked of any video's subject — an explainer, a demo, a story — not only a history. */
+export const ERA_SYSTEM =
+  "You identify the historical period a video's subject belongs to, if it has one. " +
+  "Answer with a short phrase or with an empty string. Most subjects are empty.";
+
 export async function eraFor(
   topic: string, model: string, onCall?: RecordCall,
 ): Promise<string> {
@@ -60,9 +65,7 @@ export async function eraFor(
     const text = await chat({
       ...(onCall === undefined ? {} : { onCall }),
       model,
-      system:
-        "You identify the historical period a documentary subject belongs to. " +
-        "Answer with a short phrase or with an empty string. Most subjects are empty.",
+      system: ERA_SYSTEM,
       prompt: `Subject: ${topic}`,
       schema: SCHEMA,
       temperature: 0,

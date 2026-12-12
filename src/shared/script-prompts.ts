@@ -1,4 +1,5 @@
 import type { JsonSchema } from "@shared/ollama.ts";
+import { LENGTH_TOLERANCE } from "@shared/spoken-length.ts";
 
 /**
  * The outline ALLOCATES facts, it does not just name sections.
@@ -49,6 +50,22 @@ export function sentenceBrief(images: number | undefined): string {
     `image on screen, so each should describe something that can be pictured.`;
 }
 
+/** Roughly one section per 90 seconds, so sections stay short enough to stay coherent. */
+export function sectionCount(minutes: number): number {
+  return Math.max(2, Math.min(12, Math.round(minutes / 1.5)));
+}
+
+/** The outline request, for any kind of video. */
+export function outlinePrompt(o: {
+  topic: string; minutes: number; kind: string; sentences: number; grounding: string;
+}): string {
+  return `Outline a ${o.kind} about: ${o.topic}. Give a title and ` +
+    `${sectionCount(o.minutes)} sections that cover it in order. For each, give a ` +
+    `heading and the specific facts it covers. Every fact belongs to exactly ONE ` +
+    `section — split the material, do not let sections overlap.` +
+    sentenceBrief(o.sentences) + o.grounding;
+}
+
 /**
  * Prompt construction for LLM script providers. Pure string building, so it lives in
  * shared/ rather than beside the provider: two providers in one stage directory are
@@ -56,6 +73,8 @@ export function sentenceBrief(images: number | undefined): string {
  */
 export interface SectionPrompt {
   readonly title: string;
+  /** What kind of video, from `videoKind`: never assumed to be a documentary. */
+  readonly kind: string;
   readonly sections: ReadonlyArray<{ heading: string; covers: ReadonlyArray<string> }>;
   readonly index: number;
   readonly written: ReadonlyArray<string>;
@@ -91,16 +110,17 @@ export function sectionPrompt(p: SectionPrompt): string {
     ? "This is the final section; bring the story to a close."
     : `Later sections will cover: ${remaining.join("; ")}. Leave those to them.`;
 
-  return `Documentary: "${p.title}".\n\nFull outline:\n${plan}\n\n${covered}\n\n` +
+  const lo = Math.round(p.words * (1 - LENGTH_TOLERANCE));
+  const hi = Math.round(p.words * (1 + LENGTH_TOLERANCE));
+  return `A ${p.kind}: "${p.title}".\n\nFull outline:\n${plan}\n\n${covered}\n\n` +
     `${ahead}\n\nWrite only section ${p.index + 1}, "${p.sections[p.index]?.heading ?? ""}", ` +
     `covering ONLY the facts allocated to it above.\n\n` +
-    // A word QUOTA makes the model pad: given three facts and 150 words to fill, it
-    // invents the rest. Allocating facts per section cut repetition from 49% to 7% and
-    // immediately reintroduced invented detail, because the quota survived. A ceiling
-    // lets a thin section simply be short.
-    `Aim for at most ${p.words} words, and STOP once the allocated facts are told — a ` +
-    `short section is correct, padding is not. Add nothing beyond those facts.\n` +
-    `Return only the narration.${p.grounding}`;
+    // A target, not a ceiling: "at most N ... a short section is correct" gave a
+    // 1-minute request a 39 s film. The quota's old failure was padding with invented
+    // facts, so the room is filled by explaining the allocated ones more fully.
+    `Write about ${p.words} words (${lo}–${hi}); the length was asked for. If the ` +
+    `facts run short, explain them more fully — how, why, what it looks like — but ` +
+    `add no new facts.\nReturn only the narration.${p.grounding}`;
 }
 
 

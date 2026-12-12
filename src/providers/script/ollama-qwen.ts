@@ -1,13 +1,12 @@
 import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
 import { chat, evict, isUp, type JsonSchema } from "@shared/ollama.ts";
-import { outlineWithRetry } from "@shared/script-prompts.ts";
+import { outlinePrompt, outlineWithRetry, sectionCount } from "@shared/script-prompts.ts";
 import { writeSections } from "@shared/write-sections.ts";
 import { loadPack } from "@core/agent-pack.ts";
 import { compose } from "@core/prompt.ts";
-import { spokenLength } from "@shared/spoken-length.ts";
+import { LENGTH_TOLERANCE, videoKind, wordBudget } from "@shared/spoken-length.ts";
 import { fitToWords } from "@shared/fit-length.ts";
-import { sentenceBrief } from "@shared/script-prompts.ts";
 import { languageInstruction } from "@shared/voices.ts";
 import "@stages/script/schema.ts";
 
@@ -39,7 +38,7 @@ let loaded: string | undefined;
 
 export default defineProvider<"script", {
   model: string; temperature: number; wordsPerMinute: number; revise: boolean;
-  sentences: number;
+  sentences: number; genre: string;
 }>({
   meta: {
     id: "ollama/qwen", stage: "script", backend: "ollama",
@@ -55,17 +54,25 @@ export default defineProvider<"script", {
     // The accuracy argument for 14b still stands (docs/experiments.md), so this is a
     // headroom decision, not a quality one. Raise `model` in a profile when the machine
     // is otherwise idle and the take matters.
-    // 1.5.0: the script is asked for a SENTENCE COUNT when the brief names one,
+    // 1.6.0: no prompt assumes a documentary — the video's kind (length, `genre`)
+    // is a parameter — and the words are a TARGET with a band, at kokoro's
+    // measured rate, not a ceiling. 1.5.0: the script is asked for a SENTENCE COUNT when the brief names one,
     // and critique-and-revise is skipped on very short sections. 1.4.0: the word
     // budget binds — the script is trimmed at sentence boundaries, because a 7B
     // writes one length whatever the prompt asks, and a ten-second request
     // produced a thirty-eight second film.
-    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.5.0",
+    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.6.0",
   },
   params: z.strictObject({
     model: z.string().default("qwen2.5:7b-instruct"),
     temperature: z.number().min(0).max(2).default(0.8),
-    wordsPerMinute: z.number().positive().default(150),
+    /** Kokoro measured ~2.3 words a second on three real runs (docs/experiments.md). */
+    wordsPerMinute: z.number().positive().default(140),
+    /**
+     * What genre the video is — "how-to", "product demo", "documentary" — named in
+     * the prompts. Empty says only "video": a genre is the run's to give, never assumed.
+     */
+    genre: z.string().default(""),
     /** The critique-and-revise pass. Roughly doubles the time; skip it while iterating. */
     revise: z.boolean().default(true),
     /**
@@ -110,7 +117,9 @@ export default defineProvider<"script", {
     loaded = params.model;
     for (const unit of units) {
       try {
-        const words = Math.round(unit.input.targetMinutes * params.wordsPerMinute);
+        const minutes = unit.input.targetMinutes;
+        const kind = videoKind({ minutes, genre: params.genre });
+        const words = wordBudget(minutes, params.wordsPerMinute, sectionCount(minutes)).target;
         const sources = unit.input.sources.trim();
         // Grounding, when it is available. A model asked to recall history invents it;
         // a model asked to retell supplied history mostly does not.
@@ -135,20 +144,12 @@ export default defineProvider<"script", {
         ctx.report(unit.unitId, `outlining "${unit.input.topic}" (~${words} words)`);
         const outline = await outlineWithRetry(
           ask,
-          // Said the way a person would. The raw number produced "outline a
-          // 0.16666666666666666-minute narrated documentary", found by reading
-          // the debug trace of a real run.
-          `Outline a ${spokenLength(unit.input.targetMinutes)} narrated documentary about: ` +
-            `${unit.input.topic}. Give a title and ${sectionCount(unit.input.targetMinutes)} ` +
-            `sections that tell the story in order. For each, give a heading and the ` +
-            `specific facts it covers. Every fact belongs to exactly ONE section — split ` +
-            `the material, do not let sections overlap.` +
-            sentenceBrief(params.sentences) + grounding,
+          outlinePrompt({ topic: unit.input.topic, minutes, kind, sentences: params.sentences, grounding }),
           (msg) => ctx.report(unit.unitId, msg),
         );
 
         const parts = await writeSections({
-          title: outline.title, sections: outline.sections, words,
+          title: outline.title, kind, sections: outline.sections, words,
           grounding, language: lang, sources, topic: unit.input.topic,
           revise: params.revise,
           ask: (prompt, purpose) => ask(prompt, purpose),
@@ -158,7 +159,7 @@ export default defineProvider<"script", {
 
         yield {
           unitId: unit.unitId, ok: true, paths: [],
-          out: { title: outline.title.trim(), body: fitToWords(parts.join("\n\n"), words) },
+          out: { title: outline.title.trim(), body: fitToWords(parts.join("\n\n"), words, LENGTH_TOLERANCE) },
         };
       } catch (err) {
         yield { unitId: unit.unitId, ok: false, error: String(err) };
@@ -166,11 +167,6 @@ export default defineProvider<"script", {
     }
   },
 });
-
-/** Roughly one section per 90 seconds, so sections stay short enough to stay coherent. */
-function sectionCount(minutes: number): number {
-  return Math.max(2, Math.min(12, Math.round(minutes / 1.5)));
-}
 
 /** Models leak scaffolding however firmly you ask them not to. */
 function clean(text: string): string {
