@@ -36,7 +36,7 @@ describe("the pixel check in a real page", () => {
     const { findings } = await checkPixels(timeline, {
       dir,
       patch: (html) => html.replace("</style>",
-        "#cue-0 span { left: 0 !important; } #cue-0-w0 { width: 680px !important; left: -20px !important; }</style>"),
+        "#cue-0 span { left: 0 !important; } #cue-0-w0 { width: 680px !important; left: -20px !important; transform: none !important; }</style>"),
     });
     const f = findings.find((x) => x.rule === "text_clipped");
     expect(f).toBeDefined();
