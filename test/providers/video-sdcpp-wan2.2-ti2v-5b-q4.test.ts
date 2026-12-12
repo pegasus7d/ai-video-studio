@@ -22,13 +22,14 @@ for (const f of FILES) {
 const { path: ffmpeg } = await resolveFfmpeg();
 const argvFile = join(dir, "argv");
 const bin = join(dir, "sd-cli");
-// Writes the model's clip: 49 frames at 24 fps, wherever `-o` points.
+// Writes the model's clip: 49 frames at 24 fps, wherever `-o` points. Grey, since testsrc's
+// scrolling hues are a colour drift; recolour-me turns the hue on purpose.
 writeFileSync(bin, `#!/bin/sh
 printf '%s\\n' "$@" >> ${argvFile}
 echo "--" >> ${argvFile}
 case "$*" in *fail-me*) echo "ggml_metal: out of memory" >&2; exit 1;; esac
-src=testsrc=size=64x36:rate=24; vf=null
-case "$*" in *still-me*) src=color=c=gray:size=64x36:rate=24;; *morph-me*) vf=fade=t=in:st=0:n=49;; esac
+src=testsrc=size=64x36:rate=24; vf=hue=s=0
+case "$*" in *still-me*) src=color=c=gray:size=64x36:rate=24;; *morph-me*) vf=fade=t=in:st=0:n=49;; *recolour-me*) vf=hue=H=2*t;; esac
 while [ "$#" -gt 0 ]; do [ "$1" = "-o" ] && out="$2"; shift; done
 exec ${ffmpeg} -hide_banner -loglevel error -y -f lavfi -i "$src" -vf "$vf" -frames:v 49 "$out"
 `);
@@ -77,8 +78,8 @@ describe("sdcpp/wan2.2-ti2v-5b-q4", () => {
     expect(provider.weights).toBeUndefined();
   });
 
-  test("is version 2.3 (loop from frame 5, clip check) and leases 6 GB: the measured 5.0 GB peak at 480p with the tiny decoder, plus headroom", () => {
-    expect(provider.meta.version).toBe("2.3.0");
+  test("is version 2.4 (the clip check sees gentle motion and colour) and leases 6 GB: the measured 5.0 GB peak at 480p with the tiny decoder, plus headroom", () => {
+    expect(provider.meta.version).toBe("2.4.0");
     expect(provider.meta.ramGB).toBe(6);
   });
 
@@ -167,6 +168,12 @@ describe("sdcpp/wan2.2-ti2v-5b-q4", () => {
     const [r] = await run([unitOf("video-0006", 1920, 1080, "morph-me")]);
     expect(r).toMatchObject({ unitId: "video-0006", ok: false, declined: true });
     expect(notes.at(-1)).toBe("video-0006: the picture changed — still + camera move");
+  });
+
+  test("a clip whose colour turned is passed on: a lava going orange -> purple", async () => {
+    const [r] = await run([unitOf("video-0007", 1920, 1080, "recolour-me")]);
+    expect(r).toMatchObject({ unitId: "video-0007", ok: false, declined: true });
+    expect(notes.at(-1)).toBe("video-0007: the colour changed — still + camera move");
   });
 
   test("a clip is at most 73 frames (3 s): 97 cost 1212 s and broke the picture (i2v #7)", () => {
