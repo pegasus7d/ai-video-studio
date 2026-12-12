@@ -76,7 +76,7 @@ export default defineProvider<"beats", {
 }>({
   meta: {
     id: "ollama/qwen-beats", stage: "beats", backend: "ollama",
-    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.3.0", // 1.3.0: a gesture per line, when asked
+    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.4.0", // 1.4.0: never ask a picture for labels; 1.3.0: a gesture per line, when asked
   },
   params: z.strictObject({
     model: z.string().default("qwen2.5:7b-instruct"),

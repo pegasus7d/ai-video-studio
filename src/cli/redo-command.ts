@@ -6,6 +6,7 @@ import { runById, stageRunsFor } from "@core/manifest.ts";
 import { runPipeline, type RunEvent } from "@pipeline/run.ts";
 import { applyOverrides } from "@cli/redo.ts";
 import { makeRunLog } from "@cli/run-log.ts";
+import { withFixtureImages } from "@cli/fixture-assets.ts";
 import { Edits } from "@core/edits.ts";
 
 /**
@@ -74,6 +75,8 @@ export async function redoCommand(
   // and `script` recomputes on identical input.
   if (prior.fixtureDir !== "") {
     loaded.providers["fixture"] = { fixtureDir: prior.fixtureDir, ...loaded.providers["fixture"] };
+    // ...and the run's own images, as `avs run` does, or a redo of `image` loses them.
+    withFixtureImages(loaded.providers, prior.fixtureDir);
   }
   const profile = applyOverrides(loaded, sets);
   // --run-id lets a supervisor name the run before the process starts, so it knows

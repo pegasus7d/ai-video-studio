@@ -63,8 +63,19 @@ the 20-sentence `character` corpus and each gesture's onset in Chrome.
 
 A fixture directory may hold `topic.txt`, `script.txt` and `sources.md`. Source notes are
 hashed into the script unit, so editing them regenerates the script and nothing else.
-Put images in a folder and point a profile at it; `fixtures/spiderman/images/` has a
-README covering both routes.
+Photographs come from the run, not the profile: put them in `<dir>/images/` (or attach
+them in the chat, which lands them there) and every photo or reference directory in the
+profile points at them, for `avs redo` too. The general profiles (`hybrid`,
+`hybrid-fast`, `vertical`, `fast-animated`, `character`, `supplied`) name no folder of
+their own; with nothing attached, a hybrid film generates every image and its log says
+`no photos attached to this run`. Only `spiderman` keeps a fixed folder,
+`fixtures/spiderman/images/` (its profile's comments show both routes).
+
+Generated pictures carry no lettering. `mlx/flux2-klein` strips words that ask for it
+(labeled, diagram, chart, sign, caption, numbers...) from every prompt and adds `no
+text, no letters`; FLUX's output is then read by OCR and an image that reads two or
+more words is regenerated once with the next seed (`src/shared/no-text.ts`). A label a
+film needs is a motion-graphics block's job, set as real type.
 
 For `--profile footage`, put clips (`.mp4 .mov .m4v .webm`) in `<dir>/video/`; they play
 in name order. Nothing else in the directory is needed. The render's notes say how many
