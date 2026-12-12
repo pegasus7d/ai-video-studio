@@ -1,5 +1,9 @@
 import { blockIds, BlockManifest, loadBlock } from "@core/block.ts";
 import { contractProblems } from "@shared/composition/contract.ts";
+import { PARTICLE_READS } from "@shared/bake/particles.ts";
+
+/** The variables each bake reads besides the HTML (`src/shared/bake/`). */
+const BAKE_READS: Record<string, ReadonlyArray<string>> = { particles: PARTICLE_READS };
 
 /**
  * The gate for blocks (ADR 0022), the static half. A block is written by a person and
@@ -34,7 +38,8 @@ export function blockProblems(root: string): string[] {
     }
     if (!/<template>[\s\S]*<\/template>/u.test(html)) problems.push(`${id}: no <template>; the markup a block draws lives in one.`);
 
-    const read = new Set(READS.flatMap((re) => [...html.matchAll(re)].map((m) => m[1] as string)));
+    const read = new Set([...READS.flatMap((re) => [...html.matchAll(re)].map((m) => m[1] as string)),
+      ...(manifest.bake === undefined ? [] : BAKE_READS[manifest.bake] ?? [])]);
     const declared = new Set(Object.keys(manifest.variables));
     for (const name of read) {
       if (!declared.has(name)) problems.push(`${id}: reads "${name}", which block.yaml does not declare — no model can ever set it.`);

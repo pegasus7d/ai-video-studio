@@ -1,0 +1,22 @@
+id: star-particles
+title: Star particles
+description: A field of small stars over a clip of a person that scatters away from their hand when they reach into it, and drifts back; some stars sit behind the person, some in front. Placed with the `effect` op on a clip whose hands and matte were measured (analyze), never with `overlay`.
+tags: [vfx, particles, stars, sparkle, magic, reach, hand, footage, reactive]
+canvas: any
+duration: { min: 1, max: 30 }
+# The hand the stars run from: either hand's index fingertip, as measured by `landmarks`.
+follows:
+  hand: { of: hand.index, as: path }
+bake: particles
+sandwich: true
+variables:
+  count: { role: style, type: number, min: 20, max: 400, default: 120 }
+  # As a share of the frame: how close a hand must come before a star runs.
+  radius: { role: layout, type: number, min: 0.03, max: 0.4, default: 0.12 }
+  # Share of stars drawn in front of the person; the rest go behind them.
+  front: { role: layout, type: number, min: 0, max: 1, default: 0.5 }
+  seed: { role: style, type: number, min: 1, max: 99999, default: 1 }
+  color: { role: style, type: color, default: "#fff3c4" }
+  # Star size as a share of the frame's height.
+  size: { role: style, type: number, min: 0.002, max: 0.03, default: 0.008 }
+origin: "Ours (plan 07 §4.7, S13). The motion is baked by src/shared/bake/particles.ts; this file only draws frame n of it."

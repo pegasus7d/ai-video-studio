@@ -106,9 +106,9 @@ flowchart LR
   music["<b>music</b><br/>ffmpeg/bed"]
   ingest["<b>ingest</b><br/>ffmpeg/probe"]
   lipsync["<b>lipsync</b><br/>envelope/rms"]
+  landmarks["<b>landmarks</b><br/>mediapipe/tasks<br/>mock/landmarks"]
+  matte["<b>matte</b><br/>mediapipe/selfie<br/>mock/matte<br/>sam2/tiny (heavy 4.5GB)"]
   compose["<b>compose</b><br/>pure stage"]
-  landmarks["<b>landmarks</b><br/>mediapipe/tasks"]
-  matte["<b>matte</b><br/>mediapipe/selfie<br/>sam2/tiny (heavy 4.5GB)"]
   render["<b>render</b><br/>browser/hyperframes<br/>ffmpeg/kenburns<br/>mock/render"]
   shots["<b>shots</b><br/>ffmpeg/scene<br/>pyscenedetect/content"]
   script --> beats
@@ -119,6 +119,8 @@ flowchart LR
   tts --> music
   tts --> lipsync
   stt --> lipsync
+  ingest --> landmarks
+  ingest --> matte
   beats --> compose
   tts --> compose
   stt --> compose
@@ -126,8 +128,8 @@ flowchart LR
   music --> compose
   ingest --> compose
   lipsync --> compose
-  ingest --> landmarks
-  ingest --> matte
+  landmarks --> compose
+  matte --> compose
   compose --> render
   ingest --> shots
 ```
@@ -172,7 +174,7 @@ What the two renderers are for:
 | Motion | one Ken Burns push per shot, hard cuts | blur-swap transitions, eased moves, captions that rise |
 | Captions | burned by libass as a subtitle track | elements on the timeline, word by word |
 | Chosen by | the default | saying "animated" (`shared/intent.ts`) |
-| IR v2 | draws a v2 only when `requirements()` is empty; otherwise refuses, naming `browser/hyperframes` | draws elements, overlays, transitions, caption styles, trimmed audio, and video from extracted frames (ADR 0023); refuses blocks (S5) by name |
+| IR v2 | draws a v2 only when `requirements()` is empty; otherwise refuses, naming `browser/hyperframes` | draws elements, overlays, transitions, caption styles, trimmed audio, video from extracted frames (ADR 0023), blocks (ADR 0022), and a video drawn through a matte with baked particles either side of it (ADR 0025) |
 
 The browser path adopts the HyperFrames **composition contract** — every timed element is
 `class="clip"` with `data-start`/`data-duration`, one paused timeline per composition on

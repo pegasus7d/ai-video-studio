@@ -46,6 +46,21 @@ export const BlockManifest = z.strictObject({
   /** Named cues, default ms from the block's start; a Timeline may move them (`BlockElement.sync`). */
   syncPoints: z.record(z.string().regex(/^\w+$/u), z.number().int().nonnegative()).default({}),
   variables: z.record(z.string().regex(/^[a-zA-Z_]\w*$/u), BlockVariable),
+  /**
+   * What a reactive block reads from the footage under it (plan 07 §4.7, ADR 0025): a slot
+   * name to the measured thing it follows and in what shape. Compose resolves each to an
+   * analysis asset in `BlockElement.tracks`; an `effect` naming a clip without that track
+   * is refused. ponytail: hand points as a path only; `face`, `palms.gap`, `camera` and the
+   * `peak`/`away`/`gap` shapes when a block needs them (S14 brings `camera`).
+   */
+  follows: z.record(z.string().regex(/^\w+$/u), z.strictObject({
+    of: z.enum(["hand.index", "hand.L.index", "hand.R.index"]),
+    as: z.literal("path"),
+  })).default({}),
+  /** A pure function in `src/shared/bake/<name>.ts` run before the page exists; the block draws frame n of it. */
+  bake: z.enum(["particles"]).optional(),
+  /** Drawn either side of the person: its `behind` half under the clip's matte, its `front` half over it. */
+  sandwich: z.boolean().default(false),
   /** Where it was ported from and what changed, when it was (licence text in compositions/blocks/LICENSE.hyperframes). */
   origin: z.string().optional(),
 });
@@ -77,9 +92,19 @@ export function blockIds(root = BLOCKS_DIR): string[] {
  * film draws a block, so fixing a block re-renders the films that use it — a provider
  * version cannot know which block changed.
  */
-export function blockFilesHash(ids: ReadonlyArray<string>, root = BLOCKS_DIR): string {
-  return hashBytes([...new Set(ids)].sort().flatMap((id) =>
-    ["block.yaml", "block.html"].map((f) => `${id}/${f}\u0000${readFileSync(join(root, id, f), "utf8")}`)).join("\u0000"));
+export function blockFilesHash(ids: ReadonlyArray<string>, root = BLOCKS_DIR,
+  bakeSource = (name: string) => readFileSync(join("src", "shared", "bake", `${name}.ts`), "utf8")): string {
+  return hashBytes([...new Set(ids)].sort().flatMap((id) => {
+    const files = ["block.yaml", "block.html"].map((f) => `${id}/${f}\u0000${readFileSync(join(root, id, f), "utf8")}`);
+    // A bake is half of what the block draws, so its code keys the render too.
+    const bake = loadBlock(root, id).manifest.bake;
+    return bake === undefined ? files : [...files, `bake/${bake}\u0000${bakeSource(bake)}`];
+  }).join("\u0000"));
+}
+
+/** The analyses an effect with this block needs on its clip (plan 07 §4.7). */
+export function tracksNeeded(m: BlockManifest): Array<"landmarks" | "matte"> {
+  return [...(Object.keys(m.follows).length > 0 ? ["landmarks" as const] : []), ...(m.sandwich ? ["matte" as const] : [])];
 }
 
 /** The canvas as a block names it; anything else is "other" and only an `any` block fits. */

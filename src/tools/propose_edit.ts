@@ -6,6 +6,8 @@ import { defineTool, MANIFEST } from "@core/tool.ts";
 import { hashJson } from "@core/hash.ts";
 import { describeOp } from "@shared/describe-op.ts";
 import { checkOp } from "@shared/edit-check.ts";
+import { resolvedTracks } from "@shared/effects.ts";
+import { artifactsUsedBy } from "@core/manifest.ts";
 
 /**
  * Stage an edit against a film, validated before a row exists.
@@ -54,8 +56,11 @@ export default defineTool({
   run: ({ run, facts, ops, instruction, head }, ctx) => {
     // Every op is checked BEFORE any row is written: a half-applied proposal would
     // leave a history nobody asked for and an undo that steps through it.
+    // An effect is checked against the tracks the run measured (ADR 0025).
+    const film = ops.some((op) => op.op === "effect")
+      ? { tracks: resolvedTracks(artifactsUsedBy(createDb(ctx.dbPath ?? MANIFEST), run)) } : {};
     const refusals = ops
-      .map((op) => ({ op, refusal: checkOp(op, facts) }))
+      .map((op) => ({ op, refusal: checkOp(op, facts, film) }))
       .filter((r) => r.refusal !== undefined);
     if (refusals.length > 0) {
       throw new Error(

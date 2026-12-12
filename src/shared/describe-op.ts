@@ -30,6 +30,7 @@ const MOTION_WORDS: Record<string, string> = {
  */
 export function describeOp(op: EditOp): string {
   if (op.op === "overlay") return `${op.block} at ${op.at}s for ${op.seconds}s`;
+  if (op.op === "effect") return `${op.block} on clip ${op.clip} from ${op.fromMs / 1000}s for ${op.seconds}s`;
   const n = shotNumber(op.shot) ?? op.shot;
   switch (op.op) {
     case "retime": return `Shot ${n} runs ${op.seconds}s`;

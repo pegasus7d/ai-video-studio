@@ -25,6 +25,8 @@ export interface Placement {
   readonly inMs: number;
   readonly durationMs: number;
   readonly rate: number;
+  /** A grey mask video drawn as the picture's alpha (ADR 0025), on the clip's own clock. */
+  readonly matte?: string;
 }
 
 export interface Footage {
@@ -32,13 +34,16 @@ export interface Footage {
   readonly dir: string;
   /** Files extracted per placement, in the same order. */
   readonly counts: ReadonlyArray<number>;
+  /** Mask files per placement; 0 where it has no matte. A short matte holds its last frame, as a short clip does. */
+  readonly masks: ReadonlyArray<number>;
   readonly frames: number;
   readonly ms: number;
 }
 
 export function placements(t: TimelineV2): Placement[] {
   return t.segments.flatMap(placedElements).flatMap(({ element: e, atMs }) =>
-    e.kind === "video" ? [{ id: e.id, assetId: e.assetId, atMs, inMs: e.inMs, durationMs: e.durationMs, rate: e.rate }] : []);
+    e.kind === "video" ? [{ id: e.id, assetId: e.assetId, atMs, inMs: e.inMs, durationMs: e.durationMs, rate: e.rate,
+      ...(e.matte === undefined ? {} : { matte: e.matte }) }] : []);
 }
 
 /** Index into the placement's extracted frames, or undefined when it is off screen. */
@@ -50,7 +55,7 @@ export function sourceFrameAt(p: Placement, seconds: number, fps: number): numbe
 }
 
 const pad = (n: number): string => String(n).padStart(6, "0");
-const frameFile = (dir: string, i: number, k: number): string => join(dir, `v${i}`, `${pad(k)}.jpg`);
+const frameFile = (dir: string, i: number, k: number, kind = "v"): string => join(dir, `${kind}${i}`, `${pad(k)}.${kind === "m" ? "png" : "jpg"}`);
 
 /**
  * Only the range each element uses, at the render's width. Accurate seek (`-ss` before
@@ -66,18 +71,25 @@ export async function extractFootage(t: TimelineV2, pathOf: (assetId: string) =>
   const width = Math.max(2, Math.round((t.canvas.width * scale) / 2) * 2);
   const list = placements(t);
   const counts: number[] = [];
-  for (const [i, p] of list.entries()) {
-    const out = join(dir, `v${i}`);
+  const masks: number[] = [];
+  const extract = async (src: string, out: string, p: Placement, file: string) => {
     await mkdir(out, { recursive: true });
     await runOrThrow(ffmpeg, [
       "-y", "-hide_banner", "-loglevel", "error", "-nostdin",
-      "-ss", String(p.inMs / 1000), "-i", pathOf(p.assetId), "-t", String((p.durationMs * p.rate) / 1000),
-      "-an", "-vf", `fps=${fps},scale=${width}:-2`, "-q:v", "2", "-start_number", "0", join(out, "%06d.jpg"),
+      "-ss", String(p.inMs / 1000), "-i", src, "-t", String((p.durationMs * p.rate) / 1000),
+      "-an", "-vf", `fps=${fps},scale=${width}:-2`, "-q:v", "2", "-start_number", "0", join(out, file),
     ]);
+  };
+  for (const [i, p] of list.entries()) {
+    const out = join(dir, `v${i}`);
+    await extract(pathOf(p.assetId), out, p, "%06d.jpg");
+    // The matte at the same seek, rate and size, so mask frame k is picture frame k. PNG: an edge must not ring.
+    if (p.matte !== undefined) await extract(pathOf(p.matte), join(dir, `m${i}`), p, "%06d.png");
+    masks.push(p.matte === undefined ? 0 : (await readdir(join(dir, `m${i}`))).length);
     counts.push((await readdir(out)).length);
     if (counts[i] === 0) throw new Error(`no frames extracted for video ${p.id}: is ${p.inMs} ms inside the clip?`);
   }
-  return { placements: list, dir, counts, frames: counts.reduce((a, b) => a + b, 0), ms: Date.now() - started };
+  return { placements: list, dir, counts, masks, frames: counts.reduce((a, b) => a + b, 0), ms: Date.now() - started };
 }
 
 /** The page, with each video element showing its frame for the moment just seeked. */
@@ -86,25 +98,30 @@ export function withFootage(page: CompositionPage, footage: Footage, fps: number
   return {
     async seek(seconds) {
       await page.seek(seconds);
-      const swaps: Array<[string, string]> = [];
+      const swaps: Array<[string, string, string]> = [];
       for (const [i, p] of footage.placements.entries()) {
         const k = sourceFrameAt(p, seconds, fps);
         if (k === undefined) continue;
         // A clip shorter than its element holds its last frame rather than going blank.
-        const src = `file://${frameFile(footage.dir, i, Math.min(k, (footage.counts[i] ?? 1) - 1))}`;
+        const at = Math.min(k, (footage.counts[i] ?? 1) - 1);
+        const src = `file://${frameFile(footage.dir, i, at)}`;
         if (shown.get(i) === src) continue;
         shown.set(i, src);
-        swaps.push([p.id, src]);
+        swaps.push([p.id, src, p.matte === undefined ? "" : `file://${frameFile(footage.dir, i, Math.min(at, (footage.masks[i] ?? 1) - 1), "m")}`]);
       }
       if (swaps.length === 0) return;
       await page.evaluate(`(async () => {
         const swaps = ${JSON.stringify(swaps)};
         const els = [...document.querySelectorAll("[data-el]")];
-        await Promise.all(swaps.map(([id, src]) => {
+        await Promise.all(swaps.map(async ([id, src, mask]) => {
           const img = els.find((e) => e.getAttribute("data-el") === id)?.querySelector("img.vid");
           if (!img) throw new Error("no <img class=vid> for video " + id);
+          if (mask) {
+            const m = new Image(); m.src = mask; await m.decode();
+            img.style.maskImage = "url('" + mask + "')";
+          }
           img.src = src;
-          return img.decode();
+          await img.decode();
         }));
       })()`);
     },

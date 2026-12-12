@@ -5,7 +5,8 @@ import { escapeHtml, type CompositionOptions } from "@shared/composition.ts";
 import { groupIntoLines } from "@shared/composition/caption-lines.ts";
 import { captionTweens, elementTweens, shotTweens, type Placed, type ShotPlan } from "@shared/composition/v2-motion.ts";
 import { characterMarkup } from "@shared/composition/v2-character.ts";
-import { blockHead, blockMarkup, blockMounts, blocksFor } from "@shared/composition/v2-blocks.ts";
+import { blockHead, blockMarkup, blockMounts, blocksFor, paramsOf } from "@shared/composition/v2-blocks.ts";
+import { bakedFor, tracksReader } from "@shared/composition/v2-bake.ts";
 
 /**
  * Timeline v2 as a HyperFrames composition (ADR 0017, ADR 0018).
@@ -103,6 +104,9 @@ export function toCompositionV2(t: TimelineV2, opts: CompositionOptions): string
       .in { position: absolute; inset: 0; }
       .in img { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 0 0; }
       .fit-cover { object-fit: cover; } .fit-contain { object-fit: contain; }
+      /* The person of the matte sandwich: the clip through its grey mask (footage.ts sets it per frame).
+         ponytail: the mask spans the element box, exact when the clip has the canvas's aspect. */
+      .in img.matted { mask-mode: luminance; mask-size: 100% 100%; mask-repeat: no-repeat; -webkit-mask-size: 100% 100%; }
       .in img.bg { object-fit: cover; filter: blur(24px) brightness(.7); transform: scale(1.1); }
       .solid { position: absolute; inset: 0; }
       .text { margin: 0; height: 100%; display: flex; align-items: center; justify-content: center; text-align: center;
@@ -124,7 +128,8 @@ export function toCompositionV2(t: TimelineV2, opts: CompositionOptions): string
     </div>
     <script>
       window.__timelines = window.__timelines || {};
-      const timeline = gsap.timeline({ paused: true });${shotTweens(plans)}${elementTweens(placed, t.canvas)}${captionTweens(lines, style)}${blockMounts(placed, blocks)}
+      const timeline = gsap.timeline({ paused: true });${shotTweens(plans)}${elementTweens(placed, t.canvas)}${captionTweens(lines, style)}${blockMounts(placed, blocks, (e, b, ms) =>
+        bakedFor(e, b, paramsOf(e, b), ms, t.canvas.fps, tracksReader(opts.assetBase, t.assets)))}
       window.__timelines.main = timeline;
     </script>
   </body>
@@ -144,7 +149,7 @@ function content(e: Element, asset: (id: string) => string): string {
     }
     case "text": return `<p class="text ${e.role}">${escapeHtml(e.text)}</p>`;
     // Empty on purpose: the renderer puts the extracted frame in before each shot (footage.ts).
-    case "video": return `<img class="vid fit-${e.fit === "blur" ? "contain" : e.fit}" alt="" />`;
+    case "video": return `<img class="vid fit-${e.fit === "blur" ? "contain" : e.fit}${e.matte === undefined ? "" : " matted"}" alt="" />`;
     case "solid": return `<div class="solid" style="background:${e.color};opacity:${e.opacity}"></div>`;
     default: throw new Error(`toCompositionV2: cannot draw a ${e.kind} element`);
   }

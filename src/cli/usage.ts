@@ -5,7 +5,8 @@
  * of it that only grows: every command added writes a line here.
  */
 export const USAGE = `avs run <fixtureDir> [options]   (--profile footage: the clips in <fixtureDir>/video/, end to end;
-           --profile track: the same, each clip measured — cuts, hands, matte)
+           --profile track: the same, each clip measured — cuts, hands, matte;
+           --profile mock-track: made-up measurements, for the effect op in seconds)
 avs doctor [--profile <id>] [--fetch]
 avs trace  [--run <id>] [--project <id>] [--stage <kind>] [--unit <id>] [--failed] [--json]
            [--llm [--full]]   every LLM prompt and response, in order

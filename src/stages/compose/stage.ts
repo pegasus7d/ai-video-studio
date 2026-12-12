@@ -11,6 +11,8 @@ import { withCharacter } from "@stages/compose/character.ts";
 import { LipsyncOut } from "@stages/lipsync/schema.ts";
 import { checkTimeline } from "@shared/film-check/timeline.ts";
 import { withBlocks } from "@shared/overlays.ts";
+import { withEffects } from "@shared/effects.ts";
+import { analysisOf, effectFindings } from "@stages/compose/analysis.ts";
 import { checkDemo } from "@shared/film-check/demo.ts";
 import { ImageOut } from "@stages/image/schema.ts";
 import { MusicOut } from "@stages/music/schema.ts";
@@ -23,7 +25,7 @@ const indexOf = (unitId: string) => Number(unitId.split("-").at(-1));
 export default defineStage<"compose">({
   kind: "compose",
   pure: true,
-  upstream: ["beats", "tts", "stt", "image", "music", "ingest", "lipsync"],
+  upstream: ["beats", "tts", "stt", "image", "music", "ingest", "lipsync", "landmarks", "matte"],
   io: { in: ComposeIn, out: ComposeOut },
 
   async plan(upstream, ctx) {
@@ -38,7 +40,13 @@ export default defineStage<"compose">({
         assets[assetId] = relative(ctx.artifactsDir, o.clipPath);
         return { assetId, durationMs: o.durationMs, hasAudio: o.hasAudio };
       });
-      return [unit("compose-0000", { canvas: ctx.request.canvas, beats: [], assets, clips, leadInMs: 0, tailMs: 0 }, ctx.seed)];
+      // Edits and analysis only when a block or effect is placed, so a plain cut's input hash is what it was.
+      const { edits } = ctx.request;
+      const placed = edits.effects !== undefined || edits.overlays !== undefined || edits.titles !== undefined;
+      return [unit("compose-0000", {
+        canvas: ctx.request.canvas, beats: [], assets, clips, leadInMs: 0, tailMs: 0,
+        ...(placed ? { edits } : {}), ...(edits.effects === undefined ? {} : { analysis: analysisOf(upstream, ctx.artifactsDir) }),
+      }, ctx.seed)];
     }
     if (beatsArtifact === undefined) throw new Error("compose.plan: no beats artifact upstream, and no clips");
 
@@ -106,7 +114,7 @@ export default defineStage<"compose">({
         const still = clips === undefined ? buildTimeline(input) : undefined;
         const base = still === undefined ? buildFootage({ ...u.input, clips: clips! }) : withCharacter(still, input);
         // Blocks go on last, above a cursor they do not move; none, and this is the film it was.
-        const timeline = withBlocks(base, input.edits);
+        const timeline = withEffects(withBlocks(base, input.edits), input.edits, u.input.analysis);
         const timelinePath = ctx.artifactPath("compose", u.unitId, u.inputHash, "json");
         await mkdir(dirname(timelinePath), { recursive: true });
         await writeFile(timelinePath, JSON.stringify(timeline, null, 2));
@@ -119,7 +127,7 @@ export default defineStage<"compose">({
         // ponytail: the Timeline rules read v1 (the still film, before narrator or blocks); a v2
         // film also gets the demo rules here, and pixels (S3) for the rest.
         const findings = [...(still === undefined ? [] : checkTimeline(still)),
-          ...(timeline.version === 2 ? checkDemo(timeline) : [])];
+          ...(timeline.version === 2 ? [...checkDemo(timeline), ...effectFindings(timeline, u.input.analysis, ctx.artifactsDir)] : [])];
         for (const f of findings.slice(0, 8)) {
           ctx.report(u.unitId, `${f.level} ${f.rule} · ${f.message}`);
         }

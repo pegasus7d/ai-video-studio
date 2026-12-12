@@ -51,6 +51,17 @@ const OverlayPlacement = z.strictObject({
   params: BlockParams.default({}),
 });
 
+/** A reactive block on one clip of a footage film (plan 07 §4.7, ADR 0025). */
+const EffectPlacement = z.strictObject({
+  block: z.string().min(1),
+  /** The clip's number, as `read_tracks` lists it. */
+  clip: z.number().int().nonnegative(),
+  /** Clip time where it starts, and how long it runs. */
+  fromMs: z.number().int().nonnegative(),
+  seconds: z.number().positive().finite(),
+  params: BlockParams.default({}),
+});
+
 /**
  * One instruction, resolved to a shot.
  *
@@ -72,11 +83,12 @@ export const EditOp = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("motion"), shot: shotId, preset: z.enum(MOTION_NAMES) }),
   z.strictObject({ op: z.literal("level"), shot: shotId, gainDb: z.number().min(-60).max(12) }),
   z.strictObject({ op: z.literal("overlay"), ...OverlayPlacement.shape }),
+  z.strictObject({ op: z.literal("effect"), ...EffectPlacement.shape }),
   z.strictObject({ op: z.literal("title"), shot: shotId, text: z.string().min(1), as: z.enum(TITLE_NAMES).default("title-card") }),
 ]);
 export type EditOp = z.infer<typeof EditOp>;
-/** Every op that names a shot — all but `overlay`, which is placed in film time. */
-export type ShotOp = Exclude<EditOp, { op: "overlay" }>;
+/** Every op that names a shot — all but `overlay`, placed in film time, and `effect`, on a clip. */
+export type ShotOp = Exclude<EditOp, { op: "overlay" | "effect" }>;
 
 /** The folded document the pipeline reads. Hashed into compose's input. */
 export const Edits = z.strictObject({
@@ -95,6 +107,7 @@ export const Edits = z.strictObject({
   // here would move the artifactId of every film that has no block in it.
   overlays: z.array(OverlayPlacement).optional(),
   titles: z.record(shotId, z.strictObject({ text: z.string().min(1), as: z.enum(TITLE_NAMES) })).optional(),
+  effects: z.array(EffectPlacement).optional(),
 });
 export type Edits = z.infer<typeof Edits>;
 
@@ -110,10 +123,12 @@ export function foldLog(log: ReadonlyArray<EditOp>): Edits {
   const captions: Record<string, Record<string, { was: string; text: string }>> = {};
   const overlays: Array<z.infer<typeof OverlayPlacement>> = [];
   const titles: Record<string, { text: string; as: keyof typeof TITLE_AS }> = {};
+  const effects: Array<z.infer<typeof EffectPlacement>> = [];
 
   for (const op of log) {
     // Placed in film time, not on a shot: overlays stack in the order they were asked for.
     if (op.op === "overlay") { overlays.push({ block: op.block, at: op.at, seconds: op.seconds, params: op.params }); continue; }
+    if (op.op === "effect") { effects.push({ block: op.block, clip: op.clip, fromMs: op.fromMs, seconds: op.seconds, params: op.params }); continue; }
     const shot = (shots[op.shot] ??= {});
     switch (op.op) {
       case "retime": shot["seconds"] = op.seconds; break;
@@ -137,5 +152,6 @@ export function foldLog(log: ReadonlyArray<EditOp>): Edits {
     shots, captions,
     ...(overlays.length > 0 ? { overlays } : {}),
     ...(Object.keys(titles).length > 0 ? { titles } : {}),
+    ...(effects.length > 0 ? { effects } : {}),
   });
 }
