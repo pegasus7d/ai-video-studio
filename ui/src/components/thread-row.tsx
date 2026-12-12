@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { MessageSquare, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Bug, Link2, MessageSquare, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { shortTime } from "@/lib/thread-groups";
-import type { ThreadSummary } from "@/lib/use-thread";
+import { threadHash, type ThreadSummary } from "@/lib/use-thread";
 
 /**
  * One conversation in the rail, with the two things a person must be able to do
@@ -131,6 +131,13 @@ export function ThreadRow({
             onSelect={() => { setDraft(thread.title); setEditing(true); }}
           >
             <Pencil className="h-3 w-3" /> Rename
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => { void navigator.clipboard.writeText(`${window.location.origin}/${threadHash(thread.id)}`); }}>
+            <Link2 className="h-3 w-3" /> Copy link
+          </DropdownMenuItem>
+          {/* The same report as `avs chat`: every turn, every run, problems last. */}
+          <DropdownMenuItem onSelect={() => { window.open(`/api/threads/${thread.id}/debug?format=text`, "_blank"); }}>
+            <Bug className="h-3 w-3" /> Debug this chat
           </DropdownMenuItem>
           <DropdownMenuItem
             // The first press must NOT close the menu, or the question it asks

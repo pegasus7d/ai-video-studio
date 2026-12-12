@@ -7,6 +7,7 @@ import {
 } from "@core/thread-store.ts";
 import * as live from "@api/live.ts";
 import { gatherChat } from "@api/chat-debug.ts";
+import { renderChat } from "@cli/chat-report.ts";
 import { allStages } from "@core/registry.ts";
 import { topoSort } from "@pipeline/topo.ts";
 
@@ -74,7 +75,9 @@ export function threads(): Hono {
     const facts = await gatherChat(db(), c.req.param("id"), {
       runsRoot: "runs", stages: topoSort(allStages()).map((s) => s.kind),
     });
-    return facts === undefined ? c.json({ error: "no such thread" }, 404) : c.json(facts);
+    if (facts === undefined) return c.json({ error: "no such thread" }, 404);
+    // ?format=text: the report `avs chat` prints, so "Debug this chat" opens readable in a tab.
+    return c.req.query("format") === "text" ? c.body(renderChat(facts), 200, { "content-type": "text/plain; charset=utf-8" }) : c.json(facts);
   });
 
   return app;

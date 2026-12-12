@@ -101,18 +101,25 @@ script → beats → tts → stt → image → (lipsync) → compose → render
   on MLX (`mlx/liveportrait`, MIT code and weights) from the narration's own mouth track —
   head sway, blinks, lips. It sits square, low right, beside the captions on 16:9 and 9:16.
   Off by default until its batch eval passes; falls back to the drawn `pip`.
-- **video** — **image-to-video: motion inside the picture** ([ADR 0027](docs/adr/0027-image-to-video-wan22-ti2v.md), settings [ADR 0029](docs/adr/0029-i2v-sdcpp-wan-q4-tiny-decoder.md)).
+- **video** — **image-to-video: motion inside the picture** ([ADR 0027](docs/adr/0027-image-to-video-wan22-ti2v.md), settings [ADR 0029](docs/adr/0029-i2v-sdcpp-wan-q4-tiny-decoder.md), loop [ADR 0030](docs/adr/0030-i2v-loop-cinemagraph.md), quality [ADR 0031](docs/adr/0031-quality-plan-2.md)).
   Wan2.2-TI2V-5B as pre-quantized GGUF with the tiny `taew2_2` decoder through stable-diffusion.cpp
   (`sdcpp/wan2.2-ti2v-5b-q4`; weights Apache-2.0 + MIT, ~7.1 GB by `scripts/fetch-wan-gguf.sh`;
   sd.cpp MIT, by `scripts/build-sdcpp.sh`) turns a beat's still — generated or yours — into a
-  ~2 s 480p clip (~7.4 min on this M4) that starts on that still, played forward and back;
-  the still's camera move carries the rest of the shot. How much moves is yours to set:
+  ~2 s 480p clip (~6–9 min on this M4) with a **locked camera**, then makes it a **seamless
+  cinemagraph loop** (pops softened, flicker evened, colour matched to the still, tail crossfaded
+  into head, slowed 2× for long shots — never played backwards). The loop fills the **whole
+  shot** and the shot's camera move is drawn on it. **One clip per picture**: beats that reuse a
+  picture reuse its clip, consecutive ones merge into one shot. Before animating, qwen asks of
+  each picture's description whether something **moves on its own** (smoke, fire, water,
+  clouds, leaves…); after, a clip that barely moves or drifts is dropped — either way the shot
+  keeps its still and camera move. The motion prompt carries no event ("lifts off") and no
+  image look, since an event makes the model invent the scene after it. How much moves is yours to set:
   `--animate hero` (default — the opening shot), `all` (every shot) or `off`; in the chat,
   "animate everything", "no animation", "animate the opening", "animate shot 3" — and on a
   finished film that last one makes only that clip. Any shot the model cannot make keeps its
   still and camera move. Routed in the photo/generate profiles (`hybrid`, `hybrid-fast`,
   `fast-animated`, `vertical`, `supplied`, `character`, `presenter`); an animated film renders
-  in the browser. Time, memory and quality are pending its batch eval.
+  in the browser. Measured runs: [`docs/experiments.md`](docs/experiments.md).
 
 The prompts assume no genre: an explainer, a how-to, a demo or a story is narrated as
 asked, and `ollama/qwen`'s `genre` param names one when a profile wants it. A requested
@@ -148,10 +155,29 @@ bun run ui:build && bun run ui     # http://127.0.0.1:4321
 Renders launched from the UI run as **detached child processes** followed through their
 log, so restarting the server does not kill a render in flight.
 
+Every chat has its own address, `http://127.0.0.1:4321/#/t/<thread-id>`: reload, bookmark,
+back/forward or a second tab open that chat. A chat's **⋯** menu has **Copy link** and
+**Debug this chat**.
+
 When the editor agent takes a vague instruction ("the middle drags"), its turn
 **streams**: each tool call appears as it is chosen, a refusal shows its code with the
 next attempt beneath it, and a reload replays the same turn from the recorded calls
 ([`docs/11-chat.md`](docs/11-chat.md)).
+
+## Debugging a chat
+
+Paste a chat's link, or its `thr_…` id:
+
+```bash
+bun run src/cli/index.ts chat "http://127.0.0.1:4321/#/t/thr_…"   # or --json
+```
+
+One report from what was recorded: every turn (what was said, attachments, how the studio
+replied), every run the chat started (each stage's provider, counts, time, errors and notes,
+failed tool calls, the output file), and a **problems** section last — refused turns, failed or
+interrupted runs, stage errors, attachments that are not uploads of that chat, missing outputs.
+The same facts are `GET /api/threads/<id>/debug` (`?format=text` for the report). Deeper:
+`avs explain <run>`, `avs timeline --run <run>`, `runs/<run>/run.log`.
 
 ## Editing
 
@@ -225,9 +251,9 @@ Formats: `long` 1920×1080 · `short` 1080×1920 · `demo` 960×540.
 
 A channel's look is one file, `brands/<id>.yaml` — name, colours, faces (vendored OFL
 Poppins and Inter), caption style — named by a profile as `browser/hyperframes: { brand: <id> }`.
-The neutral kit's captions are **pills**: two to four Shorts-sized words in heavy outlined
-type, the word being spoken on a rounded purple pill; `pop` (the word turns purple and grows)
-and `plate` (a dark plate behind the line) are the other presets, and `bun run caption:preview`
+The neutral kit's captions are **white words, no box** (`pop`): two to four Shorts-sized words
+in heavy black-outlined type, the word being spoken growing to 110 %; `pill` (a rounded pill
+behind the spoken word) and `plate` (a dark plate behind the line) are the other presets, and `bun run caption:preview`
 burns all three onto real frames in seconds. On a 9:16 canvas they stay above a
 Short's bottom quarter and left of its button rail, and beside a narrator or presenter,
 never across it — on both render paths, from one layout: `browser/hyperframes` draws them,
