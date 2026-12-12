@@ -49,7 +49,7 @@ avs run <dir> --profile <id> --format <id> [--topic "..."] [--minutes n] [--seed
 | `vertical` | LLM | **photo or generated, per beat** | real, 9:16 with blurred fill |
 | `base` | LLM | FLUX | real |
 | `footage` | — | **your clips**, end to end, with their sound | browser, from extracted frames (ADR 0023) |
-| `track` | — | `footage`, plus each clip **measured**: cuts, hands + pose, a person matte, the camera's path (plan 07 §4.7) | browser, as `footage` |
+| `track` | — | `footage`, plus each clip **measured**: cuts, hands + pose, a person matte (the camera's path is off until its spike runs, plan 07 S14) | browser, as `footage` |
 | `mock-track` | — | `footage`, with **made-up** hands (one reach), a still ellipse for a matte and a slow pan for the camera — the `effect` path in seconds, no model | browser, as `footage` |
 | `mock-character` | fixture | mock | browser, with a drawn narrator — silent mock voice, so the mouth stays shut |
 | `character` | LLM | photo or generated | browser, with a narrator who talks and gestures (`lipsync: [envelope/rms]`) |
@@ -74,10 +74,15 @@ frames were extracted and how long that took; extraction writes about 120 KB a f
 `--profile track` runs the same film and adds the analysis stages: `shots`
 (`pyscenedetect/content`, else `ffmpeg/scene`), `landmarks` (`mediapipe/tasks`) and
 `matte` (`mediapipe/selfie`; `sam2/tiny` is routed second, as it measured 31–39 s a
-second of footage here, see `docs/experiments.md`) and `camera` (`opencv/planar`: ORB +
+second of footage here, see `docs/experiments.md`). Two more stages exist and no
+profile routes them yet: `camera` (`opencv/planar`: ORB +
 RANSAC homography per sampled frame against the shot's anchor, through keyframes, CPU
 only; a frame that does not fit one plane is `unresolved` with the reason, and the
-next steady stretch starts a new anchor). Each is one unit per clip, cached on the
+next steady stretch starts a new anchor; on once the `camera` spike row passes) and
+`depth` (`python/depth-anything-v2-small`, relative depth, 2.1 GB — its spike did not
+convince). Add `camera: [opencv/planar]` or `depth: [python/depth-anything-v2-small]`
+to a profile's `route` to run one; the spikes are `scripts/experiments/camera_spike.py`
+and `camera_depth_spike.py` (commands in `docs/experiments.md`). Each is one unit per clip, cached on the
 clip, so only the first run pays; `--set providers.mediapipe/tasks.fps=30` samples
 denser (the default is 15 a second, at 720p long edge). The `analyze` tool does the same
 for an existing footage run (`avs tool read_tracks '{}'` summarises the result). The

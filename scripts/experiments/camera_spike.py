@@ -10,6 +10,11 @@ Drift = per sampled frame, the worst of four quarter-points of the anchor frame 
 by the estimate against where the scene point truly is, as a share of the width.
 
   sidecars/.venv/bin/python -I scripts/experiments/camera_spike.py [--fps 15] [--json out.json]
+      [--real owner-07,owner-08,owner-09]
+
+`--real` adds `track` cases by id (their clip from evals/track/cases.json): with no
+background-point labels they report share locked, inliers and when it first let go —
+enough for the parallax half of the gate (it must go `unresolved`), not for drift.
 """
 from __future__ import annotations
 
@@ -119,6 +124,7 @@ def score(name: str, frames: list[np.ndarray], masks: list[np.ndarray] | None, t
         errs.append(e)
         worst_measured = max(worst_measured, e)
     measured = [r for r in res if r["status"] == "measured"]
+    fitted = [r for r in measured if "inlierRatio" in r]  # the anchor frame is itself, with no fit
     reasons = sorted({r["reason"] for r in res if r["status"] != "measured"})
     first_unresolved = next((i for i, r in enumerate(res) if r["status"] != "measured"), None)
     return {
@@ -126,8 +132,8 @@ def score(name: str, frames: list[np.ndarray], masks: list[np.ndarray] | None, t
         "firstUnresolvedS": None if first_unresolved is None else round(first_unresolved * step / fps, 2),
         "maxDriftOfWidth": round(worst_measured, 4) if truth is not None else None,
         "medianDriftOfWidth": round(float(np.median(errs)), 4) if errs else None,
-        "inlierRatio": [round(min(r["inlierRatio"] for r in measured), 3), round(float(np.median([r["inlierRatio"] for r in measured])), 3)] if measured else None,
-        "medianResidualPx": round(float(np.median([r["medianResidualPx"] for r in measured])), 2) if measured else None,
+        "inlierRatio": [round(min(r["inlierRatio"] for r in fitted), 3), round(float(np.median([r["inlierRatio"] for r in fitted])), 3)] if fitted else None,
+        "medianResidualPx": round(float(np.median([r["medianResidualPx"] for r in fitted])), 2) if fitted else None,
         "keyframes": sum(1 for r in res if r.get("keyframe")),
         "reasons": reasons, "secondsPerSecond": round(secs / (len(frames) / 30.0), 2),
     }
@@ -147,10 +153,14 @@ def main() -> None:
     if depth_png.exists():
         frames, mm, truth = parallax(wave[0], cv2.imread(str(depth_png), cv2.IMREAD_UNCHANGED), 30.0)
         rows.append(score("parallax", frames, None, truth, 30.0, step))
-    for clip in ("held-camera.mov", "juggling.mov"):
+    cases = {c["id"]: c for c in json.loads(Path("evals/track/cases.json").read_text())["cases"]}
+    real = ["held-camera", "juggling"]
+    if "--real" in sys.argv:
+        real += sys.argv[sys.argv.index("--real") + 1].split(",")
+    for cid in real:
         frames = [cv2.resize(f, (W, H)) if f.shape[1] > f.shape[0] else cv2.resize(f, (H * f.shape[1] // f.shape[0], H))
-                  for f in source(f"evals/track/clips/{clip}")]
-        rows.append(score(f"{clip} (real, no labels)", frames, None, None, 30.0, step))
+                  for f in source(f"evals/track/{cases[cid]['clip']}")]
+        rows.append(score(f"{cid} (real, no labels)", frames, None, None, 30.0, step))
     for r in rows:
         print(json.dumps(r))
     if "--json" in sys.argv:

@@ -25,6 +25,7 @@ import lipsyncStage from "@stages/lipsync/stage.ts";
 import landmarksStage from "@stages/landmarks/stage.ts";
 import matteStage from "@stages/matte/stage.ts";
 import composeStage from "@stages/compose/stage.ts";
+import depthStage from "@stages/depth/stage.ts";
 import renderStage from "@stages/render/stage.ts";
 import shotsStage from "@stages/shots/stage.ts";
 
@@ -52,6 +53,7 @@ import landmarksMockLandmarks from "@providers/landmarks/mock-landmarks.ts";
 import matteMediapipeSelfie from "@providers/matte/mediapipe-selfie.ts";
 import matteMockMatte from "@providers/matte/mock-matte.ts";
 import matteSam2Tiny from "@providers/matte/sam2-tiny.ts";
+import depthPythonDepthAnythingV2Small from "@providers/depth/python-depth-anything-v2-small.ts";
 import renderBrowserHyperframes from "@providers/render/browser-hyperframes.ts";
 import renderFfmpegKenburns from "@providers/render/ffmpeg-kenburns.ts";
 import renderMock from "@providers/render/mock.ts";
@@ -72,6 +74,7 @@ export const STAGES: ReadonlyArray<Stage<StageKind>> = [
   landmarksStage,
   matteStage,
   composeStage,
+  depthStage,
   renderStage,
   shotsStage,
 ];
@@ -101,6 +104,7 @@ export const PROVIDERS = [
   matteMediapipeSelfie,
   matteMockMatte,
   matteSam2Tiny,
+  depthPythonDepthAnythingV2Small,
   renderBrowserHyperframes,
   renderFfmpegKenburns,
   renderMock,

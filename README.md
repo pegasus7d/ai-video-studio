@@ -47,8 +47,9 @@ script → beats → tts → stt → image → (lipsync) → compose → render
 - **shots, landmarks, matte, camera** — for a footage project run under `--profile track` (or
   the `analyze` tool): each clip's cuts (PySceneDetect), its hands and body pose
   (MediaPipe Tasks) and a matte of the person (MediaPipe's selfie segmenter; SAM 2.1
-  tiny is there and far slower), and the camera's path (a planar homography per
-  frame, CPU OpenCV, no model), measured once per clip and cached, so restyling a film never re-measures
+  tiny is there and far slower), and — once a profile routes it, which `track` does
+  not yet, pending its spike — the camera's path (a planar homography per frame, CPU
+  OpenCV, no model), measured once per clip and cached, so restyling a film never re-measures
   it. A frame where no hand was found says so (`unresolved`) instead of guessing.
   `read_tracks` summarises them: when the hands are in view, when an arm reaches out,
   how much of the clip the camera was locked and where it was lost and why.

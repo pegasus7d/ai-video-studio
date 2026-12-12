@@ -369,5 +369,6 @@ IO but no provider.
 | `matte` (`MatteIn`, `MatteOut`) | `src/stages/matte/schema.ts` re-exports `src/shared/tracks.ts` — one clip in; a grey FFV1 mask video and per-frame coverage out (S12) | defined |
 | `TrackFrame`, `LandmarkTracks` | `src/shared/tracks.ts` — the file a `landmarks` artifact points at; an `unresolved` frame carries no hand, by refinement | defined |
 | `camera` (`CameraIn`, `CameraOut`) | `src/stages/camera/schema.ts` re-exports `src/shared/tracks.ts` — one clip in; the camera path file, share locked, load ms, peak GB out (S14) | defined |
+| `depth` (`DepthIn`, `DepthOut`) | `src/stages/depth/schema.ts` re-exports `src/shared/tracks.ts` — one clip in; a 16-bit grey FFV1 relative-depth video out, nearer brighter (S14; no profile routes it) | defined |
 | `CameraFrame`, `CameraPath` | `src/shared/tracks.ts` — the file a `camera` artifact points at: per sampled frame an anchor->frame homography in fractions of the frame, or `unresolved` with the reason, by refinement | defined |
 | `transcribe` | `src/stages/transcribe/schema.ts` — an ingested clip with sound in; its words, in source time, out (S7) | defined |

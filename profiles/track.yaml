@@ -11,8 +11,10 @@ route:
   # selfie is the default by measurement: SAM 2 tiny was 31-39x real time on this
   # machine against the <= 2x gate (docs/experiments.md, `track`). Name sam2/tiny to use it.
   matte: [mediapipe/selfie, sam2/tiny]
-  # A planar homography per frame, CPU OpenCV, no model (plan 07 S14, `camera` spike).
-  camera: [opencv/planar]
+  # The camera's path (plan 07 S14) is OFF until the `camera` spike has run: without it an
+  # effect is drawn in screen space and `track_unresolved` says so. The pending row in
+  # docs/experiments.md (`camera` spike) decides whether this line is uncommented.
+  # camera: [opencv/planar]
   script: [none]
   beats:  [none]
   tts:    [none]
