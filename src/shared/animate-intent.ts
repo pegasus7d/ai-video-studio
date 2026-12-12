@@ -35,8 +35,11 @@ export function levelIn(text: string): AnimateLevel | undefined {
 }
 
 /** "Rome, animate everything" / "the Nile with no animation": the clause, cut off the topic. */
-const CLAUSE = /(?:\s*[,;:—]\s*|\s+(?:with|and|but)\s+)([^,;:—]+)$/iu;
-export function withoutAnimateClause(topic: string): { topic: string; level?: AnimateLevel } {
+// A second sentence counts as a clause ("Rome. Animate every shot."), but only a stop
+// followed by a space, so "Node.js" stays whole. Trailing stops are not part of the clause.
+const CLAUSE = /(?:\s*[,;:—]\s*|[.!?]\s+|\s+(?:with|and|but)\s+)([^,;:—.!?]+)$/iu;
+export function withoutAnimateClause(raw: string): { topic: string; level?: AnimateLevel } {
+  const topic = raw.replace(/[.!?\s]+$/u, "");
   const m = CLAUSE.exec(topic);
   const level = m === null ? undefined : levelIn(m[1] ?? "");
   return m === null || level === undefined ? { topic } : { topic: topic.slice(0, m.index).trim(), level };
