@@ -1,6 +1,6 @@
 import type { Segment } from "@core/timeline.ts";
-import { kenBurnsTransform } from "@shared/composition/transform.ts";
-import type { CaptionLine } from "@shared/composition/caption-lines.ts";
+import { kenBurnsTransform, tweenableTransform } from "@shared/composition/transform.ts";
+import { pillTweens, type CaptionLine } from "@shared/composition/caption-lines.ts";
 
 /**
  * What moves, and how — the half of a composition that makes a browser worth
@@ -32,9 +32,11 @@ const same = (a: { x: number; y: number; w: number; h: number }, b: typeof a): b
 
 export function motionScript(
   seg: Segment, motion: "none" | "standard", lines: ReadonlyArray<CaptionLine>,
+  /** Pill captions (the brand kit's): the spoken word on this colour instead of lit. */
+  pill?: string,
 ): { tweens: string; cueTweens: string; lookTweens: string } {
   const moving = motion !== "none";
-  const ease = moving ? "power2.inOut" : "none";
+  const ease = moving ? "inOutCubic" : "linear";
 
   const tweens = seg.shots.map((s, i) => {
     const startMs = s.startMs;
@@ -51,30 +53,31 @@ export function motionScript(
     // be a different decision than the one asked for.
     const arrive = !moving || i === 0
       ? `
-      timeline.set("#${s.id} img", { autoAlpha: 1, filter: "none" }, ${start});`
+      timeline.set("#${s.id} .pic", { opacity: 1, visibility: "visible"${moving ? `, filter: "blur(0px)"` : ""} }, ${start});`
       : `
-      timeline.fromTo("#${s.id} img",
-        { autoAlpha: 0, filter: "blur(${SWAP.blurPx}px)" },
-        { autoAlpha: 1, filter: "blur(0px)", duration: ${SWAP.inS}, ease: "power3.out" },
+      timeline.set("#${s.id} .pic", { visibility: "visible" }, ${secs(startMs - SWAP.inS * 1000)});
+      timeline.fromTo("#${s.id} .pic",
+        { opacity: 0, filter: "blur(${SWAP.blurPx}px)" },
+        { opacity: 1, filter: "blur(0px)", duration: ${SWAP.inS}, ease: "outQuart" },
         ${secs(startMs - SWAP.inS * 1000)});`;
 
     const isLast = i === seg.shots.length - 1;
     const leave = !moving || isLast
       ? `
-      timeline.set("#${s.id} img", { autoAlpha: 0 }, ${end});`
+      timeline.set("#${s.id} .pic", { opacity: 0, visibility: "hidden" }, ${end});`
       : `
-      timeline.to("#${s.id} img",
-        { autoAlpha: 0, filter: "blur(${SWAP.blurPx}px)", duration: ${SWAP.outS}, ease: "power2.in" },
+      timeline.to("#${s.id} .pic",
+        { opacity: 0, filter: "blur(${SWAP.blurPx}px)", duration: ${SWAP.outS}, ease: "inCubic" },
         ${secs(endMs - SWAP.outS * 1000)});
-      timeline.set("#${s.id} img", { autoAlpha: 0 }, ${end});`;
+      timeline.set("#${s.id} .pic", { opacity: 0, visibility: "hidden" }, ${end});`;
 
     const move = same(s.from, s.to)
       ? `
-      timeline.set("#${s.id} img", { transform: "${kenBurnsTransform(s.from)}" }, ${start});`
+      timeline.set("#${s.id} .kb", { transform: "${kenBurnsTransform(s.from)}" }, ${start});`
       : `
-      timeline.fromTo("#${s.id} img",
-        { transform: "${kenBurnsTransform(s.from)}" },
-        { transform: "${kenBurnsTransform(s.to)}", duration: ${secs(s.durationMs)}, ease: "${ease}" },
+      timeline.fromTo("#${s.id} .kb",
+        { transform: "${tweenableTransform(s.from)}" },
+        { transform: "${tweenableTransform(s.to)}", duration: ${secs(s.durationMs)}, ease: "${ease}" },
         ${start});`;
 
     return `${move}${arrive}${leave}`;
@@ -88,14 +91,15 @@ export function motionScript(
   const cueTweens = lines.map((line, i) => {
     const show = moving
       ? `
+      timeline.set("#cue-${i} span", { visibility: "visible" }, ${secs(line.startMs)});
       timeline.fromTo("#cue-${i} span",
-        { autoAlpha: 0, y: 14 },
-        { autoAlpha: 1, y: 0, duration: 0.13, ease: "power3.out" },
+        { opacity: 0, y: 14 },
+        { opacity: 1, y: 0, duration: 0.13, ease: "outQuart" },
         ${secs(line.startMs)});`
       : `
-      timeline.set("#cue-${i} span", { autoAlpha: 1 }, ${secs(line.startMs)});`;
+      timeline.set("#cue-${i} span", { opacity: 1, visibility: "visible" }, ${secs(line.startMs)});`;
 
-    const words = line.words.map((w, j) => {
+    const words = pill !== undefined ? "" : line.words.map((w, j) => {
       const lit = `
       timeline.set("#cue-${i}-w${j}", { color: "#ffffff" }, ${secs(w.startMs)});`;
       // Back to the resting colour when the next word takes over, so exactly one
@@ -106,8 +110,8 @@ export function motionScript(
     }).join("");
 
     return `${show}${words}
-      timeline.set("#cue-${i} span", { autoAlpha: 0 }, ${secs(line.endMs)});`;
-  }).join("");
+      timeline.set("#cue-${i} span", { opacity: 0, visibility: "hidden" }, ${secs(line.endMs)});`;
+  }).join("") + (pill === undefined ? "" : pillTweens(lines, pill));
 
 
   // Grain, stepped from the TIMELINE rather than by a CSS animation.

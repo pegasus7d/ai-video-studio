@@ -1,0 +1,25 @@
+<!-- brand-plate. Ours (see block.yaml `origin`). A top corner only: the bottom is the
+     captions' (blocks:check), and a Short's buttons sit low on the right. -->
+<template>
+  <div class="bp">
+    <div class="bp-plate" data-var="label"></div>
+  </div>
+</template>
+<style>
+  .bp { position: absolute; inset: 0; container-type: size; }
+  .bp-plate { position: absolute; top: 6cqh; right: 4cqw; padding: 1cqmin 2.4cqmin; border-radius: 99cqmin; white-space: nowrap;
+              font: var(--brand-heading-weight, 700) 3.2cqmin var(--brand-heading-font, ui-sans-serif, sans-serif);
+              background: var(--brand-paper, #fff); color: var(--brand-ink, #111827); box-shadow: 0 .6cqmin 2cqmin rgba(0, 0, 0, .18); }
+  .bp-plate.tl { right: auto; left: 4cqw; }
+</style>
+<script>
+  window.__blocks = window.__blocks || {};
+  window.__blocks["brand-plate"] = function (tl, host, p, at, dur, s) {
+    var plate = host.querySelector(".bp-plate");
+    // Empty: the channel's own name, from the brand kit the page was drawn with.
+    if (p.label === "") plate.textContent = (window.__brand && window.__brand.name) || "";
+    if (p.corner === "tl") plate.classList.add("tl");
+    tl.fromTo(plate, { opacity: 0, y: "-1cqmin" }, { opacity: 1, y: "0cqmin", duration: 0.35, ease: "outCubic" }, s.in);
+    tl.to(plate, { opacity: 0, duration: 0.3, ease: "inCubic" }, Math.max(s.in + 0.5, at + dur - 0.3));
+  };
+</script>

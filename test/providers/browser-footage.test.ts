@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { TimelineV2 } from "@core/timeline.ts";
@@ -8,6 +8,7 @@ import { toCompositionV2 } from "@shared/composition/v2.ts";
 import { findChrome, openComposition } from "@shared/browser-page.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
 import { extractFootage, placements, sourceFrameAt, withFootage } from "@shared/footage.ts";
+import { vendorRuntime } from "@shared/composition/stage.ts";
 
 /**
  * A video element in the browser renderer (plan 07 §4.4, S6): Chrome never seeks the
@@ -62,8 +63,7 @@ describe("browser/hyperframes draws a video element from extracted frames", () =
     await runOrThrow(ffmpeg, ["-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i",
       "color=black:s=320x180:r=30:d=3,format=rgb24,geq=r='mod(N,16)*16+8':g='mod(floor(N/16),16)*16+8':b=128",
       "-c:v", "libx264", "-crf", "12", "-pix_fmt", "yuv420p", join(dir, "clip.mp4")]);
-    mkdirSync(join(dir, "vendor"));
-    copyFileSync(join(process.cwd(), "node_modules", "gsap", "dist", "gsap.min.js"), join(dir, "vendor", "gsap.min.js"));
+    vendorRuntime(dir);
     const t = film();
     writeFileSync(join(dir, "index.html"), toCompositionV2(t, { assetBase: `file://${dir}` }));
 
@@ -91,8 +91,7 @@ describe("a 16:9 clip on a 9:16 canvas (owner, S14 V3)", () => {
     const dir = mkdtempSync(join(tmpdir(), "avs-footage-blur-"));
     await runOrThrow(ffmpeg, ["-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "color=0xff8000:s=320x180:r=30:d=1",
       "-c:v", "libx264", "-pix_fmt", "yuv420p", join(dir, "clip.mp4")]);
-    mkdirSync(join(dir, "vendor"));
-    copyFileSync(join(process.cwd(), "node_modules", "gsap", "dist", "gsap.min.js"), join(dir, "vendor", "gsap.min.js"));
+    vendorRuntime(dir);
     const top = async (fit: "contain" | "blur") => {
       const t = TimelineV2.parse({
         version: 2, canvas: { width: 180, height: 320, fps: 30 }, assets: { clip: "clip.mp4" },

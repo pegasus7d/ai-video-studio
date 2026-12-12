@@ -11,7 +11,7 @@ import { solidPng } from "@shared/png.ts";
  * Corpus `pixels` (plan 07 §3.2, slice S3): 20 compositions with one seeded fault
  * (four each of clipped caption, text off frame, overlap, low contrast, blank span)
  * and 10 clean. A fault is caught when its rule is reported above `info`; a false
- * alarm is any finding above `info` on a clean film. Seeds that GSAP restyles inline
+ * alarm is any finding above `info` on a clean film. Seeds that the timeline restyles inline
  * (word colour, image opacity) need `!important`, or the fault is never drawn. Baseline: today's Timeline
  * check on the same films, which never opens the page.
  *
@@ -54,7 +54,7 @@ export const CASES: ReadonlyArray<Case> = [
   { name: "blank-missing-image", want: "blank_span", image: "missing", firstOnly: true },
   { name: "blank-hidden-shot", want: "blank_span", css: "#shot-0001 img{display:none}", firstOnly: true },
   { name: "blank-transparent", want: "blank_span", css: "#shot-0001 img{opacity:0!important}", firstOnly: true },
-  { name: "blank-all-hidden", want: "blank_span", css: ".clip img{visibility:hidden!important}", firstOnly: true },
+  { name: "blank-all-hidden", want: "blank_span", css: ".clip .pic{visibility:hidden!important}", firstOnly: true },
   { name: "clean-default" },
   { name: "clean-short-words", words: ["yes", "no"] },
   { name: "clean-two-lines", words: ["the lighthouse keeper walked", "out into the storm at night"] },

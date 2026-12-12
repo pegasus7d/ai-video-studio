@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { toComposition, unsupported } from "@shared/composition.ts";
+import { toComposition } from "@shared/composition.ts";
+import { unsupported } from "@shared/composition/unsupported.ts";
 import { contractProblems } from "@shared/composition/contract.ts";
 import { TimelineV1 } from "@core/timeline.ts";
 
@@ -57,13 +58,13 @@ describe("the composition it emits", () => {
     expect(html).toContain("/assets/a.png");
   });
 
-  test("registers a paused GSAP timeline under the composition id", () => {
+  test("registers the page's paused timeline under the composition id", () => {
     expect(html).toContain("window.__timelines");
-    expect(html).toContain("paused: true");
+    expect(html).toContain("window.__timeline()");
   });
 
   test("Ken Burns becomes a tween, so motion survives the translation", () => {
-    expect(html).toContain("gsap");
+    expect(html).toContain("timeline.fromTo");
     expect(html).toMatch(/scale|transform/u);
   });
 
@@ -71,8 +72,8 @@ describe("the composition it emits", () => {
     // shot-0001's from and to are identical, so its transform is set once and
     // never tweened. It may still have an arrival tween — a shot that does not
     // move can still dissolve in, and that is a transition, not a move.
-    expect(html).toContain('timeline.set("#shot-0001 img", { transform:');
-    expect(html).not.toMatch(/fromTo\("#shot-0001 img",\s*\{\s*transform/u);
+    expect(html).toContain('timeline.set("#shot-0001 .kb", { transform:');
+    expect(html).not.toMatch(/fromTo\("#shot-0001 \.kb",\s*\{\s*transform/u);
   });
 
   test("captions are escaped, because narration is model output", () => {
@@ -158,23 +159,23 @@ describe("the composition obeys the contract it claims to", () => {
   });
 
   test("a moving shot gets a tween and a still one does not", () => {
-    expect(html).toContain("#shot-0000 img");
-    expect(html).not.toContain("#shot-0001 img\",\n        { transform");
+    expect(html).toContain("#shot-0000 .pic");
+    expect(html).not.toContain("#shot-0001 .kb\",\n        { transform");
   });
 
-  test("no element GSAP transforms carries a CSS transform of its own", () => {
+  test("no element the timeline transforms carries a CSS transform of its own", () => {
     // Rule 6. An inline transform and a tween on one element fight, and which wins
     // depends on load order.
     const inlineTransforms = [...html.matchAll(/style="[^"]*transform:/gu)].length;
     expect(inlineTransforms).toBe(0);
   });
 
-  test("GSAP is vendored, not fetched", () => {
+  test("the runtime is vendored, not fetched", () => {
     // Asserting the page contains no "http" at all was too blunt: the grain is
     // an inline SVG and every SVG carries the xmlns URI
     // `http://www.w3.org/2000/svg`, which fetches nothing. What matters is that
     // nothing is LOADED over the network, which is what the contract checks.
-    expect(html).toContain("vendor/gsap.min.js");
+    expect(html).toContain("vendor/anime.umd.min.js");
     expect(html).not.toMatch(/\ssrc=["']https?:/u);
     expect(html).not.toMatch(/@import|<link[^>]+href=["']https?:/u);
     expect(contractProblems(html)).toEqual([]);

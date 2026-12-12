@@ -18,5 +18,6 @@ route:
   music: [none]
   render: [browser/hyperframes]
 providers:
-  browser/hyperframes: { crf: 20, preset: veryfast, scale: 1 }
+  # brand: the channel look, brands/<id>.yaml (name, colours, faces, caption style)
+  browser/hyperframes: { crf: 20, preset: veryfast, scale: 1, brand: neutral }
   mlx/whisper-asr: { language: en }

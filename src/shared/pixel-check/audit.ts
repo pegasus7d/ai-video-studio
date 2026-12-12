@@ -36,8 +36,10 @@ const MEASURE = `(() => {
       const q = p.getBoundingClientRect();
       c = { l: Math.max(c.l, q.left), t: Math.max(c.t, q.top), r: Math.min(c.r, q.right), b: Math.min(c.b, q.bottom) };
     }
-    const colours = [...new Set([...el.childNodes].filter(hasText)
-      .map((n) => getComputedStyle(n.nodeType === 1 ? n : el).color))];
+    const inks = [...el.childNodes].filter(hasText).map((n) => getComputedStyle(n.nodeType === 1 ? n : el));
+    const colours = [...new Set(inks.map((s) => s.color))];
+    const strokes = [...new Set(inks.map((s) => s.webkitTextStrokeColor + "|" + parseFloat(s.webkitTextStrokeWidth)))];
+    const [ring, ringPx] = strokes.length === 1 ? strokes[0].split("|") : ["", "0"];
     el.setAttribute("data-avs-unit", String(i++));
     units.push({
       id: el.id || ((el.parentElement && el.parentElement.id) || "?") + " " + el.tagName.toLowerCase(),
@@ -46,6 +48,7 @@ const MEASURE = `(() => {
       clip: rel(c.l, c.t, Math.max(c.l, c.r), Math.max(c.t, c.b)),
       fontPx: parseFloat(cs.fontSize), bold: Number(cs.fontWeight) >= 600,
       colors: colours,
+      ...(Number(ringPx) > 0 ? { outline: { color: ring, px: Number(ringPx) } } : {}),
     });
   }
   const pictured = [...root.querySelectorAll("img,video,canvas,svg")].some((e) => {
@@ -56,7 +59,7 @@ const MEASURE = `(() => {
   return { drawn: pictured || units.length > 0, units };
 })()`;
 
-/** Hide one unit, then put back exactly the inline visibility GSAP had set on it. */
+/** Hide one unit, then put back exactly the inline visibility the timeline had set on it. */
 const hide = (i: number, on: boolean): string => `(() => {
   const el = document.querySelector('[data-avs-unit="${i}"]');
   if (el === null) return;

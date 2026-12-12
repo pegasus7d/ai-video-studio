@@ -23,6 +23,11 @@ Ask `find_block` in plain words and use the id it returns. A model never writes 
 - Words someone said or wrote: `blocks/quote`.
 - Three to six reasons or steps: `blocks/list-reveal`.
 - Two to eight quantities compared: `blocks/bar-chart`.
+- A plan, a checklist or a comparison of a few named things: `blocks/table-card` — real
+  `cells` when the script names them, placeholder rows when it only says there is a plan.
+- One word naming a feeling, a category or a verdict: `blocks/pill-tag`, above the picture.
+- The channel's name: `blocks/brand-plate`, a top corner, on a Short's first seconds or a
+  section start. Leave `label` empty — it reads the brand kit.
 
 `title` puts text on a shot and moves with it when the shot moves. `overlay` places a block
 in film seconds and does not move. Prefer `title` when the words belong to one shot.

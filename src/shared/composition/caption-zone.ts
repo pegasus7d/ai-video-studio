@@ -9,6 +9,11 @@ import type { CaptionTrack, Element } from "@core/timeline-elements.ts";
  * With a narrator in the caption band, the column is the side of the frame the narrator
  * is not on. Too narrow a column to read (under 40% of the width) is not taken: the
  * film check then reports the overlap rather than this hiding it.
+ *
+ * Inside what the platform leaves (report youtube-look Part 1): on an upright canvas a
+ * Short's title, channel and caption own the bottom quarter and its buttons the right
+ * fifth, so the column there is 6-80 % of the width and ends at 75 % of the height. A
+ * landscape film keeps the 10-90 % column it always had.
  */
 
 /** The narrator: a drawn rig, or a talking presenter's still and clips (ADR 0026). */
@@ -16,28 +21,32 @@ export const isNarrator = (e: Element): boolean => e.kind === "character" || e.i
 
 export interface Zone { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
 
-/** Matches v2.ts: type is 5.2% of the height, line-height 1.25. */
-const LINE = 0.052 * 1.25;
+/** Caption type: 5.2 % of the height, but no more than 7 % of the width (a Short's 1920 px would be 100 px). */
+export const captionPx = (c: { width: number; height: number }): number => Math.round(Math.min(c.height * 0.052, c.width * 0.07));
 /** ponytail: three lines is the tallest a 4-word group wraps to in the narrowest column. */
 const LINES = 3;
-const BOTTOM: Record<CaptionTrack["placement"], number> = { bottom: 0.89, lowerThird: 0.76, center: 0.5 + (LINE * LINES) / 2 };
+const SAFE = {
+  wide: { left: 0.1, right: 0.9, nearLeft: 0.04, nearRight: 0.96, bottom: 0.89, lowerThird: 0.76 },
+  tall: { left: 0.06, right: 0.8, nearLeft: 0.06, nearRight: 0.8, bottom: 0.75, lowerThird: 0.66 },
+} as const;
 
 export function captionZone(
   canvas: { width: number; height: number }, placement: CaptionTrack["placement"], overlays: ReadonlyArray<Element>,
 ): Zone {
   const { width: W, height: H } = canvas;
-  const height = H * LINE * LINES;
-  const y = H * BOTTOM[placement] - height;
-  let left = W * 0.1;
-  let right = W * 0.9;
+  const safe = H > W ? SAFE.tall : SAFE.wide;
+  const height = captionPx(canvas) * 1.25 * LINES;
+  const y = placement === "center" ? (H - height) / 2 : H * safe[placement] - height;
+  let left = W * safe.left;
+  let right = W * safe.right;
 
   const narrators = overlays.filter(isNarrator)
     .map((e) => ({ x: e.frame.x * W, y: e.frame.y * H, w: e.frame.w * W, h: e.frame.h * H }))
     .filter((f) => f.y < y + height && y < f.y + f.h);
   if (narrators.length === 0) return { x: left, y, width: right - left, height };
 
-  left = W * 0.04;
-  right = W * 0.96;
+  left = W * safe.nearLeft;
+  right = W * safe.nearRight;
   const gap = W * 0.02;
   for (const f of narrators) {
     if (f.x + f.w / 2 >= W / 2) right = Math.min(right, f.x - gap);
@@ -45,5 +54,5 @@ export function captionZone(
   }
   return right - left >= W * 0.4
     ? { x: left, y, width: right - left, height }
-    : { x: W * 0.1, y, width: W * 0.8, height };
+    : { x: W * safe.left, y, width: W * (safe.right - safe.left), height };
 }
