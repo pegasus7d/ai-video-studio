@@ -24,6 +24,8 @@ export interface CaptionLine {
 export interface LineOptions {
   /** Longest line. Six is about a second and a half of speech, and one glance. */
   readonly maxWords?: number;
+  /** Shortest line, taken from the line before when it ended only for room (pills: 2). A one-word sentence stays one. */
+  readonly minWords?: number;
   /** A silence this long ends the line: a pause in speech is a pause in reading. */
   readonly maxGapMs?: number;
   /**
@@ -120,6 +122,14 @@ export function groupIntoLines(
 
   const flush = (): void => {
     if (current.length === 0) return;
+    const before = lines.at(-1);
+    const take = before === undefined || endings.at(-1) !== "cap" ? 0
+      : Math.min((opts.minWords ?? 1) - current.length, before.words.length - (opts.minWords ?? 1));
+    if (before !== undefined && take > 0) {
+      const kept = before.words.slice(0, -take);
+      current = [...before.words.slice(-take), ...current];
+      lines[lines.length - 1] = { startMs: before.startMs, endMs: kept.at(-1)?.endMs ?? before.endMs, words: kept };
+    }
     endings.push(ending);
     ending = "cap";
     lines.push({
@@ -167,6 +177,7 @@ export const CAPTION_BACKING =
  * spoken carries one, a pill of the kit's highlight. Groups of at most four words.
  */
 export const PILL_MAX_WORDS = 4;
+export const PILL_LINES = { maxWords: PILL_MAX_WORDS, minWords: 2 } as const;
 export const PILL_CSS = `
       .cue.pill span { background: none; padding: 0; text-shadow: none;
                        font-family: var(--brand-caption-font, ui-sans-serif, sans-serif); font-weight: var(--brand-caption-weight, 800); }

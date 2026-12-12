@@ -10,6 +10,8 @@ export interface RenderArgsOptions {
   /** assetId -> absolute path. Resolved by the caller from the timeline's asset map. */
   readonly assetPaths: ReadonlyMap<string, string>;
   readonly assPath: string | undefined;
+  /** Where libass looks for the captions' faces first (the vendored OFL fonts). */
+  readonly fontsDir?: string;
   readonly outPath: string;
   readonly crf?: number;
   readonly preset?: string;
@@ -61,7 +63,8 @@ export function buildRenderArgs(opts: RenderArgsOptions): string[] {
 
   const lastVideo = opts.assPath === undefined ? "vcat" : "vout";
   if (opts.assPath !== undefined) {
-    filters.push(`[vcat]subtitles=filename=${quoteFilterArg(opts.assPath)}[vout]`);
+    const fonts = opts.fontsDir === undefined ? "" : `:fontsdir=${quoteFilterArg(opts.fontsDir)}`;
+    filters.push(`[vcat]subtitles=filename=${quoteFilterArg(opts.assPath)}${fonts}[vout]`);
   }
 
   const audioLabel = buildAudioFilters(timeline, shots.length, filters);

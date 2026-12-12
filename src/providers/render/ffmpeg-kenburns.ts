@@ -1,9 +1,10 @@
 import { mkdir, stat, writeFile } from "node:fs/promises";
-import { dirname, isAbsolute, join } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
 import { runOrThrow } from "@core/sidecar.ts";
-import { buildAss, DEFAULT_ASS_STYLE, type CaptionMode } from "@shared/ass.ts";
+import { buildAss, DEFAULT_ASS_STYLE, pillAss, type CaptionMode } from "@shared/ass.ts";
+import { FONTS_DIR, loadBrand } from "@shared/brand.ts";
 import { buildRenderArgs } from "@shared/ffmpeg.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
 import { downgrade, requirements } from "@core/timeline-upgrade.ts";
@@ -16,13 +17,15 @@ import "@stages/render/schema.ts";
  */
 export default defineProvider<"render", {
   crf: number; preset: string; captions: boolean;
-  fit: "cover" | "contain" | "blur"; captionMode: CaptionMode;
+  fit: "cover" | "contain" | "blur"; captionMode?: CaptionMode | "pill" | undefined; brand: string;
 }>({
   meta: {
     id: "ffmpeg/kenburns", stage: "render", backend: "ffmpeg",
+    // 1.4.0: captions follow the brand kit — pills of 2-4 words in a Short's safe area,
+    // as the browser draws them (run_mxkf2akz burned one small bare word at a time).
     // 1.3.0: takes the IR union (ADR 0017); a v2 asking for nothing renders as its
     // v1, anything else is refused by name. Same output for v1 — but its logic changed.
-    ramGB: 0.5, heavy: false, costPerUnit: 0, quality: 0.7, version: "1.3.0",
+    ramGB: 0.5, heavy: false, costPerUnit: 0, quality: 0.7, version: "1.4.0",
   },
   params: z.strictObject({
     crf: z.number().int().min(0).max(51).default(18),
@@ -35,7 +38,9 @@ export default defineProvider<"render", {
      * Default plain: every video so far used it, and a caption style is a taste
      * decision rather than an upgrade.
      */
-    captionMode: z.enum(["plain", "karaoke"]).default("plain"),
+    captionMode: z.enum(["plain", "karaoke", "pill"]).optional(),
+    /** The brand kit (`brands/<id>.yaml`): its caption style when `captionMode` is unset, its face and highlight for pills. */
+    brand: z.string().regex(/^[a-z][a-z0-9-]*$/u).default("neutral"),
     /** cover crops to fill, contain letterboxes, blur fills the margins with a
      *  blurred enlargement. Supplied photos want contain or blur; generated images
      *  made at canvas size want cover. */
@@ -79,14 +84,16 @@ export default defineProvider<"render", {
         if (params.captions && cues.length > 0) {
           if (!bin.hasLibass) throw new Error(`${bin.path} cannot burn captions: built without libass`);
           assPath = join(ctx.workDir, `${unit.unitId}.ass`);
-          await writeFile(assPath, buildAss(cues, {
+          const kit = loadBrand(params.brand);
+          const mode = params.captionMode ?? kit.captions.style;
+          await writeFile(assPath, mode === "pill" ? pillAss(cues, timeline.canvas, kit) : buildAss(cues, {
             ...DEFAULT_ASS_STYLE, playResX: timeline.canvas.width, playResY: timeline.canvas.height,
-          }, params.captionMode));
+          }, mode));
         }
 
         const args = buildRenderArgs({
           timeline, assetPaths, assPath, outPath,
-          crf: params.crf, preset: params.preset, fit: params.fit,
+          crf: params.crf, preset: params.preset, fit: params.fit, fontsDir: resolve(FONTS_DIR),
         });
         await runOrThrow(bin.path, args, { signal: ctx.signal });
 
