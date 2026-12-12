@@ -19,6 +19,7 @@ import { characterFields } from "@core/timeline-character.ts";
 const ms = z.number().int().nonnegative();
 const unit = z.number().min(0).max(1);
 const positiveMs = z.number().int().positive();
+const offset = z.number().min(-0.05).max(0.05);
 
 /** Placement on the canvas, normalised. Full frame is {0,0,1,1}. */
 export const ElementFrame = z
@@ -49,6 +50,8 @@ export const ImageElement = z.strictObject({
   ...base, kind: z.literal("image"), assetId: z.string().min(1), fit,
   /** Ken Burns as a rect pair: the one motion ffmpeg can also draw. */
   kenBurns: z.strictObject({ from: KenBurnsRect, to: KenBurnsRect }).optional(),
+  /** 2.5D (motion B): a near layer over an inpainted far one; the near one's x offset (of the frame) goes `from` -> `to`, the far one's ¼ of it. */
+  parallax: z.strictObject({ foreground: z.string().min(1), background: z.string().min(1), from: offset, to: offset }).optional(),
 });
 
 // ponytail: no `style` name yet — compositions/styles/ does not exist; S5 adds it with the blocks.
@@ -190,11 +193,8 @@ export function placedElements(seg: SegmentV2): Array<{ element: Element; atMs: 
   ];
 }
 
-export type ElementFrame = z.infer<typeof ElementFrame>;
-export type Tween = z.infer<typeof Tween>;
-export type Element = z.infer<typeof Element>;
-export type Transition = z.infer<typeof Transition>;
-export type CaptionTrack = z.infer<typeof CaptionTrack>;
-export type ShotV2 = z.infer<typeof ShotV2>;
+export type ElementFrame = z.infer<typeof ElementFrame>; export type Tween = z.infer<typeof Tween>;
+export type Element = z.infer<typeof Element>; export type Transition = z.infer<typeof Transition>;
+export type CaptionTrack = z.infer<typeof CaptionTrack>; export type ShotV2 = z.infer<typeof ShotV2>;
 export type AudioTrackV2 = z.infer<typeof AudioTrackV2>;
 export type SegmentV2 = z.infer<typeof SegmentV2>;

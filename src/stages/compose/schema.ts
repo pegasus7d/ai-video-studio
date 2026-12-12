@@ -32,6 +32,8 @@ export const ComposeIn = z.strictObject({
     /** A presenter film's talking clip for this beat (ADR 0026); `assets["narrator-still"]` holds between beats. */
     clipAsset: z.string().min(1).optional(),
   })),
+  /** Per image asset, its parallax layers (motion B), when the `depth` stage made some; absent for every other film. */
+  parallax: z.record(z.string(), z.strictObject({ foreground: z.string().min(1), background: z.string().min(1) })).optional(),
   /** The rig the narrator is drawn as, from the `lipsync` artifacts; absent for every other film. */
   character: z.string().min(1).optional(),
   assets: z.record(z.string().min(1), z.string().min(1)),

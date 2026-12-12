@@ -40,7 +40,11 @@ script → beats → tts → stt → image → (lipsync) → compose → render
   caption cues, audio tracks. No picture holds one move for longer than ~4 s: a shot the
   film check would call overlong becomes several continuous moves over the same image —
   push to its busiest region (edge saliency, no model), pan across, pull back to wide —
-  with the voice and captions untouched (`src/shared/sub-shots.ts`).
+  with the voice and captions untouched (`src/shared/sub-shots.ts`). With `depth` routed
+  (off by default until its batch gate passes), each supplied photo is also split by
+  Depth Anything V2 Small into a near layer over an inpainted far one, and the browser
+  renderer slides the near layer four times as far as the far one — 2.5D parallax on top
+  of the Ken Burns move (`src/stages/compose/parallax.ts`).
 - **ingest** — for a footage project (`--profile footage`): the clips in the run's
   `video/` folder, probed (fps, variable rate, rotation, sound) and kept untranscoded;
   compose lays them end to end, each with its own sound

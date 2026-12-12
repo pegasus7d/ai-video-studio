@@ -12,7 +12,7 @@ import type { Element, ShotV2 } from "@core/timeline-elements.ts";
  *
  * Computed, never stored: a stored copy is a second truth that can disagree.
  */
-export type Requirement = "elements" | "transitions" | "captionMotion" | "audioTrim" | "video" | "blocks" | "character";
+export type Requirement = "elements" | "transitions" | "captionMotion" | "audioTrim" | "video" | "blocks" | "character" | "parallax";
 
 const FULL = { x: 0, y: 0, w: 1, h: 1 } as const;
 const isFull = (f: { x: number; y: number; w: number; h: number }) => f.x === 0 && f.y === 0 && f.w === 1 && f.h === 1;
@@ -34,6 +34,7 @@ export function requirements(t: Timeline): ReadonlySet<Requirement> {
     if (elements.some((e) => e.kind === "video")) need.add("video");
     if (elements.some((e) => e.kind === "block")) need.add("blocks");
     if (elements.some((e) => e.kind === "character")) need.add("character");
+    if (elements.some((e) => e.kind === "image" && e.parallax !== undefined)) need.add("parallax");
     if (seg.shots.some((s) => s.transitionIn.kind !== "cut")) need.add("transitions");
     // ASS draws one plain cue at the bottom; anything else is the browser's.
     if (seg.captions.style !== "plain" || seg.captions.placement !== "bottom") need.add("captionMotion");
