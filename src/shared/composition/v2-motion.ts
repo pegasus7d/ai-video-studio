@@ -1,6 +1,6 @@
 import type { Canvas } from "@core/timeline.ts";
 import type { CaptionTrack, Element, Transition, Tween } from "@core/timeline-elements.ts";
-import { pillTweens, type CaptionLine } from "@shared/composition/caption-lines.ts";
+import type { CaptionLine } from "@shared/composition/caption-lines.ts";
 import { tweenableTransform } from "@shared/composition/transform.ts";
 import { characterTweens } from "@shared/composition/v2-character.ts";
 
@@ -117,8 +117,8 @@ export function elementTweens(placed: ReadonlyArray<Placed>, canvas: Canvas): st
 }
 
 /** One caption line per group of words; the style decides how it arrives and what is lit. */
-export function captionTweens(lines: ReadonlyArray<CaptionLine>, style: CaptionTrack["style"], highlight = "#7c3aed"): string {
-  return (style === "pill" ? pillTweens(lines, highlight) : "") + lines.map((line, i) => {
+export function captionTweens(lines: ReadonlyArray<CaptionLine>, style: CaptionTrack["style"]): string {
+  return lines.map((line, i) => {
     const span = `#cue-${i} span`;
     let out = style === "blurIn"
       ? at(span, `{ visibility: "visible" }`, line.startMs) +

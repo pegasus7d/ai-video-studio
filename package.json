@@ -45,7 +45,8 @@
     "skills:check": "bun run scripts/gen-skills.ts --check",
     "gen:agent": "bun run scripts/gen-agent.ts",
     "eval": "bun run scripts/eval.ts",
-    "blocks:check": "bun run scripts/blocks-check.ts"
+    "blocks:check": "bun run scripts/blocks-check.ts",
+    "caption:preview": "bun run scripts/caption-preview.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

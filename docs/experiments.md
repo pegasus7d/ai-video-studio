@@ -1188,3 +1188,25 @@ picture in 9:16 are drawn whole over a blur, a 1920×1088 one fills as before
 | — | 2b. the same on the ffmpeg path, the run_mxkf2akz request | `vertical`, `ffmpeg/kenburns` 1.4.0 (pill from the kit, libass, vendored Poppins) | pills burned by libass | one bare word at a time, ~64 px (run_mxkf2akz) | **pending — batch eval** | — | the lock line, then `bun run src/cli/index.ts run fixtures/demo --profile vertical --format short`; `avs check-film --run <id>`; frames at 25/50/75 %. **Gate:** as row 2, plus the face is Poppins, not a fallback sans (if not, libass could not read the woff2: vendor the `.ttf` beside it); the highlight box sits on the word being heard. **Decides:** nothing more switches |
 | — | 3. the new blocks chosen by the director | `motion` corpus, `scripts/experiments/motion.ts` | `table-card` / `pill-tag` / `brand-plate` in the motion reference and `find_block` | the corpus's pass rate before this branch | **pending — batch eval** | — | the lock line, then `bun run scripts/experiments/motion.ts` (~10 min). **Gate:** pass rate not below the last row of the `motion` section; a brief that lists steps or a plan picks `table-card` or `list-reveal`, never `brand-plate` for content; any `brand-plate` sits in a top corner with an empty label. **Decides:** the reference's wording for the three |
 | — | 4. a supplied 4:3 photo in a Short | `fast-animated`, the supplied-images flow | blurred fill | centre crop | **pending — batch eval** | — | the lock line, then `mkdir -p /tmp/fill/images && cp <two 4:3 photos you own> /tmp/fill/images/ && printf 'a walk by the river' > /tmp/fill/topic.txt && bun run src/cli/index.ts run /tmp/fill --profile fast-animated --format short --minutes 0.5`. **Gate (look):** each photo whole, centred, over a darker blur of itself; the Ken Burns move on the sharp picture only; the seam blur-swap unchanged; no hard edge where the blur meets the frame. **Decides:** nothing more switches; `ffmpeg/kenburns` keeps its own `fit` |
+
+## Caption presets the owner can pick from (`captions`, owner feedback on run_mxkhpf9a / run_mxkhw9gg)
+
+The owner on both 9:16 `ffmpeg/kenburns` demos: "this colour highlight is not looking good" —
+the active word's box was a flat square lilac (#5b5fef), low (top at the x-height, bottom past
+the descenders), over its neighbours, and words were cut at group edges ("-s—and"). Measured
+causes: libass sizes a face by its OS/2 win ascent + descent (Poppins: 1.762 em), so `Fontsize 76`
+drew a 43 px face; BorderStyle 3 boxes the whole line cell (win metrics), hence low and square;
+Whisper split "7.8 km/s—and" into "7", ".8", "km", "-s—and" and a group broke between them.
+
+Now: one layout from the woff2's own advances (equal to FreeType's: H 743, "The rocket" 5471
+units) feeds both renderers; three presets (pop, pill, plate) in vivid purple #7c3aed (white on
+it 5.7:1; #8b5cf6 left white at 4.2:1); type 5.5 % of a 9:16 height (106 px), 4 % of a 16:9 (43 px);
+a cue that starts mid-word joins the word before it.
+
+| date | corpus | model | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| 2026-12-12 | libass burn of `presetAss` pill, 540×960 | `ffmpeg/kenburns` 1.5.0 | `\p` pill from the layout | BorderStyle 3 box | pill edges within 2 px of the layout on all four sides; glyph ink padded inside it and within 8 % of the measured width (`caption-presets.test.ts`) | pass | — |
+| 2026-12-12 | Chrome, the same groups | `browser/hyperframes` 2.7.0 | words absolutely placed | flow layout | each word's drawn glyph width within 1 px of the layout's at 1920×1080 and 1080×1920 (`composition-pill.test.ts`) | pass | baseline parity is by construction (hhea vs win metrics), not pixel-measured |
+| 2026-12-12 | `bun run caption:preview`, 2 runs × 3 frames × 3 presets + 3 × 6 s clips | ffmpeg only | owner preview | — | 60 s wall clock rendering both base films the first time, 12.8 s for all three presets after (cached); the owner picks from the sheets | **owner to pick** | default stays `pill` |
+| 2026-12-12 | the pill's height, owner: "taller" | `ffmpeg/kenburns` 1.6.0, `browser/hyperframes` 2.8.0 | ascender line to descender line + 0.12 em each side, from the glyph outlines (woff2 glyf decoded: Poppins 800 ascender 0.789 em, descender 0.276 em, equal to FreeType's) | cap height + 0.1 em (descenders hung out) | libass burn within 2 px of the layout; a pill row clears the other row's letters; `bun run caption:preview` re-rendered | **owner to pick** | accented capitals (À 0.99 em) reach above the pill |
+

@@ -196,8 +196,8 @@ years".
 | `video` | `mlx/wan2.2-ti2v-5b` | mlx | 11 GB | **yes** | 0.7 | 1.0.0 |
 | `depth` | `python/depth-anything-v2-small` | python | 2.2 GB | **yes** | 0.5 | 1.1.0 |
 | `compose` | *(pure stage — no provider)* | — | — | — | — | — |
-| `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 2.6.0 |
-| `render` | `ffmpeg/kenburns` | ffmpeg | 0.5 GB | no | 0.7 | 1.4.0 |
+| `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 2.8.0 |
+| `render` | `ffmpeg/kenburns` | ffmpeg | 0.5 GB | no | 0.7 | 1.6.0 |
 | `render` | `mock/render` | mock | — | no | 0.1 | 1.1.0 |
 | `shots` | `ffmpeg/scene` | ffmpeg | — | no | 0.5 | 1.0.0 |
 | `shots` | `pyscenedetect/content` | python | 0.3 GB | no | 0.7 | 1.0.0 |
