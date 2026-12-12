@@ -78,9 +78,12 @@ describe("pill captions on every render path", () => {
       "-vf", `subtitles=filename=${ass}`, "-ss", "0.65", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]);
     const px = res.stdout;
     expect(px.length).toBe(360 * 640 * 3);
+    // The kit's own highlight, not a pinned hex: the colour is the owner's to change.
+    const hex = (i: number): number => parseInt(kit.colours.highlight.slice(i, i + 2), 16);
+    const [hr, hg, hb] = [hex(1), hex(3), hex(5)];
     const lit: number[] = [];
     for (let i = 0; i < px.length; i += 3) {
-      if (Math.abs(px[i]! - 91) < 12 && Math.abs(px[i + 1]! - 95) < 12 && Math.abs(px[i + 2]! - 239) < 12) lit.push(i / 3);
+      if (Math.abs(px[i]! - hr) < 12 && Math.abs(px[i + 1]! - hg) < 12 && Math.abs(px[i + 2]! - hb) < 12) lit.push(i / 3);
     }
     expect(lit.length).toBeGreaterThan(360 * 640 * 0.004);
     const rows = lit.map((p) => Math.floor(p / 360));

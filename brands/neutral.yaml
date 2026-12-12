@@ -5,7 +5,7 @@ id: neutral
 # Drawn by the brand-plate block, top corner. Text only: no logo file to license or swap.
 name: Your Channel
 colours:
-  highlight: "#5b5fef"  # the spoken word's caption pill
+  highlight: "#7c3aed"  # the spoken word's caption pill — vivid purple (owner: no lilac)
   accent: "#10b981"     # pill tags, the marks in a table card
   paper: "#ffffff"      # cards and plates
   ink: "#111827"        # text on paper
