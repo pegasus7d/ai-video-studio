@@ -4,15 +4,15 @@ import { createDb } from "@core/db/client.ts";
 import { artifactsUsedBy, latestRun, outOf } from "@core/manifest.ts";
 import { defineTool, MANIFEST } from "@core/tool.ts";
 import { handSummary } from "@shared/tracks-summary.ts";
-import { LandmarksOut, LandmarkTracks, MatteOut, ShotsOut } from "@shared/tracks.ts";
+import { CameraOut, CameraPath, LandmarksOut, LandmarkTracks, MatteOut, ShotsOut } from "@shared/tracks.ts";
 
-const ANALYSES = ["shots", "landmarks", "matte"] as const;
+const ANALYSES = ["shots", "landmarks", "matte", "camera"] as const;
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * What the analysis of a footage film found, per clip, in numbers a 7B can use:
  * the cuts, when hands are in view and when an arm reaches out, how much of the
- * clip each measurement resolved, and which provider made it. An analysis that has
+ * clip each measurement resolved, where the camera was lost and why, and which provider made it. An analysis that has
  * not run is named in `notRun` — an effect asked to follow it must be refused, not
  * drawn in screen space without a word (plan 07 §4.7, `track_unresolved`).
  */
@@ -57,6 +57,18 @@ export default defineTool({
         // Over the frames with a person in them: how big the person is, not how often.
         const mean = out.coverage.reduce((x, y) => x + y, 0) / Math.max(1, out.measured);
         clip(a.unitId)["matte"] = { provider: a.providerId, measured: r2(out.measured / Math.max(1, out.frames)), meanCoverage: r2(mean) };
+      }
+      if (a.stage === "camera") {
+        const out = outOf(a, CameraOut);
+        const path = CameraPath.parse(JSON.parse(readFileSync(out.cameraPath, "utf8")));
+        const step = Math.round(1000 / path.fps);
+        const lost: { fromMs: number; toMs: number; reason: string }[] = [];
+        for (const f of path.frames.filter((x) => x.status === "unresolved")) {
+          const last = lost.at(-1);
+          if (last !== undefined && last.toMs === f.tMs) last.toMs = f.tMs + step;
+          else lost.push({ fromMs: f.tMs, toMs: f.tMs + step, reason: f.reason ?? "" });
+        }
+        clip(a.unitId)["camera"] = { provider: a.providerId, locked: r2(out.measured / Math.max(1, out.frames)), lost };
       }
     }
     const ran = new Set(used.map((a) => a.stage));

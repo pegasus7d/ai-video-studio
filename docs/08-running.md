@@ -49,8 +49,8 @@ avs run <dir> --profile <id> --format <id> [--topic "..."] [--minutes n] [--seed
 | `vertical` | LLM | **photo or generated, per beat** | real, 9:16 with blurred fill |
 | `base` | LLM | FLUX | real |
 | `footage` | — | **your clips**, end to end, with their sound | browser, from extracted frames (ADR 0023) |
-| `track` | — | `footage`, plus each clip **measured**: cuts, hands + pose, a person matte (plan 07 §4.7) | browser, as `footage` |
-| `mock-track` | — | `footage`, with **made-up** hands (one reach) and a still ellipse for a matte — the `effect` path in seconds, no model | browser, as `footage` |
+| `track` | — | `footage`, plus each clip **measured**: cuts, hands + pose, a person matte, the camera's path (plan 07 §4.7) | browser, as `footage` |
+| `mock-track` | — | `footage`, with **made-up** hands (one reach), a still ellipse for a matte and a slow pan for the camera — the `effect` path in seconds, no model | browser, as `footage` |
 | `mock-character` | fixture | mock | browser, with a drawn narrator — silent mock voice, so the mouth stays shut |
 | `character` | LLM | photo or generated | browser, with a narrator who talks and gestures (`lipsync: [envelope/rms]`) |
 
@@ -74,7 +74,10 @@ frames were extracted and how long that took; extraction writes about 120 KB a f
 `--profile track` runs the same film and adds the analysis stages: `shots`
 (`pyscenedetect/content`, else `ffmpeg/scene`), `landmarks` (`mediapipe/tasks`) and
 `matte` (`mediapipe/selfie`; `sam2/tiny` is routed second, as it measured 31–39 s a
-second of footage here, see `docs/experiments.md`). Each is one unit per clip, cached on the
+second of footage here, see `docs/experiments.md`) and `camera` (`opencv/planar`: ORB +
+RANSAC homography per sampled frame against the shot's anchor, through keyframes, CPU
+only; a frame that does not fit one plane is `unresolved` with the reason, and the
+next steady stretch starts a new anchor). Each is one unit per clip, cached on the
 clip, so only the first run pays; `--set providers.mediapipe/tasks.fps=30` samples
 denser (the default is 15 a second, at 720p long edge). The `analyze` tool does the same
 for an existing footage run (`avs tool read_tracks '{}'` summarises the result). The
@@ -85,7 +88,11 @@ provider: `bun run scripts/experiments/track.ts` over `evals/track/` (see its RE
 On a measured footage film, an `effect` op (docs/10-editing.md) puts a reactive block on
 a clip: `star-particles` scatters from the hand and is drawn either side of the person
 (ADR 0025). Its motion is baked in `src/shared/bake/particles.ts` while the page is
-written, from the clip's hand track, and the page draws frame n of it. A re-style (other
+written, from the clip's hand track, and the page draws frame n of it. With a `camera`
+path the bake runs in the scene as seen when the effect starts — the hand carried into
+it, every frame carried back to the screen by the path — so the stars stay put as the
+camera moves; where the path is lost they hold their last place, and
+`track_unresolved` says for how much of the effect. A re-style (other
 params, another seed) re-runs compose and render only; every analysis is a cache hit.
 `--profile mock-track` exercises the whole path without a model.
 

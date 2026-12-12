@@ -50,13 +50,15 @@ export const BlockManifest = z.strictObject({
    * What a reactive block reads from the footage under it (plan 07 §4.7, ADR 0025): a slot
    * name to the measured thing it follows and in what shape. Compose resolves each to an
    * analysis asset in `BlockElement.tracks`; an `effect` naming a clip without that track
-   * is refused. ponytail: hand points as a path only; `face`, `palms.gap`, `camera` and the
-   * `peak`/`away`/`gap` shapes when a block needs them (S14 brings `camera`).
+   * is refused. `camera` as `lock` (S14) keeps the block in the scene as the camera moves;
+   * a clip without a camera path draws it in screen space and `track_unresolved` says so,
+   * so it is never refused for one. ponytail: hand points as a path only; `face`,
+   * `palms.gap` and the `peak`/`away`/`gap` shapes when a block needs them.
    */
   follows: z.record(z.string().regex(/^\w+$/u), z.strictObject({
-    of: z.enum(["hand.index", "hand.L.index", "hand.R.index"]),
-    as: z.literal("path"),
-  })).default({}),
+    of: z.enum(["hand.index", "hand.L.index", "hand.R.index", "camera"]),
+    as: z.enum(["path", "lock"]),
+  }).refine((f) => (f.of === "camera") === (f.as === "lock"), "the camera is followed `as: lock`, a hand `as: path`")).default({}),
   /** A pure function in `src/shared/bake/<name>.ts` run before the page exists; the block draws frame n of it. */
   bake: z.enum(["particles"]).optional(),
   /** Drawn either side of the person: its `behind` half under the clip's matte, its `front` half over it. */
@@ -104,7 +106,7 @@ export function blockFilesHash(ids: ReadonlyArray<string>, root = BLOCKS_DIR,
 
 /** The analyses an effect with this block needs on its clip (plan 07 §4.7). */
 export function tracksNeeded(m: BlockManifest): Array<"landmarks" | "matte"> {
-  return [...(Object.keys(m.follows).length > 0 ? ["landmarks" as const] : []), ...(m.sandwich ? ["matte" as const] : [])];
+  return [...(Object.values(m.follows).some((f) => f.of !== "camera") ? ["landmarks" as const] : []), ...(m.sandwich ? ["matte" as const] : [])];
 }
 
 /** The canvas as a block names it; anything else is "other" and only an `any` block fits. */

@@ -13,11 +13,14 @@ import { LandmarksOut, MatteOut } from "@shared/tracks.ts";
  * `front` half — so the draw order is in the Timeline, not hidden in a renderer.
  *
  * Effects bind to measurements by code: every `follows` slot gets the clip's
- * `landmarks` asset and `tracksInMs` puts the block on the clip's clock. A clip with
+ * `landmarks` asset (a `camera` slot its camera path, S14) and `tracksInMs` puts the
+ * block on the clip's clock. A clip with
  * no matte gets one undivided layer and one with no landmarks a field that never
  * reacts; `effect` refuses both when staged, and `checkEffects` says so on a stale one.
  */
-export type ClipAnalysis = Readonly<Record<string, { readonly landmarks?: string | undefined; readonly matte?: string | undefined }>>;
+export type ClipAnalysis = Readonly<Record<string, {
+  readonly landmarks?: string | undefined; readonly matte?: string | undefined; readonly camera?: string | undefined;
+}>>;
 
 const FULL = { x: 0, y: 0, w: 1, h: 1 };
 const Z = 10;
@@ -40,9 +43,11 @@ export function withEffects(t: Timeline, clipOps: ReadonlyArray<ClipOp> | undefi
     // Measured per SOURCE clip: a split or trimmed `clip-0001.1` reads `clip-0001`'s tracks, on its own in-point.
     const a = analysis[video.assetId] ?? {};
     const tracks: Record<string, string> = {};
-    if (a.landmarks !== undefined) {
-      assets[`landmarks-${video.assetId}`] = a.landmarks;
-      for (const slot of Object.keys(block.manifest.follows)) tracks[slot] = `landmarks-${video.assetId}`;
+    for (const [slot, f] of Object.entries(block.manifest.follows)) {
+      const [kind, path] = f.of === "camera" ? ["camera", a.camera] : ["landmarks", a.landmarks];
+      if (path === undefined) continue;
+      assets[`${kind}-${video.assetId}`] = path;
+      tracks[slot] = `${kind}-${video.assetId}`;
     }
     const startMs = shot.startMs + fx.fromMs;
     const durationMs = Math.min(Math.round(fx.seconds * 1000), shot.durationMs - fx.fromMs);

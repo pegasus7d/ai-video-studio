@@ -32,6 +32,15 @@ describe("withEffects", () => {
     expect(t.assets).toMatchObject({ "landmarks-clip-0001": "a/l.json", "matte-clip-0001": "a/m.mkv" });
   });
 
+  test("a clip with a camera path locks the effect to the scene: its `scene` slot names the path (S14)", () => {
+    const t = withEffects(film, edits, { "clip-0001": { ...analysis["clip-0001"], camera: "a/c.json" } }) as TimelineV2;
+    expect(overlays(t)[0]).toMatchObject({ tracks: { hand: "landmarks-clip-0001", scene: "camera-clip-0001" } });
+    expect(t.assets).toMatchObject({ "camera-clip-0001": "a/c.json" });
+    // No path: no `scene` slot, so the bake draws it in screen space.
+    const plain = overlays(withEffects(film, edits, analysis) as TimelineV2)[0];
+    expect(plain?.kind === "block" && Object.keys(plain.tracks)).toEqual(["hand"]);
+  });
+
   test("a film with no effect is the film it was", () => {
     expect(withEffects(film, [], analysis)).toBe(film);
   });
@@ -54,8 +63,21 @@ describe("checkEffects", () => {
 
   test("a hand never found in the effect's window is `track_unresolved`, with the share", () => {
     const f = checkEffects(t, () => tracks(Array.from({ length: 40 }, (_, i) => frame(i * 100))), () => steady);
-    const hit = f.find((x) => x.rule === "track_unresolved");
+    const hit = f.find((x) => x.rule === "track_unresolved" && x.measured["unresolved"] !== undefined);
     expect(hit?.measured["unresolved"]).toBe(1);
+  });
+
+  test("an effect that follows the camera says so when it cannot: no path, or the camera lost in its window (S14)", () => {
+    const unlocked = checkEffects(t, () => tracks([]), () => steady).filter((x) => x.rule === "track_unresolved");
+    expect(unlocked.map((x) => x.message).join(" ")).toMatch(/screen space/u);
+    const lost = { fps: 10, width: 320, height: 180, frames: Array.from({ length: 40 }, (_, i) => (i < 15
+      ? { tMs: i * 100, status: "measured", anchorMs: 0, anchorToFrame: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }
+      : { tMs: i * 100, status: "unresolved", reason: "matches do not fit one plane" })) };
+    const withCam = withEffects(film, edits, { "clip-0001": { ...analysis["clip-0001"], camera: "a/c.json" } }) as TimelineV2;
+    const read = (id: string) => (id.startsWith("camera") ? lost : tracks([]));
+    const hit = checkEffects(withCam, read, () => steady).find((x) => x.rule === "track_unresolved" && x.measured["cameraLost"] !== undefined);
+    // The window is 500-2500 ms; the camera is lost from 1500 ms: half of it.
+    expect(hit?.measured["cameraLost"]).toBeCloseTo(0.5, 1);
   });
 
   test("a matte whose coverage jumps frame to frame is `matte_flicker`", () => {

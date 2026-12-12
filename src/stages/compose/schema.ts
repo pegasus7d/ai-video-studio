@@ -76,6 +76,7 @@ export const ComposeIn = z.strictObject({
    */
   analysis: z.record(z.string(), z.strictObject({
     landmarks: z.string().min(1).optional(),
+    camera: z.string().min(1).optional(),
     matte: z.string().min(1).optional(),
     coverage: z.strictObject({ fps: z.number().positive(), coverage: z.array(z.number()) }).optional(),
   })).optional(),

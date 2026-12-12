@@ -875,3 +875,35 @@ with the `mock-track` analysis providers — the keys are the stages', not the p
 | — | react (5) | `mediapipe/tasks` 1.0.0 → bake | `star-particles` defaults, placed at each reach `read_tracks` finds | none (nothing reacted) | **pending — batch eval** | — | `until mkdir ~/Lab/avs-wt/.heavy-lock 2>/dev/null; do sleep 30; done; trap "rmdir ~/Lab/avs-wt/.heavy-lock" EXIT; bun run scripts/experiments/react.ts` (or `--reuse` after the `track` rows above have run, to read their tracks and load no model). Without labels it reports reaches found, fire time and the share that left; the ±3-frame gate needs `reachMs` in `evals/react/cases.json` |
 | — | react (5) | — | a full render of one effect on a real clip, looked at | — | **pending — batch eval** | — | the same lock line, then `bun run src/cli/index.ts run <dir-with-video/> --profile track`, stage `{"op":"effect","block":"star-particles","clip":"clip-0000","fromMs":<a reach from read_tracks>,"seconds":3}` through `avs tool propose_edit`, render, and `avs diff` against the plain run: the stars must scatter at the reach and pass behind the person |
 
+
+## Can an effect stay locked to the scene as the camera moves? (`camera` spike, plan 07 S14)
+
+Spike before any stage (plan 07 §8: "Homography world lock fails on ordinary phone
+footage"). Run by `sidecars/.venv/bin/python -I scripts/experiments/camera_spike.py`
+(CPU OpenCV only) and `… camera_depth_spike.py` (one depth model, five frames), each
+under the shared heavy lock. No language model.
+
+**There are no real moving-camera clips with labels.** The three §4.8 clips for this
+gate — a pan, hand shake, a walk with parallax — are owner slots `owner-07/08/09`
+(§10 Q2, unanswered). So the spike drives the estimator with **exact synthetic camera
+motion over real footage**: `wave` is locked off (measured: 1.6 px of global motion at
+320 px wide over 5 s), so a moving 1280×720 crop window over its 1920×1080 frames is a
+camera move whose true homography is known for every frame, while the person in it
+still waves for real. Pan: 128 px/s for 5 s. Shake: a smoothed random walk, ±24 px and
+±1.5°. Parallax: frame 0 of `wave` warped by its relative depth as the camera slides
+sideways (near pixels move more), so no single homography fits. Drift = the worst
+error, over 5 s and four points at the quarter-points of the frame, of the estimate
+against the truth, as a share of the width. `held-camera` and `juggling` (real,
+hand-held, no labels) report only share resolved, inliers and residual.
+
+Criteria written before running (§S14): drift ≤ 1 % of width over 5 s on pan and
+shake; parallax `unresolved`. Depth is built **only if** on five frames of a
+locked-off clip it is (1) stable — background relative depth, aligned per frame by
+scale and shift to the first, moves < 5 % (median abs relative); (2) agrees with the
+person — ≥ 90 % of the person's moving pixels (differing from the clip's median frame)
+read nearer than the background median;
+(3) cheap — at 5 fps sampling ≤ 2× real time, peak < 2 GB; and (4) something in this
+slice reads it that the matte does not already give.
+
+| date | corpus | model | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|

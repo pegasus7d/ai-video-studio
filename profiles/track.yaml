@@ -11,6 +11,8 @@ route:
   # selfie is the default by measurement: SAM 2 tiny was 31-39x real time on this
   # machine against the <= 2x gate (docs/experiments.md, `track`). Name sam2/tiny to use it.
   matte: [mediapipe/selfie, sam2/tiny]
+  # A planar homography per frame, CPU OpenCV, no model (plan 07 S14, `camera` spike).
+  camera: [opencv/planar]
   script: [none]
   beats:  [none]
   tts:    [none]
