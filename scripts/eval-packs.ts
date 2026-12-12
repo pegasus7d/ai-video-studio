@@ -27,6 +27,7 @@ const PACK_OF: Record<string, string> = {
   revise: "narrator",
   ground: "narrator",
   beats: "shot-designer",
+  "beats:repair": "shot-designer",
 };
 
 const db = createDb(join("artifacts", "manifest.db"));

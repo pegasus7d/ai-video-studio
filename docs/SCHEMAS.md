@@ -298,6 +298,7 @@ here so the next person finds the owner instead of writing a second one.
 | `Placement` | interface | `src/shared/footage.ts` | a `VideoElement` at its film time (plan 07 S6) | defined |
 | `Footage` | interface | `src/shared/footage.ts` | the frames extracted for a Timeline's `Placement`s | defined |
 | `ColourMatch` | interface | `src/shared/cinemagraph.ts` | per-channel gain and offset taking an i2v clip's colour to its still's (ADR 0030) | defined |
+| `AlignedPrompt` | interface | `src/shared/image-prompt-check.ts` | one narration line's image description after count check and repair (quality plan 2) | defined |
 
 ## CLI and UI
 
