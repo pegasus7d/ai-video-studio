@@ -3,6 +3,9 @@ import { contextFor as toolContext } from "@api/tool-context.ts";
 import generateTool from "@tools/generate.ts";
 import proposeEditTool from "@tools/propose_edit.ts";
 import type { ShotFacts } from "@shared/edit-parse.ts";
+import type { Db } from "@core/db/client.ts";
+import { runById } from "@core/manifest.ts";
+import { formatFor, shapeByModel, shapeLabel, type Shape } from "@shared/shape-intent.ts";
 
 /**
  * What the two staging intents DO, as distinct from how the route answers.
@@ -43,8 +46,38 @@ export async function doGenerate(opts: {
   }
   return {
     status: 202,
-    body: { kind: "run", runId: (res.value as { runId: string }).runId, topic: opts.topic },
+    body: {
+      kind: "run", runId: (res.value as { runId: string }).runId, topic: opts.topic,
+      // Said back, so a wrong reading costs one word to correct ("make it landscape").
+      shape: shapeLabel(opts.formatId),
+    },
   };
+}
+
+/** The request's own format wins; then the words; the model only when they contradict. */
+// ponytail: the model's one-word call is not in `llm_calls`; record it if it is ever wrong.
+export async function decideFormat(explicit: unknown, words: Shape | "ask", said: string): Promise<string> {
+  if (typeof explicit === "string") return explicit;
+  return formatFor(undefined, words === "ask" ? await shapeByModel(said) : words);
+}
+
+/**
+ * "make it vertical": the same topic, length, profile and notes, in the other shape.
+ * A new run, not an edit — the canvas is a run input, and every picture is redrawn for it.
+ * ponytail: staged edits and an asked image count do not carry over; a run stores neither.
+ */
+export async function doReshape(db: Db, opts: { runId: string; format: Shape; threadId?: string | undefined }): Promise<Answered> {
+  const run = runById(db, opts.runId);
+  if (run === undefined) return { status: 400, body: { kind: "refused", error: `no run ${opts.runId}` } };
+  if (run.formatId === opts.format) {
+    return { status: 200, body: { kind: "refused", error: `It is already ${shapeLabel(opts.format)}.` } };
+  }
+  return doGenerate({
+    topic: run.topic, animated: run.profileId === "fast-animated", minutes: run.targetMinutes,
+    formatId: opts.format, profileId: run.profileId,
+    ...(run.sources === "" ? {} : { sources: run.sources }),
+    threadId: opts.threadId, attachments: [],
+  });
 }
 
 export async function doStage(opts: {

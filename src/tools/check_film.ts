@@ -9,6 +9,7 @@ import { downgrade } from "@core/timeline-upgrade.ts";
 import { checkFootage, FOOTAGE_RULES } from "@shared/film-check/footage.ts";
 import { defineTool, MANIFEST } from "@core/tool.ts";
 import { checkTimeline, TIMELINE_RULES } from "@shared/film-check/timeline.ts";
+import { checkNarrator } from "@shared/film-check/narrator.ts";
 import { Evidence, evidenceOf, FilmRule } from "@shared/film-check/rules.ts";
 import { checkPixels } from "@shared/pixel-check/check.ts";
 import { PIXEL_RULES } from "@shared/pixel-check/findings.ts";
@@ -64,7 +65,8 @@ export default defineTool({
     const timeline = timelineFromArtifact(compose?.out as never) ?? downgrade(film);
 
     // The film's own assets live beside the manifest, as the renderer resolves them.
-    const findings = source === "timeline" ? checkTimeline(timeline)
+    const narrated = film.version === 2 && film.segments[0]?.overlays.some((e) => e.kind === "character") === true;
+    const findings = source === "timeline" ? [...checkTimeline(timeline), ...(narrated ? checkNarrator(film) : [])]
       // The whole film: blocks are drawn text too, and a pixel check blind to them would pass them.
       : (await checkPixels(film, {
         dir: mkdtempSync(join(tmpdir(), "avs-pixels-")),
@@ -73,6 +75,7 @@ export default defineTool({
     const counts = { P0: 0, P1: 0, P2: 0, info: 0 };
     for (const f of findings) counts[f.level] += 1;
     return { runId, findings, counts, source,
-      evidence: evidenceOf(source === "timeline" ? TIMELINE_RULES : PIXEL_RULES, findings) };
+      evidence: evidenceOf(source === "timeline"
+        ? [...TIMELINE_RULES, ...(narrated ? ["caption_over_narrator" as const] : [])] : PIXEL_RULES, findings) };
   },
 });

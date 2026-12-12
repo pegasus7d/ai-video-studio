@@ -1,6 +1,6 @@
 import type { TimelineV1 as Timeline } from "@core/timeline.ts";
 import { motionScript } from "@shared/composition/motion.ts";
-import { groupIntoLines } from "@shared/composition/caption-lines.ts";
+import { CAPTION_BACKING, groupIntoLines } from "@shared/composition/caption-lines.ts";
 
 /**
  * Our Timeline IR, as a HyperFrames composition.
@@ -119,7 +119,7 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
         visibility: hidden;
         max-width: 80%; text-align: center; line-height: 1.25;
         font: 700 ${Math.round(height * 0.052)}px ui-sans-serif, sans-serif;
-        text-shadow: 0 2px 10px rgba(0,0,0,.9);
+        text-shadow: 0 2px 10px rgba(0,0,0,.9); ${CAPTION_BACKING}
       }
       /* The line is readable; the word being spoken is the one lit. Dimmed
          rather than hidden, so the sentence is there to be read ahead. */

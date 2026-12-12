@@ -66,3 +66,25 @@ describe("the live line", () => {
     expect(screen.getByText("section 2/3")).toBeDefined();
   });
 });
+
+describe("a P0 film finding is not shipped silently", () => {
+  // run_mxk99ypo rendered with "P0 shot_overlong" as the fifth of eight grey notes
+  // under a header that said "thought for 0.4s".
+  const p0 = "P0 shot_overlong · t=16.4s · shot-0002 · on screen 16.5s with one image → shorten the narration";
+
+  test("the finished stage's header carries the P0, not how long it thought", () => {
+    const now = Date.now();
+    render(<StageRow stage={stage({
+      stage: "compose", status: "done", units: 1, completed: 1, startedAt: now - 400, endedAt: now,
+      notes: ["P1 dead_stretch · t=0s", p0, "P1 shot_overlong · t=0.0s"],
+    })} />);
+    expect(screen.getByText(p0)).toBeDefined();
+    expect(screen.queryByText(/thought for/u)).toBeNull();
+  });
+
+  test("open, the P0 line is drawn as a fault", () => {
+    render(<StageRow stage={stage({ stage: "compose", status: "running", units: 1, notes: [p0, "later"] })} />);
+    const line = screen.getAllByText(p0).find((e) => e.tagName === "P");
+    expect(line?.className).toContain("text-destructive");
+  });
+});

@@ -2,7 +2,8 @@ import type { TimelineV2 } from "@core/timeline.ts";
 import type { Element } from "@core/timeline-elements.ts";
 import { requirements, type Requirement } from "@core/timeline-upgrade.ts";
 import { escapeHtml, type CompositionOptions } from "@shared/composition.ts";
-import { groupIntoLines } from "@shared/composition/caption-lines.ts";
+import { CAPTION_BACKING, groupIntoLines } from "@shared/composition/caption-lines.ts";
+import { captionZone } from "@shared/composition/caption-zone.ts";
 import { captionTweens, elementTweens, shotTweens, type Placed, type ShotPlan } from "@shared/composition/v2-motion.ts";
 import { characterMarkup } from "@shared/composition/v2-character.ts";
 import { blockHead, blockMarkup, blockMounts, blocksFor, paramsOf } from "@shared/composition/v2-blocks.ts";
@@ -83,6 +84,8 @@ export function toCompositionV2(t: TimelineV2, opts: CompositionOptions): string
 
   const { style, placement, groupWords } = seg.captions;
   const lines = groupIntoLines(seg.captions.cues, { maxWords: groupWords });
+  // The column captions are centred in: 80% of the width, or the side a narrator is not on.
+  const zone = captionZone(t.canvas, placement, seg.overlays);
   const cues = lines.map((line, i) => `
       <div id="cue-${i}" class="clip cue ${placement} ${style}" data-start="${secs(line.startMs)}"
            data-duration="${secs(line.endMs - line.startMs)}" data-track-index="2"
@@ -113,11 +116,13 @@ export function toCompositionV2(t: TimelineV2, opts: CompositionOptions): string
               color: #fff; font: 700 ${Math.round(height * 0.06)}px ui-sans-serif, sans-serif; text-shadow: 0 2px 10px rgba(0,0,0,.8); }
       .text.title { font-size: ${Math.round(height * 0.09)}px; }
       .text.label, .text.lowerThird { font-size: ${Math.round(height * 0.045)}px; justify-content: flex-start; }
-      .cue { display: flex; justify-content: center; align-items: flex-end; padding-bottom: ${Math.round(height * 0.11)}px; z-index: 2000; }
+      .cue { display: flex; justify-content: center; align-items: flex-end; padding-bottom: ${Math.round(height * 0.11)}px; z-index: 2000;
+             left: ${Math.round(zone.x)}px; right: ${Math.round(width - zone.x - zone.width)}px; }
       .cue.lowerThird { padding-bottom: ${Math.round(height * 0.24)}px; }
       .cue.center { align-items: center; padding-bottom: 0; }
-      .cue span { visibility: hidden; max-width: 80%; text-align: center; line-height: 1.25;
-                  font: 700 ${Math.round(height * 0.052)}px ui-sans-serif, sans-serif; text-shadow: 0 2px 10px rgba(0,0,0,.9); }
+      .cue span { visibility: hidden; max-width: 100%; text-align: center; line-height: 1.25;
+                  font: 700 ${Math.round(height * 0.052)}px ui-sans-serif, sans-serif; text-shadow: 0 2px 10px rgba(0,0,0,.9);
+                  ${CAPTION_BACKING} }
       .cue b { display: inline-block; color: #fff; }
       .cue.karaoke b { color: rgba(255,255,255,.55); }
     </style>${blockHead(blocks, all)}
