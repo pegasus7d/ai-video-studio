@@ -38,7 +38,8 @@ export interface WorkUnit<T> {
 
 export type UnitResult<T> =
   | { readonly unitId: string; readonly ok: true; readonly out: T; readonly paths: ReadonlyArray<string> }
-  | { readonly unitId: string; readonly ok: false; readonly error: string };
+  /** `declined`: the provider cannot do this unit and the next in the chain should — a note, not an error (ADR 0017). */
+  | { readonly unitId: string; readonly ok: false; readonly error: string; readonly declined?: true };
 
 export interface Provider<K extends StageKind, P> {
   readonly meta: ProviderMeta & { stage: K };

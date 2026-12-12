@@ -296,6 +296,7 @@ here so the next person finds the owner instead of writing a second one.
 | `LocateResult` / `Pick` | type | `src/shared/locate.ts` | an `OcrWord` id chosen, or a question | defined |
 | `Placement` | interface | `src/shared/footage.ts` | a `VideoElement` at its film time (plan 07 S6) | defined |
 | `Footage` | interface | `src/shared/footage.ts` | the frames extracted for a Timeline's `Placement`s | defined |
+| `ColourMatch` | interface | `src/shared/cinemagraph.ts` | per-channel gain and offset taking an i2v clip's colour to its still's (ADR 0030) | defined |
 
 ## CLI and UI
 
@@ -315,6 +316,7 @@ here so the next person finds the owner instead of writing a second one.
 |---|---|---|---|---|
 | `Profile` | zod + type | `src/core/config/profile.schema.ts` | — | reserved |
 | `AnimateLevel` | zod + type | `src/core/config/profile.schema.ts` | `off` \| `hero` \| `all`: how much of a film is image-to-video (ADR 0027) | defined |
+| `PictureToAnimate` | interface | `src/shared/animate.ts` | a picture the animate level would animate: its clip's owner beat, number, beats, and whether a mark forces it (ADR 0030) | defined |
 | `Format` | zod + type | `src/core/config/format.schema.ts` | — | reserved |
 
 Routing shape is `route:` (stage → ordered provider chain) plus `providers:` (per-id params
@@ -375,7 +377,8 @@ IO but no provider.
 | `music` | `src/stages/music/schema.ts` | defined |
 | `lipsync` (`LipsyncIn`, `LipsyncOut`) | `src/stages/lipsync/schema.ts` — one beat's mouth track and the rig it is for (plan 07 S11) | defined |
 | `render` | `src/stages/render/schema.ts` | reserved |
-| `video` (`VideoIn`, `VideoOut`) | `src/stages/video/schema.ts` — one animated beat's still, prompt and target length in; a silent clip filled to it, ms/frame and peak GB out (ADR 0027) | defined |
+| `video` (`VideoIn`, `VideoOut`) | `src/stages/video/schema.ts` — one animated picture's still, locked-camera prompt and longest shot in; a silent seamless loop, ms/frame and peak GB out (ADR 0027, 0030) | defined |
+| `motion` (`MotionIn`, `MotionOut`) | `src/stages/motion/schema.ts` — one picture's number and description in; whether something in it moves on its own, and what, out (ADR 0030 addendum) | defined |
 | `upscale` | `src/stages/upscale/schema.ts` | reserved |
 | `ingest` | `src/stages/ingest/schema.ts` — a supplied clip's name + sha256 in; ffprobe's reading and the clip's copy out (ADR 0023) | defined |
 | `shots` (`ShotsIn`, `ShotsOut`) | `src/stages/shots/schema.ts` re-exports `src/shared/tracks.ts` — one clip in (`ClipIn`); abutting shots, each optionally `resumes` an earlier one (plan 07 S12) | defined |

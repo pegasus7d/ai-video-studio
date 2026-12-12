@@ -9,6 +9,8 @@ import { formatFor, shapeByModel, shapeLabel, type Shape } from "@shared/shape-i
 import { kindOf } from "@api/upload-kinds.ts";
 import { animateSaid } from "@shared/animate.ts";
 import type { AnimateLevel } from "@core/config/profile.schema.ts";
+import { loadProfile, routeFor } from "@core/config/load.ts";
+import { providersFor } from "@core/registry.ts";
 
 /**
  * What the two staging intents DO, as distinct from how the route answers.
@@ -56,10 +58,21 @@ export async function doGenerate(opts: {
       // Said back, so a wrong reading costs one word to correct ("make it landscape").
       shape: shapeLabel(opts.formatId),
       // ponytail: unset is `hero`, both chat profiles' default; read the profile if one ever differs.
-      animate: animateSaid(opts.animate ?? "hero", opts.images),
+      animate: animateSaid(opts.animate ?? "hero", opts.images, await videoMissing(opts.profileId ?? (opts.animated ? "fast-animated" : "hybrid-fast")).catch(() => undefined)),
       ...pictures(picturesSaid(opts.attachments, opts.images)),
     },
   };
+}
+
+/**
+ * Why the profile's image-to-video cannot run (no sd-cli, a missing Wan file), or undefined
+ * when it can: the chat must not promise animation the machine cannot make (i2v #8).
+ */
+export async function videoMissing(profileId: string): Promise<string | undefined> {
+  const id = routeFor(await loadProfile(`profiles/${profileId}.yaml`), "video");
+  if (id === undefined || id === "none") return `no image-to-video model in the ${profileId} profile`;
+  const a = await providersFor("video").find((p) => p.meta.id === id)?.isAvailable();
+  return a === undefined ? `${id} is not registered` : a.ok ? undefined : a.reason;
 }
 
 /**

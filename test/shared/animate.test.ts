@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { EditOp, foldLog } from "@core/edits.ts";
 import { Profile } from "@core/config/profile.schema.ts";
-import { animatedBeats, animateSaid, CLIP_FRAMES, clipFit, clipSeconds, fillArgs, MINUTES_PER_SHOT, motionPrompt } from "@shared/animate.ts";
+import { animateCount, animatedBeats, animateSaid, CLIP_FRAMES, clipOwners, clipSeconds, MINUTES_PER_SHOT, motionPrompt, SLOW_AFTER_MS } from "@shared/animate.ts";
 
 /**
  * Image-to-video is controllable (owner decision): `off | hero | all`, hero the default —
@@ -49,37 +49,53 @@ describe("which beats move", () => {
   }
 });
 
-describe("fitting the clip to its shot", () => {
-  test("a clip at least as long as the shot plays at speed, trimmed", () => {
-    expect(clipFit(6000, 5000)).toEqual({ rate: 1, durationMs: 5000 });
+describe("one clip per picture (i2v #8)", () => {
+  const pics = (keys: string[]) => keys.map((key, index) => ({ index, key }));
+  test("shots reusing a picture reuse its clip: each animated beat maps to the first beat with its picture", () => {
+    expect([...clipOwners(pics(["a", "b", "a", "c"]), [0, 1, 2, 3])]).toEqual([[0, 0], [1, 1], [2, 0], [3, 3]]);
   });
-  test("a shorter clip plays at speed and ends; the still's camera move carries the rest (i2v #7)", () => {
-    expect(clipFit(4000, 10_000)).toEqual({ rate: 1, durationMs: 4000 });
+  test("a chosen beat brings the beats after it that hold the same picture, so they merge into one shot", () => {
+    expect([...clipOwners(pics(["a", "a", "a", "b"]), [0])]).toEqual([[0, 0], [1, 0], [2, 0]]);
   });
-
-  test("ffmpeg trims a clip longer than the target", () => {
-    const a = fillArgs({ src: "in.mp4", out: "o.mp4", clipMs: 5000, targetMs: 4000 });
-    expect(a.join(" ")).toContain("-t 4.000");
-    expect(a.join(" ")).not.toContain("reverse");
+  test("a beat not chosen stays still, even when its picture has a clip elsewhere", () => {
+    expect([...clipOwners(pics(["a", "b", "a"]), [0])]).toEqual([[0, 0]]);
   });
-  test("ffmpeg loops forward and back, ending on the still, when the target is up to twice the clip", () => {
-    const a = fillArgs({ src: "in.mp4", out: "o.mp4", clipMs: 5000, targetMs: 9000 }).join(" ");
-    expect(a).toContain("reverse");
-    expect(a).not.toContain("tpad");
-  });
-  test("ffmpeg loops once then holds the still for a longer target", () => {
-    const a = fillArgs({ src: "in.mp4", out: "o.mp4", clipMs: 5000, targetMs: 14_000 }).join(" ");
-    expect(a).toContain("reverse");
-    expect(a).toContain("tpad=stop_mode=clone:stop_duration=4.000");
-    expect(a).toContain("-t 14.000");
+  test("a shot longer than ~3 s gets the slow loop", () => {
+    expect(SLOW_AFTER_MS).toBe(3000);
   });
 });
 
 describe("the motion prompt", () => {
-  test("describes the picture, then asks only for gentle motion that keeps it", () => {
+  test("describes the picture, then asks for a locked camera and nothing new", () => {
     const p = motionPrompt("a lighthouse on a cliff at dusk.");
-    expect(p).toBe("a lighthouse on a cliff at dusk. Everything in the picture stays in place. " +
-      "Slow, steady camera push-in. Same scene throughout, no new objects.");
+    expect(p).toBe("a lighthouse on a cliff at dusk. The main subject stays in place. " +
+      "Static camera, locked-off tripod shot. Same scene throughout, no new objects.");
+  });
+  test("locks the camera: no push-in, no pan (the shot's own move is drawn on the clip, i2v #8)", () => {
+    expect(motionPrompt("x")).not.toMatch(/push-in|pan|zoom/u);
+  });
+  test("the image prompt's event never reaches the clip: an 'as it ...' clause and event verbs are cut (run b-loop real run)", () => {
+    const style = "cinematic still, muted colour grade, shallow depth of field, natural light";
+    const p = motionPrompt(`A close-up of a rocket on a launchpad with flames and smoke erupting from the base as it lifts off violently.. ${style}`, style);
+    expect(p).toBe("A close-up of a rocket on a launchpad with flames and smoke erupting from the base. The main subject stays in place. " +
+      "Static camera, locked-off tripod shot. Same scene throughout, no new objects.");
+  });
+  test("event verbs are cut where they start, leaving the subject and its ambient motion", () => {
+    const cases: Array<[string, string]> = [
+      ["A rocket launches into the sky, trailing smoke", "A rocket"],
+      ["A knight on a horse, banners waving, while they ride into battle", "A knight on a horse, banners waving"],
+      ["Waves crash on a cliff; a gull takes off from the rocks", "Waves crash on a cliff"],
+      ["A tower collapses in a cloud of dust", "A tower"],
+      ["A man walks away from a burning car", "A man"],
+      ["Steam rises from a cup of tea", "Steam rises from a cup of tea"],
+    ];
+    for (const [image, kept] of cases) expect(motionPrompt(image)).toStartWith(`${kept}. The main subject`);
+  });
+  test("the image look is stripped by its source (the beat's recorded style), and never a double full stop", () => {
+    expect(motionPrompt("a harbour at dawn. moody film look", "moody film look")).toStartWith("a harbour at dawn. The main");
+    expect(motionPrompt("a harbour at dawn...")).not.toContain("..");
+    // A style the beat did not record is not guessed at.
+    expect(motionPrompt("a harbour at dawn. moody film look")).toStartWith("a harbour at dawn. moody film look. The main");
   });
   test("is the same for every picture apart from the description: no events, no topic words", () => {
     const tail = (s: string) => motionPrompt(s).slice(s.length);
@@ -88,6 +104,13 @@ describe("the motion prompt", () => {
 });
 
 describe("saying what was chosen", () => {
+  test("never promises animation the machine cannot make: a missing sd-cli or model says so instead", () => {
+    const said = animateSaid("all", 6, "no sd-cli at /x/sd-cli");
+    expect(said).not.toContain("animating");
+    expect(said).toBe("animation unavailable (no sd-cli at /x/sd-cli; see avs doctor) — stills with camera motion");
+    expect(animateSaid("off", undefined, "no sd-cli")).toBe("animation off — stills with camera motion");
+  });
+
   test("names the level and an estimated extra time", () => {
     expect(animateSaid("off")).toBe("animation off — stills with camera motion");
     expect(animateSaid("hero")).toMatch(/^animating the opening shot — about \+\d+ min \(estimate\)$/u);
@@ -95,8 +118,13 @@ describe("saying what was chosen", () => {
     expect(MINUTES_PER_SHOT).toBe(8);
     expect(animateSaid("hero")).toContain("+8 min");
     expect(animateSaid("all", 6)).toContain("+48 min");
-    expect(animateSaid("all", 6)).toMatch(/^animating all 6 shots — about \+\d+ min \(estimate\)$/u);
-    expect(animateSaid("all")).toMatch(/^animating every shot — about \+\d+ min a shot \(estimate\)$/u);
+    // One clip per picture, and only a picture with something that moves on its own (ADR 0030).
+    expect(animateSaid("all", 6)).toBe("animating up to 6 pictures (only those with something that moves on its own) — about +48 min at most (estimate)");
+    expect(animateSaid("all")).toMatch(/^animating every picture with something that moves on its own — about \+\d+ min a picture \(estimate\)$/u);
+  });
+  test("once the pictures are checked, the estimate counts only those that will animate", () => {
+    expect(animateCount(3, 4)).toBe("animating 3 of 4 pictures — about +24 min (estimate)");
+    expect(animateCount(0, 2)).toBe("animating 0 of 2 pictures — stills with camera motion");
   });
 });
 

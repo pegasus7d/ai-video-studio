@@ -174,9 +174,10 @@ function content(e: Element, asset: (id: string) => string): string {
     case "text": return `<p class="text ${e.role}">${escapeHtml(e.text)}</p>`;
     // Empty on purpose: the renderer puts the extracted frame in before each shot (footage.ts).
     // "blur" as for an image: the frame contained, over a blurred cover of the same frame.
+    // A camera move (a cinemagraph's, ADR 0030) is drawn on the picture <img>, as on a still.
     case "video": return e.fit === "blur" && e.matte === undefined
-      ? `<img class="vid bg" alt="" /><img class="vid fit-contain" alt="" />`
-      : `<img class="vid fit-${e.fit === "blur" ? "contain" : e.fit}${e.matte === undefined ? "" : " matted"}" alt="" />`;
+      ? `<img class="vid bg" alt="" /><img class="vid${e.kenBurns === undefined ? "" : " kb"} fit-contain" alt="" />`
+      : `<img class="vid${e.kenBurns === undefined ? "" : " kb"} fit-${e.fit === "blur" ? "contain" : e.fit}${e.matte === undefined ? "" : " matted"}" alt="" />`;
     case "solid": return `<div class="solid" style="background:${e.color};opacity:${e.opacity}"></div>`;
     default: throw new Error(`toCompositionV2: cannot draw a ${e.kind} element`);
   }

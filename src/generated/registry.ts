@@ -24,6 +24,7 @@ import transcribeStage from "@stages/transcribe/stage.ts";
 import lipsyncStage from "@stages/lipsync/stage.ts";
 import landmarksStage from "@stages/landmarks/stage.ts";
 import matteStage from "@stages/matte/stage.ts";
+import motionStage from "@stages/motion/stage.ts";
 import videoStage from "@stages/video/stage.ts";
 import depthStage from "@stages/depth/stage.ts";
 import composeStage from "@stages/compose/stage.ts";
@@ -55,6 +56,7 @@ import landmarksMockLandmarks from "@providers/landmarks/mock-landmarks.ts";
 import matteMediapipeSelfie from "@providers/matte/mediapipe-selfie.ts";
 import matteMockMatte from "@providers/matte/mock-matte.ts";
 import matteSam2Tiny from "@providers/matte/sam2-tiny.ts";
+import motionOllamaQwenAmbient from "@providers/motion/ollama-qwen-ambient.ts";
 import videoMlxWan22Ti2v5b from "@providers/video/mlx-wan2.2-ti2v-5b.ts";
 import videoSdcppWan22Ti2v5bQ4 from "@providers/video/sdcpp-wan2.2-ti2v-5b-q4.ts";
 import depthPythonDepthAnythingV2Small from "@providers/depth/python-depth-anything-v2-small.ts";
@@ -77,6 +79,7 @@ export const STAGES: ReadonlyArray<Stage<StageKind>> = [
   lipsyncStage,
   landmarksStage,
   matteStage,
+  motionStage,
   videoStage,
   depthStage,
   composeStage,
@@ -110,6 +113,7 @@ export const PROVIDERS = [
   matteMediapipeSelfie,
   matteMockMatte,
   matteSam2Tiny,
+  motionOllamaQwenAmbient,
   videoMlxWan22Ti2v5b,
   videoSdcppWan22Ti2v5bQ4,
   depthPythonDepthAnythingV2Small,

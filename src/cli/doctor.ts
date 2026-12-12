@@ -27,13 +27,14 @@ export async function diagnose(profile: Profile): Promise<Finding[]> {
 
 /**
  * Each routed provider's own `isAvailable`: what `weights` cannot see — a binary built
- * outside the venv (sd.cpp) or weight files placed by hand rather than fetched from HF.
+ * outside the venv (sd.cpp, with every missing Wan file listed) or weight files placed by
+ * hand rather than fetched from HF. Image-to-video only when the profile animates at all.
  */
 export async function checkAvailable(profile: Profile): Promise<Finding[]> {
   const out: Finding[] = [];
   for (const stage of allStages()) {
     const id = routeFor(profile, stage.kind);
-    if (id === undefined || id === "none") continue;
+    if (id === undefined || id === "none" || (stage.kind === "video" && profile.animate === "off")) continue;
     const provider = providersFor(stage.kind as StageKind).find((p) => p.meta.id === id);
     const a = await provider?.isAvailable();
     if (a === undefined || a.ok) continue;
