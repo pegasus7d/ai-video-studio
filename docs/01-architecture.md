@@ -186,7 +186,7 @@ What the two renderers are for:
 | | `ffmpeg/kenburns` | `browser/hyperframes` |
 |---|---|---|
 | Speed | near real time | ~0.4 s per second of video at 540p, ~1 s at 1080p |
-| Motion | one Ken Burns push per shot (an overlong one: push, pan, pull, `sub-shots.ts`), hard cuts | blur-swap transitions, eased moves, captions that rise |
+| Motion | one Ken Burns push per shot (over 4 s: push, pan, pull, `sub-shots.ts`), hard cuts | blur-swap transitions, eased moves, captions that rise |
 | Captions | burned by libass as a subtitle track | elements on the timeline, word by word |
 | Chosen by | the default | saying "animated" (`shared/intent.ts`) |
 | IR v2 | draws a v2 only when `requirements()` is empty; otherwise refuses, naming `browser/hyperframes` | draws elements, overlays, transitions, caption styles, trimmed audio, video from extracted frames (ADR 0023), blocks (ADR 0022), a video drawn through a matte with baked particles either side of it (ADR 0025), and a still as two parallax layers (motion B) |

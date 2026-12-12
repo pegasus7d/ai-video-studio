@@ -32,7 +32,8 @@ describe("withParallax", () => {
 
   test("a picture with layers draws them, sliding; one without is untouched", () => {
     const t = withParallax(still(), layers);
-    const [a, b] = images(t);
+    const a = images(t).find((e) => e.kind === "image" && e.assetId === "img-0");
+    const b = images(t).find((e) => e.kind === "image" && e.assetId === "img-1");
     expect(a?.kind === "image" && a.parallax).toMatchObject({ foreground: "img-0-fg", background: "img-0-bg" });
     expect(a?.kind === "image" && a.parallax !== undefined && Math.abs(a.parallax.to - a.parallax.from)).toBeGreaterThan(0.01);
     expect(b?.kind === "image" && b.parallax).toBeUndefined();

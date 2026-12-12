@@ -169,7 +169,7 @@ params, another seed) re-runs compose and render only; every analysis is a cache
 feathered) and `<unit>.bg.png` (the rest, the near part inpainted by OpenCV Telea), both
 edge-stretched 5% each side. Compose marks those images `parallax`, and the browser slides
 the near layer up to ±4% of the frame, the far one a quarter of that, on top of the Ken
-Burns move; across an overlong shot's moves the slide is one sweep. `ffmpeg/kenburns`
+Burns move; across a long shot's moves the slide is one sweep. `ffmpeg/kenburns`
 refuses such a film by name. On by default only once the `motion` batch row in
 `docs/experiments.md` passes.
 
