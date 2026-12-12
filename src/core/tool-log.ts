@@ -20,6 +20,8 @@ export interface ToolCallIn {
   readonly code?: string;
   readonly detail?: string;
   readonly durationMs: number;
+  readonly repaired?: ReadonlyArray<string>;
+  readonly measure?: number;
 }
 
 export interface ToolCall extends Omit<ToolCallIn, "args" | "result"> {
@@ -42,6 +44,8 @@ export function putToolCall(db: Db, call: ToolCallIn): void {
     code: call.code ?? null,
     detail: call.detail ?? null,
     durationMs: call.durationMs,
+    repaired: call.repaired === undefined ? null : JSON.stringify(call.repaired),
+    measure: call.measure ?? null,
     createdAt: new Date(),
   }).onConflictDoNothing().run();
 }
@@ -103,6 +107,8 @@ function fromRow(r: typeof toolCalls.$inferSelect): ToolCall {
       ...(r.code === null ? {} : { code: r.code }),
       ...(r.detail === null ? {} : { detail: r.detail }),
       durationMs: r.durationMs,
+      ...(r.repaired === null ? {} : { repaired: JSON.parse(r.repaired) as string[] }),
+      ...(r.measure === null ? {} : { measure: r.measure }),
       createdAt: r.createdAt,
   };
 }

@@ -204,8 +204,8 @@ image time — and `00-overview` ranks script, voice and pacing *above* images a
 ## Measuring an agent or a corpus
 
 `bun run eval <corpus>` is the one entry point; the corpora are rows in
-`scripts/eval-corpora.ts` (`edit`, `narrator`, `shot-designer`; an agent id such as
-`editor` finds its corpus). Each corpus lives in `evals/<id>/` with a README saying how
+`scripts/eval-corpora.ts` (`edit`, `orchestrate`, `narrator`, `shot-designer`; an agent
+id such as `editor` finds its corpus). Each corpus lives in `evals/<id>/` with a README saying how
 its cases were chosen.
 
 ```bash
@@ -215,7 +215,17 @@ bun run eval edit --repeat 5 --accept    # make it the baseline; refuses a lower
 bun run eval edit --accept --force "why" # accept a regression; the reason is kept
 bun run eval edit --give tool            # ablation: no question allowed (also target, no-examples)
 bun run eval edit --model <id>           # another model through the same harness
+bun run eval edit --with repair,look     # loop v2's arms, one row each (also bounce)
+bun run eval orchestrate --repeat 5      # the director loop: 15 tasks + 5 bias probes
 ```
+
+`--with` adds loop v2's parts (plan 07 §4.5) to the shipping loop one at a time:
+`repair` fixes small slips in an op before `checkOp` judges it, `look` gives the turn a
+goal (P0 + P1 over the film as staged) so it may stage again only after a measure that
+fell, `bounce` sends back once a question that already names one shot. An arm's run is
+never written to `latest.json` and cannot be `--accept`ed: it is a row, not the pack.
+`orchestrate`'s oracle passes only with `--with look`, since five of its tasks need two
+stagings — that is the point of the corpus.
 
 Run the oracle first: if it is below 100 % the corpus or a tool is wrong, and no model
 number means anything. A change counts as better only when its new **min** is above the

@@ -659,3 +659,72 @@ OCR, not the corpus. Against the no-model baseline the 7B adds nothing on text t
 and removes three guesses — so the model earns its place on refusing, not on finding.
 Remaining: fixture apps, not real products; first screens only; points are a word's
 centre, not the control's.
+---
+
+## Does a loop that looks and repairs beat one decision per turn? (plan 07 S9)
+
+**2026-12-12 · qwen2.5:7b-instruct · editor pack `cd085e64` (unchanged) · `bun run eval
+<corpus> --with …` · five runs per row · machine load average 40–85 throughout (other
+builders), so turn times are not comparable with earlier rows.**
+
+Loop v2 (`src/core/agent-run.ts`, `agent-goal.ts`) adds four parts, measured one arm at a
+time: **repair** fixes slips before `checkOp` (an id by its digits, seconds within 0.5 s of
+the floor, a near-miss enum); **look** gives the turn a goal — P0 + P1 over the film with the
+staged ops folded by compose's own fold — so a second staging is legal only after a look
+whose measure fell, and a final gate takes off a change that added a P0; **bounce** sends a
+question naming exactly one shot back once (S1's largest loss was `asked-when-clear`).
+The oracle passes every arm: `edit` 20/20 through all three, `orchestrate` 20/20 through
+loop v2 — and today's loop fails exactly its five multi-step tasks, by construction.
+
+| date | corpus | model | change | before (min/med/max) | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| 2026-12-12 | edit | qwen2.5:7b-instruct | `--with repair` | 15/15/16 | 14/15/16 | no change | one 14-shot film; 20 utterances; oracle not re-read by a person |
+| 2026-12-12 | edit | qwen2.5:7b-instruct | `--with bounce` | 15/15/16 | 15/16/17 | no change | as above |
+| 2026-12-12 | edit | qwen2.5:7b-instruct | `--with repair,look,bounce` | 15/15/16 | 13/14/15 | no change | as above |
+| 2026-12-12 | edit | qwen2.5:7b-instruct | `--with repair,look` | 15/15/16 | 12/13/15 | no change | as above |
+| 2026-12-12 | orchestrate | oracle | loop v2 (`--with repair,look,bounce`) | — | 20/20/20 | gate met (must be 100 %) | one film; shot edits only — clip tasks wait for S7 |
+| 2026-12-12 | orchestrate | qwen2.5:7b-instruct | today's loop: first baseline (accepted, `evals/orchestrate/baseline.json`) | — | **3/4/4** of 20 | first baseline | one film; shot edits only; the measure is the timeline check, not pixels |
+| 2026-12-12 | orchestrate | qwen2.5:7b-instruct | loop v2 (`--with repair,look,bounce`) | 3/4/4 | 2/3/5 | no change | as above |
+
+**No arm clears the spread, on either corpus, so ADR 0024 is not written and the chat keeps
+ADR 0016's one-decision turn** (plan 07 §4.5: "if neither clears the spread, the ADR is not
+written and the loop stays"). What the loop does ship is the seam — `goal`, `look`, `repair`,
+`vetAsk`, the final gate, the `plan` tool, `director: { pack, model }`, scoped references and
+the `repaired`/`measure` columns — off by default, each one measurable by `--with`.
+
+**What the numbers say, read with the failure counts.**
+
+- *Repair has nothing to repair here.* `refused` was 0 in the S1 baseline and 0 with
+  `--with repair`; qwen's misses on `edit` are choices, not slips. The arm is a no-op on this
+  corpus, not a failure — a corpus with typed slips (S7's clip ids) is where it can be measured.
+- *Bounce moves the loss, it does not remove it.* `asked-when-clear` 19 → 13, `wrong-target`
+  5 → 8: the questions it sends back come back as edits on the wrong shot — the same thing S1's
+  `--give tool` showed. The hedge was covering a pointing error. Median 15 → 16, max 17, min 15.
+- *Look costs on `edit`.* 12/13/15 without bounce (`asked-when-clear` 26), 13/14/15 with it
+  (`refused` 3: a final gate taking a change off, or the five-call budget spent — the eval
+  does not say which). On explicit one-shot instructions the
+  goal (fewer findings) is not what the person asked.
+  An honest "slow everything down" adds P1 `move_imperceptible` findings; the final gate
+  therefore only takes off a change that adds a **P0** (found by the oracle: gating on the
+  total took a correct answer off).
+- *Found by measurement and fixed before these rows:* a question after a staged change ended
+  the turn as a bare question and dropped the change (the first `--with look` run scored 12/20;
+  `test/core/agent-loop-v2.test.ts` now holds it; that run is discarded, not recorded).
+- *`orchestrate` is pointing, not looping.* Multi-step tasks solved: 0 of 25 in both rows.
+  Today's loop acts on most tasks but its changes rarely move the count (`wrong-target` 60);
+  loop v2's looks then say "19 → 19" and the rule ends the turn — exactly when a retry would
+  help. The rule protects against the four-chains trace (a test) but cannot help a model that
+  does not know which levers move which finding: qwen keeps putting `zoomIn` on long shots,
+  where no preset can clear `move_imperceptible` (the corpus header measures this).
+- *What loop v2 did change: honesty.* Changes offered with no measure behind them: **78** over
+  today's 100 turns, **0** over loop v2's — every v2 reply says what was measured before and
+  after. Loop v2 never left a film with more P0s (the gate); 5 of 100 ended with more P1s (the
+  gate allows that, by design). Today's loop never measures, so the same count is not known for it.
+
+**Found on the way (not this slice's to fix):** `fixFor(move_imperceptible)` in
+`src/shared/film-check/fixes.ts` returns `zoomIn`, which does not clear the finding on any shot
+over ~7 s on this film — the presets' travel is fixed, so `MECHANICAL` overstates it.
+
+`remaining`: one film; shot edits only (S7's clip verbs and `combine-two-clips` tasks wait);
+the measure is the timeline check, not pixels; the next lever the numbers point at is telling
+the model which ops move which finding (the pointing loss), not more loop.

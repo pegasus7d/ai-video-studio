@@ -6,12 +6,13 @@
  *   --model <id>        override the pack's model (E4)
  *   --repeat <n>        runs; a sampled corpus defaults to 3, an exact one to 1
  *   --give tool|target|no-examples   one ablation at a time (E9.3)
+ *   --with repair,look,bounce        loop v2's arms (plan 07 §4.5), each its own row
  *   --accept [--force "<reason>"]    make this the corpus's baseline; only ratchets (E5)
  *   --change "<what>"   the change column of the printed experiments row
  */
 import { parseArgs } from "node:util";
 import { loadPack } from "@core/agent-pack.ts";
-import type { Give } from "@scripts/eval-editor.ts";
+import { ARMS, type Arm, type Give } from "@scripts/eval-editor.ts";
 import { findCorpus } from "@scripts/eval-corpora.ts";
 import {
   accept, corpusHash, fault, readBaseline, row, summarise, writeBaseline, writeResult,
@@ -25,6 +26,7 @@ const { values, positionals } = parseArgs({
     model: { type: "string" },
     repeat: { type: "string" },
     give: { type: "string" },
+    with: { type: "string" },
     accept: { type: "boolean", default: false },
     force: { type: "string" },
     change: { type: "string" },
@@ -34,10 +36,12 @@ const { values, positionals } = parseArgs({
 const corpus = findCorpus(positionals[0] ?? "");
 const caller = values.caller as "model" | "oracle";
 const give = values.give as Give | undefined;
+const arms = (values.with ?? "").split(",").filter((a) => a !== "") as Arm[];
 if (corpus === undefined || !["model", "oracle"].includes(caller)
-  || (give !== undefined && !["tool", "target", "no-examples"].includes(give))) {
+  || (give !== undefined && !["tool", "target", "no-examples"].includes(give))
+  || arms.some((a) => !ARMS.includes(a))) {
   process.stderr.write("usage: bun run eval <corpus> [--caller oracle] [--model id] [--repeat n] " +
-    "[--give tool|target|no-examples] [--accept [--force reason]] [--change text]\n");
+    "[--give tool|target|no-examples] [--with repair,look,bounce] [--accept [--force reason]] [--change text]\n");
   process.exit(2);
 }
 
@@ -53,8 +57,10 @@ const scores: number[] = [];
 const kinds = new Map<FailureKind, number>();
 let total = 0;
 for (let i = 1; i <= repeat; i += 1) {
-  log(`\n— ${corpus.id} run ${i}/${repeat} · ${caller === "oracle" ? "oracle" : model}${give ? ` · give ${give}` : ""}`);
-  const score = await corpus.run({ caller, log, ...(values.model ? { model } : {}), ...(give ? { give } : {}) });
+  log(`\n— ${corpus.id} run ${i}/${repeat} · ${caller === "oracle" ? "oracle" : model}${give ? ` · give ${give}` : ""}${arms.length ? ` · with ${arms.join(",")}` : ""}`);
+  const score = await corpus.run({
+    caller, log, ...(values.model ? { model } : {}), ...(give ? { give } : {}), ...(arms.length ? { with: arms } : {}),
+  });
   scores.push(score.passed);
   total = score.total;
   for (const f of score.failures) kinds.set(f.kind, (kinds.get(f.kind) ?? 0) + 1);
@@ -78,8 +84,8 @@ if (total === 0) {
   process.exit(2);
 }
 
-// Only the plain measurement describes the pack; an ablation is a different question.
-if (give === undefined) {
+// Only the plain measurement describes the pack; an ablation or an arm is a different question.
+if (give === undefined && arms.length === 0 && corpus.latest !== false) {
   writeResult("agents", corpus.agent, {
     packHash: pack.hash, score: `${spread.median}/${total} (${Math.round(100 * spread.median / Math.max(1, total))}%)`,
     ran: today, note: corpus.note, passed: spread.median, total, ...spread, model, wallMs,
@@ -89,12 +95,12 @@ if (give === undefined) {
 
 const before = readBaseline(corpus.id);
 log(`\n${row({
-  date: today, corpus: corpus.id, model, change: values.change ?? (give === undefined ? "—" : `--give ${give}`),
+  date: today, corpus: corpus.id, model, change: values.change ?? (give !== undefined ? `--give ${give}` : arms.length ? `--with ${arms.join(",")}` : "—"),
   ...(before === undefined ? {} : { before }), after: spread, remaining: corpus.remaining,
 })}`);
 
 if (values.accept) {
-  if (corpus.files === undefined || give !== undefined) {
+  if (corpus.files === undefined || give !== undefined || arms.length > 0) {
     process.stderr.write("only a plain run of a corpus with files can be accepted\n");
     process.exit(2);
   }
