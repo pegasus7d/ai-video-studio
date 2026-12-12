@@ -20,7 +20,9 @@ import { presenterFrame } from "@stages/compose/presenter.ts";
  */
 const words = "the river froze solid that winter and nobody crossed it again".split(" ")
   .map((text, i) => ({ text, startMs: 200 + i * 300, endMs: 200 + i * 300 + 260 }));
-const kit = loadBrand();
+// The pill preset by name: the kit's default is pop since cc51283 (owner's pick), and pill stays available per film.
+const neutral = loadBrand();
+const kit = { ...neutral, captions: { ...neutral.captions, style: "pill" as const } };
 const SHAPES = [[1920, 1080], [1080, 1920]] as const;
 
 const v2 = (w: number, h: number, style = "plain", groupWords = 6) => TimelineV2.parse({
@@ -91,7 +93,7 @@ describe("in the page", () => {
   for (const [w, h] of SHAPES) {
     withChrome(`${w}x${h}: the spoken word, and only it, sits on the highlight, inside the safe area`, async () => {
       const dir = mkdtempSync(join(tmpdir(), "avs-pill-"));
-      const { page } = await stageComposition(dir, v2(w, h), `file://${dir}`);
+      const { page } = await stageComposition(dir, v2(w, h), `file://${dir}`, undefined, kit);
       const p = await openComposition({ url: `file://${page}`, width: w, height: h });
       try {
         await p.seek(0.65); // words[1] "river" is 500-760
