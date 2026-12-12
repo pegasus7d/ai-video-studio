@@ -44,6 +44,13 @@ script → beats → tts → stt → image → (lipsync) → compose → render
   a clip from frames ffmpeg extracts, never from the browser's own seek, so a frame of
   footage is as repeatable as a still. `avs diff a.mp4 b.mp4` compares two renders frame
   by frame.
+- **shots, landmarks, matte** — for a footage project run under `--profile track` (or
+  the `analyze` tool): each clip's cuts (PySceneDetect), its hands and body pose
+  (MediaPipe Tasks) and a matte of the person (MediaPipe's selfie segmenter; SAM 2.1
+  tiny is there and far slower), measured once per clip and cached, so restyling a film never re-measures
+  it. A frame where no hand was found says so (`unresolved`) instead of guessing.
+  `read_tracks` summarises them: when the hands are in view, when an arm reaches out.
+  Measurement, not generation; every model is open (Apache-2.0 / BSD-3-Clause).
 - **render** — ffmpeg turns the Timeline into an MP4; or, for an animated film, a
   browser draws it frame by frame. The Timeline has two versions
   ([ADR 0017](docs/adr/0017-timeline-ir-v2.md)): v1 is stills, and what compose emits

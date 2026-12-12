@@ -1,6 +1,8 @@
 import { allStages } from "@core/registry.ts";
 import { topoSort } from "@pipeline/topo.ts";
-import { budgetOf, type RunRequest, type ToolContext } from "@core/tool.ts";
+import { createDb } from "@core/db/client.ts";
+import { runById } from "@core/manifest.ts";
+import { budgetOf, MANIFEST, type RunRequest, type ToolContext } from "@core/tool.ts";
 import type { SpawnOptions } from "@api/spawn-run.ts";
 import { spawnRun } from "@api/spawn-run.ts";
 import { submitEdit } from "@api/submit-edit.ts";
@@ -31,6 +33,8 @@ export interface ContextOptions {
    * still bounded — the budget is what stops a loop, so it is never unlimited.
    */
   readonly budget?: number;
+  /** The manifest a run is looked up in; a temp file in tests. */
+  readonly dbPath?: string;
   /** Injected in tests; the real one spawns a detached child. */
   readonly spawnWith?: (opts: SpawnOptions) => void;
   /** Injected in tests; the real one folds the edit path and re-renders. */
@@ -58,6 +62,18 @@ export function contextFor(opts: ContextOptions): ToolContext {
       }
 
       const runId = `run_${Date.now().toString(36)}`;
+      // Measuring footage is the same film again under `track`: its clips, its
+      // project (so ingest, compose and render are cache hits), the analysis added.
+      if (req.kind === "analyze") {
+        const prior = req.fromRun === undefined ? undefined : runById(createDb(opts.dbPath ?? MANIFEST), req.fromRun);
+        if (prior === undefined) throw new Error(`no run ${req.fromRun ?? ""} to analyze`);
+        start({
+          runId, profileId: "track", projectId: prior.projectId, formatId: prior.formatId,
+          fixtureDir: prior.fixtureDir, minutes: prior.targetMinutes,
+          stages: topoSort(allStages()).map((s) => s.kind),
+        });
+        return runId;
+      }
       start({
         runId,
         projectId: req.fromRun ?? runId,

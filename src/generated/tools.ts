@@ -5,6 +5,7 @@
  */
 import type { Tool } from "@core/tool.ts";
 
+import analyze from "@tools/analyze.ts";
 import capture from "@tools/capture.ts";
 import checkFilm from "@tools/check_film.ts";
 import findBlock from "@tools/find_block.ts";
@@ -15,11 +16,13 @@ import plan from "@tools/plan.ts";
 import probeVideo from "@tools/probe_video.ts";
 import proposeEdit from "@tools/propose_edit.ts";
 import readTimeline from "@tools/read_timeline.ts";
+import readTracks from "@tools/read_tracks.ts";
 import redoStage from "@tools/redo_stage.ts";
 import render from "@tools/render.ts";
 import verifyRender from "@tools/verify_render.ts";
 
 export const TOOLS: ReadonlyArray<Tool<never, unknown>> = [
+  analyze as unknown as Tool<never, unknown>,
   capture as unknown as Tool<never, unknown>,
   checkFilm as unknown as Tool<never, unknown>,
   findBlock as unknown as Tool<never, unknown>,
@@ -30,6 +33,7 @@ export const TOOLS: ReadonlyArray<Tool<never, unknown>> = [
   probeVideo as unknown as Tool<never, unknown>,
   proposeEdit as unknown as Tool<never, unknown>,
   readTimeline as unknown as Tool<never, unknown>,
+  readTracks as unknown as Tool<never, unknown>,
   redoStage as unknown as Tool<never, unknown>,
   render as unknown as Tool<never, unknown>,
   verifyRender as unknown as Tool<never, unknown>,
