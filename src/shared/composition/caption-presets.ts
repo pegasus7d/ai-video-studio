@@ -13,7 +13,8 @@ import { fontMetrics, textWidth, type FontMetrics } from "@shared/font-metrics.t
  * neighbours, the size of nothing in the browser's version.
  *
  *  - `pop`: no box; the spoken word turns the kit's highlight and grows to 110 %; thick outline.
- *  - `pill`: a rounded pill of the highlight behind the spoken word, padded, centred on its caps.
+ *  - `pill`: a rounded pill of the highlight behind the spoken word, from the face's ascender
+ *    line to its descender line with `padY` clear each side (p, y, g inside it), padded each end.
  *  - `plate`: one dark translucent rounded plate behind the group; the spoken word is the highlight.
  *
  * A group is 2-4 words that break only between words; rows wrap inside the caption zone,
@@ -25,7 +26,7 @@ export const isPreset = (s: string): s is CaptionPreset => (CAPTION_PRESETS as R
 
 /** Every length in em of the group's type. */
 export const PRESET = {
-  padX: 0.25, padY: 0.1, radius: 0.35, popScale: 1.1, rowPitch: 1.2,
+  padX: 0.25, padY: 0.12, radius: 0.35, popScale: 1.1, rowPitch: 1.2,
   outline: { pop: 0.09, pill: 0.06, plate: 0.05 },
   plate: { padX: 0.32, padY: 0.2, radius: 0.3, alpha: 0.72 },
   /** Below the last baseline: descenders and the plate's lower edge stay in the zone. */
@@ -68,6 +69,11 @@ export function placeCaptions(
   const maxChars = Math.max(12, Math.floor((1.6 * zone.width) / (mean * base)));
   const lines = groupIntoLines(cues, { maxWords: 4, minWords: 2, maxChars });
 
+  // A pill is taller than a row of type: rows of a pill group sit a pill apart, the last one's pill inside the zone.
+  const pillBelow = m.descender + PRESET.padY;
+  const pitch = preset === "pill" ? Math.max(PRESET.rowPitch, m.ascender + pillBelow + PRESET.padY + 0.04) : PRESET.rowPitch;
+  const foot = preset === "pill" ? Math.max(PRESET.foot, pillBelow) : PRESET.foot;
+
   const groups = lines.flatMap((line): PlacedGroup[] => {
     const ems = line.words.map((w) => textWidth(m, w.text));
     const size = Math.min(base, ...ems.map((w) => zone.width / span([w])));
@@ -86,11 +92,11 @@ export function placeCaptions(
   });
 
   function place(rows: number[][], cues: ReadonlyArray<CaptionCue>, ems: number[], size: number, startMs: number, endMs: number): PlacedGroup {
-    const lastBaseline = zone.y + zone.height - PRESET.foot * size;
+    const lastBaseline = zone.y + zone.height - foot * size;
     const words: PlacedWord[] = [];
     for (const [r, row] of rows.entries()) {
       const widths = row.map((k) => ems[k] ?? 0);
-      const baseline = lastBaseline - (rows.length - 1 - r) * PRESET.rowPitch * size;
+      const baseline = lastBaseline - (rows.length - 1 - r) * pitch * size;
       let x = zone.x + (zone.width - span(widths) * size) / 2 + edge(widths[0] ?? 0) * size;
       for (const [n, k] of row.entries()) {
         if (n > 0) x += gap(widths[n - 1] ?? 0, widths[n] ?? 0) * size;
@@ -101,8 +107,8 @@ export function placeCaptions(
     }
     const cap = m.capHeight * size;
     const pills = preset !== "pill" ? [] : words.map((w): RoundBox => {
-      const h = cap + 2 * PRESET.padY * size;
-      return { x: w.x - PRESET.padX * size, y: w.baseline - cap / 2 - h / 2, w: w.width + 2 * PRESET.padX * size, h, r: PRESET.radius * h };
+      const h = (m.ascender + m.descender + 2 * PRESET.padY) * size;
+      return { x: w.x - PRESET.padX * size, y: w.baseline - (m.ascender + PRESET.padY) * size, w: w.width + 2 * PRESET.padX * size, h, r: PRESET.radius * h };
     });
     const p = PRESET.plate;
     const plate = preset !== "plate" ? undefined : (() => {

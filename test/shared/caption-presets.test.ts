@@ -35,6 +35,16 @@ describe("font metrics, read from the vendored woff2", () => {
     expect(poppins.winAscent + poppins.winDescent).toBeCloseTo(1.762, 6);
     expect(poppins.capHeight).toBeGreaterThan(0.6);
   });
+
+  test("the real ascender and descender lines, from the glyph outlines, equal FreeType's", () => {
+    // FreeType bbox (Pillow 13, size 1000, anchor ls): "bdfhklt" top, "gjpqy" bottom.
+    expect(poppins.ascender).toBeCloseTo(0.789, 6);
+    expect(poppins.descender).toBeCloseTo(0.276, 6);
+    const inter = readFontMetrics(join(FONTS_DIR, "inter-latin-700-normal.woff2"));
+    // Inter is 2048 units an em; FreeType's figure is rounded to a thousandth.
+    expect(inter.ascender).toBeCloseTo(0.762, 3);
+    expect(inter.descender).toBeCloseTo(0.216, 3);
+  });
 });
 
 describe("never clip a word", () => {
@@ -79,16 +89,33 @@ describe("the three presets", () => {
     expect(captionPx(WIDE)).toBe(43);
   });
 
-  test("pill: rounded, padded, centred on the cap height, as wide as the word's real glyphs", () => {
+  test("pill: rounded, ascender to descender plus padding, as wide as the word's real glyphs", () => {
     const placed = placeCaptions(DEMO, TALL, captionZone(TALL, "bottom", []), kit, "pill");
     const g = placed.groups[0]!;
     const [w, pill] = [g.words[1]!, g.pills[1]!];
     expect(w.width).toBeCloseTo(textWidth(poppins, "rocket") * g.size, 6);
     expect(pill.w).toBeCloseTo(w.width + 2 * PRESET.padX * g.size, 6);
-    expect(pill.h).toBeCloseTo((poppins.capHeight + 2 * PRESET.padY) * g.size, 6);
+    // Ascender line to descender line, 0.12 em clear above and below: p, y, g inside, caps not cramped.
+    expect(PRESET.padY).toBe(0.12);
+    expect(pill.y).toBeCloseTo(w.baseline - (poppins.ascender + PRESET.padY) * g.size, 6);
+    expect(pill.y + pill.h).toBeCloseTo(w.baseline + (poppins.descender + PRESET.padY) * g.size, 6);
     expect(pill.r).toBeCloseTo(PRESET.radius * pill.h, 6);
-    expect(pill.y + pill.h / 2).toBeCloseTo(w.baseline - poppins.capHeight * g.size / 2, 6);
   });
+
+  for (const canvas of [TALL, WIDE]) {
+    test(`pill ${canvas.width}x${canvas.height}: a tall pill covers no other row's letters and stays in the zone`, () => {
+      const zone = captionZone(canvas, "bottom", []);
+      for (const g of placeCaptions(DEMO, canvas, zone, kit, "pill").groups) {
+        for (const [j, p] of g.pills.entries()) {
+          expect(p.y + p.h).toBeLessThanOrEqual(zone.y + zone.height + 0.5);
+          for (const o of g.words.filter((x) => x.baseline !== g.words[j]!.baseline)) {
+            const [top, bottom] = [o.baseline - poppins.ascender * g.size, o.baseline + poppins.descender * g.size];
+            expect(p.y + p.h <= top || p.y >= bottom).toBe(true);
+          }
+        }
+      }
+    });
+  }
 
   test("plate: one rounded plate per group, around every word of it", () => {
     const placed = placeCaptions(DEMO, TALL, captionZone(TALL, "bottom", []), kit, "plate");

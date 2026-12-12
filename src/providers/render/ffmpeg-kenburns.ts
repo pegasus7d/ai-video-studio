@@ -23,6 +23,7 @@ export default defineProvider<"render", {
 }>({
   meta: {
     id: "ffmpeg/kenburns", stage: "render", backend: "ffmpeg",
+    // 1.6.0: the pill runs from the face's ascender line to its descender line, 0.12 em clear each side.
     // 1.5.0: the caption presets (pop, pill, plate) from the layout the browser draws: words
     // placed by the face's real advances, pills and plates as rounded \p shapes, Shorts-sized
     // type, and no word split across a group (run_mxkhpf9a: a square lilac box, "-s—and").
@@ -30,7 +31,7 @@ export default defineProvider<"render", {
     // as the browser draws them (run_mxkf2akz burned one small bare word at a time).
     // 1.3.0: takes the IR union (ADR 0017); a v2 asking for nothing renders as its
     // v1, anything else is refused by name. Same output for v1 — but its logic changed.
-    ramGB: 0.5, heavy: false, costPerUnit: 0, quality: 0.7, version: "1.5.0",
+    ramGB: 0.5, heavy: false, costPerUnit: 0, quality: 0.7, version: "1.6.0",
   },
   params: z.strictObject({
     crf: z.number().int().min(0).max(51).default(18),

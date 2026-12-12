@@ -311,8 +311,9 @@ a face or `compositions/runtime/timeline.js` changes every browser render's key.
 The kit's `captions.style` is `plain`, `karaoke` or one of three presets both renderers draw
 alike, from one layout made of the caption face's real glyph advances
 (`src/shared/composition/caption-presets.ts`): `pop` (the spoken word in the highlight at
-110 %, thick outline, no box), `pill` (a rounded pill of the highlight behind it, padded,
-centred on its caps; libass draws it as a `\p` vector shape) and `plate` (a dark translucent
+110 %, thick outline, no box), `pill` (a rounded pill of the highlight behind it, from the
+face's ascender line to its descender line with 0.12 em clear each side, so p, y and g sit
+inside it — both read from the glyph outlines; libass draws it as a `\p` vector shape) and `plate` (a dark translucent
 rounded plate behind the 2–4 word group, the spoken word in the highlight). Type is 5.5 %
 of a 9:16 frame's height, 4 % of a 16:9's.
 
