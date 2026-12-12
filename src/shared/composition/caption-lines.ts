@@ -98,6 +98,22 @@ function joinUnreadable(
   return out;
 }
 
+/**
+ * Whisper times sub-word pieces: run_mxkhpf9a's "7.8 km/s—and" arrived as "7", ".8", "km",
+ * "-s—and", and a group broke between them, so the screen read "-s—and". A cue that starts
+ * mid-word (with punctuation that cannot open one) is glued to the word before it.
+ */
+const FRAGMENT = /^[^\p{L}\p{N}\s"'“‘([{¿¡$£€#@&*+]/u;
+export function joinFragments(cues: ReadonlyArray<CaptionCue>): CaptionCue[] {
+  const out: CaptionCue[] = [];
+  for (const cue of cues) {
+    const before = out.at(-1);
+    if (before !== undefined && FRAGMENT.test(cue.text)) out[out.length - 1] = { ...before, text: before.text + cue.text, endMs: cue.endMs };
+    else out.push(cue);
+  }
+  return out;
+}
+
 /** A word that ends a sentence ends a line, pause or no pause. */
 const TERMINAL = /[.!?](["')\]]*)$/u;
 
@@ -142,7 +158,7 @@ export function groupIntoLines(
     current = [];
   };
 
-  for (const cue of cues) {
+  for (const cue of joinFragments(cues)) {
     const previous = current.at(-1);
     const gap = previous === undefined ? 0 : cue.startMs - previous.endMs;
     const wouldOverflow = current.length >= maxWords
@@ -170,23 +186,3 @@ export function groupIntoLines(
 export const CAPTION_BACKING =
   "background: rgba(0,0,0,.75); padding: 0 .3em; border-radius: .15em; " +
   "-webkit-box-decoration-break: clone; box-decoration-break: clone;";
-
-/**
- * Pill captions (report youtube-look §1.2): heavy type in the kit's caption face, white
- * with a black outline outside the glyph (`paint-order`), and no plate — the word being
- * spoken carries one, a pill of the kit's highlight. Groups of at most four words.
- */
-export const PILL_MAX_WORDS = 4;
-export const PILL_LINES = { maxWords: PILL_MAX_WORDS, minWords: 2 } as const;
-export const PILL_CSS = `
-      .cue.pill span { background: none; padding: 0; text-shadow: none;
-                       font-family: var(--brand-caption-font, ui-sans-serif, sans-serif); font-weight: var(--brand-caption-weight, 800); }
-      .cue.pill b { color: #fff; padding: 0 .18em; border-radius: .28em; -webkit-text-stroke: .12em #000; paint-order: stroke fill; }`;
-
-/** Each word lit from its start until the next word's (no blink in the gap between two), the last until its line ends. */
-export function pillTweens(lines: ReadonlyArray<CaptionLine>, highlight: string): string {
-  const at = (sel: string, colour: string, ms: number) => `
-      timeline.set("${sel}", { backgroundColor: "${colour}" }, ${Math.round(ms) / 1000});`;
-  return lines.map((line, i) => line.words.map((w, j) =>
-    at(`#cue-${i}-w${j}`, highlight, w.startMs) + at(`#cue-${i}-w${j}`, "rgba(0,0,0,0)", line.words[j + 1]?.startMs ?? line.endMs)).join("")).join("");
-}

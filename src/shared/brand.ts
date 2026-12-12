@@ -9,7 +9,7 @@ import { z } from "zod";
  * faces and its caption style. The browser renderer reads the kit its profile names
  * (`providers.browser/hyperframes.brand`); a channel swaps the file, never the code.
  *
- * Colours are roles, not hues: `highlight` is the spoken word's pill, `accent` a tag or
+ * Colours are roles, not hues: `highlight` is the spoken word's pill or colour, `accent` a tag or
  * a mark, `paper` a card, `ink` text on paper, `muted` a skeleton bar or a rule. Faces
  * are families vendored in `compositions/fonts/` (OFL, licences beside them); a kit
  * naming one that is not there fails here, by name, not as a fallback face in a render.
@@ -23,8 +23,11 @@ export const BrandKit = z.strictObject({
   name: z.string().min(1).max(24),
   colours: z.strictObject({ highlight: hex, accent: hex, paper: hex, ink: hex, muted: hex }),
   fonts: z.strictObject({ caption: Face, heading: Face, body: Face }),
-  /** The caption style of a film whose track chose none (every v1 film, a v2 `plain` track). */
-  captions: z.strictObject({ style: z.enum(["plain", "karaoke", "pill"]) }),
+  /**
+   * The caption style of a film whose track chose none (every v1 film, a v2 `plain` track).
+   * `pop`, `pill` and `plate` are the presets both renderers draw alike (caption-presets.ts).
+   */
+  captions: z.strictObject({ style: z.enum(["plain", "karaoke", "pop", "pill", "plate"]) }),
 });
 export type BrandKit = z.infer<typeof BrandKit>;
 

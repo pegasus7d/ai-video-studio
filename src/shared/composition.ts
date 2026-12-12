@@ -2,7 +2,9 @@ import type { TimelineV1 as Timeline } from "@core/timeline.ts";
 import { motionScript } from "@shared/composition/motion.ts";
 import { RUNTIME_SCRIPTS } from "@shared/composition/runtime.ts";
 import { brandHead, type BrandKit } from "@shared/brand.ts";
-import { CAPTION_BACKING, groupIntoLines, PILL_CSS, PILL_LINES } from "@shared/composition/caption-lines.ts";
+import { CAPTION_BACKING, groupIntoLines } from "@shared/composition/caption-lines.ts";
+import { presetHtml } from "@shared/composition/caption-preset-html.ts";
+import { isPreset, placeCaptions } from "@shared/composition/caption-presets.ts";
 import { captionPx, captionZone } from "@shared/composition/caption-zone.ts";
 import { FILL_BG_CSS, FILL_SCRIPT } from "@shared/composition/fill.ts";
 
@@ -69,11 +71,14 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
   // which the contract does not time at all: all 192 cues of a real video would
   // have been on screen together, over every shot, for the whole film. The
   // children exist because rule 5 forbids animating a clip's own visibility.
-  const pill = opts.brand?.captions.style === "pill" ? opts.brand.colours.highlight : undefined;
-  const lines = groupIntoLines(seg.captions, pill === undefined ? {} : PILL_LINES);
+  // The kit's preset (pop, pill, plate) is laid out once, for this page and libass alike.
   const zone = captionZone(timeline.canvas, "bottom", []);
-  const cues = lines.map((line, i) => `
-      <div id="cue-${i}" class="clip cue${pill === undefined ? "" : " pill"}" data-start="${secs(line.startMs)}"
+  const style = opts.brand?.captions.style ?? "plain";
+  const placed = opts.brand !== undefined && isPreset(style) ? placeCaptions(seg.captions, timeline.canvas, zone, opts.brand, style) : undefined;
+  const preset = placed !== undefined && opts.brand !== undefined && isPreset(style) ? presetHtml(placed, opts.brand, style) : undefined;
+  const lines = placed?.groups ?? groupIntoLines(seg.captions, {});
+  const cues = preset?.cues ?? lines.map((line, i) => `
+      <div id="cue-${i}" class="clip cue" data-start="${secs(line.startMs)}"
            data-duration="${secs(line.endMs - line.startMs)}" data-track-index="2"
         ><span>${line.words.map((w, j) =>
           `<b id="cue-${i}-w${j}">${escapeHtml(w.text)}</b>`).join(" ")}</span></div>`).join("");
@@ -81,7 +86,7 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
   // A tween per moving shot. A shot whose from and to match gets none: a no-op tween
   // is work for the engine and noise for anyone reading the output.
   const moving = (opts.motion ?? "standard") !== "none";
-  const { tweens, cueTweens, lookTweens } = motionScript(seg, opts.motion ?? "standard", lines, pill);
+  const { tweens, cueTweens, lookTweens } = motionScript(seg, opts.motion ?? "standard", lines, preset?.tweens);
 
   // The LOOK, over everything: grain and a vignette.
   //
@@ -129,7 +134,7 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
       }
       /* The line is readable; the word being spoken is the one lit. Dimmed
          rather than hidden, so the sentence is there to be read ahead. */
-      .cue b { font-weight: 700; color: rgba(255,255,255,.55); }${PILL_CSS}
+      .cue b { font-weight: 700; color: rgba(255,255,255,.55); }${preset?.css ?? ""}
 
       /* Over everything, never timed: the look is not a clip because it is
          never not there. */
