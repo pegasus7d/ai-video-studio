@@ -978,3 +978,37 @@ pack says labels belong in motion-graphics blocks.
 | — | the same, with `PHOTO` and the retry | 5/6 | **pending — batch eval**: `L bun scripts/experiments/no-text.ts after` | — | gate 0/6 by OCR AND by eye; decides nothing switchable (the fix is always on) — a miss means the threshold or `PHOTO` is wrong |
 | — | shot-designer pack: "labels belong in motion-graphics blocks" (`ollama/qwen-beats` 1.4.0) | recorded run: 3/6 prompts ask for text | **pending — batch eval**: old pack `mkdir -p /tmp/oldpack/agents/shot-designer && git show b8299b3:agents/shot-designer/AGENT.md > /tmp/oldpack/agents/shot-designer/AGENT.md && cd /tmp/oldpack && L bun ~/Lab/ai-video-studio/scripts/experiments/no-text-beats.ts` (the pack loads from the cwd's `agents/`), new pack, from the repo, `L bun scripts/experiments/no-text-beats.ts` (3 runs each, `no-screen-text` count) | — | gate: new < old summed over 3 runs, else revert the pack line |
 | — | `bun run eval shot-designer` over a manifest with recorded beats calls | 2/2 (100 %), old pack and old rule | **pending — batch eval**: `L bun run eval shot-designer` on main (its `artifacts/manifest.db` has them) | — | clears `agents:check` ("instruction changed since it was last measured"); the widened `no-screen-text` rule will now count the old 'sky' call as a breach — that is the rule working, not a regression |
+
+## Do attached images make the film, with nothing generated? (supplied images, owner's flow)
+
+The owner's flow: "I upload my images and ask for an animated video with them — image
+generation should mostly not be needed." run_mxkcsqwb (thread thr_mxkcsqt4rvj5): five
+images sent with "make a 1 minute animated video about how a rocket reaches orbit using
+these images". The script saw them; `hybrid/photo-or-generate` (embedding, floor 0.62)
+logged **`0 from photos, 10 generated (embedding)`** and spent ~17 min on FLUX. The topic
+was **"how a rocket reaches orbit using"**.
+
+Also found while fixing it: since fdb5d27 dropped `dir:` from the general profiles,
+`withFixtureImages` rewrote nothing on the router (it only rewrote keys already present),
+so on main an attached image never reached it at all — every beat generated, logged as
+`no photos attached`. Fixed at the cause (`fixture-assets.ts`: a photo router always
+gets `dir`), tested in `test/cli/fixture-assets.test.ts`.
+
+What changed (all code + tests, no model run):
+- attached images are the film: the brief sets `useAll` (and `generate` = images asked
+  for minus attached) on the router; `spreadImages` gives every image to the beats in
+  order — held across neighbouring beats when there are fewer images, several to a
+  beat (`morePaths`, one shot each, same narration and captions) when there are more;
+  embeddings only order them (`orderBySimilarity`), never reject one; FLUX runs only for
+  the asked-for extras (`hybrid/photo-or-generate` 1.3.0, `local/folder` 1.1.0);
+- the reply and the image stage's note say `using your 5 images, generating 0`;
+- attachment phrases ("using these images", "with the photos I uploaded", "from my
+  images") are stripped from the topic (`test/shared/attached-topic.test.ts`);
+- a picture held across beats never plays its last move backwards (seeds 2k/2k+1 were
+  mirror moves); other films keep their exact moves (the `ir-compat` hash is unchanged).
+
+| date | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|
+| 2026-12-12 | unit tests: 5 images / 10 beats, 5 / 3, 5 attached + 8 asked | 0 photos, 10 generated (run_mxkcsqwb log) | all 5 used, **0 generated**; 5 over 3 beats; 3 generated when 8 asked (`test/providers/hybrid-photos.test.ts`) | kept | the real run below |
+| — | the same request, end to end | 0 / 10, ~17 min of FLUX, topic "…using" | **pending — batch eval**: `mkdir -p /tmp/rocket/images && cp ~/Lab/ai-video-studio/runs/run_mxkcsqwb/fixture/images/* /tmp/rocket/images/ && printf 'how a rocket reaches orbit' > /tmp/rocket/topic.txt && L bun run src/cli/index.ts run /tmp/rocket --profile fast-animated --format long --minutes 1`, then `grep -E 'using your\|generating\|mlx' runs/<id>/run.log` and `avs timeline <id>` | — | gate: log says `using your 5 images, generating 0`, no `mlx/flux2-klein` unit, image stage seconds not minutes; by eye: every image appears, held ones move differently, captions still on the words |
+| — | the chat path, same five images | as above | **pending — batch eval**: in the UI, attach the five and send the run_mxkcsqwb sentence | — | gate: reply reads `making "how a rocket reaches orbit" · … · using your 5 images, generating 0` |
