@@ -57,6 +57,10 @@ describe("a new film: the words set its level, and the topic keeps none of them"
     ["make a video about the Nile with no animation", "the Nile", "off"],
     ["make a video about Petra and animate the opening", "Petra", "hero"],
     ["make a video about the history of animation", "the history of animation", undefined],
+    // A second sentence is a clause too — the API demo sent exactly this and got "hero".
+    ["make a video about how volcanoes erupt. Animate every shot.", "how volcanoes erupt", "all"],
+    ["make a video about Rome. No animation!", "Rome", "off"],
+    ["make a video about Node.js internals", "Node.js internals", undefined],
   ];
   for (const [said, topic, level] of cases) {
     test(said, () => {
