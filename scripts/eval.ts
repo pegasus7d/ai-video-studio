@@ -6,7 +6,7 @@
  *   --model <id>        override the pack's model (E4)
  *   --repeat <n>        runs; a sampled corpus defaults to 3, an exact one to 1
  *   --give tool|target|no-examples   one ablation at a time (E9.3)
- *   --with repair,look,bounce        loop v2's arms (plan 07 §4.5), each its own row
+ *   --with repair,look,bounce,why    loop v2's arms (plan 07 §4.5) and S10's why, each its own row
  *   --accept [--force "<reason>"]    make this the corpus's baseline; only ratchets (E5)
  *   --change "<what>"   the change column of the printed experiments row
  */
@@ -41,7 +41,7 @@ if (corpus === undefined || !["model", "oracle"].includes(caller)
   || (give !== undefined && !["tool", "target", "no-examples"].includes(give))
   || arms.some((a) => !ARMS.includes(a))) {
   process.stderr.write("usage: bun run eval <corpus> [--caller oracle] [--model id] [--repeat n] " +
-    "[--give tool|target|no-examples] [--with repair,look,bounce] [--accept [--force reason]] [--change text]\n");
+    "[--give tool|target|no-examples] [--with repair,look,bounce,why] [--accept [--force reason]] [--change text]\n");
   process.exit(2);
 }
 

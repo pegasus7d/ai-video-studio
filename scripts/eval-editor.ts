@@ -27,14 +27,16 @@ import {
 import { TimelineV1 } from "@core/timeline.ts";
 import { readFileSync } from "node:fs";
 import { askNamesOne, repairEdit } from "@shared/edit-repair.ts";
+import type { recorder } from "@api/turn-events.ts";
 import { filmGoal } from "@api/film-measure.ts";
 import type { EvalScore, FailureKind } from "@scripts/eval-record.ts";
 
 /** One thing given away at a time, so the difference between rows names the layer (E9.3). */
 export type Give = "tool" | "target" | "no-examples";
 /** Loop v2's arms (plan 07 §4.5), added one at a time so each has its own row. */
-export type Arm = "repair" | "look" | "bounce";
-export const ARMS: ReadonlyArray<Arm> = ["repair", "look", "bounce"];
+/** `why`: the decision schema leads with a one-sentence reason (plan 07 S10, A/B before the UI reads it). */
+export type Arm = "repair" | "look" | "bounce" | "why";
+export const ARMS: ReadonlyArray<Arm> = ["repair", "look", "bounce", "why"];
 
 export interface EditRunOptions {
   readonly caller: "model" | "oracle";
@@ -45,6 +47,8 @@ export interface EditRunOptions {
   readonly oracle?: ReadonlyArray<OracleAnswer>;
   readonly only?: ReadonlyArray<string>;
   readonly log?: (line: string) => void;
+  /** Hooks on each turn, by its id: how the `stream` corpus watches the same turns (S10). */
+  readonly watch?: (turnId: string) => Pick<ReturnType<typeof recorder>, "onStart" | "onCall" | "close">;
 }
 
 const kit = [erase(proposeEdit)];
@@ -112,19 +116,23 @@ export async function runEdit(opts: EditRunOptions): Promise<EvalScore> {
   const failures: Array<EvalScore["failures"][number]> = [];
   let passed = 0;
 
-  for (const c of cases) {
+  for (const [i, c] of cases.entries()) {
     const ref = oracle.find((a) => a.u === c.u);
     const started = Date.now();
+    const turnId = `eval_${started.toString(36)}_${i}`;
+    const w = opts.watch?.(turnId);
     const model = opts.caller === "oracle" ? oracleTurn(ref)
       : localModel({
-        system, tools: kit, model: modelId, look,
+        system, tools: kit, model: modelId, look, why: arms.has("why"),
         ...(opts.give === "tool" ? { schema: toolOnly() } : {}),
       });
     const out = await direct({
       request: `${c.u}\n\nThe film:\n${CATALOGUE}${opts.give === "target" ? targetLine(ref) : ""}`,
       system, tools: kit, model,
-      ctx: { caller: opts.caller === "oracle" ? "oracle" : "editor", busy: () => false, budget: budgetOf(1), dbPath },
-      turnId: `eval_${Date.now().toString(36)}`,
+      ctx: { caller: opts.caller === "oracle" ? "oracle" : "editor", busy: () => false, budget: budgetOf(1), dbPath,
+        ...(w === undefined ? {} : { onCall: w.onCall }) },
+      ...(w === undefined ? {} : { onStart: w.onStart }),
+      turnId,
       // Three rounds, as shipped; a turn that must look after acting gets two more.
       maxCalls: look ? 5 : 3,
       // What the caller knows and the model must not have to transcribe.
@@ -138,6 +146,7 @@ export async function runEdit(opts: EditRunOptions): Promise<EvalScore> {
       .filter((x) => x.tool === "propose_edit" && x.ok)
       .flatMap((x) => ((x.args ?? {}) as { ops?: EditOpLike[] }).ops ?? []);
     const ask = out.question ?? "";
+    w?.close({ kind: out.kind, ...(out.question === undefined ? {} : { question: out.question }) });
     const ok = c.expect(ops, ask);
     if (ok) passed += 1;
     else {
