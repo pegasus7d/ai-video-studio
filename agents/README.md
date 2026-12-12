@@ -14,6 +14,7 @@ One folder per agent, named for its id:
 ```
 agents/<id>/AGENT.md        front matter + "# System" and "# User"
            references/*.md  long detail, concatenated into the system instruction
+                            (all of `references:`; a `scopes:` table adds some per turn scope)
            rules/*.md       GENERATED from the code that enforces them (slice A1)
            eval/cases.yaml  the corpus that decides whether this agent is allowed out (A2)
 ```

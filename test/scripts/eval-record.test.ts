@@ -48,6 +48,16 @@ describe("the edit corpus, through the oracle", () => {
     expect(`${score.passed}/${score.total}`).toBe("20/20");
   });
 
+  // Loop v2's arms (plan 07 §6 S9) must not break a correct answer: the oracle is the
+  // check that repair, look and the ask-bounce are harness, not new ways to fail.
+  for (const arms of [["repair"], ["repair", "look"], ["repair", "look", "bounce"]] as const) {
+    test(`the oracle is still 20/20 --with ${arms.join(",")}`, async () => {
+      const score = await runEdit({ caller: "oracle", with: arms });
+      expect(score.failures).toEqual([]);
+      expect(score.passed).toBe(20);
+    });
+  }
+
   test("'let the rain shot breathe' answered with a question passes", async () => {
     const rain = ORACLE.find((a) => a.u === "let the rain shot breathe");
     expect(rain?.ask).toBeTruthy();

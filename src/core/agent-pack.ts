@@ -33,6 +33,12 @@ export const AgentPackFront = z.strictObject({
   model: AgentModel,
   variables: z.record(z.string(), VariableSpec),
   references: z.array(z.string()).default([]),
+  /**
+   * `scope → references` the loop adds for that scope only (plan 07 §4.5, [OM §C.2]).
+   * Data the loop applies, not advice the model follows: a 7B loses the top of a
+   * prompt past its window, so a turn about fixing a film does not carry rendering.
+   */
+  scopes: z.record(z.string(), z.array(z.string())).default({}),
   rules: z.array(z.string()).default([]),
   /**
    * Named prose the provider may select between, by a decision it makes in code.
@@ -121,7 +127,7 @@ export function parsePack(text: string, folder: string): AgentPack {
  * instruction that no longer exists — the bug this repo already shipped once with
  * `meta.version`.
  */
-export function loadPack(root: string, id: string): AgentPack {
+export function loadPack(root: string, id: string, scope?: string): AgentPack {
   const dir = join(root, id);
   const agentFile = join(dir, "AGENT.md");
   if (!existsSync(agentFile)) throw new Error(`agent pack ${id}: no AGENT.md at ${dir}`);
@@ -129,9 +135,21 @@ export function loadPack(root: string, id: string): AgentPack {
   const base = parsePack(text, id);
   const front = AgentPackFront.parse(parse((FRONT.exec(text) as RegExpExecArray)[1] as string));
 
+  if (scope !== undefined && front.scopes[scope] === undefined) {
+    throw new Error(`agent pack ${id}: no scope "${scope}" (has: ${Object.keys(front.scopes).join(", ") || "none"})`);
+  }
+  // Every scoped file must exist whichever scope loads, so a missing one fails at
+  // agents:check rather than on the first turn that happens to need it.
+  for (const name of Object.values(front.scopes).flat()) {
+    if (!existsSync(join(dir, "references", name))) {
+      throw new Error(`agent pack ${id}: references/${name} is named in scopes but is not there`);
+    }
+  }
+  const references = [...front.references, ...(scope === undefined ? [] : front.scopes[scope] ?? [])];
+
   const parts: string[] = [base.template.system];
   const seen: string[] = [text];
-  for (const [kind, names] of [["references", front.references], ["rules", front.rules]] as const) {
+  for (const [kind, names] of [["references", references], ["rules", front.rules]] as const) {
     for (const name of names) {
       const path = join(dir, kind, name);
       if (!existsSync(path)) {

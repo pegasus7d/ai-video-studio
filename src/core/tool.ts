@@ -97,6 +97,10 @@ export interface ToolCallRecord {
   readonly code?: ToolRefusalCode;
   readonly detail?: string;
   readonly durationMs: number;
+  /** What code fixed in the args before the tool judged them (plan 07 §4.5, repair). */
+  readonly repaired?: ReadonlyArray<string>;
+  /** On a `look`: the goal's measure after it. Lower is better; 0 is met. */
+  readonly measure?: number;
 }
 
 /**
@@ -128,7 +132,9 @@ export interface Tool<I, O> {
 }
 
 export type ToolRefusalCode =
-  | "bad-input" | "bad-output" | "busy" | "budget-spent" | "failed";
+  | "bad-input" | "bad-output" | "busy" | "budget-spent" | "failed"
+  /** A second change before the first was looked at (loop v2). Never reaches a tool. */
+  | "look-first";
 
 export type ToolResult<O> =
   | { readonly ok: true; readonly value: O }

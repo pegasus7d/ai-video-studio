@@ -24,11 +24,13 @@ export interface LocalModelOptions {
   readonly temperature?: number;
   /** Replaces the registry's decision schema: how an eval gives the tool away (E9.3). */
   readonly schema?: JsonSchema;
+  /** Offer `look`: only a turn with a goal has something to measure (loop v2). */
+  readonly look?: boolean;
   readonly onCall?: Parameters<typeof chat>[0]["onCall"];
 }
 
 export function localModel(opts: LocalModelOptions): (prompt: string) => Promise<Answer> {
-  const schema = opts.schema ?? decisionSchema(opts.tools);
+  const schema = opts.schema ?? decisionSchema(opts.tools, { look: opts.look === true });
   return async (prompt: string): Promise<Answer> => {
     try {
       const text = await chat({
