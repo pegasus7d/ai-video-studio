@@ -728,3 +728,38 @@ over ~7 s on this film — the presets' travel is fixed, so `MECHANICAL` oversta
 `remaining`: one film; shot edits only (S7's clip verbs and `combine-two-clips` tasks wait);
 the measure is the timeline check, not pixels; the next lever the numbers point at is telling
 the model which ops move which finding (the pointing loss), not more loop.
+
+## Does the turn stream every row, and does a reload replay the same turn? (plan 07 S10, `stream`)
+
+**2026-12-12 · oracle measured; qwen rows owed to the batch eval (the owner stopped all heavy
+runs before they started).**
+
+`bun run eval stream` (`scripts/eval-stream.ts`) sends six edit utterances through
+`direct()` against a temp manifest. It watches each turn over `GET /api/turns/:id/events` the
+way the browser does, evicts the live turn, and replays it from `tool_calls`. A turn passes
+only if every row was streamed, the replay deep-equals the stream, and each call's first event
+arrived within 500 ms of the call starting. **Baseline, by construction:** the chat polled
+every 400 ms, and the steps were held in memory only, so a reload lost them (0 % durable).
+
+| date | corpus | model | change | before (min/med/max) | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| 2026-12-12 | stream | oracle | turn SSE + `reply` row | — | 6/6; rows streamed 9/9; replay equal 6/6; first event median 10 ms, max 15 ms | gate met (must be 100 %) | the oracle gives no `why` (0/3 calls) |
+| — | stream | qwen2.5:7b-instruct | turn SSE (runs with `--with why`) | — | **pending — batch eval**: `bun run eval stream` | — | gate: 100 % of rows, reload equal |
+| — | edit | qwen2.5:7b-instruct | none: the spread before the `why` A/B, re-measured on the same load | S9 row 15/15/16 | **pending — batch eval**: `bun run eval edit --repeat 5` | — | — |
+| — | edit | qwen2.5:7b-instruct | `--with why` (one sentence before each tool call) | the row above | **pending — batch eval**: `bun run eval edit --with why --repeat 5 --change "why before each tool call"` | — | risk row: `why` must not lower the usable rate |
+
+**`why` stays behind a switch.** `decisionSchema(…, { why })` and `localModel({ why })` are off
+by default. Only `eval --with why` turns them on. The chat director in
+`src/api/run-director.ts` does not pass it, so live turns show no reason until the A/B clears.
+To ship it, pass `why: true` there. The column, events and UI already handle a row with or
+without one.
+
+**assistant-ui trial, dropped.** `@assistant-ui/react` 0.15.40 (MIT) adds 91 packages and
+59 MB to `node_modules`. A trial card bundled to 0.37 MB minified, 107,030 B gzipped (react
+excluded). It needs the turn converted to its `ThreadMessageLike` inside its runtime provider,
+and the row's look was still our own fallback component. Per plan §9 it is not taken.
+`ui/src/components/turn-stream.tsx` is ~150 lines over the shadcn primitives already in `ui/`.
+
+`remaining`: `why` is sent whole with each decision, not token by token. `TurnStream` does not
+retry a dropped connection (it says so in the chat). The embedded run card is covered by unit
+tests only. A real chat turn rendering a run card was not seen in a browser.
