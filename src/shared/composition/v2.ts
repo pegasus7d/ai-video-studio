@@ -1,3 +1,4 @@
+import { FILL_BG_CSS, FILL_SCRIPT } from "@shared/composition/fill.ts";
 import type { TimelineV2 } from "@core/timeline.ts";
 import type { Element } from "@core/timeline-elements.ts";
 import { requirements, type Requirement } from "@core/timeline-upgrade.ts";
@@ -114,7 +115,7 @@ export function toCompositionV2(t: TimelineV2, opts: CompositionOptions): string
       /* The person of the matte sandwich: the clip through its grey mask (footage.ts sets it per frame).
          The mask spans the element box; an effect's person layer gets the clip's own on-screen box (S14), so it is exact. */
       .in img.matted { mask-mode: luminance; mask-size: 100% 100%; mask-repeat: no-repeat; -webkit-mask-size: 100% 100%; }
-      .in img.bg { object-fit: cover; filter: blur(24px) brightness(.7); transform: scale(1.1); }
+      .in img.bg { ${FILL_BG_CSS} }
       .solid { position: absolute; inset: 0; }
       .text { margin: 0; height: 100%; display: flex; align-items: center; justify-content: center; text-align: center;
               color: #fff; font: 700 ${Math.round(height * 0.06)}px ui-sans-serif, sans-serif; text-shadow: 0 2px 10px rgba(0,0,0,.8); }
@@ -136,7 +137,7 @@ export function toCompositionV2(t: TimelineV2, opts: CompositionOptions): string
     </div>
     <script>
       window.__timelines = window.__timelines || {};
-      const timeline = window.__timeline();${shotTweens(plans)}${elementTweens(placed, t.canvas)}${captionTweens(lines, style, opts.brand?.colours.highlight)}${blockMounts(placed, blocks, (e, b, ms) =>
+      const timeline = window.__timeline();${FILL_SCRIPT}${shotTweens(plans)}${elementTweens(placed, t.canvas)}${captionTweens(lines, style, opts.brand?.colours.highlight)}${blockMounts(placed, blocks, (e, b, ms) =>
         bakedFor(e, b, paramsOf(e, b), ms, t.canvas.fps, tracksReader(opts.assetBase, t.assets)))}
       window.__timelines.main = timeline;
     </script>
@@ -150,10 +151,11 @@ function content(e: Element, asset: (id: string) => string): string {
     case "character": return characterMarkup(e);
     case "image": {
       const src = asset(e.assetId);
-      // "blur" is contain over a blurred, darkened cover of the same picture.
-      return e.fit === "blur"
-        ? `<img class="bg" src="${src}" alt="" /><img class="kb fit-contain" src="${src}" alt="" />`
-        : `<img class="kb fit-${e.fit}" src="${src}" alt="" />`;
+      // "blur" is contain over a blurred, darkened cover of the same picture. A full-frame
+      // "cover" gets the same when the picture's shape is not the canvas's (fill.ts).
+      if (e.fit === "blur") return `<img class="bg" src="${src}" alt="" /><img class="kb fit-contain" src="${src}" alt="" />`;
+      const full = e.frame.x === 0 && e.frame.y === 0 && e.frame.w === 1 && e.frame.h === 1;
+      return `${full && e.fit === "cover" ? `<img class="bg" hidden src="${src}" alt="" />` : ""}<img class="kb fit-${e.fit}" src="${src}" alt="" />`;
     }
     case "text": return `<p class="text ${e.role}">${escapeHtml(e.text)}</p>`;
     // Empty on purpose: the renderer puts the extracted frame in before each shot (footage.ts).

@@ -147,7 +147,7 @@ describe("the Ken Burns move, measured in a real browser", () => {
     const page = await openComposition({ ...f });
     try {
       await page.seek(0);
-      const r = await page.rect("#shot-0000 img");
+      const r = await page.rect("#shot-0000 .kb");
       expect(r?.width).toBeCloseTo(400, 0);
       expect(r?.x).toBeCloseTo(0, 0);
     } finally { await page.close(); }
@@ -160,7 +160,7 @@ describe("the Ken Burns move, measured in a real browser", () => {
     const page = await openComposition({ ...f });
     try {
       await page.seek(0.999);
-      const r = await page.rect("#shot-0000 img");
+      const r = await page.rect("#shot-0000 .kb");
       expect(r?.width).toBeCloseTo(800, 0);
       expect(r?.x).toBeCloseTo(-400, 0);
     } finally { await page.close(); }
@@ -171,7 +171,7 @@ describe("the Ken Burns move, measured in a real browser", () => {
     const page = await openComposition({ ...f });
     try {
       await page.seek(0.5);
-      const r = await page.rect("#shot-0000 img");
+      const r = await page.rect("#shot-0000 .kb");
       expect(r?.width).toBeGreaterThan(500);
       expect(r?.width).toBeLessThan(700);
     } finally { await page.close(); }

@@ -72,8 +72,8 @@ describe("the composition it emits", () => {
     // shot-0001's from and to are identical, so its transform is set once and
     // never tweened. It may still have an arrival tween — a shot that does not
     // move can still dissolve in, and that is a transition, not a move.
-    expect(html).toContain('timeline.set("#shot-0001 img", { transform:');
-    expect(html).not.toMatch(/fromTo\("#shot-0001 img",\s*\{\s*transform/u);
+    expect(html).toContain('timeline.set("#shot-0001 .kb", { transform:');
+    expect(html).not.toMatch(/fromTo\("#shot-0001 \.kb",\s*\{\s*transform/u);
   });
 
   test("captions are escaped, because narration is model output", () => {
@@ -159,8 +159,8 @@ describe("the composition obeys the contract it claims to", () => {
   });
 
   test("a moving shot gets a tween and a still one does not", () => {
-    expect(html).toContain("#shot-0000 img");
-    expect(html).not.toContain("#shot-0001 img\",\n        { transform");
+    expect(html).toContain("#shot-0000 .pic");
+    expect(html).not.toContain("#shot-0001 .kb\",\n        { transform");
   });
 
   test("no element the timeline transforms carries a CSS transform of its own", () => {

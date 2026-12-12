@@ -208,6 +208,8 @@ The neutral kit's captions are **pills**: two to four words in heavy outlined ty
 word being spoken on a pill of the kit's highlight; on a 9:16 canvas they stay above a
 Short's bottom quarter and left of its button rail, and beside a narrator or presenter,
 never across it. (The browser renderer draws them; `ffmpeg/kenburns` keeps its own captions.)
+A picture whose shape is not the canvas's — a supplied 4:3 photo, a landscape still in a
+Short — is drawn whole over a blurred cover of itself rather than cropped to its middle.
 
 ## Things worth knowing
 

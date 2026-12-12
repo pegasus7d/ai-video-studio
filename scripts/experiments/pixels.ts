@@ -54,7 +54,7 @@ export const CASES: ReadonlyArray<Case> = [
   { name: "blank-missing-image", want: "blank_span", image: "missing", firstOnly: true },
   { name: "blank-hidden-shot", want: "blank_span", css: "#shot-0001 img{display:none}", firstOnly: true },
   { name: "blank-transparent", want: "blank_span", css: "#shot-0001 img{opacity:0!important}", firstOnly: true },
-  { name: "blank-all-hidden", want: "blank_span", css: ".clip img{visibility:hidden!important}", firstOnly: true },
+  { name: "blank-all-hidden", want: "blank_span", css: ".clip .pic{visibility:hidden!important}", firstOnly: true },
   { name: "clean-default" },
   { name: "clean-short-words", words: ["yes", "no"] },
   { name: "clean-two-lines", words: ["the lighthouse keeper walked", "out into the storm at night"] },

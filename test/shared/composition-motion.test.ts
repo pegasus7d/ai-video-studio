@@ -42,23 +42,23 @@ const still = toComposition(timeline, { assetBase: ".", motion: "none" });
 describe("transitions between shots", () => {
   test("a seam dissolves rather than cutting", () => {
     expect(html).toContain("blur(");
-    expect(html).toMatch(/#shot-0001 img[\s\S]*?filter/u);
+    expect(html).toMatch(/#shot-0001 \.pic[\s\S]*?filter/u);
   });
 
   test("the incoming shot starts BEFORE the outgoing one ends, or there is no overlap", () => {
     // A crossfade with no overlap is a cut with extra steps.
-    const starts = [...html.matchAll(/timeline\.fromTo\("#shot-0001 img"[\s\S]{0,400}?,\s*([\d.]+)\)/gu)]
+    const starts = [...html.matchAll(/timeline\.fromTo\("#shot-0001 \.pic"[\s\S]{0,400}?,\s*([\d.]+)\)/gu)]
       .map((m) => Number(m[1]));
     expect(Math.min(...starts)).toBeLessThan(3);
   });
 
   test("the first shot has nothing to come from, so it does not fade in from nowhere", () => {
-    const first = /timeline\.fromTo\("#shot-0000 img",\s*\{\s*opacity: 0/u.test(html);
+    const first = /timeline\.fromTo\("#shot-0000 \.pic",\s*\{\s*opacity: 0/u.test(html);
     expect(first).toBe(false);
   });
 
   test("the last shot still ends, so the video does not freeze on it", () => {
-    expect(html).toContain('timeline.set("#shot-0002 img", { opacity: 0, visibility: "hidden" }, 9)');
+    expect(html).toContain('timeline.set("#shot-0002 .pic", { opacity: 0, visibility: "hidden" }, 9)');
   });
 });
 
@@ -68,7 +68,7 @@ describe("the Ken Burns move itself", () => {
   });
 
   test("a shot that does not move gets no easing it cannot use", () => {
-    expect(html).toContain('timeline.set("#shot-0001 img"');
+    expect(html).toContain('timeline.set("#shot-0001 .pic"');
   });
 });
 
@@ -84,7 +84,7 @@ describe("captions", () => {
 
 describe("motion: none", () => {
   test("gives exactly the old composition, so the ffmpeg-equivalent path survives", () => {
-    expect(still).not.toContain("blur(");
+    expect(still).not.toMatch(/filter: "blur\(/u);
     expect(still).not.toContain("inOutCubic");
   });
 

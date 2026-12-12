@@ -53,10 +53,10 @@ export function motionScript(
     // be a different decision than the one asked for.
     const arrive = !moving || i === 0
       ? `
-      timeline.set("#${s.id} img", { opacity: 1, visibility: "visible"${moving ? `, filter: "blur(0px)"` : ""} }, ${start});`
+      timeline.set("#${s.id} .pic", { opacity: 1, visibility: "visible"${moving ? `, filter: "blur(0px)"` : ""} }, ${start});`
       : `
-      timeline.set("#${s.id} img", { visibility: "visible" }, ${secs(startMs - SWAP.inS * 1000)});
-      timeline.fromTo("#${s.id} img",
+      timeline.set("#${s.id} .pic", { visibility: "visible" }, ${secs(startMs - SWAP.inS * 1000)});
+      timeline.fromTo("#${s.id} .pic",
         { opacity: 0, filter: "blur(${SWAP.blurPx}px)" },
         { opacity: 1, filter: "blur(0px)", duration: ${SWAP.inS}, ease: "outQuart" },
         ${secs(startMs - SWAP.inS * 1000)});`;
@@ -64,18 +64,18 @@ export function motionScript(
     const isLast = i === seg.shots.length - 1;
     const leave = !moving || isLast
       ? `
-      timeline.set("#${s.id} img", { opacity: 0, visibility: "hidden" }, ${end});`
+      timeline.set("#${s.id} .pic", { opacity: 0, visibility: "hidden" }, ${end});`
       : `
-      timeline.to("#${s.id} img",
+      timeline.to("#${s.id} .pic",
         { opacity: 0, filter: "blur(${SWAP.blurPx}px)", duration: ${SWAP.outS}, ease: "inCubic" },
         ${secs(endMs - SWAP.outS * 1000)});
-      timeline.set("#${s.id} img", { opacity: 0, visibility: "hidden" }, ${end});`;
+      timeline.set("#${s.id} .pic", { opacity: 0, visibility: "hidden" }, ${end});`;
 
     const move = same(s.from, s.to)
       ? `
-      timeline.set("#${s.id} img", { transform: "${kenBurnsTransform(s.from)}" }, ${start});`
+      timeline.set("#${s.id} .kb", { transform: "${kenBurnsTransform(s.from)}" }, ${start});`
       : `
-      timeline.fromTo("#${s.id} img",
+      timeline.fromTo("#${s.id} .kb",
         { transform: "${tweenableTransform(s.from)}" },
         { transform: "${tweenableTransform(s.to)}", duration: ${secs(s.durationMs)}, ease: "${ease}" },
         ${start});`;
