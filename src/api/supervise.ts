@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import * as live from "@api/live.ts";
 import { applyLog } from "@api/run-log-parse.ts";
+import { realDeps } from "@api/stop-run.ts";
 
 /**
  * Watching a run: tail its log, notice when it dies, rebuild state on boot.
@@ -60,6 +61,7 @@ export function markInterrupted(runId: string): void {
  */
 export async function follow(
   runId: string, intervalMs = 1000, graceMs = 120_000, alreadyApplied = 0,
+  alive: (runId: string) => boolean = (id) => realDeps.find(id).length > 0,
 ): Promise<void> {
   const path = join(resolve("runs", runId), "run.log");
   // Bytes the caller has already fed in. Without this the first poll re-reads the
@@ -87,9 +89,10 @@ export async function follow(
     const run = live.get(runId);
     if (run !== undefined && run.status !== "running") return;
 
-    // Nothing new for longer than a FLUX image takes: the writer is gone. Saying so
-    // beats polling a dead run until the process exits.
+    // Quiet for longer than a FLUX image takes. Only dead if no process carries the
+    // run id: a Wan clip samples for minutes without writing a line.
     if (isStale(lastProgress, graceMs)) {
+      if (alive(runId)) { lastProgress = Date.now(); continue; }
       markInterrupted(runId);
       return;
     }
