@@ -111,8 +111,8 @@ flowchart LR
   landmarks["<b>landmarks</b><br/>mediapipe/tasks<br/>mock/landmarks"]
   matte["<b>matte</b><br/>mediapipe/selfie<br/>mock/matte<br/>sam2/tiny (heavy 4.5GB)"]
   video["<b>video</b><br/>mlx/wan2.2-ti2v-5b (heavy 11GB)"]
-  compose["<b>compose</b><br/>pure stage"]
   depth["<b>depth</b><br/>python/depth-anything-v2-small (heavy 2.2GB)"]
+  compose["<b>compose</b><br/>pure stage"]
   render["<b>render</b><br/>browser/hyperframes<br/>ffmpeg/kenburns<br/>mock/render"]
   shots["<b>shots</b><br/>ffmpeg/scene<br/>pyscenedetect/content"]
   script --> beats
@@ -130,6 +130,8 @@ flowchart LR
   beats --> video
   image --> video
   tts --> video
+  ingest --> depth
+  image --> depth
   beats --> compose
   tts --> compose
   stt --> compose
@@ -142,7 +144,7 @@ flowchart LR
   matte --> compose
   camera --> compose
   video --> compose
-  ingest --> depth
+  depth --> compose
   compose --> render
   ingest --> shots
 ```
@@ -185,10 +187,10 @@ What the two renderers are for:
 | | `ffmpeg/kenburns` | `browser/hyperframes` |
 |---|---|---|
 | Speed | near real time | ~0.4 s per second of video at 540p, ~1 s at 1080p |
-| Motion | one Ken Burns push per shot, hard cuts | blur-swap transitions, eased moves, captions that rise |
+| Motion | one Ken Burns push per shot (over 4 s: push, pan, pull, `sub-shots.ts`), hard cuts | blur-swap transitions, eased moves, captions that rise |
 | Captions | burned by libass as a subtitle track | elements on the timeline, word by word |
 | Chosen by | the default | saying "animated" (`shared/intent.ts`) |
-| IR v2 | draws a v2 only when `requirements()` is empty; otherwise refuses, naming `browser/hyperframes` | draws elements, overlays, transitions, caption styles, trimmed audio, video from extracted frames (ADR 0023), blocks (ADR 0022), and a video drawn through a matte with baked particles either side of it (ADR 0025) |
+| IR v2 | draws a v2 only when `requirements()` is empty; otherwise refuses, naming `browser/hyperframes` | draws elements, overlays, transitions, caption styles, trimmed audio, video from extracted frames (ADR 0023), blocks (ADR 0022), a video drawn through a matte with baked particles either side of it (ADR 0025), and a still as two parallax layers (motion B) |
 
 The browser path adopts the HyperFrames **composition contract** — every timed element is
 `class="clip"` with `data-start`/`data-duration`, one paused timeline per composition on

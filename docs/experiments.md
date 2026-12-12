@@ -1083,6 +1083,47 @@ on 1920×1080 and 1080×1920, `caption_over_narrator` clean).
 | — | 4. look and lip-sync against `ref-style-character.png` | as row 3 | the owner watches `evals/presenter/talking.mp4` once at full speed beside `~/Lab/refs/reports/ref-style-character.png` | — | **pending — batch eval** | — | no extra command. **Gate (look):** fail on any of hair tearing at its edge, the face swimming or changing identity, the mouth interior or teeth smearing, the eyes not reopening after a blink, a visible jump at 0 s or 10 s against `still.png`. **Gate (lips):** with the sound off, the pause at ~8.2 s (s01→s02) and the closed mouth before "The" are visible; lips open on speech, not on silence. Mouth too shut or gaping, blinks too strong: change `lipOpen`/`blink` in a new row, not this one. **Decides:** with rows 1–3, turning `presenter` on (the row that routes it in `character.yaml`) |
 | — | 5. a whole film, both shapes | `presenter` profile end to end | `--profile presenter` on 16:9 and on 9:16 | `character` (drawn `pip`) | **pending — batch eval** | — | after rows 1–4 pass: the lock line, then `bun run src/cli/index.ts run fixtures/demo --profile presenter --format long` and the same with `--format short`; `avs timeline --run <id>` for each (every `lipsync` unit by `mlx/liveportrait`, none fallen back); `avs check-film --run <id>`. **Gate:** no `caption_over_narrator` on either; at a frame mid-beat the presenter is square, low right, and the caption column ends left of it (exact, tested in `compose-presenter.test.ts`; this row is the look); lipsync wall clock per film second recorded. **Decides:** nothing more switches |
 
+## Does a still move? (`motion`: sub-shots, then parallax)
+
+The owner watched run_mxkeuevl (in `~/Lab/ai-video-studio`: 5 supplied images, 58 s,
+`artifacts/run_mxkeuevl/compose/pure-compose/compose-0000-007bac0056a5.json`) and said
+"animation did not happen". Each image was one Ken Burns crop move; shot-0003 held one
+image for 12.2 s under a single 27% pull, and compose raised P0 `shot_overlong` and
+shipped it.
+
+**(A) sub-shots, built** (compose 1.2.0, `src/shared/sub-shots.ts`, `src/shared/saliency.ts`).
+A shot over 4 s (1.1.0 split only over the film check's 9 s; the owner moved it to 4 s:
+"a picture should never sit on one move for long") becomes ⌈d / 4 s⌉ continuous moves over
+the same image — push to its region of interest, lateral pan, a closer look on long
+shots, pull back to wide — each starting where the last ended, so the cut between them
+is invisible. Region of interest: forward-difference edges on a 64×36 grey thumbnail, a
+⅓-frame box sum, a centre weight (σ 0.3 of the frame); no model. Seeded: the seed's
+parity picks the side visited first. Shots of 4 s and under are untouched. Every longer
+film's timeline changed, the demo's included (its pinned `ir-compat` hashes were moved
+deliberately, with the reason in `test/stages/compose-compat.test.ts`).
+Tests: `test/stages/compose-overlong.test.ts`, `test/shared/saliency.test.ts`.
+
+| date | corpus | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|
+| 2026-12-12 | run_mxkeuevl's own timeline, re-split in a scratch test (focus from its real images; no render) | sub-shots | P0 `shot_overlong` shot-0003; longest single move 12.2 s | **no P0/P1**; shot-0003 is 4 moves of 3.05 s (push 0→15% toward the focus, pan 10% of the frame, closer to 23%, pull to wide); focus ~65 ms an image (10 images, after the first ffmpeg spawn at ~105 ms) | kept (1.1.0) | superseded by the 4 s row below |
+| 2026-12-12 | the same, at 4 s (compose 1.2.0) | split every shot over 4 s | 10 shots, longest move 12.2 s, P0 `shot_overlong`, every move 42 px/s | **no P0/P1**; 19 moves, longest 3.65 s, 42–144 px/s (floor 20, lurch 160) | kept | the render row below |
+| — | the same five images, end to end | sub-shots | as above | **pending — batch eval**: the lock line (`until mkdir ~/Lab/avs-wt/.heavy-lock 2>/dev/null; do sleep 30; done; trap 'rmdir ~/Lab/avs-wt/.heavy-lock' EXIT`), then `mkdir -p /tmp/rocket5/images && cp ~/Lab/ai-video-studio/runs/run_mxkeuevl/fixture/images/* /tmp/rocket5/images/ && printf 'how a rocket reaches orbit' > /tmp/rocket5/topic.txt && bun run src/cli/index.ts run /tmp/rocket5 --profile fast-animated --format long --minutes 1`, then `avs timeline <id>` and `avs check-film --run <id>` | — | gate: no `shot_overlong`, no `move_lurch`/`move_imperceptible`; by eye: every image visibly moves, the 12 s picture pushes, pans and pulls, captions on the words |
+
+**(B) 2.5D parallax, built as code + tests, switch off** (`python/depth-anything-v2-small`
+1.1.0 layers a still; compose's `parallax.ts`; `ImageElement.parallax`, requirement
+`parallax`; `browser/hyperframes` 2.6.0 draws it). Depth Anything V2 **Small** only
+(Apache-2.0; Base/Large are CC-BY-NC); OpenCV inpainting Apache-2.0. The switch is
+`--profile parallax` (fast-animated + `depth`); no default profile routes `depth` until rows below pass. Tests:
+`test/stages/compose-parallax.test.ts` (IR, refusal by ffmpeg, a seamless sweep across
+sub-shots, the page deterministic and the near layer moving 4× the far),
+`test/stages/depth-still.test.ts` (supplied pictures only, once each; the sidecar's layers on
+a synthetic depth map, real numpy/OpenCV).
+
+| date | corpus | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|
+| — | 1. ms per image | depth + layers, one still at a time | not measured | **pending — batch eval**: the lock line, then the row 2 run (`--profile parallax`); `grep 'still layered' runs/<id>/run.log` gives ms per image, `avs timeline <id>` the stage total and the depth sidecar's load | — | record: load ms, ms per image (5 images), peak GB (S14 measured 0.15–0.23 s a frame and 2.11 GB at 720p for clips) |
+| — | 2. the five images, end to end, with parallax | layers on, `browser/hyperframes` 2.6.0 | the (A) render above | **pending — batch eval**: the lock line, then `mkdir -p /tmp/rocket5/images && cp ~/Lab/ai-video-studio/runs/run_mxkeuevl/fixture/images/* /tmp/rocket5/images/ && printf 'how a rocket reaches orbit' > /tmp/rocket5/topic.txt && bun run src/cli/index.ts run /tmp/rocket5 --profile parallax --format long --minutes 1`, then `avs check-film --run <id>` and `check_film '{"source":"pixels"}'` | — | gate: render succeeds; no new P0/P1; by eye on all 5 pictures: depth reads (subject slides over its background), no tearing or ghost at the subject's edge, no edge strip at the frame sides. Pass → a new row routes `depth` in `profiles/fast-animated.yaml` (ON for supplied images) and deletes `profiles/parallax.yaml`; miss → stays off, record which picture and why |
+
 | 2026-12-12 | script length | pending — batch eval | chat: "make a 30 second vertical short about why the sky is blue" | film 26–34 s; trace shows expand only on short sections | decides nothing; verifies 1.7.0 |
 ## Image-to-video on stills: affordable on this Mac, and clean? (`i2v`, ADR 0027)
 

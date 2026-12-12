@@ -6,6 +6,7 @@ import { createDb, type Db } from "@core/db/client.ts";
 import { loadFormat, loadProfile } from "@core/config/load.ts";
 import { runPipeline, type RunResult } from "@pipeline/run.ts";
 import { TimelineV1 } from "@core/timeline.ts";
+import { MAX_MOVE_MS, namedShots } from "@shared/sub-shots.ts";
 
 /**
  * The whole pipeline, mock providers only — no models, no ffmpeg, so this runs anywhere
@@ -90,7 +91,9 @@ describe("avs run fixtures/demo --profile mock", () => {
   test("the timeline validates and has the expected structure", () => {
     const timeline = TimelineV1.parse(outOf("compose")["timeline"]);
     expect(timeline.segments).toHaveLength(1);
-    expect(timeline.segments[0]?.shots).toHaveLength(expected.timeline.shots);
+    // One shot per beat as a person names it; since compose 1.2.0 each is moves of at most 4 s.
+    expect(namedShots(timeline.segments[0]!.shots)).toHaveLength(expected.timeline.shots);
+    for (const s of timeline.segments[0]!.shots) expect(s.durationMs).toBeLessThanOrEqual(MAX_MOVE_MS);
     expect(timeline.audio).toHaveLength(expected.timeline.audioTracks);
     expect(timeline.segments[0]?.captions.length).toBe(expected.timeline.cues);
     expect(timeline.canvas).toEqual({ width: 960, height: 540, fps: 24 });

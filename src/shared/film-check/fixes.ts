@@ -37,8 +37,9 @@ const MAX_PUSH = 0.5;
 export const NO_MECHANICAL_FIX: Partial<Record<FilmRule, string>> = {
   shot_overlong:
     "A shot's length IS its narration and speech cannot be trimmed, so the only op " +
-    "that shortens it is cutting the whole shot — which loses what it said. The real " +
-    "fix is revealing something inside the shot, which needs IR v2.",
+    "that shortens it is cutting the whole shot — which loses what it said. Compose " +
+    "already splits a still's overlong shot into several moves (sub-shots.ts); one left " +
+    "is a move an edit asked for, so drop that motion op rather than add one.",
   dead_stretch:
     "Same reason: nothing can be removed, only something added inside the shot.",
   caption_flash:

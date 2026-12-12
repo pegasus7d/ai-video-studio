@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { buildTimeline, type ComposeBeat } from "@stages/compose/build.ts";
 import { foldLog } from "@core/edits.ts";
+import { namedShots } from "@shared/sub-shots.ts";
 import { MOTION } from "@core/edits.ts";
 
 /**
@@ -34,7 +35,8 @@ const base = {
   },
 };
 
-const seg = (t: ReturnType<typeof buildTimeline>) => t.segments[0]!;
+// Edits name a beat's shot; since compose 1.2.0 a beat over 4 s is several moves, folded back here as the editor sees it.
+const seg = (t: ReturnType<typeof buildTimeline>) => ({ ...t.segments[0]!, shots: namedShots(t.segments[0]!.shots) });
 
 describe("no edits", () => {
   test("an empty document changes nothing at all", () => {
