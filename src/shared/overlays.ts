@@ -3,6 +3,7 @@ import { loadBlocks } from "@core/block.ts";
 import { TimelineV2, type Timeline } from "@core/timeline.ts";
 import type { Element } from "@core/timeline-elements.ts";
 import { upgrade } from "@core/timeline-upgrade.ts";
+import { namedShots } from "@shared/sub-shots.ts";
 
 /**
  * Folded block ops onto a composed film (ADR 0022): the last step of compose.
@@ -32,7 +33,7 @@ export function withBlocks(t: Timeline, edits: Edits | undefined): Timeline {
   const titles = Object.entries(edits.titles ?? {});
   const blocks = titles.length > 0 ? loadBlocks() : new Map();
   for (const [shotId, title] of titles) {
-    const shot = seg.shots.find((s) => s.id === shotId);
+    const shot = namedShots<{ id: string; startMs: number; durationMs: number }>(seg.shots).find((s) => s.id === shotId);
     if (shot === undefined) continue;
     const maxMs = Math.round((blocks.get(title.as)?.manifest.duration.max ?? Infinity) * 1000);
     els.push({ id: `title-${shotId}`, kind: "block", blockId: title.as, params: { [TITLE_AS[title.as]]: title.text },

@@ -2,6 +2,7 @@ import { TimelineV1 } from "@core/timeline.ts";
 import { beatShots } from "@shared/kenburns.ts";
 import type { Edits } from "@core/edits.ts";
 import type { Gesture } from "@core/timeline-character.ts";
+import type { Point } from "@shared/demo-zoom.ts";
 
 /**
  * The pure fold (ADR 0005): every upstream artifact in, one Timeline out. No provider,
@@ -74,7 +75,8 @@ export interface ComposeInput {
   readonly character?: string | undefined;
 }
 
-export function buildTimeline(input: ComposeInput): TimelineV1 {
+/** `focus`: per image, where an overlong shot pushes (`saliency.ts`); a function of the image its path pins, so not in the input. */
+export function buildTimeline(input: ComposeInput, focus: Readonly<Record<string, Point>> = {}): TimelineV1 {
   const ordered = [...input.beats].sort((a, b) => a.index - b.index);
   if (ordered.length === 0) throw new Error("buildTimeline: no beats to compose");
 
@@ -120,7 +122,7 @@ export function buildTimeline(input: ComposeInput): TimelineV1 {
     // that here, and a fixed push across a fifteen-second shot is invisible.
     shots.push(...beatShots({
       id: shotId, assets: [beat.imageAsset, ...(beat.moreImageAssets ?? [])],
-      startMs: cursor, durationMs, seed: (input.seed ?? 0) + beat.index,
+      startMs: cursor, durationMs, seed: (input.seed ?? 0) + beat.index, focus,
       ...(beat.held === true && shots.length > 0 ? { after: shots[shots.length - 1] } : {}),
       ...(edit?.from !== undefined && edit.to !== undefined ? { motion: { from: edit.from, to: edit.to } } : {}),
     }));

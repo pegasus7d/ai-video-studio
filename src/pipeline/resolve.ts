@@ -68,13 +68,14 @@ export function resolve<K extends StageKind>(
 function pureRunner<K extends StageKind>(stage: Stage<K>): Runner<K> | undefined {
   const run = stage.run;
   if (run === undefined) throw new Error(`pure stage ${stage.kind} declares no run()`);
+  const version = stage.version ?? "1.0.0";
   return {
     id: `pure:${stage.kind}`,
-    version: "1.0.0",
+    version,
     paramsHash: hashJson({}),
     meta: {
       id: `pure:${stage.kind}`, stage: stage.kind, backend: "fixture",
-      ramGB: 0, heavy: false, costPerUnit: 0, quality: 1, version: "1.0.0",
+      ramGB: 0, heavy: false, costPerUnit: 0, quality: 1, version,
     },
     hooks: () => ({}),
     isAvailable: async () => ({ ok: true }),

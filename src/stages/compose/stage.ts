@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from "node:fs/promises";
-import { dirname, relative } from "node:path";
+import { dirname, isAbsolute, join, relative } from "node:path";
 import { outOf } from "@core/manifest.ts";
 import { defineStage, unit } from "@core/stage.ts";
 import { BeatsOut } from "@stages/beats/schema.ts";
@@ -20,6 +20,7 @@ import { ImageOut } from "@stages/image/schema.ts";
 import { MusicOut } from "@stages/music/schema.ts";
 import { SttOut } from "@stages/stt/schema.ts";
 import { TtsOut } from "@stages/tts/schema.ts";
+import { focusOf } from "@shared/saliency.ts";
 
 const pad = (n: number) => String(n).padStart(4, "0");
 const indexOf = (unitId: string) => Number(unitId.split("-").at(-1));
@@ -27,6 +28,8 @@ const indexOf = (unitId: string) => Number(unitId.split("-").at(-1));
 export default defineStage<"compose">({
   kind: "compose",
   pure: true,
+  // 1.1.0: an overlong shot is several moves over its picture, pushing to its focus (sub-shots.ts).
+  version: "1.1.0",
   upstream: ["beats", "tts", "stt", "image", "music", "ingest", "transcribe", "lipsync", "landmarks", "matte", "camera"],
   io: { in: ComposeIn, out: ComposeOut },
 
@@ -128,7 +131,7 @@ export default defineStage<"compose">({
         const { clips } = u.input;
         const input: ComposeInput = u.input;
         // A footage film is built from its clips; a still film may carry a narrator.
-        const still = clips === undefined ? buildTimeline(input) : undefined;
+        const still = clips === undefined ? await stillFilm(input, ctx.artifactsDir) : undefined;
         const base = still === undefined ? buildFootage({ ...u.input, clips: clips! }) : withCharacter(still, input);
         // Blocks go on last, above a cursor they do not move; none, and this is the film it was.
         const timeline = withEffects(withBlocks(base, input.edits), u.input.clipOps, u.input.analysis);
@@ -156,3 +159,12 @@ export default defineStage<"compose">({
     }
   },
 });
+
+/** The still film; built again with each split picture's focus only when a shot was split, so no other film reads a pixel. */
+async function stillFilm(input: ComposeInput, artifactsDir: string) {
+  const first = buildTimeline(input);
+  const split = [...new Set(first.segments.flatMap((s) => s.shots).filter((s) => /-m\d+$/u.test(s.id)).map((s) => s.assetId))];
+  if (split.length === 0) return first;
+  const at = (rel: string) => (isAbsolute(rel) ? rel : join(artifactsDir, rel));
+  return buildTimeline(input, Object.fromEntries(await Promise.all(split.map(async (id) => [id, await focusOf(at(input.assets[id] ?? id))]))));
+}
