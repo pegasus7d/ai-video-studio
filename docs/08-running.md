@@ -116,7 +116,9 @@ It also says why a run exists. A re-render's header names the run it came from, 
 edit node it rendered at, the instruction and the director turn that staged it
 (`runs.from_run`/`from_node`, `edit_nodes.turn_id`). Director turns that concern the run
 (`tool_calls.run_id`: the run a call started, else the one it read or changed) appear
-in time order, before the stages or after them, with every tool call and refusal.
+in time order, before the stages or after them, with every tool call and refusal — and,
+for loop v2, what code repaired in a call (`repaired: shot 2 read as shot-0001`) and the
+goal's measure after each `look` (`measure 17`; 0 is the goal met).
 
 `--unit` is the one to learn. It resolves `parents` to `stage/unit`, and because an
 artifact id *is* the content hash of its input, that walks the exact lineage of what

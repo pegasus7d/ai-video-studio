@@ -21,6 +21,8 @@ export interface TimelineStep {
 export interface TurnCallFact {
   turnId: string; seq: number; tool: string; caller: string; ok: boolean;
   code?: string; detail?: string; durationMs: number; endedAt: number;
+  /** Loop v2: slips code fixed before the tool judged the call, and a `look`'s measure. */
+  repaired?: ReadonlyArray<string>; measure?: number;
 }
 
 /** Where a re-render came from: runs.from_run/from_node, and the node's own row. */
@@ -55,7 +57,12 @@ export function turnSteps(
       block.push({
         depth: 1, kind: "tool", name: c.tool, atMs: c.endedAt - c.durationMs - startedAt,
         durationMs: c.durationMs, ok: c.ok,
-        detail: c.ok ? "" : `${c.code ?? "refused"}: ${c.detail ?? ""}`,
+        detail: [
+          c.ok ? "" : `${c.code ?? "refused"}: ${c.detail ?? ""}`,
+          c.repaired === undefined ? "" : `repaired: ${c.repaired.join("; ")}`,
+          // 0 is the goal met, so presence decides, not truthiness.
+          c.measure === undefined ? "" : `measure ${c.measure}`,
+        ].filter((x) => x !== "").join("  "),
       });
     }
     (start < 0 ? before : after).push(...block);
