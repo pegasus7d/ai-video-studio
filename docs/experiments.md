@@ -591,6 +591,17 @@ Both lost the one "Hmm". Synthetic speech, so an upper bound on phone audio.
 would change another checkout's environment. `cut_words silences` reads word gaps from the
 transcript instead of a VAD.
 
+**Owed (pending — batch eval).** Ablations, each behind `--give` and none with `--accept`,
+so none moves the baseline. Run one at a time under the shared heavy lock.
+
+| experiment | question | command | result |
+|---|---|---|---|
+| one pack vs two | does one merged editor+cutter pack (both op vocabularies) do as well as the cutter alone? | `bun run eval clip-edit --give one-pack --repeat 3` | pending — batch eval |
+| tool hint | does naming the tool in the prompt change the score? | `bun run eval clip-edit --give tool --repeat 1` | pending — batch eval |
+| target hint | how much is choosing the clip worth (the target is given)? | `bun run eval clip-edit --give target --repeat 1` | pending — batch eval |
+| no examples | what do the pack's six examples buy? | `bun run eval clip-edit --give no-examples --repeat 1` | pending — batch eval |
+| fillers on parakeet-mlx | does parakeet keep more fillers than Whisper (10/11)? | needs `parakeet-mlx` in the sidecar venv first, then a provider; not built | pending — batch eval |
+
 With names, five runs fail on: wrong-target 16 · asked-when-clear 11 · refused 5 ·
 collateral 5. What is left is counting and arithmetic, not naming: "move clip 1 to the end"
 (1-based numbering against `clip-0000`), "cut the intro down to the first 5 seconds" and
