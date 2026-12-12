@@ -84,22 +84,35 @@ Its knobs: `lipOpen` (mouth at level 3, default 100 of LivePortrait's 120), `bli
 profile's `animate:`; the run line prints the level and `runs.animate` records it, so a
 re-render keeps it. `animate shot 3` (the `animate` op) marks one shot on a finished film;
 its re-render makes that clip and reuses every other. The profiles that route
-`video: [mlx/wan2.2-ti2v-5b, none]` are `hybrid`, `hybrid-fast`, `fast-animated`,
+`video: [sdcpp/wan2.2-ti2v-5b-q4, none]` are `hybrid`, `hybrid-fast`, `fast-animated`,
 `vertical`, `supplied`, `character` and `presenter`; `base` and the mocks do not.
 
-Install once (pending its batch eval, docs/experiments.md `i2v`), under the shared lock:
+The model is Wan2.2-TI2V-5B as pre-quantized GGUF, run by stable-diffusion.cpp's `sd-cli`
+(ADR 0027, amended). Install once (pending its batch eval, docs/experiments.md `i2v`):
+
+1. Weights, ~8.5 GB, placed by hand (no `avs doctor --fetch`; it would pull every quant) in
+   `models/wan2.2-ti2v-5b-gguf/`, or wherever `AVS_WAN_GGUF_DIR` points:
+   - `Wan2.2-TI2V-5B-Q4_K_M.gguf` and `VAE/Wan2.2_VAE.safetensors` from
+     `QuantStack/Wan2.2-TI2V-5B-GGUF` (Apache-2.0, revision 57437632dd)
+   - `umt5/umt5-xxl-encoder-Q4_K_M.gguf` from `city96/umt5-xxl-encoder-gguf`
+     (Apache-2.0, revision b535255bee; the repo keeps it at its root)
+2. The binary, under the shared lock (needs `cmake` and Xcode's command-line tools):
 
 ```bash
-uv pip install --python sidecars/.venv "mlx-video @ git+https://github.com/Blaizzy/mlx-video@87db56a51758fefb748a359b90a5283bb8ba4837"
-hf download Wan-AI/Wan2.2-TI2V-5B --revision 921dbaf3f1674a56f47e83fb80a34bac8a8f203e --local-dir models/wan2.2-ti2v-5b
-sidecars/.venv/bin/python -m mlx_video.models.wan_2.convert --checkpoint-dir models/wan2.2-ti2v-5b \
-  --output-dir models/wan2.2-ti2v-5b-mlx-q4 --quantize --bits 4 --group-size 64
+scripts/build-sdcpp.sh      # clone leejet/stable-diffusion.cpp at 571e42f, cmake -DSD_METAL=ON
 ```
 
-Without the package or the converted model each animated beat keeps its still and camera
-move (`avs timeline` shows `video` "shipping without"). Knobs on `mlx/wan2.2-ti2v-5b`:
-`modelDir`, `frames` (4n+1, default 121 = 5 s at 24 fps), `steps` and `guideScale`
-(unset: the model's own). An animated film needs the browser renderer, so those profiles
+   It lands at `vendor/stable-diffusion.cpp/build/bin/sd-cli`; elsewhere, set `AVS_SDCPP_BIN`.
+3. `avs doctor --profile hybrid-fast` says nothing about `video` once both are in place;
+   otherwise it names the missing binary or file.
+
+Without them each animated beat keeps its still and camera move (`avs timeline` shows
+`video` "shipping without"). Knobs on `sdcpp/wan2.2-ti2v-5b-q4`: `frames` (4n+1, default
+121 = 5 s at 24 fps), `fps`, `steps` (unset: sd-cli's own), `cfgScale` (6), `flowShift` (3)
+and `extraArgs` (appended to `sd-cli`, e.g. `["--vae-tiling"]`). The earlier MLX path,
+`mlx/wan2.2-ti2v-5b` (34 GB download, then a 4-bit convert; `modelDir`, `frames`, `steps`,
+`guideScale`), is still registered and routed by no profile. An animated film needs the
+browser renderer, so those profiles
 route `render: [ffmpeg/kenburns, browser/hyperframes]` — a still film still renders in ffmpeg.
 
 A fixture directory may hold `topic.txt`, `script.txt` and `sources.md`. Source notes are

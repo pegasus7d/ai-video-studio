@@ -39,3 +39,6 @@ ui/node_modules/
 # chat attachments — never committed, and never pushed to GitHub
 uploads/
 evals/track/out/
+
+# sd.cpp checkout and build (scripts/build-sdcpp.sh)
+vendor/

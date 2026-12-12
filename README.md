@@ -102,7 +102,8 @@ script → beats → tts → stt → image → (lipsync) → compose → render
   head sway, blinks, lips. It sits square, low right, beside the captions on 16:9 and 9:16.
   Off by default until its batch eval passes; falls back to the drawn `pip`.
 - **video** — **image-to-video: motion inside the picture** ([ADR 0027](docs/adr/0027-image-to-video-wan22-ti2v.md)).
-  Wan2.2-TI2V-5B on MLX (`mlx/wan2.2-ti2v-5b`; weights Apache-2.0, `mlx-video` MIT) turns a
+  Wan2.2-TI2V-5B as pre-quantized GGUF through stable-diffusion.cpp (`sdcpp/wan2.2-ti2v-5b-q4`;
+  weights Apache-2.0, ~8.5 GB, sd.cpp MIT, built by `scripts/build-sdcpp.sh`) turns a
   beat's still — generated or yours — into a ~5 s clip that starts on that still, filled to
   the shot (trimmed, played forward and back, or held). How much moves is yours to set:
   `--animate hero` (default — the opening shot), `all` (every shot) or `off`; in the chat,
