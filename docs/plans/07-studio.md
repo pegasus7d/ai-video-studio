@@ -72,6 +72,7 @@ Plans 01–06 were written against older commits. Checked against `b767510`:
 | `bun run bench`, `avs bench:compare` | **not built** | named in `AGENTS.md` and `docs/experiments.md`; no such script in `package.json` |
 | **07 S2** — `verify_render`, three-state evidence in `check_film` and the chat card | **built** | commit `c62df34`; `src/tools/verify_render.ts`, `src/shared/render-verify.ts`; `render-verify` 8/8, 0/4 (`docs/experiments.md`) |
 | **07 S3** — pixel audit in the page, `check_film --source pixels`, `look_film` and its three sheets | **built** (sheets not yet in the chat card; reading time not built) | commit `d269cfe`; `src/shared/pixel-check/`, `src/tools/look_film.ts`; `pixels` 18/20, 0/10 (`docs/experiments.md`) |
+| **07 S11** — Lottie adapter, SVG rig format, `CharacterElement`, `lipsync` stage with `envelope/rms`, gesture enum in the shot designer, `character.md`; first rig drawn by the builder (§10 Q3) | **built**; Rhubarb **not shipped** (its macOS release crashes under Rosetta, 0/20); `character.md` not yet loaded by the director (waits on S9's scoped references) | branch `s11-character`; `characters/`, `src/shared/composition/v2-character.ts`, `src/stages/lipsync/`; `character` 20/20, gestures 7/7 (`docs/experiments.md`) |
 
 Three more facts the plan leans on:
 
