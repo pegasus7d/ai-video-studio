@@ -95,9 +95,9 @@ export function chat(): Hono {
         threadId, role: "you",
         payload: JSON.stringify(attachments.length === 0 ? { text: raw } : { text: raw, attachments }),
       });
-      // Spent. The composer asks the server what is pending, so clearing the chips
-      // in the browser alone put them back on the next reload.
-      consumeUploads(db(), threadId, attachments.map((a) => a.name));
+      // Spent — unless refused: a refused send kept them, so the retry still carries them.
+      // (The composer asks the server what is pending; clearing chips in the browser alone undid nothing.)
+      if (reply.kind !== "refused") consumeUploads(db(), threadId, attachments.map((a) => a.name));
       // The first thing asked for is the best title anyone will write.
       const existing = listThreads(db()).find((t) => t.id === threadId);
       if (existing?.title === "") {
