@@ -37,12 +37,12 @@
       return col;
     });
     var gap = Math.min(0.18, (dur - 2) / Math.max(1, cols.length));
-    tl.fromTo(q(".bc-card"), { opacity: 0, y: "3cqh" }, { opacity: 1, y: "0cqh", duration: 0.45, ease: "power3.out" }, s.in);
+    tl.fromTo(q(".bc-card"), { opacity: 0, y: "3cqh" }, { opacity: 1, y: "0cqh", duration: 0.45, ease: "outQuart" }, s.in);
     cols.forEach(function (col, i) {
       var t = s.in + 0.35 + i * gap;
-      tl.fromTo(col.querySelector(".bc-bar"), { scaleY: 0 }, { scaleY: 1, duration: 0.8, ease: "power3.out" }, t);
-      tl.fromTo(col.querySelector(".bc-v"), { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, t + 0.5);
+      tl.fromTo(col.querySelector(".bc-bar"), { scaleY: 0 }, { scaleY: 1, duration: 0.8, ease: "outQuart" }, t);
+      tl.fromTo(col.querySelector(".bc-v"), { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "outCubic" }, t + 0.5);
     });
-    tl.to(q(".bc-card"), { opacity: 0, duration: 0.4, ease: "power2.in" }, Math.max(s.in + 1.5 + cols.length * gap, at + dur - 0.45));
+    tl.to(q(".bc-card"), { opacity: 0, duration: 0.4, ease: "inCubic" }, Math.max(s.in + 1.5 + cols.length * gap, at + dur - 0.45));
   };
 </script>

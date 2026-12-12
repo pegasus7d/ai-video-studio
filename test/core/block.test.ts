@@ -11,7 +11,7 @@ describe("blocks", () => {
   test("the motion blocks (S5) and the demo blocks (S8) load", () => {
     const ids = [...loadBlocks().keys()];
     for (const id of ["bar-chart", "list-reveal", "lower-third", "quote", "stat-counter", "title-card",
-      "callout", "cursor", "focus-zoom"]) expect(ids).toContain(id);
+      "callout", "cursor", "focus-zoom", "table-card", "pill-tag", "brand-plate"]) expect(ids).toContain(id);
   });
 
   test("a canvas is named by its aspect; an `any` block fits every one", () => {

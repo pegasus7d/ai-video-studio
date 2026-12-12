@@ -44,10 +44,11 @@ export function contractProblems(html: string): string[] {
     }
   }
 
-  if (/gsap\.timeline\(\s*\)/u.test(html) || /gsap\.timeline\(\{(?![^}]*paused:\s*true)/u.test(html)) {
+  if (/(?<![/\w-])anime\.(?!umd\.)\w/u.test(html)) {
     problems.push(
-      "a timeline that is not { paused: true }. An unpaused timeline plays in real " +
-        "time while the renderer seeks it, so every render comes out different.",
+      "a page script drives anime.js directly. Only window.__timeline() is paused and " +
+        "undoes a set when seeking back (ADR 0027); anything else plays in real time or " +
+        "depends on the order frames were sought, so every render comes out different.",
     );
   }
 
@@ -63,7 +64,7 @@ export function contractProblems(html: string): string[] {
     [/\bsetTimeout\s*\(/u, "setTimeout — time passes by seeking, not by waiting"],
     [/\bsetInterval\s*\(/u, "setInterval — time passes by seeking, not by waiting"],
     [/\bfetch\s*\(/u, "fetch — a render must not depend on the network"],
-    [/repeat:\s*-1/u, "repeat: -1 — an infinite repeat has no defined value at a given time"],
+    [/repeat:\s*-1|loop:\s*(true|-1|Infinity)/u, "an infinite repeat or loop has no defined value at a given time"],
   ];
   for (const [pattern, why] of banned) if (pattern.test(html)) problems.push(why);
 

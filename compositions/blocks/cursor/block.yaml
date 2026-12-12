@@ -12,4 +12,4 @@ variables:
   toX: { role: layout, type: number, min: 0, max: 1, default: 0.5 }
   toY: { role: layout, type: number, min: 0, max: 1, default: 0.5 }
   size: { role: style, type: number, min: 0.02, max: 0.12, default: 0.05 }
-origin: "Ours. Size band 4-7 % of the frame from ~/Lab/refs/reports/hyperframes.md §B; no code copied."
+origin: "Ours. Size band 4-7 % of the frame from ~/Lab/refs/reports/hyperframes.md §B; no code copied. Motion re-expressed for the page timeline over anime.js (ADR 0028)."

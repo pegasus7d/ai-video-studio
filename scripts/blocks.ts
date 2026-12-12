@@ -31,8 +31,8 @@ export function blockProblems(root: string): string[] {
     // The page is the one the renderer builds around the block; a fragment has no
     // timeline of its own, and must not make one.
     for (const p of contractProblems(html)) if (!p.startsWith("no timeline registered")) problems.push(`${id}: ${p}`);
-    if (/<script[^>]*\ssrc=/u.test(html)) problems.push(`${id}: loads a script. GSAP is the page's; a block brings only its own mount().`);
-    if (/gsap\.timeline\(|__timelines/u.test(html)) problems.push(`${id}: makes or registers a timeline. mount() adds tweens to the one it is handed.`);
+    if (/<script[^>]*\ssrc=/u.test(html)) problems.push(`${id}: loads a script. The runtime is the page's; a block brings only its own mount().`);
+    if (/__timeline\(|__timelines/u.test(html)) problems.push(`${id}: makes or registers a timeline. mount() adds tweens to the one it is handed.`);
     if (!new RegExp(`__blocks\\[["']${id}["']\\]\\s*=`, "u").test(html)) {
       problems.push(`${id}: registers no mount() as window.__blocks["${id}"], so nothing can draw it.`);
     }

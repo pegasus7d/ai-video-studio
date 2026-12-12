@@ -42,7 +42,7 @@ const unit = (input: unknown): WorkUnit<StageIn<"render">> => ({
   unitId: "render-0000", input: input as StageIn<"render">, inputHash: "h", seed: 0,
 });
 
-const params = { crf: 18, preset: "medium", captions: true, fit: "cover" as const, captionMode: "plain" as const };
+const params = { crf: 18, preset: "medium", captions: true, fit: "cover" as const, captionMode: "plain" as const, brand: "neutral" };
 
 describe("ffmpeg/kenburns on IR v2", () => {
   /**

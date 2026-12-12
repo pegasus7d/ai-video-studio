@@ -5,6 +5,7 @@ import { defineProvider } from "@core/provider.ts";
 import { spawnStdinPipe } from "@core/spawn-pipe.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
 import { stageComposition } from "@shared/composition/stage.ts";
+import { loadBrand } from "@shared/brand.ts";
 import { contractProblems } from "@shared/composition/contract.ts";
 import { renderFrames } from "@shared/frame-loop.ts";
 import { audioFilter } from "@shared/audio-graph.ts";
@@ -37,20 +38,20 @@ import "@stages/render/schema.ts";
  * 30fps are gigabytes a minute for pixels that exist only to be encoded.
  */
 export default defineProvider<"render", {
-  crf: number; preset: string; scale: number; chrome: string;
+  crf: number; preset: string; scale: number; chrome: string; brand: string;
 }>({
   meta: {
     id: "browser/hyperframes", stage: "render", backend: "browser",
     // A headless Chrome holding one 1080p page. Measured at ~0.5 GB; it is not
     // heavy, but it is not free either, and the Governor's only input is this
     // number.
-    ramGB: 0.8, heavy: false, costPerUnit: 0, quality: 0.85, // 2.3.0: a baked effect that follows `camera` is carried
+    ramGB: 0.8, heavy: false, costPerUnit: 0, quality: 0.85, // 2.5.0: pill captions in the kit's colours inside a Short's safe area; a picture of another shape is drawn whole over a blur of itself. 2.4.0: the page timeline is anime.js under our wrapper, not GSAP (ADR 0028); the brand kit (faces, colours) is in the page. 2.3.0: a baked effect that follows `camera` is carried
     // by the clip's camera path; a `blur` video is drawn over a blurred fill of its own frame (plan 07 S14). 2.2.0: captions on a dark plate, and beside a drawn narrator, never across it. 2.1.0: draws blocks (ADR 0022). 2.0.0: draws video elements from
     // frames ffmpeg extracts, never from Chrome's own seek (ADR 0023). 1.3.0: draws IR v2 — elements,
     // overlays, transitions, caption styles, trimmed audio (ADR 0017); a v1 is the same page. 1.2.0: captions are lines with the spoken word lit, and seams blur-swap
     // instead of cutting. 1.1.0: the composition's transform order, caption
     // timing and visibility were all wrong — the HTML had never been rendered.
-    version: "2.3.0",
+    version: "2.5.0",
   },
   params: z.strictObject({
     crf: z.number().int().min(0).max(51).default(23),
@@ -63,6 +64,8 @@ export default defineProvider<"render", {
     scale: z.number().min(0.1).max(1).default(1),
     /** Empty means: find the Chrome this machine already has. */
     chrome: z.string().default(""),
+    /** The channel's look: `brands/<id>.yaml` — name, colours, faces, caption style. A channel swaps that one file. */
+    brand: z.string().regex(/^[a-z][a-z0-9-]*$/u).default("neutral"),
   }),
 
   async isAvailable() {
@@ -90,7 +93,7 @@ export default defineProvider<"render", {
         // The page is written beside the run, not into the artifact store: it is
         // scratch, and recording it would leave a dangling path after `rm -rf runs/`.
         const { page, html } = await stageComposition(
-          join(ctx.workDir, `composition-${unit.unitId}`), timeline, assetBase(ctx.artifactsDir));
+          join(ctx.workDir, `composition-${unit.unitId}`), timeline, assetBase(ctx.artifactsDir), (h) => h, loadBrand(params.brand));
         const problems = contractProblems(html);
         if (problems.length > 0) {
           // Refused, not rendered. A composition that breaks the contract produces

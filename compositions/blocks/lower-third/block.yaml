@@ -10,4 +10,4 @@ variables:
   detail: { role: content, type: text, maxLength: 60, default: "" }
   accent: { role: style, type: color, default: "#ff5a36" }
   side: { role: layout, type: enum, options: [left, right], default: left }
-origin: "HyperFrames registry/blocks/lt-clean-bar @ e10d4a3 (Apache-2.0). Changed: our mount() contract, sizes in container units instead of 1920px, a side option, the role line optional, no CDN GSAP or font; timings kept."
+origin: "HyperFrames registry/blocks/lt-clean-bar @ e10d4a3 (Apache-2.0). Changed: our mount() contract, sizes in container units instead of 1920px, a side option, the role line optional, no CDN script or font; GSAP replaced by the page timeline over anime.js (ADR 0028); timings kept."

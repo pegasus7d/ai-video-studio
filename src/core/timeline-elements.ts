@@ -106,7 +106,7 @@ export const Transition = z.strictObject({
 export const CaptionTrack = z
   .strictObject({
     cues: z.array(CaptionCue),
-    style: z.enum(["plain", "karaoke", "pop", "blurIn"]).default("plain"),
+    style: z.enum(["plain", "karaoke", "pop", "blurIn", "pill"]).default("plain"), // pill: the spoken word on the kit's highlight
     groupWords: z.number().int().min(1).max(8).default(4),
     placement: z.enum(["bottom", "lowerThird", "center"]).default("bottom"),
   })
