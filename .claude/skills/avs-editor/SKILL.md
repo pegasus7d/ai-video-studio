@@ -34,8 +34,10 @@ Instruction: "lose the weakest shot"
 ## The tools
 
 ```
+  capture        ms       Click through a web app with Playwright; a screenshot per step and where each target was.
   check_film     ms       Timing, pacing and legibility faults in a run's film, worst first.
   generate       minutes  Make a new film about a topic. Costs real minutes of GPU.
+  locate         ms       Where a labelled thing is on a screenshot, read by OCR and picked by name; asks when it has no label.
   look_film      ms       Contact sheets of a run's film (per shot, per seam, phone width) and where its text is drawn.
   probe_video    ms       What a rendered file actually is: length, size, frame rate and how loud it is.
   propose_edit   ms       Stage up to three edit ops against a film; refused ops stage nothing.

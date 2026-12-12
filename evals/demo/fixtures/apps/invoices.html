@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Ledgerly — Invoices</title><link rel="stylesheet" href="_app.css"></head>
+<body>
+<header><span class="brand">Ledgerly</span><nav><a href="#">Dashboard</a><a href="#">Invoices</a><a href="#">Customers</a><a href="#">Reports</a></nav>
+  <span class="spacer"></span><button class="icon" title="Notifications">&#128276;</button><button>Help</button></header>
+<aside><a href="#">Overview</a><a class="on" href="#">All invoices</a><a href="#">Drafts</a><a href="#">Overdue</a><a href="#">Recurring</a><a href="#">Settings</a></aside>
+<main>
+  <h1>Invoices</h1>
+  <div class="toolbar">
+    <button class="primary" onclick="document.getElementById('form').classList.remove('hidden')">New invoice</button>
+    <button>Export</button><button>Filter</button><span class="spacer"></span><button class="icon" title="More">&#8943;</button>
+  </div>
+  <div id="form" class="card hidden"><label for="customer">Customer</label><input id="customer" placeholder="Search customers">
+    <label for="amount">Amount</label><input id="amount" placeholder="0.00"><div style="margin-top:14px"><button class="primary">Save draft</button> <button>Cancel</button></div></div>
+  <table><tr><th>Number</th><th>Customer</th><th>Due</th><th>Amount</th><th>Status</th></tr>
+    <tr><td>INV-1042</td><td>Northwind Traders</td><td>12 Jan</td><td>$4,200.00</td><td>Paid</td></tr>
+    <tr><td>INV-1043</td><td>Blue Harbor Co</td><td>19 Jan</td><td>$1,180.50</td><td>Overdue</td></tr>
+    <tr><td>INV-1044</td><td>Acme Ltd</td><td>02 Feb</td><td>$860.00</td><td>Draft</td></tr></table>
+</main></body></html>

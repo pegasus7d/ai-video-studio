@@ -24,6 +24,8 @@ export const FilmRule = z.enum([
   "text_below_floor", "look_missing",
   // Over what the page draws (`source: "pixels"`, plan 07 S3).
   "text_clipped", "text_off_frame", "text_overlap", "low_contrast",
+  // Over a demo's blocks in IR v2 (plan 07 S8; `film-check/demo.ts`).
+  "zoom_off_target", "cursor_size",
   // Needs IR v2. Reported as `info`, never as a fault, so the list stays honest
   // about what it cannot yet see.
   "monotone_seams", "nothing_new",

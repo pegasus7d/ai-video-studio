@@ -4,6 +4,7 @@
  */
 import { runEdit, type Give } from "@scripts/eval-editor.ts";
 import type { EvalScore } from "@scripts/eval-record.ts";
+import { runLocate } from "@scripts/eval-demo.ts";
 import { CORPUS_FILES } from "../evals/edit/cases.ts";
 
 export interface RunOptions {
@@ -56,6 +57,16 @@ export const CORPORA: ReadonlyArray<Corpus> = [
     run: ({ caller, model, give, log }) => runEdit({
       caller, log, ...(model === undefined ? {} : { model }), ...(give === undefined ? {} : { give }),
     }),
+  },
+  {
+    id: "locate", agent: "locator", capability: "point at a named target on a screenshot", kind: "sampled",
+    files: ["evals/demo/cases.json", "evals/demo/oracle.json"],
+    remaining: [
+      "five fixture apps drawn by us, not real products", "25 text targets and 5 icons, first screens only",
+      "OCR settings were chosen on this same corpus", "the point is a word's centre, not the control's",
+    ],
+    note: "OCR words as a closed list; the 7B picks one id or asks (plan 07 S8)",
+    run: ({ caller, model, log }) => runLocate({ caller, log, ...(model === undefined ? {} : { model }) }),
   },
   packs("narrator"),
   packs("shot-designer"),

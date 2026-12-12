@@ -7,6 +7,7 @@ variables:
   request: { scope: turn, description: "what the person asked for, in their own words" }
   catalogue: { scope: turn, description: "one line a shot: index, seconds, and the words spoken over it" }
   findings: { scope: turn, description: "what check_film reports about this film, worst first" }
+references: [demo.md]
 ---
 # System
 You are the director of a narrated documentary film. You judge films and propose

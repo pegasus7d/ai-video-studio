@@ -1,0 +1,23 @@
+/* Shared look for the demo corpus's fixture apps: ordinary product UI, system font, real sizes. */
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; color: #1d2330; background: #f5f6f8; }
+header { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px; background: #fff; border-bottom: 1px solid #e3e6eb; }
+header .brand { font-weight: 700; font-size: 17px; margin-right: 24px; }
+header nav a { margin-right: 18px; color: #4a5263; text-decoration: none; }
+.spacer { flex: 1; }
+aside { position: absolute; top: 56px; left: 0; bottom: 0; width: 210px; background: #fff; border-right: 1px solid #e3e6eb; padding: 16px; }
+aside a { display: block; padding: 8px 10px; color: #3a4252; text-decoration: none; border-radius: 6px; }
+aside a.on { background: #eef1f6; font-weight: 600; }
+main { position: absolute; top: 56px; left: 210px; right: 0; bottom: 0; padding: 24px 32px; overflow: hidden; }
+h1 { font-size: 24px; margin: 0 0 18px; }
+button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid #c9ced8; background: #fff; color: #1d2330; cursor: pointer; }
+button.primary { background: #2f5bea; border-color: #2f5bea; color: #fff; }
+button.icon { width: 36px; height: 36px; padding: 0; font-size: 18px; line-height: 1; }
+.toolbar { display: flex; gap: 10px; margin-bottom: 18px; align-items: center; }
+table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e3e6eb; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid #eef0f3; }
+th { font-size: 13px; color: #6a7283; font-weight: 600; }
+.card { background: #fff; border: 1px solid #e3e6eb; border-radius: 8px; padding: 18px; }
+input, select { font: inherit; padding: 8px 10px; border: 1px solid #c9ced8; border-radius: 6px; width: 260px; }
+label { display: block; font-size: 13px; color: #4a5263; margin: 12px 0 6px; }
+.hidden { display: none; }

@@ -51,6 +51,15 @@ script → beats → tts → stt → image → compose → render
   crossfade/dip/push/blur-swap transitions, caption styles, audio in/out-points. A
   renderer that cannot draw what a film needs refuses it by name rather than flattening it.
 
+**Product demos — the parts, not yet a run** (plan 07 S8). `capture` clicks through a web
+app with Playwright and keeps a screenshot per step plus an events file with each
+target's exact box; `locate` finds "the Export button" on any screenshot by local OCR
+(tesseract.js) and a pick by qwen from that closed list — or asks, for an unlabelled
+icon. Three blocks — `focus-zoom`, `cursor`, `callout` — and a demo fold that puts each
+click on the narration word that names it. The film rules `zoom_off_target` and
+`cursor_size` check the geometry. A demo film renders once the block renderer (S5) is
+merged; until then the blocks are tested in Chrome on their own.
+
 Everything is **content-addressed**. Re-running recomputes only what actually changed;
 the rest is reused from the manifest. The trace *is* the manifest
 ([ADR 0010](docs/adr/0010-trace-is-the-manifest.md)).

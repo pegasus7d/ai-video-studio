@@ -8,6 +8,7 @@ import { buildTimeline } from "@stages/compose/build.ts";
 import { buildFootage } from "@stages/compose/footage.ts";
 import { IngestOut } from "@stages/ingest/schema.ts";
 import { checkTimeline } from "@shared/film-check/timeline.ts";
+import { checkDemo } from "@shared/film-check/demo.ts";
 import { ImageOut } from "@stages/image/schema.ts";
 import { MusicOut } from "@stages/music/schema.ts";
 import { SttOut } from "@stages/stt/schema.ts";
@@ -101,8 +102,8 @@ export default defineStage<"compose">({
         // detector of a fifteen-second shot or a caption that flashes was the
         // person watching it afterwards. Notes, not errors: a weak film is a
         // film, and refusing to render it would help nobody.
-        // ponytail: the Timeline rules read v1; a footage film is checked by pixels (S3) until S7.
-        for (const f of timeline.version === 1 ? checkTimeline(timeline).slice(0, 8) : []) {
+        // ponytail: the Timeline rules read v1; a v2 film gets the demo rules here and pixels (S3) for the rest.
+        for (const f of (timeline.version === 1 ? checkTimeline(timeline) : checkDemo(timeline)).slice(0, 8)) {
           ctx.report(u.unitId, `${f.level} ${f.rule} · ${f.message}`);
         }
 
