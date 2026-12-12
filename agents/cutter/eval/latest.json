@@ -1,0 +1,20 @@
+{
+  "packHash": "7be860e205bc92c9f60e50fce7974f38848e6c681f71f08b1e348be8b46e480d",
+  "score": "23/30 (77%)",
+  "ran": "2026-12-12",
+  "note": "30 clip instructions over three clips, through the shipping loop and the preserve-set gate",
+  "passed": 23,
+  "total": 30,
+  "runs": 5,
+  "min": 22,
+  "median": 23,
+  "max": 23,
+  "model": "qwen2.5:7b-instruct",
+  "wallMs": 1379743,
+  "remaining": [
+    "one three-clip film, hand-written transcripts (no Whisper in the loop)",
+    "30 instructions, written by the builder",
+    "no match_loudness op",
+    "scored on the Timeline, not on a render"
+  ]
+}

@@ -17,7 +17,8 @@ export default defineProvider<"ingest", Record<never, never>>({
   meta: {
     id: "ffmpeg/probe", stage: "ingest", backend: "ffmpeg",
     // A subprocess that reads a header: no model, nothing resident.
-    ramGB: 0, heavy: false, costPerUnit: 0, quality: 1, version: "1.0.0",
+    ramGB: 0, heavy: false, costPerUnit: 0, quality: 1, version: "1.1.0",
+    // 1.1.0: records the file name it was supplied as (S7), which the clip listing shows.
   },
   params: z.strictObject({}),
   async isAvailable() {
@@ -39,7 +40,7 @@ export default defineProvider<"ingest", Record<never, never>>({
           `${p.rotation === 0 ? "" : `, turned ${p.rotation}°`}, ${p.durationMs} ms, ${p.hasAudio ? "with" : "no"} sound`);
         yield {
           unitId: unit.unitId, ok: true, paths: [clipPath],
-          out: { clipPath, durationMs: p.durationMs, fps: p.fps, vfr: p.vfr, width: p.width, height: p.height,
+          out: { name: unit.input.name, clipPath, durationMs: p.durationMs, fps: p.fps, vfr: p.vfr, width: p.width, height: p.height,
             rotation: p.rotation, hasAudio: p.hasAudio },
         };
       } catch (err) {

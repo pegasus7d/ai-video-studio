@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { KenBurnsRect } from "@core/timeline.ts";
+import { CLIP_OPS, CLIP_OP_NAMES, ClipOp } from "@core/clip-ops.ts";
 
 /**
  * What a person can change about a generated video, as typed values.
@@ -58,7 +59,7 @@ const OverlayPlacement = z.strictObject({
  * prompting guidance and it holds here for the same reason: "shot 3 = 7 seconds" lands
  * in one pass, while "a bit longer" invites a second guess and then a third.
  */
-export const EditOp = z.discriminatedUnion("op", [
+const SHOT_OPS = [
   z.strictObject({ op: z.literal("retime"), shot: shotId, seconds: z.number().positive().finite() }),
   z.strictObject({ op: z.literal("cut"), shot: shotId }),
   z.strictObject({
@@ -73,10 +74,18 @@ export const EditOp = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("level"), shot: shotId, gainDb: z.number().min(-60).max(12) }),
   z.strictObject({ op: z.literal("overlay"), ...OverlayPlacement.shape }),
   z.strictObject({ op: z.literal("title"), shot: shotId, text: z.string().min(1), as: z.enum(TITLE_NAMES).default("title-card") }),
-]);
+] as const;
+/** An op on a narrated film: its shots, plus blocks placed in film time. */
+export const NarratedOp = z.discriminatedUnion("op", SHOT_OPS);
+export type NarratedOp = z.infer<typeof NarratedOp>;
+
+/** Either vocabulary: narrated ops, or clip ops (`clip-ops.ts`) for footage. */
+export const EditOp = z.discriminatedUnion("op", [...SHOT_OPS, ...CLIP_OPS]);
 export type EditOp = z.infer<typeof EditOp>;
-/** Every op that names a shot — all but `overlay`, which is placed in film time. */
-export type ShotOp = Exclude<EditOp, { op: "overlay" }>;
+/** Every narrated op that names a shot — all but `overlay`, which is placed in film time. */
+export type ShotOp = Exclude<NarratedOp, { op: "overlay" }>;
+const CLIP_NAMES: ReadonlySet<string> = new Set(CLIP_OP_NAMES);
+export const isClipOp = (op: EditOp): op is ClipOp => CLIP_NAMES.has(op.op);
 
 /** The folded document the pipeline reads. Hashed into compose's input. */
 export const Edits = z.strictObject({
@@ -95,6 +104,11 @@ export const Edits = z.strictObject({
   // here would move the artifactId of every film that has no block in it.
   overlays: z.array(OverlayPlacement).optional(),
   titles: z.record(shotId, z.strictObject({ text: z.string().min(1), as: z.enum(TITLE_NAMES) })).optional(),
+  /**
+   * A footage film's clip ops, in order. Optional for the same reason.
+   * ponytail: kept as the log itself, not folded; two logs reaching one cut are two hashes.
+   */
+  clips: z.array(ClipOp).optional(),
 });
 export type Edits = z.infer<typeof Edits>;
 
@@ -110,8 +124,10 @@ export function foldLog(log: ReadonlyArray<EditOp>): Edits {
   const captions: Record<string, Record<string, { was: string; text: string }>> = {};
   const overlays: Array<z.infer<typeof OverlayPlacement>> = [];
   const titles: Record<string, { text: string; as: keyof typeof TITLE_AS }> = {};
+  const clips: ClipOp[] = [];
 
   for (const op of log) {
+    if (isClipOp(op)) { clips.push(op); continue; }
     // Placed in film time, not on a shot: overlays stack in the order they were asked for.
     if (op.op === "overlay") { overlays.push({ block: op.block, at: op.at, seconds: op.seconds, params: op.params }); continue; }
     const shot = (shots[op.shot] ??= {});
@@ -137,5 +153,6 @@ export function foldLog(log: ReadonlyArray<EditOp>): Edits {
     shots, captions,
     ...(overlays.length > 0 ? { overlays } : {}),
     ...(Object.keys(titles).length > 0 ? { titles } : {}),
+    ...(clips.length > 0 ? { clips } : {}),
   });
 }

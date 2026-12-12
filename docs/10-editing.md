@@ -61,6 +61,38 @@ offered them yet; a host director or `propose_edit` stages them as JSON.
 **Not front-trim** — `AudioTrack` has no in-point, so speech cannot be trimmed. A
 `retime` shorter than its narration is refused rather than clipped.
 
+### Footage: clip ops (plan 07 §4.4, S7)
+
+A footage film (`--profile footage`) is edited with a second, closed vocabulary
+(`src/core/clip-ops.ts`), and **code picks which**: a film whose base track is video goes
+to the `cutter` pack, a narrated one to the `editor`. Targets are the stable ids
+`read_timeline` lists — `clip-0001` (its number is the order the clips were supplied
+in, so it survives a reorder), `clip-0001.1` after a split, `pip-1` for an overlay.
+
+| Verb | Example | What it changes |
+|---|---|---|
+| `trim` | `cut the first 2 seconds of clip 1` | one edge, as a time in the clip's SOURCE; later clips ripple |
+| `split` | `split clip 2 at 10 seconds` | one clip becomes two (`clip-0001`, `clip-0001.1`) |
+| `move` | `put the drone shot first` | order; `after` is a clip id or `start` |
+| `delete` | `remove clip 2` | the clip (or overlay); the gap closes; overlays on it go too |
+| `speed` | `play clip 2 in slow motion` | rate 0.25–4; kept sound plays at 1x only, so it is dropped |
+| `place` | `show clip 3 in the top left of clip 2` | a silent video overlay in a named slot, over a clip, moving with it |
+| `transition` | `crossfade into the beach clip` | the boundary into a clip; refused if it eats half the clip before |
+| `audio` | `mute the beach clip` | keep or drop a clip's own sound, and its level |
+| `cut_words` | `cut the ums from the intro` | `fillers`, `silences` (> 0.7 s), the exact words, or a source range — never inside a word |
+
+Every batch is applied to the film it was read against (`checkClipOps`), all or none,
+then the **preserve-set gate** diffs before and after: if the instruction names clips
+("clip 2", "the last clip", `clip-0001`), a change to any other clip is refused as
+`collateral`; if it names none, a change outside the clips the ops target is. Refusals
+carry stable codes (`overrun`, `inside-word`, `overlap`, `collateral`, …). The ops are
+stored in the same edit graph; `foldLog` keeps them as an ordered `Edits.clips`, and
+compose replays them on the clips as ingested, so an undo is still a cache hit.
+
+The base track is a sequence, so a trim cannot overlap a neighbour by construction —
+the overlap a clip op can cause is an overlay outliving its clip, which is refused.
+`match_loudness` is not built.
+
 Durations are **absolute**. `shot 2 = 7s` lands in one pass; "a bit longer" invites a
 second guess and then a third. A relative instruction is resolved against the shot's
 real duration *before* it becomes an op, so what reaches the pipeline is always
@@ -137,6 +169,8 @@ units would make it seconds; that is not built, and until it is, the UI should s
 
 ## Not built
 
+- **A deterministic parser for clip ops.** A footage film's instruction always goes to
+  the `cutter` (`/edits/resolve` answers `needsModel`).
 - **The model half.** `JsonSchema` in `shared/ollama.ts` cannot express `enum` or
   `anyOf`, so an op union cannot be constrained today. That is the prerequisite.
 - **Editing narration text.** `BeatsOut` is read by four separate `plan()` calls, so an

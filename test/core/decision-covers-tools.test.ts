@@ -3,6 +3,7 @@ import { z } from "zod";
 import { decisionSchema, INJECTED } from "@core/decision.ts";
 import { allTools } from "@core/tool-registry.ts";
 import { ORACLE } from "../../evals/edit/cases.ts";
+import { ORACLE as CLIP_ORACLE } from "../../evals/clip-edit/cases.ts";
 
 /**
  * A local tool's required arguments must be SAYABLE.
@@ -77,8 +78,16 @@ describe("every reference answer is sayable (plan 07 E9.2)", () => {
     properties: { args: { properties: { ops: { items: { properties: Record<string, { enum?: unknown[] }> } } } } };
   }).properties.args.properties.ops.items.properties;
 
-  for (const answer of ORACLE.filter((a) => a.ops !== undefined)) {
-    test(`edit: "${answer.u}"`, () => {
+  const clipItem = (decisionSchema(allTools(), { vocabulary: "clips" }) as unknown as {
+    properties: { args: { properties: { ops: { items: { properties: Record<string, { enum?: unknown[] }> } } } } };
+  }).properties.args.properties.ops.items.properties;
+  const cases = [
+    ...ORACLE.map((a) => ({ corpus: "edit", a, item })),
+    ...CLIP_ORACLE.map((a) => ({ corpus: "clip-edit", a, item: clipItem })),
+  ].filter(({ a }) => a.ops !== undefined);
+
+  for (const { corpus, a: answer, item } of cases) {
+    test(`${corpus}: "${answer.u}"`, () => {
       for (const op of answer.ops ?? []) {
         for (const [field, value] of Object.entries(op)) {
           const allowed = item[field]?.enum;

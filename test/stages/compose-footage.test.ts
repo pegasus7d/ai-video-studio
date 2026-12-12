@@ -6,6 +6,7 @@ import { createDb } from "@core/db/client.ts";
 import { loadFormat, loadProfile } from "@core/config/load.ts";
 import { runOrThrow } from "@core/sidecar.ts";
 import { TimelineV2 } from "@core/timeline.ts";
+import { Edits } from "@core/edits.ts";
 import { runPipeline, type RunResult } from "@pipeline/run.ts";
 import { buildFootage } from "@stages/compose/footage.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
@@ -56,12 +57,18 @@ beforeAll(async () => {
   }
   const profile = await loadProfile("profiles/footage.yaml");
   profile.route["render"] = ["mock/render"];
-  result = await runPipeline({
-    db: createDb(join(dir, "manifest.db")), profile, format: await loadFormat("formats/demo.yaml"),
-    projectId: "footage", runId: "run_footage", workDir: join(dir, "work"), artifactsDir: join(dir, "artifacts"),
-    seed: 0, topic: "", targetMinutes: 1, fixtureDir: join(dir, "fixture"),
+  profile.route["transcribe"] = ["mock/transcribe"];
+  const format = await loadFormat("formats/demo.yaml");
+  const run = (runId: string, edits?: Edits) => runPipeline({
+    db: createDb(join(dir, "manifest.db")), profile, format,
+    projectId: "footage", runId, workDir: join(dir, "work", runId), artifactsDir: join(dir, "artifacts"),
+    seed: 0, topic: "", targetMinutes: 1, fixtureDir: join(dir, "fixture"), ...(edits === undefined ? {} : { edits }),
   });
+  result = await run("run_footage");
+  edited = await run("run_edited", Edits.parse({ clips: [{ op: "move", clip: "clip-0001", after: "start" }, { op: "trim", clip: "clip-0000", edge: "end", toMs: 1500 }] }));
 }, 60_000);
+let edited: RunResult;
+const film = (r: RunResult) => TimelineV2.parse((r.artifacts.get("compose")?.[0]?.out as { timeline: unknown }).timeline);
 
 describe("a footage run, end to end", () => {
   test("ingests each clip in the fixture's video folder, in name order, and fails nothing", () => {
@@ -75,5 +82,30 @@ describe("a footage run, end to end", () => {
     expect(t.segments[0]!.shots).toHaveLength(2);
     expect(t.segments[0]!.durationMs).toBeGreaterThan(2900);
     expect(t.audio.map((a) => a.role)).toEqual(["source", "source"]);
+  });
+});
+
+describe("clip edits and transcripts (S7)", () => {
+  test("a clip with sound is transcribed, and its words ride on the film's sources", () => {
+    expect(result.artifacts.get("transcribe")?.map((a) => a.unitId)).toEqual(["transcribe-0000", "transcribe-0001"]);
+    expect(film(result).sources?.["clip-0000"]?.words?.length).toBeGreaterThan(0);
+  });
+
+  test("each clip keeps the file name it was supplied as: what a person calls it", () => {
+    expect(film(result).sources?.["clip-0000"]?.name).toBe("a-first.mp4");
+    expect(film(result).sources?.["clip-0001"]?.name).toBe("b-second.mov");
+  });
+
+  test("a run with clip edits replays them on the clips as ingested", () => {
+    expect(edited.failed).toEqual([]);
+    const shots = film(edited).segments[0]!.shots;
+    expect(shots.map((s) => s.id)).toEqual(["clip-0001", "clip-0000"]);
+    expect(shots[1]!.durationMs).toBe(1500);
+  });
+
+  test("an edit re-probes and re-transcribes nothing: the same artifacts as the clean run", () => {
+    const ids = (r: RunResult, s: string) => r.artifacts.get(s)?.map((a) => a.id);
+    expect(ids(edited, "ingest")).toEqual(ids(result, "ingest"));
+    expect(ids(edited, "transcribe")).toEqual(ids(result, "transcribe"));
   });
 });

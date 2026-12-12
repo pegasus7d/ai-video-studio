@@ -218,8 +218,8 @@ image time — and `00-overview` ranks script, voice and pacing *above* images a
 ## Measuring an agent or a corpus
 
 `bun run eval <corpus>` is the one entry point; the corpora are rows in
-`scripts/eval-corpora.ts` (`edit`, `orchestrate`, `narrator`, `shot-designer`; an agent
-id such as `editor` finds its corpus). Each corpus lives in `evals/<id>/` with a README saying how
+`scripts/eval-corpora.ts` (`edit`, `orchestrate`, `clip-edit`, `locate`, `narrator`, `shot-designer`;
+an agent id such as `editor` or `cutter` finds its corpus). Each corpus lives in `evals/<id>/` with a README saying how
 its cases were chosen.
 
 ```bash
@@ -234,7 +234,12 @@ bun run eval edit --with why             # the decision schema leads with a one-
 bun run eval orchestrate --repeat 5      # the director loop: 15 tasks + 5 bias probes
 bun run eval stream --caller oracle      # six edit turns over the SSE route, replayed from rows
 bun run eval stream                      # the same with qwen saying why (the chat's live view)
+bun run eval clip-edit --caller oracle   # the footage corpus: 30 clip instructions, must be 30/30
+bun run eval clip-edit --give one-pack   # the editor's and cutter's vocabularies in one prompt
 ```
+
+`clip-edit` also counts **collateral** — a staged change to a clip the case is not about
+— as a failure even when the case's own predicate holds.
 
 `--with` adds loop v2's parts (plan 07 §4.5) to the shipping loop one at a time:
 `repair` fixes small slips in an op before `checkOp` judges it, `look` gives the turn a

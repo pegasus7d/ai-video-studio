@@ -15,13 +15,14 @@ import "@stages/upscale/schema.ts";
 import "@stages/matte/schema.ts";
 import "@stages/landmarks/schema.ts";
 import "@stages/shots/schema.ts";
+import "@stages/transcribe/schema.ts";
 import "@stages/ingest/schema.ts";
 import "@stages/lipsync/schema.ts";
 import "@stages/music/schema.ts";
 
 type Expected =
   | "script" | "beats" | "tts" | "stt" | "image"
-  | "compose" | "render" | "video" | "upscale" | "music" | "ingest" | "lipsync"
+  | "compose" | "render" | "video" | "upscale" | "music" | "ingest" | "transcribe" | "lipsync"
   | "shots" | "landmarks" | "matte";
 
 /** Compile-time equality. A missing augmentation makes `bun run typecheck` fail. */

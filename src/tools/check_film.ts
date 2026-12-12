@@ -4,7 +4,9 @@ import { dirname, join, resolve } from "node:path";
 import { z } from "zod";
 import { createDb } from "@core/db/client.ts";
 import { artifactsUsedBy, latestRun } from "@core/manifest.ts";
-import { filmFromArtifact, timelineFromArtifact } from "@core/timeline-read.ts";
+import { filmFromArtifact, isFootage, timelineFromArtifact } from "@core/timeline-read.ts";
+import { downgrade } from "@core/timeline-upgrade.ts";
+import { checkFootage, FOOTAGE_RULES } from "@shared/film-check/footage.ts";
 import { defineTool, MANIFEST } from "@core/tool.ts";
 import { checkTimeline, TIMELINE_RULES } from "@shared/film-check/timeline.ts";
 import { Evidence, evidenceOf, FilmRule } from "@shared/film-check/rules.ts";
@@ -48,15 +50,23 @@ export default defineTool({
     if (runId === undefined) throw new Error("no runs recorded yet");
 
     const compose = artifactsUsedBy(db, runId).find((a) => a.stage === "compose");
-    const timeline = timelineFromArtifact(compose?.out as never);
-    if (timeline === undefined) {
+    const film = filmFromArtifact(compose?.out as never);
+    if (film === undefined) {
       throw new Error(`run ${runId}: no compose artifact — it never reached a timeline`);
     }
+    if (isFootage(film) && source === "timeline") {
+      const findings = checkFootage(film);
+      const counts = { P0: 0, P1: 0, P2: 0, info: 0 };
+      for (const f of findings) counts[f.level] += 1;
+      return { runId, findings, counts, source, evidence: evidenceOf(FOOTAGE_RULES, findings) };
+    }
+    // Blocks are laid over shots and leave the timing rules nothing to read (ADR 0022).
+    const timeline = timelineFromArtifact(compose?.out as never) ?? downgrade(film);
 
     // The film's own assets live beside the manifest, as the renderer resolves them.
     const findings = source === "timeline" ? checkTimeline(timeline)
       // The whole film: blocks are drawn text too, and a pixel check blind to them would pass them.
-      : (await checkPixels(filmFromArtifact(compose?.out as never) ?? timeline, {
+      : (await checkPixels(film, {
         dir: mkdtempSync(join(tmpdir(), "avs-pixels-")),
         assetBase: `file://${resolve(dirname(dbPath))}`,
       })).findings;

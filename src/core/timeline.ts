@@ -14,6 +14,20 @@ import { AudioTrackV2, SegmentV2, placedElements } from "@core/timeline-elements
  */
 export * from "@core/timeline-v1.ts";
 
+/**
+ * What a time-based source IS (plan 07 §4.4, S7): its length, whether it has sound and,
+ * once transcribed, its words in source time. On the film so that a clip edit can be
+ * checked — an overrun, a cut inside a word — from the Timeline alone.
+ */
+export const Word = z.strictObject({ word: z.string().min(1), startMs: z.number().int().nonnegative(), endMs: z.number().int().nonnegative() });
+export const Source = z.strictObject({
+  /** The file it was supplied as: what a person calls it. */
+  name: z.string().min(1).optional(),
+  durationMs: z.number().int().positive(),
+  hasAudio: z.boolean(),
+  words: z.array(Word).optional(),
+});
+
 export const TimelineV2 = z
   .strictObject({
     version: z.literal(2),
@@ -22,6 +36,8 @@ export const TimelineV2 = z
     assets: z.record(z.string().min(1), z.string().min(1)),
     segments: z.array(SegmentV2),
     audio: z.array(AudioTrackV2),
+    /** assetId -> what it is. Optional: only footage films carry it. */
+    sources: z.record(z.string().min(1), Source).optional(),
   })
   .superRefine((t, ctx) => {
     const issue = (message: string) => ctx.addIssue({ code: "custom", message });
@@ -34,6 +50,13 @@ export const TimelineV2 = z
       if (e.kind === "block") for (const id of Object.values(e.tracks)) need(id, `block ${e.id}`);
     }
     for (const a of t.audio) need(a.assetId, `audio track ${a.id}`);
+    for (const { element: e } of placed) {
+      const src = e.kind === "video" ? t.sources?.[e.assetId] : undefined;
+      // 2 ms: a film duration is rounded from span / rate.
+      if (e.kind === "video" && src !== undefined && e.inMs + e.durationMs * e.rate > src.durationMs + 2) {
+        issue(`video ${e.id} plays past the end of ${e.assetId} (${src.durationMs} ms)`);
+      }
+    }
 
     // Linked audio: the sound of a video is a track that must sit exactly under it.
     // Checked here, not left to an edit op, so an edit that moves one and forgets
@@ -57,6 +80,8 @@ export const TimelineV2 = z
 export const Timeline = z.discriminatedUnion("version", [TimelineV1, TimelineV2]);
 
 export type TimelineV2 = z.infer<typeof TimelineV2>;
+export type Source = z.infer<typeof Source>;
+export type Word = z.infer<typeof Word>;
 export type Timeline = z.infer<typeof Timeline>;
 
 export function parseTimeline(value: unknown): Timeline {

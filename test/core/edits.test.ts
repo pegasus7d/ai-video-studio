@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { Edits, EditOp, foldLog, MOTION } from "@core/edits.ts";
+import { Edits, EditOp, foldLog, MOTION, NarratedOp } from "@core/edits.ts";
 import { loadBlocks } from "@core/block.ts";
 import { checkOp } from "@shared/edit-check.ts";
 
@@ -139,7 +139,7 @@ describe("overlay and title", () => {
     { id: "shot-0001", startMs: 4000, durationMs: 6000, cues: ["b"] },
   ];
   const overlay = (over: Record<string, unknown> = {}) =>
-    EditOp.parse({ op: "overlay", block: "stat-counter", at: 2, seconds: 4, params: { value: 8848 }, ...over });
+    NarratedOp.parse({ op: "overlay", block: "stat-counter", at: 2, seconds: 4, params: { value: 8848 }, ...over });
 
   test("overlay with a param out of range is refused with `param-out-of-range`", () => {
     const refusal = checkOp(overlay({ params: { value: -5 } }), facts);
@@ -174,7 +174,7 @@ describe("overlay and title", () => {
   });
 
   test("title rides a shot, and its text is checked against the block it is drawn as", () => {
-    const title = (shot: string, text: string) => EditOp.parse({ op: "title", shot, text, as: "lower-third" });
+    const title = (shot: string, text: string) => NarratedOp.parse({ op: "title", shot, text, as: "lower-third" });
     expect(checkOp(title("shot-0001", "Base camp"), facts)).toBeUndefined();
     expect(checkOp(title("shot-0009", "Base camp"), facts)?.code).toBe("no-such-shot");
     expect(checkOp(title("shot-0001", "x".repeat(41)), facts)?.code).toBe("param-out-of-range");
