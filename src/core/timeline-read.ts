@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { parseTimeline, type TimelineV1 } from "@core/timeline.ts";
+import { parseTimeline, type Timeline, type TimelineV1 } from "@core/timeline.ts";
 import { downgrade } from "@core/timeline-upgrade.ts";
 
 /**
@@ -27,10 +27,21 @@ export interface ComposeOut {
  * needs more throws naming what (ADR 0017) rather than being read with its layers lost.
  */
 export function timelineFromArtifact(out: ComposeOut | null | undefined): TimelineV1 | undefined {
+  const film = filmFromArtifact(out);
+  return film === undefined ? undefined : downgrade(film);
+}
+
+/** The film as recorded, v1 or v2 — for readers that can take a footage film (S7). */
+export function filmFromArtifact(out: ComposeOut | null | undefined): Timeline | undefined {
   if (out == null) return undefined;
-  if (out.timeline !== undefined) return downgrade(parseTimeline(out.timeline));
+  if (out.timeline !== undefined) return parseTimeline(out.timeline);
   if (out.timelinePath !== undefined && existsSync(out.timelinePath)) {
-    return downgrade(parseTimeline(JSON.parse(readFileSync(out.timelinePath, "utf8"))));
+    return parseTimeline(JSON.parse(readFileSync(out.timelinePath, "utf8")));
   }
   return undefined;
+}
+
+/** A film whose base track is clips: what the clip ops, the cutter and the footage checks take. */
+export function isFootage(t: Timeline): t is Extract<Timeline, { version: 2 }> {
+  return t.version === 2 && t.segments.some((s) => s.shots.some((sh) => sh.elements.some((e) => e.kind === "video" && e.z === 0)));
 }

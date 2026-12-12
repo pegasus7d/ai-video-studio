@@ -34,7 +34,7 @@ export interface EvalResult {
 }
 
 /** Why a case failed, counted by code into a closed list (E9.3). */
-export type FailureKind = "refused" | "wrong-target" | "asked-when-clear" | "shotgun" | "empty";
+export type FailureKind = "refused" | "wrong-target" | "asked-when-clear" | "shotgun" | "empty" | "collateral";
 
 /** One run of one corpus. */
 export interface EvalScore {

@@ -46,7 +46,10 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `Stage<K>` | interface | `src/core/stage.ts` | — | defined |
 | `RunContext` | interface | `src/core/run-context.ts` | — | defined |
 | `Backend` | zod + type | `src/core/provider.ts` | — | defined |
-| `EditOp` | zod + type | `src/core/edits.ts` | — | defined |
+| `EditOp` | zod + type | `src/core/edits.ts` | `ShotOp` ∪ `ClipOp` | defined |
+| `ShotOp` | zod + type | `src/core/edits.ts` — the five ops on a narrated film's shots | — | defined |
+| `ClipOp` / `ClipOpInput` / `Slot` | zod + type | `src/core/clip-ops.ts` — the nine ops on a footage film's clips (S7); `Slot` names a picture-in-picture position | `Transition` | defined |
+| `Vocabulary` | type | `src/core/decision.ts` — which op set the decision schema offers (`shots` \| `clips`) | — | defined |
 | `Edits` | zod + type | `src/core/edits.ts` | `KenBurnsRect` | defined |
 | `MOTION` / `MotionPreset` | const + type | `src/core/edits.ts` | `KenBurnsRect` | defined |
 | `EditNode` | zod + type | `src/core/edit-history.ts` | `EditOp` | defined |
@@ -238,6 +241,9 @@ here so the next person finds the owner instead of writing a second one.
 | Name | Kind | Owning file | Derived from | Status |
 |---|---|---|---|---|
 | `CommandOptions` / `CommandResult` | interface | `src/core/sidecar.ts` | — | defined |
+| `ClipCheck` | type | `src/shared/edit-check.ts` — a clip-op batch accepted with its film, or refused with a code | `ClipRefusalCode` | defined |
+| `ClipRefusalCode` | type | `src/shared/clip-apply.ts` — stable codes a clip op is refused with | — | defined |
+| `Range` / `Ranges` | type | `src/shared/clip-words.ts` — source ranges `cut_words` removes, or why it cannot | `Word` | defined |
 | `JsonlOptions` / `SidecarEvent` | interface + union | `src/core/sidecar.ts` | — | defined |
 | `ChatOptions` | interface | `src/shared/ollama.ts` | `JsonSchema` | defined |
 | `GroundingOptions` / `GroundedReviseOptions` | interface | `src/shared/grounding.ts` | — | defined |
@@ -306,6 +312,7 @@ without an import cycle. Render providers consume these and define none of them.
 | `SegmentV2` | zod + type | `timeline-elements.ts` — base track + `overlays: Element[]` | defined |
 | `AudioTrackV2` | zod + type | `timeline-elements.ts` — `AudioTrack` + in/out, fades, `linkId` | defined |
 | `Requirement` | type | `timeline-upgrade.ts` — what a renderer must draw; computed, never stored | defined |
+| `Source`, `Word` | zod + type | `timeline.ts` — a time-based asset's length, sound and transcript (`TimelineV2.sources`, S7) | defined |
 | ~~`Overlay`~~ | — | **not a type** — an overlay is an `Element` in `SegmentV2.overlays`; a second name for the same shape is drift |
 | ~~`AssetMap`~~ | — | **not a type** — inline `assets: Record<string,string>` on `Timeline`; build-two-then-generalize (ADR 0011) |
 
@@ -329,3 +336,4 @@ IO but no provider.
 | `video` | `src/stages/video/schema.ts` | reserved |
 | `upscale` | `src/stages/upscale/schema.ts` | reserved |
 | `ingest` | `src/stages/ingest/schema.ts` — a supplied clip's name + sha256 in; ffprobe's reading and the clip's copy out (ADR 0023) | defined |
+| `transcribe` | `src/stages/transcribe/schema.ts` — an ingested clip with sound in; its words, in source time, out (S7) | defined |

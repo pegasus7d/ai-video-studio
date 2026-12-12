@@ -44,6 +44,14 @@ script → beats → tts → stt → image → compose → render
   a clip from frames ffmpeg extracts, never from the browser's own seek, so a frame of
   footage is as repeatable as a still. `avs diff a.mp4 b.mp4` compares two renders frame
   by frame.
+- **transcribe** — for a footage project: each clip's own words, by Whisper on MLX in
+  transcription mode, in source time. Then edit the clips in plain words, across two or
+  more videos — "put the drone shot first", "cut the ums from the intro", "show clip 3
+  in the corner of clip 2", "crossfade into the beach clip" — through the `cutter` agent:
+  trim, split, reorder, delete, speed, picture-in-picture, transitions, keep or drop a
+  clip's sound, and `cut_words` (fillers, silences, or the exact words). Every edit is
+  applied to the film before it is staged, and refused if it changes a clip the
+  instruction did not name (the preserve-set gate).
 - **render** — ffmpeg turns the Timeline into an MP4; or, for an animated film, a
   browser draws it frame by frame. The Timeline has two versions
   ([ADR 0017](docs/adr/0017-timeline-ir-v2.md)): v1 is stills, and what compose emits

@@ -5,7 +5,7 @@
  *   --caller oracle     play the hand-written answers through the same tools; must be 100 %
  *   --model <id>        override the pack's model (E4)
  *   --repeat <n>        runs; a sampled corpus defaults to 3, an exact one to 1
- *   --give tool|target|no-examples   one ablation at a time (E9.3)
+ *   --give tool|target|no-examples   one ablation at a time (E9.3); clip-edit also one-pack
  *   --accept [--force "<reason>"]    make this the corpus's baseline; only ratchets (E5)
  *   --change "<what>"   the change column of the printed experiments row
  */
@@ -13,6 +13,7 @@ import { parseArgs } from "node:util";
 import { loadPack } from "@core/agent-pack.ts";
 import type { Give } from "@scripts/eval-editor.ts";
 import { findCorpus } from "@scripts/eval-corpora.ts";
+import type { CutterGive } from "@scripts/eval-cutter.ts";
 import {
   accept, corpusHash, fault, readBaseline, row, summarise, writeBaseline, writeResult,
   type FailureKind,
@@ -33,11 +34,12 @@ const { values, positionals } = parseArgs({
 
 const corpus = findCorpus(positionals[0] ?? "");
 const caller = values.caller as "model" | "oracle";
-const give = values.give as Give | undefined;
+const give = values.give as Give | CutterGive | undefined;
 if (corpus === undefined || !["model", "oracle"].includes(caller)
-  || (give !== undefined && !["tool", "target", "no-examples"].includes(give))) {
+  || (give !== undefined && !["tool", "target", "no-examples", "one-pack"].includes(give))
+  || (give === "one-pack" && corpus?.id !== "clip-edit")) {
   process.stderr.write("usage: bun run eval <corpus> [--caller oracle] [--model id] [--repeat n] " +
-    "[--give tool|target|no-examples] [--accept [--force reason]] [--change text]\n");
+    "[--give tool|target|no-examples|one-pack] [--accept [--force reason]] [--change text]\n");
   process.exit(2);
 }
 

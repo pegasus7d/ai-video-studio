@@ -1,4 +1,4 @@
-import type { EditOp, MotionPreset } from "@core/edits.ts";
+import type { ShotOp as EditOp, MotionPreset } from "@core/edits.ts";
 
 /**
  * Turn a typed instruction into an edit, with no model involved.

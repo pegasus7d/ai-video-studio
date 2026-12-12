@@ -1,13 +1,15 @@
 import { join } from "node:path";
 import { Hono } from "hono";
 import { createDb } from "@core/db/client.ts";
-import { timelineFromArtifact } from "@core/timeline-read.ts";
-import { artifactsUsedBy, runById } from "@core/manifest.ts";
+import { isFootage } from "@core/timeline-read.ts";
+import { filmOf, timelineOf } from "@api/film-of.ts";
+import { clipCatalogue } from "@shared/clip-catalogue.ts";
+import { runById } from "@core/manifest.ts";
 import { editNodesFor, putEditNode } from "@core/edit-store.ts";
 import { parseInstruction } from "@shared/edit-parse.ts";
 import { checkOp } from "@shared/edit-check.ts";
 import { hashJson } from "@core/hash.ts";
-import { shotFacts, type TimelineLike } from "@api/edit-graph.ts";
+import { shotFacts } from "@api/edit-graph.ts";
 import * as live from "@api/live.ts";
 
 /**
@@ -25,23 +27,23 @@ const db = (): ReturnType<typeof createDb> => createDb(join("artifacts", "manife
  * artifactsUsedBy rather than listRun: `artifacts.runId` records only which run first
  * created a row, so a run that reused its compose would report none.
  */
-function timelineOf(runId: string): TimelineLike | undefined {
-  const compose = artifactsUsedBy(db(), runId).find((a) => a.stage === "compose");
-  return timelineFromArtifact(compose?.out as never) as TimelineLike | undefined;
-}
 
 export function editor(): Hono {
   const app = new Hono();
 
   app.get("/runs/:id/timeline", (c) => {
     const runId = c.req.param("id");
+    const film = filmOf(runId);
+    const row = runById(db(), runId);
+    const edits = row?.edits === undefined ? {} : (JSON.parse(row.edits) as unknown);
+    // A footage film: the clips by stable id, which is what the cutter and its ops name.
+    if (film !== undefined && isFootage(film)) return c.json({ timeline: film, shots: [], clips: clipCatalogue(film).split("\n"), edits });
     const timeline = timelineOf(runId);
     if (timeline === undefined) return c.json({ error: "no timeline for that run" }, 404);
-    const row = runById(db(), runId);
     return c.json({
       timeline,
       shots: shotFacts(timeline),
-      edits: row?.edits === undefined ? {} : (JSON.parse(row.edits) as unknown),
+      edits,
     });
   });
 
@@ -55,6 +57,9 @@ export function editor(): Hono {
     const instruction = typeof body.instruction === "string" ? body.instruction.trim() : "";
     if (instruction === "") return c.json({ error: "an instruction is required" }, 400);
 
+    // A footage film has no deterministic parser: clip ops come from the cutter (S7).
+    const footage = filmOf(runId);
+    if (footage !== undefined && isFootage(footage)) return c.json({ needsModel: true, instruction });
     const timeline = timelineOf(runId);
     if (timeline === undefined) {
       // Not found is honest: without a Timeline there is nothing to resolve against.
@@ -104,6 +109,9 @@ export function editor(): Hono {
     const instruction = typeof body["instruction"] === "string" ? body["instruction"].trim() : "";
     if (instruction === "") return c.json({ error: "an instruction is required" }, 400);
 
+    // A footage film has no deterministic parser: clip ops come from the cutter (S7).
+    const footage = filmOf(runId);
+    if (footage !== undefined && isFootage(footage)) return c.json({ needsModel: true, instruction });
     const timeline = timelineOf(runId);
     if (timeline === undefined) return c.json({ error: "no timeline for that run" }, 404);
 

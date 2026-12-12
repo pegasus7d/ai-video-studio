@@ -105,6 +105,7 @@ flowchart LR
   image["<b>image</b><br/>hybrid/photo-or-generate<br/>local/folder<br/>mlx/flux2-klein (heavy 6.5GB)<br/>mock/image"]
   music["<b>music</b><br/>ffmpeg/bed"]
   ingest["<b>ingest</b><br/>ffmpeg/probe"]
+  transcribe["<b>transcribe</b><br/>mlx/whisper-asr<br/>mock/transcribe"]
   compose["<b>compose</b><br/>pure stage"]
   render["<b>render</b><br/>browser/hyperframes<br/>ffmpeg/kenburns<br/>mock/render"]
   script --> beats
@@ -113,12 +114,14 @@ flowchart LR
   tts --> stt
   beats --> image
   tts --> music
+  ingest --> transcribe
   beats --> compose
   tts --> compose
   stt --> compose
   image --> compose
   music --> compose
   ingest --> compose
+  transcribe --> compose
   compose --> render
 ```
 

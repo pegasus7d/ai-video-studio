@@ -19,6 +19,7 @@ import sttStage from "@stages/stt/stage.ts";
 import imageStage from "@stages/image/stage.ts";
 import musicStage from "@stages/music/stage.ts";
 import ingestStage from "@stages/ingest/stage.ts";
+import transcribeStage from "@stages/transcribe/stage.ts";
 import composeStage from "@stages/compose/stage.ts";
 import renderStage from "@stages/render/stage.ts";
 
@@ -36,6 +37,8 @@ import imageMlxFlux2Klein from "@providers/image/mlx-flux2-klein.ts";
 import imageMock from "@providers/image/mock.ts";
 import musicFfmpegBed from "@providers/music/ffmpeg-bed.ts";
 import ingestFfmpegProbe from "@providers/ingest/ffmpeg-probe.ts";
+import transcribeMlxWhisperAsr from "@providers/transcribe/mlx-whisper-asr.ts";
+import transcribeMockTranscribe from "@providers/transcribe/mock-transcribe.ts";
 import renderBrowserHyperframes from "@providers/render/browser-hyperframes.ts";
 import renderFfmpegKenburns from "@providers/render/ffmpeg-kenburns.ts";
 import renderMock from "@providers/render/mock.ts";
@@ -48,6 +51,7 @@ export const STAGES: ReadonlyArray<Stage<StageKind>> = [
   imageStage,
   musicStage,
   ingestStage,
+  transcribeStage,
   composeStage,
   renderStage,
 ];
@@ -67,6 +71,8 @@ export const PROVIDERS = [
   imageMock,
   musicFfmpegBed,
   ingestFfmpegProbe,
+  transcribeMlxWhisperAsr,
+  transcribeMockTranscribe,
   renderBrowserHyperframes,
   renderFfmpegKenburns,
   renderMock,

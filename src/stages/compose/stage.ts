@@ -7,6 +7,7 @@ import { ComposeIn, ComposeOut } from "@stages/compose/schema.ts";
 import { buildTimeline } from "@stages/compose/build.ts";
 import { buildFootage } from "@stages/compose/footage.ts";
 import { IngestOut } from "@stages/ingest/schema.ts";
+import { TranscribeOut } from "@stages/transcribe/schema.ts";
 import { checkTimeline } from "@shared/film-check/timeline.ts";
 import { ImageOut } from "@stages/image/schema.ts";
 import { MusicOut } from "@stages/music/schema.ts";
@@ -19,7 +20,7 @@ const indexOf = (unitId: string) => Number(unitId.split("-").at(-1));
 export default defineStage<"compose">({
   kind: "compose",
   pure: true,
-  upstream: ["beats", "tts", "stt", "image", "music", "ingest"],
+  upstream: ["beats", "tts", "stt", "image", "music", "ingest", "transcribe"],
   io: { in: ComposeIn, out: ComposeOut },
 
   async plan(upstream, ctx) {
@@ -28,13 +29,19 @@ export default defineStage<"compose">({
     if (beatsArtifact === undefined && ingested.length > 0) {
       // A footage project (ADR 0023): no narration, the clips end to end.
       const assets: Record<string, string> = {};
+      const said = new Map(upstream.filter((a) => a.stage === "transcribe").map((a) => [indexOf(a.unitId), outOf(a, TranscribeOut).words]));
       const clips = ingested.map((a) => {
         const o = outOf(a, IngestOut);
         const assetId = `clip-${pad(indexOf(a.unitId))}`;
         assets[assetId] = relative(ctx.artifactsDir, o.clipPath);
-        return { assetId, durationMs: o.durationMs, hasAudio: o.hasAudio };
+        const words = said.get(indexOf(a.unitId));
+        return { assetId, name: o.name, durationMs: o.durationMs, hasAudio: o.hasAudio, ...(words === undefined ? {} : { words }) };
       });
-      return [unit("compose-0000", { canvas: ctx.request.canvas, beats: [], assets, clips, leadInMs: 0, tailMs: 0 }, ctx.seed)];
+      const clipOps = ctx.request.edits.clips;
+      return [unit("compose-0000", {
+        canvas: ctx.request.canvas, beats: [], assets, clips, leadInMs: 0, tailMs: 0,
+        ...(clipOps === undefined || clipOps.length === 0 ? {} : { clipOps }),
+      }, ctx.seed)];
     }
     if (beatsArtifact === undefined) throw new Error("compose.plan: no beats artifact upstream, and no clips");
 
