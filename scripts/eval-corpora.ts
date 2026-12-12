@@ -2,16 +2,20 @@
  * Every corpus `bun run eval` knows, as rows (plan 07 E1). Adding a capability is
  * adding a row here — not a third branch in `eval.ts`.
  */
-import { runEdit, type Give } from "@scripts/eval-editor.ts";
+import { runEdit, type Arm, type Give } from "@scripts/eval-editor.ts";
 import type { EvalScore } from "@scripts/eval-record.ts";
+import { runLocate } from "@scripts/eval-demo.ts";
 import { CORPUS_FILES } from "../evals/edit/cases.ts";
 import { runCutter, type CutterGive } from "@scripts/eval-cutter.ts";
 import { CORPUS_FILES as CLIP_FILES } from "../evals/clip-edit/cases.ts";
+import { CORPUS_FILES as ORCHESTRATE_FILES } from "../evals/orchestrate/cases.ts";
+import { runOrchestrate } from "@scripts/eval-orchestrate.ts";
 
 export interface RunOptions {
   readonly caller: "model" | "oracle";
   readonly model?: string;
   readonly give?: Give | CutterGive;
+  readonly with?: ReadonlyArray<Arm>;
   readonly log: (line: string) => void;
 }
 
@@ -19,6 +23,8 @@ export interface Corpus {
   readonly id: string;
   /** The pack whose `agents/<id>/eval/latest.json` this corpus keeps fresh. */
   readonly agent: string;
+  /** False when this corpus is not the measure `agents/<agent>/eval/latest.json` keeps. */
+  readonly latest?: false;
   readonly capability: string;
   /** `sampled` needs a model and repeats (default 3); `exact` runs once. */
   readonly kind: "exact" | "sampled";
@@ -55,8 +61,9 @@ export const CORPORA: ReadonlyArray<Corpus> = [
       "one 14-shot film", "20 utterances", "oracle answers converted from the 2026-12-11 host run, not yet re-read by a person",
     ],
     note: "the frozen 20-utterance corpus, through the shipping loop",
-    run: ({ caller, model, give, log }) => runEdit({
+    run: ({ caller, model, give, log, with: arms }) => runEdit({
       caller, log, ...(model === undefined ? {} : { model }), ...(give === undefined || give === "one-pack" ? {} : { give }),
+      ...(arms === undefined ? {} : { with: arms }),
     }),
   },
   {
@@ -70,6 +77,29 @@ export const CORPORA: ReadonlyArray<Corpus> = [
     run: ({ caller, model, give, log }) => runCutter({
       caller, log, ...(model === undefined ? {} : { model }), ...(give === undefined ? {} : { give }),
     }),
+  },
+  {
+    id: "locate", agent: "locator", capability: "point at a named target on a screenshot", kind: "sampled",
+    files: ["evals/demo/cases.json", "evals/demo/oracle.json"],
+    remaining: [
+      "five fixture apps drawn by us, not real products", "25 text targets and 5 icons, first screens only",
+      "OCR settings were chosen on this same corpus", "the point is a word's centre, not the control's",
+    ],
+    note: "OCR words as a closed list; the 7B picks one id or asks (plan 07 S8)",
+    run: ({ caller, model, log }) => runLocate({ caller, log, ...(model === undefined ? {} : { model }) }),
+  },
+  {
+    id: "orchestrate", agent: "editor", latest: false, capability: "the director loop", kind: "sampled",
+    files: ORCHESTRATE_FILES,
+    remaining: [
+      "one 14-shot film", "shot edits only — clip tasks wait for S7's clip verbs", "the measure is the timeline check, not pixels",
+    ],
+    note: "15 tasks judged on the film as staged + 5 opposed bias probes",
+    run: async ({ caller, model, log, with: arms }) => {
+      const s = await runOrchestrate({ caller, log, ...(model === undefined ? {} : { model }), ...(arms === undefined ? {} : { with: arms }) });
+      log(`offered a change no check measured: ${s.claims}`);
+      return s;
+    },
   },
   packs("narrator"),
   packs("shot-designer"),

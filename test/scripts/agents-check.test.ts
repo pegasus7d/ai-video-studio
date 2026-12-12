@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkAgents } from "@scripts/agents.ts";
+import { checkAgents, PACK_BYTES } from "@scripts/agents.ts";
 
 /**
  * The gate for instructions, which are now source code.
@@ -93,6 +93,27 @@ describe("checkAgents", () => {
     const root = packDir();
     mkdirSync(join(root, "halfbuilt"), { recursive: true });
     expect(checkAgents(root).join()).toContain("halfbuilt");
+  });
+});
+
+describe("what a pack may promise (plan 07 S5)", () => {
+  test("a pack over its byte budget fails, saying by how much", () => {
+    // A 7B loses the TOP of an over-long prompt, silently — and the top is the rules.
+    const root = packDir();
+    write(root, "good", GOOD.replace("You write in {{language}}.", `You write in {{language}}. ${"x".repeat(PACK_BYTES)}`));
+    expect(checkAgents(root).join()).toContain("over its budget");
+  });
+
+  test("a pack naming a tool that does not exist fails", () => {
+    const root = packDir();
+    write(root, "good", GOOD.replace("You write in {{language}}.", "You write in {{language}}. Call `find_blocks` first."));
+    expect(checkAgents(root).join()).toContain("find_blocks");
+  });
+
+  test("a pack naming a block that does not exist fails; one that does is fine", () => {
+    const root = packDir();
+    write(root, "good", GOOD.replace("You write in {{language}}.", "{{language}}: `blocks/fireworks`, `blocks/quote`, `find_block`, `nothing_new`."));
+    expect(checkAgents(root)).toEqual([expect.stringContaining("blocks/fireworks")]);
   });
 });
 

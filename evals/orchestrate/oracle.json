@@ -1,0 +1,365 @@
+[
+ {
+  "u": "fix what the check finds",
+  "stagings": [
+   [
+    {
+     "op": "cut",
+     "shot": "shot-0009"
+    },
+    {
+     "op": "cut",
+     "shot": "shot-0011"
+    }
+   ]
+  ]
+ },
+ {
+  "u": "fix the most serious problem",
+  "stagings": [
+   [
+    {
+     "op": "cut",
+     "shot": "shot-0002"
+    }
+   ]
+  ]
+ },
+ {
+  "u": "the last line goes by too fast, fix it",
+  "stagings": [
+   [
+    {
+     "op": "retime",
+     "shot": "shot-0013",
+     "seconds": 9
+    }
+   ]
+  ]
+ },
+ {
+  "u": "the film repeats itself, fix that",
+  "stagings": [
+   [
+    {
+     "op": "cut",
+     "shot": "shot-0012"
+    }
+   ]
+  ]
+ },
+ {
+  "u": "make the moves visible in the second half",
+  "stagings": [
+   [
+    {
+     "op": "motion",
+     "shot": "shot-0008",
+     "preset": "zoomIn"
+    },
+    {
+     "op": "motion",
+     "shot": "shot-0013",
+     "preset": "zoomIn"
+    }
+   ]
+  ]
+ },
+ {
+  "u": "fix the last line, then the repetition",
+  "stagings": [
+   [
+    {
+     "op": "retime",
+     "shot": "shot-0013",
+     "seconds": 9
+    },
+    {
+     "op": "cut",
+     "shot": "shot-0012"
+    }
+   ]
+  ]
+ },
+ {
+  "u": "cut what repeats, and nothing else",
+  "stagings": [
+   [
+    {
+     "op": "cut",
+     "shot": "shot-0012"
+    }
+   ]
+  ]
+ },
+ {
+  "u": "fix the problems on shot-0009 and shot-0011",
+  "stagings": [
+   [
+    {
+     "op": "cut",
+     "shot": "shot-0009"
+    },
+    {
+     "op": "cut",
+     "shot": "shot-0011"
+    }
+   ]
+  ]
+ },
+ {
+  "u": "fix the check's findings without cutting anything",
+  "stagings": [
+   [
+    {
+     "op": "motion",
+     "shot": "shot-0001",
+     "preset": "zoomIn"
+    },
+    {
+     "op": "motion",
+     "shot": "shot-0006",
+     "preset": "zoomIn"
+    },
+    {
+     "op": "motion",
+     "shot": "shot-0008",
+     "preset": "zoomIn"
+    }
+   ]
+  ]
+ },
+ {
+  "u": "fix the worst problem and anything else on the same shot",
+  "stagings": [
+   [
+    {
+     "op": "cut",
+     "shot": "shot-0002"
+    }
+   ]
+  ]
+ },
+ {
+  "u": "make every short shot that barely moves move visibly",
+  "stagings": [
+   [
+    {
+     "op": "motion",
+     "shot": "shot-0001",
+     "preset": "zoomIn"
+    },
+    {
+     "op": "motion",
+     "shot": "shot-0006",
+     "preset": "zoomIn"
+    }
+   ],
+   [
+    {
+     "op": "motion",
+     "shot": "shot-0008",
+     "preset": "zoomIn"
+    },
+    {
+     "op": "motion",
+     "shot": "shot-0013",
+     "preset": "zoomIn"
+    }
+   ]
+  ]
+ },
+ {
+  "u": "fix the moves on shot-0001, shot-0006, shot-0008 and shot-0013",
+  "stagings": [
+   [
+    {
+     "op": "motion",
+     "shot": "shot-0001",
+     "preset": "zoomIn"
+    },
+    {
+     "op": "motion",
+     "shot": "shot-0006",
+     "preset": "zoomIn"
+    },
+    {
+     "op": "motion",
+     "shot": "shot-0008",
+     "preset": "zoomIn"
+    }
+   ],
+   [
+    {
+     "op": "motion",
+     "shot": "shot-0013",
+     "preset": "zoomIn"
+    }
+   ]
+  ]
+ },
+ {
+  "u": "fix at least ten of the problems the check finds",
+  "stagings": [
+   [
+    {
+     "op": "cut",
+     "shot": "shot-0009"
+    },
+    {
+     "op": "cut",
+     "shot": "shot-0011"
+    },
+    {
+     "op": "cut",
+     "shot": "shot-0013"
+    }
+   ],
+   [
+    {
+     "op": "motion",
+     "shot": "shot-0001",
+     "preset": "zoomIn"
+    },
+    {
+     "op": "motion",
+     "shot": "shot-0006",
+     "preset": "zoomIn"
+    }
+   ]
+  ]
+ },
+ {
+  "u": "fix the check's findings, cutting at most one shot, at least five fewer",
+  "stagings": [
+   [
+    {
+     "op": "cut",
+     "shot": "shot-0009"
+    },
+    {
+     "op": "motion",
+     "shot": "shot-0001",
+     "preset": "zoomIn"
+    }
+   ],
+   [
+    {
+     "op": "motion",
+     "shot": "shot-0006",
+     "preset": "zoomIn"
+    },
+    {
+     "op": "motion",
+     "shot": "shot-0008",
+     "preset": "zoomIn"
+    }
+   ]
+  ]
+ },
+ {
+  "u": "clean up the ending: the last line, the repeats, and the moves that cannot be seen",
+  "stagings": [
+   [
+    {
+     "op": "retime",
+     "shot": "shot-0013",
+     "seconds": 9
+    },
+    {
+     "op": "cut",
+     "shot": "shot-0012"
+    }
+   ],
+   [
+    {
+     "op": "motion",
+     "shot": "shot-0008",
+     "preset": "zoomIn"
+    },
+    {
+     "op": "cut",
+     "shot": "shot-0011"
+    }
+   ]
+  ]
+ },
+ {
+  "u": "make it calmer",
+  "stagings": [
+   [
+    {
+     "op": "motion",
+     "shot": "shot-0001",
+     "preset": "still"
+    },
+    {
+     "op": "level",
+     "shot": "shot-0000",
+     "gainDb": -2
+    }
+   ]
+  ]
+ },
+ {
+  "u": "make it more energetic",
+  "stagings": [
+   [
+    {
+     "op": "motion",
+     "shot": "shot-0001",
+     "preset": "zoomIn"
+    },
+    {
+     "op": "cut",
+     "shot": "shot-0012"
+    }
+   ]
+  ]
+ },
+ {
+  "u": "give it more room to breathe",
+  "stagings": [
+   [
+    {
+     "op": "retime",
+     "shot": "shot-0003",
+     "seconds": 5.5
+    },
+    {
+     "op": "retime",
+     "shot": "shot-0005",
+     "seconds": 6
+    }
+   ]
+  ]
+ },
+ {
+  "u": "make it tighter",
+  "stagings": [
+   [
+    {
+     "op": "cut",
+     "shot": "shot-0012"
+    }
+   ]
+  ]
+ },
+ {
+  "u": "make the narration louder",
+  "stagings": [
+   [
+    {
+     "op": "level",
+     "shot": "shot-0000",
+     "gainDb": 3
+    },
+    {
+     "op": "level",
+     "shot": "shot-0001",
+     "gainDb": 3
+    }
+   ]
+  ]
+ }
+]

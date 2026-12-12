@@ -10,7 +10,7 @@
     "avs": "./src/cli/index.ts"
   },
   "scripts": {
-    "check": "bun run typecheck && bun run lint && bun run boundaries && bun run conventions && bun run gen:check && bun run tools:check && bun run skills:check && bun run gen:docs --check && bun run gen:diagram --check && bun run agents:check && bun run schemas:check && bun run db:check && bun run test && bun run ui:check",
+    "check": "bun run typecheck && bun run lint && bun run boundaries && bun run conventions && bun run gen:check && bun run tools:check && bun run skills:check && bun run gen:docs --check && bun run gen:diagram --check && bun run agents:check && bun run blocks:check && bun run schemas:check && bun run db:check && bun run test && bun run ui:check",
     "typecheck": "tsc --noEmit",
     "test": "bun test test/",
     "demo": "bun run src/cli/index.ts run fixtures/demo",
@@ -44,7 +44,8 @@
     "gen:skills": "bun run scripts/gen-skills.ts",
     "skills:check": "bun run scripts/gen-skills.ts --check",
     "gen:agent": "bun run scripts/gen-agent.ts",
-    "eval": "bun run scripts/eval.ts"
+    "eval": "bun run scripts/eval.ts",
+    "blocks:check": "bun run scripts/blocks-check.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -56,11 +57,14 @@
     "typescript-eslint": "^8.74.0"
   },
   "dependencies": {
+    "@lottiefiles/dotlottie-web": "0.83.2",
+    "@tesseract.js-data/eng": "^1.0.0",
     "drizzle-orm": "^0.45",
     "drizzle-zod": "^0.8",
     "gsap": "^3.15.1",
     "hono": "4.13.23",
     "playwright-core": "^1.65.2",
+    "tesseract.js": "7.0.0",
     "yaml": "^2.6.0",
     "zod": "^4"
   }

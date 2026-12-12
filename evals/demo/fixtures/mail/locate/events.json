@@ -1,0 +1,116 @@
+{
+  "url": "file:///Users/debayan/Lab/avs-wt/s8-demo/evals/demo/fixtures/apps/mail.html",
+  "width": 1280,
+  "height": 720,
+  "steps": [
+    {
+      "index": 0,
+      "do": "hover",
+      "target": "Compose",
+      "screen": "step-01.png",
+      "box": {
+        "x": 0.0125,
+        "y": 0.1,
+        "w": 0.13828125,
+        "h": 0.048611111111111105
+      },
+      "point": {
+        "x": 0.081640625,
+        "y": 0.12430555555555556
+      },
+      "label": "Compose",
+      "tMs": 125
+    },
+    {
+      "index": 1,
+      "do": "hover",
+      "target": "Starred",
+      "screen": "step-02.png",
+      "box": {
+        "x": 0.0125,
+        "y": 0.2125,
+        "w": 0.13828125,
+        "h": 0.045833333333333365
+      },
+      "point": {
+        "x": 0.081640625,
+        "y": 0.23541666666666666
+      },
+      "label": "Starred",
+      "tMs": 394
+    },
+    {
+      "index": 2,
+      "do": "hover",
+      "target": "Mark as read",
+      "screen": "step-03.png",
+      "box": {
+        "x": 0.25916748046875,
+        "y": 0.11180555555555556,
+        "w": 0.09182128906250003,
+        "h": 0.04861111111111112
+      },
+      "point": {
+        "x": 0.305078125,
+        "y": 0.13611111111111113
+      },
+      "label": "Mark as read",
+      "tMs": 659
+    },
+    {
+      "index": 3,
+      "do": "hover",
+      "target": "Sign out",
+      "screen": "step-04.png",
+      "box": {
+        "x": 0.91729736328125,
+        "y": 0.013888888888888888,
+        "w": 0.06707763671875,
+        "h": 0.04861111111111111
+      },
+      "point": {
+        "x": 0.950836181640625,
+        "y": 0.03819444444444445
+      },
+      "label": "Sign out",
+      "tMs": 915
+    },
+    {
+      "index": 4,
+      "do": "hover",
+      "target": "Dana Okafor",
+      "screen": "step-05.png",
+      "box": {
+        "x": 0.20078125,
+        "y": 0.20277777777777778,
+        "w": 0.07054443359374998,
+        "h": 0.024999999999999994
+      },
+      "point": {
+        "x": 0.236053466796875,
+        "y": 0.2152777777777778
+      },
+      "label": "Dana Okafor",
+      "tMs": 1237
+    },
+    {
+      "index": 5,
+      "do": "hover",
+      "target": "css=button[title=Refresh]",
+      "screen": "step-06.png",
+      "box": {
+        "x": 0.946875,
+        "y": 0.1111111111111111,
+        "w": 0.028124999999999956,
+        "h": 0.05000000000000002
+      },
+      "point": {
+        "x": 0.9609375,
+        "y": 0.13611111111111113
+      },
+      "label": "↻",
+      "tMs": 1517
+    }
+  ],
+  "after": "after.png"
+}

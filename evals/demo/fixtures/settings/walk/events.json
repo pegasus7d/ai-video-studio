@@ -1,0 +1,65 @@
+{
+  "url": "file:///Users/debayan/Lab/avs-wt/s8-demo/evals/demo/fixtures/apps/settings.html",
+  "width": 1280,
+  "height": 720,
+  "steps": [
+    {
+      "index": 0,
+      "do": "click",
+      "target": "Change password",
+      "screen": "step-01.png",
+      "box": {
+        "x": 0.20390625,
+        "y": 0.29305555555555557,
+        "w": 0.11871337890625,
+        "h": 0.048611111111111105
+      },
+      "point": {
+        "x": 0.263262939453125,
+        "y": 0.3173611111111111
+      },
+      "label": "Change password",
+      "say": "Change password",
+      "tMs": 151
+    },
+    {
+      "index": 1,
+      "do": "click",
+      "target": "Enable 2FA",
+      "screen": "step-02.png",
+      "box": {
+        "x": 0.20390625,
+        "y": 0.5069444444444444,
+        "w": 0.08270263671875,
+        "h": 0.04861111111111116
+      },
+      "point": {
+        "x": 0.245257568359375,
+        "y": 0.53125
+      },
+      "label": "Enable 2FA",
+      "say": "Enable",
+      "tMs": 360
+    },
+    {
+      "index": 2,
+      "do": "click",
+      "target": "Sign out everywhere",
+      "screen": "step-03.png",
+      "box": {
+        "x": 0.20390625,
+        "y": 0.7208333333333333,
+        "w": 0.13021240234374998,
+        "h": 0.04861111111111116
+      },
+      "point": {
+        "x": 0.269012451171875,
+        "y": 0.7451388888888889
+      },
+      "label": "Sign out everywhere",
+      "say": "Sign out",
+      "tMs": 610
+    }
+  ],
+  "after": "after.png"
+}

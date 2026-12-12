@@ -23,15 +23,19 @@ export interface ComposeOut {
  * different and much more confusing failure than "this artifact is corrupt".
  *
  * Returns v1: every reader of a recorded film (the check, the editor, the tools) is
- * written against it. A v2 film that needs nothing new reads as the v1 it is; one that
- * needs more throws naming what (ADR 0017) rather than being read with its layers lost.
+ * written against it. A v2 film that needs nothing new reads as the v1 it is, and so
+ * does one whose only addition is blocks laid OVER it (ADR 0022): those readers work on
+ * shots, words and timing, which a block does not move, and the pixel check reads the
+ * whole film through `filmFromArtifact`. Anything else throws naming what (ADR 0017)
+ * rather than being read with its layers lost.
  */
 export function timelineFromArtifact(out: ComposeOut | null | undefined): TimelineV1 | undefined {
   const film = filmFromArtifact(out);
-  return film === undefined ? undefined : downgrade(film);
+  if (film === undefined || film.version === 1) return film;
+  return downgrade({ ...film, segments: film.segments.map((s) => ({ ...s, overlays: s.overlays.filter((e) => e.kind !== "block") })) });
 }
 
-/** The film as recorded, v1 or v2 — for readers that can take a footage film (S7). */
+/** The whole film as compose recorded it, either version: what is drawn, blocks included. */
 export function filmFromArtifact(out: ComposeOut | null | undefined): Timeline | undefined {
   if (out == null) return undefined;
   if (out.timeline !== undefined) return parseTimeline(out.timeline);

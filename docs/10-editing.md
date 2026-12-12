@@ -46,6 +46,16 @@ offering fewer.
 | `motion` | `shot 6 zoom in` | Ken Burns, from a fixed preset table |
 | `level` | `shot 2 quieter` | that beat's `gainDb` |
 | `caption` | `in shot 2 change "forgot" to "lost"` | one cue, guarded by `was` |
+| `title` | `{"op":"title","shot":"shot-0002","text":"Camp VI","as":"lower-third"}` | a block over that shot, carried by its retime or cut; `as` is `title-card`, `lower-third` or `quote` |
+| `overlay` | `{"op":"overlay","block":"stat-counter","at":7.2,"seconds":3,"params":{"value":8600}}` | a block in film seconds, above every shot (ADR 0022) |
+
+`title` and `overlay` are motion graphics: a block from `compositions/blocks/`, named
+and filled with typed values (`avs tool find_block` lists them with their ranges). The
+film becomes IR v2 and only `browser/hyperframes` draws it. `checkOp` refuses an
+unknown block, an undeclared or out-of-range param (`param-out-of-range`), a length the
+block cannot run for, an overlay past the end, and a block not drawn for the canvas.
+Neither has a sentence form in the deterministic parser, and the local 7B is not
+offered them yet; a host director or `propose_edit` stages them as JSON.
 
 **Not `move`** — shots are placed by narration, not freely positioned.
 **Not front-trim** — `AudioTrack` has no in-point, so speech cannot be trimmed. A

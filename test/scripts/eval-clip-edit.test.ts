@@ -38,6 +38,6 @@ describe("the one-pack ablation", () => {
     const opEnum = (s: unknown) => (s as { properties: { args: { properties: { ops: { items: { properties: { op: { enum: string[] } } } } } } } })
       .properties.args.properties.ops.items.properties.op.enum;
     expect(opEnum(schemaFor("one-pack"))).toEqual(expect.arrayContaining(["retime", "trim"]));
-    expect(opEnum(decisionSchema([], "clips"))).not.toContain("retime");
+    expect(opEnum(decisionSchema([], { vocabulary: "clips" }))).not.toContain("retime");
   });
 });

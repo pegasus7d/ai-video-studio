@@ -38,6 +38,10 @@ export const toolCalls = sqliteTable(
     code: text("code"),
     detail: text("detail"),
     durationMs: integer("duration_ms").notNull(),
+    /** JSON list: what code fixed in the args before the tool judged them (loop v2). */
+    repaired: text("repaired"),
+    /** On a `look` row: the goal's measure after it (loop v2). */
+    measure: integer("measure"),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   },
   (t) => [primaryKey({ columns: [t.turnId, t.seq] }), index("tool_calls_run").on(t.runId)],

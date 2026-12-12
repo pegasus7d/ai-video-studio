@@ -2,6 +2,30 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { loadPack } from "@core/agent-pack.ts";
 import { staleness } from "@scripts/eval-record.ts";
+import { allTools } from "@core/tool-registry.ts";
+import { blockIds } from "@core/block.ts";
+import { FilmRule } from "@shared/film-check/rules.ts";
+
+/**
+ * The most a pack's system instruction, references included, may weigh.
+ *
+ * The 7B silently drops the FRONT of a prompt past its window, and the front is where
+ * the rules are (`docs/experiments.md`, "Does a long prompt reach the model whole?").
+ * 12 kB is about 3k tokens: under the 2.9k-token prompt measured whole with no
+ * `num_ctx` at all, and a quarter of the 16k window every call now states, leaving the
+ * rest for the catalogue, the findings and the turn.
+ */
+export const PACK_BYTES = 12_000;
+
+/** `snake_case` in backticks is a tool or a film rule; `blocks/<id>` is a block. Anything else named so is a promise nothing keeps. */
+function namesThatDoNotExist(text: string): string[] {
+  const known = new Set<string>([...allTools().map((t) => t.meta.name), ...FilmRule.options]);
+  const blocks = new Set(blockIds());
+  const missing = [...text.matchAll(/`([a-z][a-z0-9]*(?:_[a-z0-9]+)+)`/gu)].map((m) => m[1] as string).filter((n) => !known.has(n));
+  const noBlock = [...text.matchAll(/`blocks\/([a-z0-9-]+)`/gu)].map((m) => m[1] as string).filter((b) => !blocks.has(b))
+    .map((b) => `blocks/${b}`);
+  return [...new Set([...missing, ...noBlock])];
+}
 
 const STAGE_KINDS = new Set(["narrator", "shot-designer"]);
 
@@ -75,6 +99,15 @@ export function checkAgents(root = "agents"): string[] {
     // produced. A director read only by a host has no local corpus and is exempt.
     const stale = staleness(root, id, pack.hash, { expected: mustBeMeasured(id, pack.kind) });
     if (stale !== undefined) problems.push(stale);
+
+    const bytes = Buffer.byteLength(pack.template.system);
+    if (bytes > PACK_BYTES) {
+      problems.push(`${id}: its instruction is ${bytes} bytes, ${bytes - PACK_BYTES} over its budget of ${PACK_BYTES}. ` +
+        "A 7B drops the top of an over-long prompt without a word, and the top is the rules.");
+    }
+    for (const name of namesThatDoNotExist(`${pack.template.system}\n${pack.template.user}`)) {
+      problems.push(`${id}: names \`${name}\`, which does not exist — a model told to use it can only fail.`);
+    }
 
     const declared = new Set(Object.keys(pack.template.variables));
     const inSystem = used(pack.template.system);

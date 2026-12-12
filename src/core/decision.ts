@@ -30,7 +30,10 @@ export const INJECTED = ["run", "facts", "film", "instruction", "head"] as const
 /** Which op vocabulary the model is offered: one closed set per pack, never both (plan 07 §4.4). */
 export type Vocabulary = "shots" | "clips";
 
-export function decisionSchema(tools: ReadonlyArray<AnyTool>, vocabulary: Vocabulary = "shots"): JsonSchema {
+export function decisionSchema(
+  tools: ReadonlyArray<AnyTool>,
+  opts: { readonly look?: boolean; readonly vocabulary?: Vocabulary } = {},
+): JsonSchema {
   const local = tools.filter((t) => t.meta.local).map((t) => t.meta.name);
   return {
     type: "object",
@@ -47,7 +50,7 @@ export function decisionSchema(tools: ReadonlyArray<AnyTool>, vocabulary: Vocabu
           // an earlier version of this file offered `shot` and `seconds` as loose
           // fields and no `ops` at all, so `propose_edit` could not be called and
           // the eval measured a schema while appearing to measure a model.
-          ops: vocabulary === "clips" ? CLIP_OPS_SCHEMA : {
+          ops: opts.vocabulary === "clips" ? CLIP_OPS_SCHEMA : {
             type: "array",
             maxItems: 3,
             description: "One to three operations. Two shots that matter beats every shot.",
@@ -71,6 +74,12 @@ export function decisionSchema(tools: ReadonlyArray<AnyTool>, vocabulary: Vocabu
             },
           },
           stage: { type: "string", description: "redo_stage only: which stage." },
+          query: { type: "string", description: "find_block only: what the block is for, in a few words." },
+          steps: {
+            type: "array", maxItems: 5,
+            items: { type: "string", enum: ["read", "check", "edit", "look", "render"] },
+            description: "plan only: the steps you will take, in order.",
+          },
         },
       },
       ask: {
@@ -79,6 +88,13 @@ export function decisionSchema(tools: ReadonlyArray<AnyTool>, vocabulary: Vocabu
           "ONE question, naming the choices you are between. Use only when you " +
           "genuinely cannot tell which shots are meant. Leave out if you used a tool.",
       },
+      // Only a turn with a goal has a measure to look at (loop v2, plan 07 §4.5).
+      ...(opts.look === true ? {
+        look: {
+          type: "boolean",
+          description: "True to measure the film after your change. Required after every change.",
+        },
+      } : {}),
       done: {
         type: "boolean",
         description: "True only when you have already acted and there is nothing left.",
@@ -97,12 +113,13 @@ export function decisionSchema(tools: ReadonlyArray<AnyTool>, vocabulary: Vocabu
  */
 export function readAnswer(raw: unknown): Answer {
   const r = (raw ?? {}) as {
-    tool?: unknown; args?: unknown; ask?: unknown; done?: unknown;
+    tool?: unknown; args?: unknown; ask?: unknown; look?: unknown; done?: unknown;
   };
   if (typeof r.ask === "string" && r.ask.trim() !== "") return { ask: r.ask.trim() };
   if (typeof r.tool === "string" && r.tool !== "") {
     return { tool: r.tool, args: r.args ?? {} };
   }
+  if (r.look === true) return { look: true };
   return { done: true };
 }
 

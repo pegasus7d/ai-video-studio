@@ -18,6 +18,7 @@ avs tool <name> [--json '<args>']   call a director tool by hand, e.g.
            read_timeline '{}'                 a footage film's clips and overlays, by stable id
 avs diff <a.mp4> <b.mp4> [--threshold 0.98] [--json]   two renders frame by frame: identical
            frames (framemd5), SSIM, and the differing frames as cells with their times
+           find_block '{"query":"a name"}'    motion-graphics blocks, with what each lets you fill
 avs diff-prompts --run <idA> --against <idB>
 avs redo <stage> --from-run <id> [--set providers.<id>.<key>=<value> ...]
 

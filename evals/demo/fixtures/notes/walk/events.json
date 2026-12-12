@@ -1,0 +1,65 @@
+{
+  "url": "file:///Users/debayan/Lab/avs-wt/s8-demo/evals/demo/fixtures/apps/notes.html",
+  "width": 1280,
+  "height": 720,
+  "steps": [
+    {
+      "index": 0,
+      "do": "click",
+      "target": "Roadmap 2027",
+      "screen": "step-01.png",
+      "box": {
+        "x": 0.0125,
+        "y": 0.14722222222222223,
+        "w": 0.13828125,
+        "h": 0.04583333333333334
+      },
+      "point": {
+        "x": 0.081640625,
+        "y": 0.1701388888888889
+      },
+      "label": "Roadmap 2027",
+      "say": "Roadmap",
+      "tMs": 119
+    },
+    {
+      "index": 1,
+      "do": "click",
+      "target": "Checklist",
+      "screen": "step-02.png",
+      "box": {
+        "x": 0.33795166015625,
+        "y": 0.11180555555555556,
+        "w": 0.07183837890625,
+        "h": 0.04861111111111112
+      },
+      "point": {
+        "x": 0.373870849609375,
+        "y": 0.13611111111111113
+      },
+      "label": "Checklist",
+      "say": "Checklist",
+      "tMs": 392
+    },
+    {
+      "index": 2,
+      "do": "click",
+      "target": "Share",
+      "screen": "step-03.png",
+      "box": {
+        "x": 0.9305419921875,
+        "y": 0.013888888888888888,
+        "w": 0.0538330078125,
+        "h": 0.04861111111111111
+      },
+      "point": {
+        "x": 0.95745849609375,
+        "y": 0.03819444444444445
+      },
+      "label": "Share",
+      "say": "Share",
+      "tMs": 599
+    }
+  ],
+  "after": "after.png"
+}

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { Gesture } from "@core/timeline-character.ts";
 
 export const BeatsIn = z.strictObject({ body: z.string().min(1) });
 
@@ -12,6 +13,8 @@ export const BeatsOut = z.strictObject({
     index: z.number().int().nonnegative(),
     text: z.string().min(1),
     imagePrompt: z.string().optional(),
+    /** What the narrator does on this line, when the film has one (plan 07 §4.3). */
+    gesture: Gesture.optional(),
   })).min(1),
 });
 

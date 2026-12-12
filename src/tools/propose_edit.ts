@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createDb } from "@core/db/client.ts";
-import { EditOp, isClipOp, type ShotOp } from "@core/edits.ts";
+import { EditOp, isClipOp, type NarratedOp } from "@core/edits.ts";
 import { TimelineV2 } from "@core/timeline.ts";
 import { putEditNode } from "@core/edit-store.ts";
 import { defineTool, MANIFEST } from "@core/tool.ts";
@@ -66,12 +66,12 @@ export default defineTool({
       const checked = checkClipOps(parsed.data, clipOps, instruction);
       if (!checked.ok) throw new Error(`${checked.refusal.code}: ${checked.refusal.message}`);
     }
-    const refusals = ops.filter((op): op is ShotOp => !isClipOp(op))
+    const refusals = ops.filter((op): op is NarratedOp => !isClipOp(op))
       .map((op) => ({ op, refusal: checkOp(op, facts) }))
       .filter((r) => r.refusal !== undefined);
     if (refusals.length > 0) {
       throw new Error(
-        refusals.map((r) => `${r.op.shot}: ${r.refusal?.message ?? "refused"}`).join(" "),
+        refusals.map((r) => `${"shot" in r.op ? r.op.shot : r.op.block}: ${r.refusal?.message ?? "refused"}`).join(" "),
       );
     }
 

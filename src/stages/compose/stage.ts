@@ -4,11 +4,15 @@ import { outOf } from "@core/manifest.ts";
 import { defineStage, unit } from "@core/stage.ts";
 import { BeatsOut } from "@stages/beats/schema.ts";
 import { ComposeIn, ComposeOut } from "@stages/compose/schema.ts";
-import { buildTimeline } from "@stages/compose/build.ts";
+import { buildTimeline, type ComposeInput } from "@stages/compose/build.ts";
 import { buildFootage } from "@stages/compose/footage.ts";
 import { IngestOut } from "@stages/ingest/schema.ts";
 import { TranscribeOut } from "@stages/transcribe/schema.ts";
+import { withCharacter } from "@stages/compose/character.ts";
+import { LipsyncOut } from "@stages/lipsync/schema.ts";
 import { checkTimeline } from "@shared/film-check/timeline.ts";
+import { withBlocks } from "@shared/overlays.ts";
+import { checkDemo } from "@shared/film-check/demo.ts";
 import { ImageOut } from "@stages/image/schema.ts";
 import { MusicOut } from "@stages/music/schema.ts";
 import { SttOut } from "@stages/stt/schema.ts";
@@ -20,7 +24,7 @@ const indexOf = (unitId: string) => Number(unitId.split("-").at(-1));
 export default defineStage<"compose">({
   kind: "compose",
   pure: true,
-  upstream: ["beats", "tts", "stt", "image", "music", "ingest", "transcribe"],
+  upstream: ["beats", "tts", "stt", "image", "music", "ingest", "transcribe", "lipsync"],
   io: { in: ComposeIn, out: ComposeOut },
 
   async plan(upstream, ctx) {
@@ -51,6 +55,8 @@ export default defineStage<"compose">({
     const tts = byIndex("tts", (a) => outOf(a, TtsOut));
     const stt = byIndex("stt", (a) => outOf(a, SttOut));
     const image = byIndex("image", (a) => outOf(a, ImageOut));
+    // Present only when a profile routes `lipsync`: then the narrator is drawn.
+    const lipsync = byIndex("lipsync", (a) => outOf(a, LipsyncOut));
 
     const assets: Record<string, string> = {};
     const beats = outOf(beatsArtifact, BeatsOut).beats.map((beat) => {
@@ -67,10 +73,13 @@ export default defineStage<"compose">({
       assets[audioAsset] = relative(ctx.artifactsDir, audio.audioPath);
       assets[imageAsset] = relative(ctx.artifactsDir, picture.imagePath);
 
+      const mouth = lipsync.get(beat.index)?.mouth;
       return {
         index: beat.index, text: beat.text,
         audioAsset, audioDurationMs: audio.durationMs, imageAsset,
         words: stt.get(beat.index)?.words ?? [],
+        ...(mouth === undefined ? {} : { mouth }),
+        ...(mouth === undefined || beat.gesture === undefined ? {} : { gesture: beat.gesture }),
       };
     });
 
@@ -84,6 +93,7 @@ export default defineStage<"compose">({
     return [unit("compose-0000",
       {
         canvas: ctx.request.canvas, beats, assets, edits: ctx.request.edits,
+        ...(lipsync.size === 0 ? {} : { character: [...lipsync.values()][0]!.characterId }),
         // captions.md: a caption on screen at zero reads as part of the
         // player. motion.md: the final line holds two seconds, because it is
         // the one still being read when the picture goes.
@@ -98,7 +108,12 @@ export default defineStage<"compose">({
     for (const u of units) {
       try {
         const { clips } = u.input;
-        const timeline = clips === undefined ? buildTimeline(u.input) : buildFootage({ ...u.input, clips });
+        const input: ComposeInput = u.input;
+        // A footage film is built from its clips; a still film may carry a narrator.
+        const still = clips === undefined ? buildTimeline(input) : undefined;
+        const base = still === undefined ? buildFootage({ ...u.input, clips: clips! }) : withCharacter(still, input);
+        // Blocks go on last, above a cursor they do not move; none, and this is the film it was.
+        const timeline = withBlocks(base, input.edits);
         const timelinePath = ctx.artifactPath("compose", u.unitId, u.inputHash, "json");
         await mkdir(dirname(timelinePath), { recursive: true });
         await writeFile(timelinePath, JSON.stringify(timeline, null, 2));
@@ -108,8 +123,11 @@ export default defineStage<"compose">({
         // detector of a fifteen-second shot or a caption that flashes was the
         // person watching it afterwards. Notes, not errors: a weak film is a
         // film, and refusing to render it would help nobody.
-        // ponytail: the Timeline rules read v1; a footage film is checked by pixels (S3) until S7.
-        for (const f of timeline.version === 1 ? checkTimeline(timeline).slice(0, 8) : []) {
+        // ponytail: the Timeline rules read v1 (the still film, before narrator or blocks); a v2
+        // film also gets the demo rules here, and pixels (S3) for the rest.
+        const findings = [...(still === undefined ? [] : checkTimeline(still)),
+          ...(timeline.version === 2 ? checkDemo(timeline) : [])];
+        for (const f of findings.slice(0, 8)) {
           ctx.report(u.unitId, `${f.level} ${f.rule} · ${f.message}`);
         }
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { checkOp, type OpRefusal } from "@shared/edit-check.ts";
 import type { ShotFacts } from "@shared/edit-parse.ts";
-import type { ShotOp as EditOp } from "@core/edits.ts";
+import type { NarratedOp as EditOp } from "@core/edits.ts";
 
 /**
  * Can this edit be applied? Answered BEFORE it is staged, not when compose runs.

@@ -18,24 +18,29 @@ import { direct, type Answer, type DirectResult } from "@core/agent-run.ts";
 import { decisionSchema } from "@core/decision.ts";
 import type { JsonSchema } from "@core/json-schema.ts";
 import { budgetOf, erase } from "@core/tool.ts";
-import { createDb } from "@core/db/client.ts";
 import { localModel } from "@shared/local-director.ts";
 import proposeEdit from "@tools/propose_edit.ts";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   CASES, CATALOGUE, FACTS, ORACLE, type EditOpLike, type OracleAnswer,
 } from "../evals/edit/cases.ts";
+import { TimelineV1 } from "@core/timeline.ts";
+import { readFileSync } from "node:fs";
+import { askNamesOne, repairEdit } from "@shared/edit-repair.ts";
+import { filmGoal } from "@api/film-measure.ts";
 import type { EvalScore, FailureKind } from "@scripts/eval-record.ts";
 
 /** One thing given away at a time, so the difference between rows names the layer (E9.3). */
 export type Give = "tool" | "target" | "no-examples";
+/** Loop v2's arms (plan 07 §4.5), added one at a time so each has its own row. */
+export type Arm = "repair" | "look" | "bounce";
+export const ARMS: ReadonlyArray<Arm> = ["repair", "look", "bounce"];
 
 export interface EditRunOptions {
   readonly caller: "model" | "oracle";
   readonly model?: string;
   readonly give?: Give;
+  readonly with?: ReadonlyArray<Arm>;
   /** Override the reference answers: how a test seeds a broken one. */
   readonly oracle?: ReadonlyArray<OracleAnswer>;
   readonly only?: ReadonlyArray<string>;
@@ -43,9 +48,24 @@ export interface EditRunOptions {
 }
 
 const kit = [erase(proposeEdit)];
+/** The corpus's film, for `--with look`: the measure folds staged ops into it. */
+export const FILM = TimelineV1.parse(JSON.parse(readFileSync(join(import.meta.dir, "../evals/edit/fixtures/timeline.json"), "utf8")));
 
 const asAnswer = (a: OracleAnswer | undefined): Answer =>
   a?.ask !== undefined ? { ask: a.ask } : { tool: "propose_edit", args: { ops: a?.ops ?? [] } };
+/** What each arm adds to a turn: the same three lines for every corpus that runs edits. */
+export const armOptions = (arms: ReadonlySet<Arm>, film: TimelineV1) => ({
+  ...(arms.has("repair") ? { repair: (t: string, a: Record<string, unknown>) => repairEdit(t, a, FACTS) } : {}),
+  ...(arms.has("look") ? { goal: filmGoal(film) } : {}),
+  ...(arms.has("bounce") ? { vetAsk: (q: string) => askNamesOne(q, FACTS) } : {}),
+});
+
+/** The oracle acts, then looks, then is done — what a competent caller does under a goal. */
+const oracleTurn = (a: OracleAnswer | undefined): (() => Promise<Answer>) => {
+  const script: Answer[] = [asAnswer(a), { look: true }, { done: true }];
+  let i = 0;
+  return () => Promise.resolve(script[Math.min(i++, script.length - 1)] as Answer);
+};
 
 /** `--give target`: the shots the reference answer touches, resolved by code. */
 const targetLine = (a: OracleAnswer | undefined): string => {
@@ -81,9 +101,13 @@ export async function runEdit(opts: EditRunOptions): Promise<EvalScore> {
     ? pack.template.system.split("\nExamples:")[0]!.trim()
     : pack.template.system;
   const modelId = opts.model ?? pack.model.id;
-  const dbPath = join(mkdtempSync(join(tmpdir(), "eval-edit-")), "m.db");
-  createDb(dbPath);
+  // In memory: the staged rows are never read back, and `propose_edit` opens the db on
+  // every call. Hundreds of file-backed connections left to GC crashed `bun test` with
+  // EXC_GUARD (GUARD_TYPE_FD) — a Bun double-close — so no files, no descriptors.
+  const dbPath = ":memory:";
 
+  const arms = new Set(opts.with ?? []);
+  const look = arms.has("look");
   const cases = CASES.filter((c) => opts.only === undefined || opts.only.includes(c.u));
   const failures: Array<EvalScore["failures"][number]> = [];
   let passed = 0;
@@ -91,10 +115,9 @@ export async function runEdit(opts: EditRunOptions): Promise<EvalScore> {
   for (const c of cases) {
     const ref = oracle.find((a) => a.u === c.u);
     const started = Date.now();
-    const model = opts.caller === "oracle"
-      ? (): Promise<Answer> => Promise.resolve(asAnswer(ref))
+    const model = opts.caller === "oracle" ? oracleTurn(ref)
       : localModel({
-        system, tools: kit, model: modelId,
+        system, tools: kit, model: modelId, look,
         ...(opts.give === "tool" ? { schema: toolOnly() } : {}),
       });
     const out = await direct({
@@ -102,13 +125,18 @@ export async function runEdit(opts: EditRunOptions): Promise<EvalScore> {
       system, tools: kit, model,
       ctx: { caller: opts.caller === "oracle" ? "oracle" : "editor", busy: () => false, budget: budgetOf(1), dbPath },
       turnId: `eval_${Date.now().toString(36)}`,
-      maxCalls: 3,
+      // Three rounds, as shipped; a turn that must look after acting gets two more.
+      maxCalls: look ? 5 : 3,
       // What the caller knows and the model must not have to transcribe.
       inject: { run: "eval", facts: FACTS, instruction: c.u },
+      ...armOptions(arms, FILM),
     });
 
-    const staged = out.calls.find((x) => x.tool === "propose_edit" && x.ok);
-    const ops = ((staged?.args ?? {}) as { ops?: EditOpLike[] }).ops ?? [];
+    // What the turn offers: every staging it kept. A final gate that took them off
+    // leaves none, which is what a person would have been shown.
+    const ops: EditOpLike[] = out.kind !== "acted" ? [] : out.calls
+      .filter((x) => x.tool === "propose_edit" && x.ok)
+      .flatMap((x) => ((x.args ?? {}) as { ops?: EditOpLike[] }).ops ?? []);
     const ask = out.question ?? "";
     const ok = c.expect(ops, ask);
     if (ok) passed += 1;

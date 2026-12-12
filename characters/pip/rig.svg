@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300">
+  <!-- Pip, drawn by hand for plan 07 S11 (open question 3). Flat shapes only: every
+       moving part is a <g id> that rig.yaml names, rotating about its pivot. -->
+  <g id="leg-l"><rect x="76" y="212" width="18" height="78" rx="9" fill="#212640"/></g>
+  <g id="leg-r"><rect x="106" y="212" width="18" height="78" rx="9" fill="#212640"/></g>
+  <g id="body">
+    <g id="arm-l"><rect x="46" y="140" width="18" height="74" rx="9" fill="#d9b27f"/></g>
+    <rect x="55" y="128" width="90" height="100" rx="30" fill="#f99e33"/>
+    <g id="head">
+      <circle cx="100" cy="82" r="46" fill="#ffd9a6"/>
+      <ellipse cx="84" cy="74" rx="6" ry="8" fill="#212640"/>
+      <ellipse cx="116" cy="74" rx="6" ry="8" fill="#212640"/>
+      <g id="mouth-0"><rect x="88" y="100" width="24" height="5" rx="2.5" fill="#212640"/></g>
+      <g id="mouth-1"><ellipse cx="100" cy="102" rx="10" ry="4" fill="#212640"/></g>
+      <g id="mouth-2"><ellipse cx="100" cy="103" rx="11" ry="7" fill="#212640"/></g>
+      <g id="mouth-3"><ellipse cx="100" cy="104" rx="12" ry="11" fill="#212640"/><ellipse cx="100" cy="110" rx="7" ry="4" fill="#e0606a"/></g>
+    </g>
+    <g id="arm-r"><rect x="136" y="140" width="18" height="74" rx="9" fill="#ffd9a6"/></g>
+  </g>
+</svg>

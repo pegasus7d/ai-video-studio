@@ -1,0 +1,29 @@
+# Pip's rig (plan 07 §4.3): parts with pivots, named poses, and gestures as keyed
+# states over time. Code eases between keys; a part's `lag` delays all of its keys,
+# so the head leads and the arms follow instead of everything moving on one curve.
+# Angles are degrees, clockwise on screen; a part a key leaves out holds where it was.
+kind: svg
+svg: rig.svg
+parts:
+  head:  { pivot: [100, 128], lag: 0 }
+  body:  { pivot: [100, 228], lag: 40 }
+  arm-r: { pivot: [145, 146], lag: 60 }
+  arm-l: { pivot: [55, 146], lag: 90 }
+  leg-l: { pivot: [85, 216], lag: 0 }
+  leg-r: { pivot: [115, 216], lag: 0 }
+# closed to wide, as the mouth track's levels 0-3
+mouth: [mouth-0, mouth-1, mouth-2, mouth-3]
+poses:
+  idle: {}
+  open: { arm-l: 18, arm-r: -18 }
+  lean: { body: -5, head: 4 }
+# Every gesture the shot designer may name (GESTURES in src/core/timeline-character.ts).
+# [ms from the cue, { part: degrees }]; after the last key the rig eases back to its pose.
+gestures:
+  wave:    [[250, { arm-r: -150, head: -4 }], [450, { arm-r: -120 }], [650, { arm-r: -150 }], [850, { arm-r: -120 }], [1050, { arm-r: -150 }]]
+  point:   [[250, { arm-r: -95, body: -4, head: -6 }], [1100, { arm-r: -92 }]]
+  present: [[300, { arm-l: 50, arm-r: -50, head: 3 }], [1000, { arm-l: 46, arm-r: -46 }]]
+  shrug:   [[250, { arm-l: 28, arm-r: -28, head: 10 }], [800, { arm-l: 26, arm-r: -26, head: 9 }]]
+  nod:     [[150, { head: 12 }], [300, { head: 0 }], [450, { head: 12 }], [600, { head: 0 }]]
+  think:   [[350, { arm-r: -158, head: -10 }], [1500, { arm-r: -156, head: -9 }]]
+  walk:    [[300, { leg-l: 22, leg-r: -22, arm-l: -14, arm-r: -14 }], [600, { leg-l: -22, leg-r: 22, arm-l: 14, arm-r: 14 }], [900, { leg-l: 22, leg-r: -22, arm-l: -14, arm-r: -14 }], [1200, { leg-l: -22, leg-r: 22, arm-l: 14, arm-r: 14 }]]

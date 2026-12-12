@@ -24,6 +24,8 @@ import checkFilm from "@tools/check_film.ts";
  */
 export interface DirectorRequest {
   readonly director: string;
+  /** The profile's `director.model`; absent means the pack's own (plan 07 §4.5). */
+  readonly model?: string;
   readonly request: string;
   readonly runId: string;
   readonly shots: ReadonlyArray<ShotFacts>;
@@ -41,8 +43,10 @@ export function packFor(film: Timeline | undefined, configured: string): string 
   return film !== undefined && isFootage(film) ? "cutter" : configured;
 }
 
-/** Which agent a profile names, or none. Absent means the feature is off. */
-export async function directorOf(profileId: string): Promise<string | undefined> {
+/** Which agent (and model) a profile names, or none. Absent means the feature is off. */
+export async function directorOf(
+  profileId: string,
+): Promise<{ readonly pack: string; readonly model?: string | undefined } | undefined> {
   try {
     return (await loadProfile(`profiles/${profileId}.yaml`)).director;
   } catch {
@@ -88,8 +92,8 @@ export async function runDirector(
     request: `${req.request}\n\nThe film:\n${catalogue}`,
     system: pack.template.system,
     tools: kit,
-    model: localModel({ system: pack.template.system, tools: kit, model: pack.model.id,
-      schema: decisionSchema(kit, footage === undefined ? "shots" : "clips") }),
+    model: localModel({ system: pack.template.system, tools: kit, model: req.model ?? pack.model.id,
+      schema: decisionSchema(kit, { vocabulary: footage === undefined ? "shots" : "clips" }) }),
     ctx: {
       caller: req.director,
       busy: () => false,
