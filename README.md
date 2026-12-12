@@ -88,6 +88,12 @@ script → beats → tts → stt → image → (lipsync) → compose → render
   `lipsync` in a profile (`character`, `mock-character`) to get one. Captions take the
   column beside the narrator, on a dark plate, on every canvas shape; the image prompts
   never describe the narrator (it is drawn over the picture, not in it).
+  **Opt-in: a talking 3D presenter** (`--profile presenter`, [ADR 0026](docs/adr/0026-talking-presenter-liveportrait.md)):
+  a neutral Pixar-style presenter made once per channel by `avs character sheet presenter`
+  (FLUX.2-klein-4B, then edit mode for the other poses), animated per beat by LivePortrait
+  on MLX (`mlx/liveportrait`, MIT code and weights) from the narration's own mouth track —
+  head sway, blinks, lips. It sits square, low right, beside the captions on 16:9 and 9:16.
+  Off by default until its batch eval passes; falls back to the drawn `pip`.
 
 The prompts assume no genre: an explainer, a how-to, a demo or a story is narrated as
 asked, and `ollama/qwen`'s `genre` param names one when a profile wants it. A requested
@@ -232,7 +238,7 @@ src/api/         Hono server, SSE, run supervisor
 ui/              Vite + React + Tailwind + shadcn
 sidecars/        Python MLX: Kokoro, Whisper, FLUX
 profiles/        routing, as data
-characters/      drawn narrators: rig.svg + rig.yaml (or a Lottie), checked on load
+characters/      narrators: rig.svg + rig.yaml (or a Lottie), checked on load; a portrait rig's sheet/
 docs/adr/        decisions already argued through
 ```
 

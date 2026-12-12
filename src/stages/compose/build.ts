@@ -19,9 +19,10 @@ export interface ComposeBeat {
   readonly held?: boolean | undefined;
   /** Word timings relative to the START of this beat's audio. */
   readonly words: ReadonlyArray<{ word: string; startMs: number; endMs: number }>;
-  /** A character film only (`character.ts`): this beat's mouth track and the gesture named for it. */
+  /** A character film only (`character.ts`): this beat's mouth track, the gesture named for it, and a presenter's clip (`presenter.ts`). */
   readonly mouth?: ReadonlyArray<readonly [number, number]> | undefined;
   readonly gesture?: Gesture | undefined;
+  readonly clipAsset?: string | undefined;
 }
 
 export interface ComposeInput {
@@ -190,8 +191,7 @@ export function buildTimeline(input: ComposeInput): TimelineV1 {
 
   return TimelineV1.parse({
     version: 1,
-    canvas: input.canvas,
-    assets: input.assets,
+    canvas: input.canvas, assets: input.assets,
     segments: [{ id: "body", kind: "body", startMs: 0, durationMs: cursor, shots, captions }],
     audio,
   });

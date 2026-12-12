@@ -1,0 +1,26 @@
+# The channel's presenter (ADR 0026): a neutral 3D-cartoon narrator, defined only by a
+# generic prompt and a seed. `avs character sheet presenter` makes the sheet ONCE into
+# sheet/ — front.png by FLUX.2-klein-4B text-to-image, every pose below by FLUX.2-klein-4B
+# edit mode from front.png — and `mlx/liveportrait` animates front.png per beat.
+#
+# Licences (all allow commercial use): FLUX.2-klein-4B weights Apache-2.0, the mflux q4
+# build Apache-2.0, mflux MIT. The images are this channel's own output.
+#
+# Neutral on purpose: no brand, no brand colours, no topic. No glasses or earrings —
+# thin rims are where a warped face shows first. The front view is framed the way
+# LivePortrait was trained: face centred, head and shoulders, mouth closed, eyes open.
+kind: portrait
+prompt: >-
+  Pixar-style 3D animated film character, a friendly young adult presenter with short
+  tidy dark brown hair and warm brown eyes, wearing a plain charcoal-grey crew-neck
+  sweater, head and shoulders portrait, facing the camera straight on, face centred in
+  the frame, eyes open, lips gently closed in a calm friendly smile, soft warm studio
+  key light, plain softly blurred warm light-beige background, high detail
+seed: 7
+size: 1024
+poses:
+  three-quarter-left: the head turned three-quarters to the left, same framing
+  three-quarter-right: the head turned three-quarters to the right, same framing
+  smiling: a broad warm smile with the lips parted
+  explaining: upper body, one open hand raised beside the face as if explaining a point
+  pointing: upper body, pointing to one side with the index finger

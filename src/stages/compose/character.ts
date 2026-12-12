@@ -2,6 +2,7 @@ import { TimelineV2, type Timeline, type TimelineV1 } from "@core/timeline.ts";
 import type { Gesture } from "@core/timeline-character.ts";
 import { upgrade } from "@core/timeline-upgrade.ts";
 import type { ComposeInput } from "@stages/compose/build.ts";
+import { presenterOverlays } from "@stages/compose/presenter.ts";
 
 /**
  * The narrator, drawn (plan 07 §4.3): one character overlay across the film, on top
@@ -27,6 +28,9 @@ export function withCharacter(still: TimelineV1, input: ComposeInput): Timeline 
   const seg = film.segments[0];
   if (seg === undefined) return still;
   const voiceAt = new Map(still.audio.filter((a) => a.role === "narration").map((a) => [a.id, a.startMs]));
+  if (input.beats.some((b) => b.clipAsset !== undefined)) {
+    return TimelineV2.parse({ ...film, segments: [{ ...seg, overlays: [...seg.overlays, ...presenterOverlays(input, voiceAt, seg.durationMs)] }] });
+  }
 
   const mouth: Array<[number, number]> = [[0, 0]];
   const gestures: Array<{ atMs: number; name: Gesture }> = [];

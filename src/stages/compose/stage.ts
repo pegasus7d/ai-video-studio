@@ -84,7 +84,11 @@ export default defineStage<"compose">({
         return `${imageAsset}-${n + 1}`;
       });
 
-      const mouth = lipsync.get(beat.index)?.mouth;
+      const talk = lipsync.get(beat.index);
+      const mouth = talk?.mouth;
+      const clipAsset = talk?.clipPath === undefined ? undefined : `narrator-${pad(beat.index)}`;
+      if (clipAsset !== undefined) assets[clipAsset] = relative(ctx.artifactsDir, talk!.clipPath!);
+      if (talk?.stillPath !== undefined) assets["narrator-still"] ??= relative(ctx.artifactsDir, talk.stillPath);
       return {
         index: beat.index, text: beat.text,
         audioAsset, audioDurationMs: audio.durationMs, imageAsset,
@@ -93,6 +97,7 @@ export default defineStage<"compose">({
         words: stt.get(beat.index)?.words ?? [],
         ...(mouth === undefined ? {} : { mouth }),
         ...(mouth === undefined || beat.gesture === undefined ? {} : { gesture: beat.gesture }),
+        ...(clipAsset === undefined ? {} : { clipAsset }),
       };
     });
 

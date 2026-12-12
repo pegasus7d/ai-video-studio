@@ -48,6 +48,7 @@ import musicFfmpegBed from "@providers/music/ffmpeg-bed.ts";
 import transcribeMlxWhisperAsr from "@providers/transcribe/mlx-whisper-asr.ts";
 import transcribeMockTranscribe from "@providers/transcribe/mock-transcribe.ts";
 import lipsyncEnvelopeRms from "@providers/lipsync/envelope-rms.ts";
+import lipsyncMlxLiveportrait from "@providers/lipsync/mlx-liveportrait.ts";
 import landmarksMediapipeTasks from "@providers/landmarks/mediapipe-tasks.ts";
 import landmarksMockLandmarks from "@providers/landmarks/mock-landmarks.ts";
 import matteMediapipeSelfie from "@providers/matte/mediapipe-selfie.ts";
@@ -99,6 +100,7 @@ export const PROVIDERS = [
   transcribeMlxWhisperAsr,
   transcribeMockTranscribe,
   lipsyncEnvelopeRms,
+  lipsyncMlxLiveportrait,
   landmarksMediapipeTasks,
   landmarksMockLandmarks,
   matteMediapipeSelfie,
