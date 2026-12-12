@@ -1,4 +1,4 @@
-import type { EditOp } from "@core/edits.ts";
+import type { ShotOp as EditOp } from "@core/edits.ts";
 import { ranked, type FilmFinding, type FilmLevel } from "@shared/film-check/rules.ts";
 import { fixFor, NO_MECHANICAL_FIX, type ShotLike } from "@shared/film-check/fixes.ts";
 

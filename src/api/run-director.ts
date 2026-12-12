@@ -1,12 +1,16 @@
 import { loadPack } from "@core/agent-pack.ts";
 import { loadProfile } from "@core/config/load.ts";
 import { direct } from "@core/agent-run.ts";
+import { decisionSchema } from "@core/decision.ts";
 import { createDb } from "@core/db/client.ts";
 import { budgetOf, erase, MANIFEST } from "@core/tool.ts";
 import { nextSeq, putToolCall } from "@core/tool-log.ts";
 import { localModel } from "@shared/local-director.ts";
 import { begin, describeCall, finish, step } from "@api/director-turns.ts";
 import type { ShotFacts } from "@shared/edit-parse.ts";
+import type { Timeline } from "@core/timeline.ts";
+import { isFootage } from "@core/timeline-read.ts";
+import { clipCatalogue } from "@shared/clip-catalogue.ts";
 import proposeEdit from "@tools/propose_edit.ts";
 import checkFilm from "@tools/check_film.ts";
 
@@ -23,7 +27,18 @@ export interface DirectorRequest {
   readonly request: string;
   readonly runId: string;
   readonly shots: ReadonlyArray<ShotFacts>;
+  /** The film itself: a footage film is edited by clip ops, checked against it. */
+  readonly film?: Timeline;
   readonly head?: string;
+}
+
+/**
+ * Code picks the pack (plan 07 §4.4): `cutter` for a film whose base track is video,
+ * the profile's director otherwise. Two closed vocabularies, never one open one, and
+ * the model never chooses between them.
+ */
+export function packFor(film: Timeline | undefined, configured: string): string {
+  return film !== undefined && isFootage(film) ? "cutter" : configured;
 }
 
 /** Which agent a profile names, or none. Absent means the feature is off. */
@@ -58,13 +73,14 @@ export function startDirector(req: DirectorRequest): string {
 export async function runDirector(
   req: DirectorRequest, existingTurn?: string,
 ): Promise<Record<string, unknown>> {
-  const pack = loadPack("agents", req.director);
+  const footage = req.film !== undefined && isFootage(req.film) ? req.film : undefined;
+  const pack = loadPack("agents", packFor(req.film, req.director));
   const kit = [erase(proposeEdit), erase(checkFilm)];
   const turnId = existingTurn ?? `turn_${Date.now().toString(36)}`;
   const db = createDb(MANIFEST);
   let seq = nextSeq(db, turnId);
 
-  const catalogue = req.shots.map((s) =>
+  const catalogue = footage !== undefined ? clipCatalogue(footage) : req.shots.map((s) =>
     `${s.id}  ${(s.durationMs / 1000).toFixed(1)}s (min ${(s.durationMs / 1000).toFixed(1)}s) — ` +
     `"${s.cues.slice(0, 9).join(" ")}"`).join("\n");
 
@@ -72,7 +88,8 @@ export async function runDirector(
     request: `${req.request}\n\nThe film:\n${catalogue}`,
     system: pack.template.system,
     tools: kit,
-    model: localModel({ system: pack.template.system, tools: kit, model: pack.model.id }),
+    model: localModel({ system: pack.template.system, tools: kit, model: pack.model.id,
+      schema: decisionSchema(kit, footage === undefined ? "shots" : "clips") }),
     ctx: {
       caller: req.director,
       busy: () => false,
@@ -90,7 +107,7 @@ export async function runDirector(
     },
     turnId,
     maxCalls: 4,
-    inject: { run: req.runId, facts: req.shots, instruction: req.request,
+    inject: { run: req.runId, facts: req.shots, instruction: req.request, ...(footage === undefined ? {} : { film: footage }),
       ...(req.head === undefined ? {} : { head: req.head }) },
   });
 

@@ -9,7 +9,9 @@ import { Sidebar } from "@/components/sidebar";
  * like. These assert what fixes that: a dated heading to scan by, and a time on the
  * row to tell two of them apart.
  */
-const now = Date.now();
+// Noon today, not now: just after midnight "an hour ago" is yesterday, and the
+// Today heading would vanish for that hour.
+const now = new Date().setHours(12, 0, 0, 0);
 const hour = 3_600_000;
 const day = 24 * hour;
 

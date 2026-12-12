@@ -5,11 +5,13 @@
 import { runEdit, type Give } from "@scripts/eval-editor.ts";
 import type { EvalScore } from "@scripts/eval-record.ts";
 import { CORPUS_FILES } from "../evals/edit/cases.ts";
+import { runCutter, type CutterGive } from "@scripts/eval-cutter.ts";
+import { CORPUS_FILES as CLIP_FILES } from "../evals/clip-edit/cases.ts";
 
 export interface RunOptions {
   readonly caller: "model" | "oracle";
   readonly model?: string;
-  readonly give?: Give;
+  readonly give?: Give | CutterGive;
   readonly log: (line: string) => void;
 }
 
@@ -54,6 +56,18 @@ export const CORPORA: ReadonlyArray<Corpus> = [
     ],
     note: "the frozen 20-utterance corpus, through the shipping loop",
     run: ({ caller, model, give, log }) => runEdit({
+      caller, log, ...(model === undefined ? {} : { model }), ...(give === undefined || give === "one-pack" ? {} : { give }),
+    }),
+  },
+  {
+    id: "clip-edit", agent: "cutter", capability: "editing across videos", kind: "sampled",
+    files: CLIP_FILES,
+    remaining: [
+      "one three-clip film, hand-written transcripts (no Whisper in the loop)", "30 instructions, written by the builder",
+      "no match_loudness op", "scored on the Timeline, not on a render",
+    ],
+    note: "30 clip instructions over three clips, through the shipping loop and the preserve-set gate",
+    run: ({ caller, model, give, log }) => runCutter({
       caller, log, ...(model === undefined ? {} : { model }), ...(give === undefined ? {} : { give }),
     }),
   },

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { KenBurnsRect } from "@core/timeline.ts";
+import { CLIP_OPS, ClipOp } from "@core/clip-ops.ts";
 
 /**
  * What a person can change about a generated video, as typed values.
@@ -42,7 +43,7 @@ const shotId = z.string().min(1);
  * prompting guidance and it holds here for the same reason: "shot 3 = 7 seconds" lands
  * in one pass, while "a bit longer" invites a second guess and then a third.
  */
-export const EditOp = z.discriminatedUnion("op", [
+const SHOT_OPS = [
   z.strictObject({ op: z.literal("retime"), shot: shotId, seconds: z.number().positive().finite() }),
   z.strictObject({ op: z.literal("cut"), shot: shotId }),
   z.strictObject({
@@ -55,8 +56,15 @@ export const EditOp = z.discriminatedUnion("op", [
   }),
   z.strictObject({ op: z.literal("motion"), shot: shotId, preset: z.enum(MOTION_NAMES) }),
   z.strictObject({ op: z.literal("level"), shot: shotId, gainDb: z.number().min(-60).max(12) }),
-]);
+] as const;
+/** An op on a narrated film's shots. */
+export const ShotOp = z.discriminatedUnion("op", SHOT_OPS);
+export type ShotOp = z.infer<typeof ShotOp>;
+
+/** Either vocabulary: shot ops for narrated films, clip ops (`clip-ops.ts`) for footage. */
+export const EditOp = z.discriminatedUnion("op", [...SHOT_OPS, ...CLIP_OPS]);
 export type EditOp = z.infer<typeof EditOp>;
+export const isClipOp = (op: EditOp): op is ClipOp => !("shot" in op);
 
 /** The folded document the pipeline reads. Hashed into compose's input. */
 export const Edits = z.strictObject({
@@ -71,6 +79,12 @@ export const Edits = z.strictObject({
     was: z.string(),
     text: z.string().min(1),
   }))).default({}),
+  /**
+   * A footage film's clip ops, in order. Optional rather than defaulted, so every
+   * narrated film's document — and so its compose hash — is what it was.
+   * ponytail: kept as the log itself, not folded; two logs reaching one cut are two hashes.
+   */
+  clips: z.array(ClipOp).optional(),
 });
 export type Edits = z.infer<typeof Edits>;
 
@@ -84,8 +98,10 @@ export type Edits = z.infer<typeof Edits>;
 export function foldLog(log: ReadonlyArray<EditOp>): Edits {
   const shots: Record<string, Record<string, unknown>> = {};
   const captions: Record<string, Record<string, { was: string; text: string }>> = {};
+  const clips: ClipOp[] = [];
 
   for (const op of log) {
+    if (isClipOp(op)) { clips.push(op); continue; }
     const shot = (shots[op.shot] ??= {});
     switch (op.op) {
       case "retime": shot["seconds"] = op.seconds; break;
@@ -104,5 +120,5 @@ export function foldLog(log: ReadonlyArray<EditOp>): Edits {
     // An op that touched nothing leaves no empty key behind, so "no edits" is {}.
     if (Object.keys(shots[op.shot] ?? {}).length === 0) delete shots[op.shot];
   }
-  return Edits.parse({ shots, captions });
+  return Edits.parse({ shots, captions, ...(clips.length === 0 ? {} : { clips }) });
 }

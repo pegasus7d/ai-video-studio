@@ -1,4 +1,4 @@
-import type { EditOp } from "@core/edits.ts";
+import type { ShotOp as EditOp } from "@core/edits.ts";
 import type { FilmFinding, FilmRule } from "@shared/film-check/rules.ts";
 
 /**

@@ -157,8 +157,8 @@ image time — and `00-overview` ranks script, voice and pacing *above* images a
 ## Measuring an agent or a corpus
 
 `bun run eval <corpus>` is the one entry point; the corpora are rows in
-`scripts/eval-corpora.ts` (`edit`, `narrator`, `shot-designer`; an agent id such as
-`editor` finds its corpus). Each corpus lives in `evals/<id>/` with a README saying how
+`scripts/eval-corpora.ts` (`edit`, `clip-edit`, `narrator`, `shot-designer`; an agent id
+such as `editor` or `cutter` finds its corpus). Each corpus lives in `evals/<id>/` with a README saying how
 its cases were chosen.
 
 ```bash
@@ -168,7 +168,12 @@ bun run eval edit --repeat 5 --accept    # make it the baseline; refuses a lower
 bun run eval edit --accept --force "why" # accept a regression; the reason is kept
 bun run eval edit --give tool            # ablation: no question allowed (also target, no-examples)
 bun run eval edit --model <id>           # another model through the same harness
+bun run eval clip-edit --caller oracle   # the footage corpus: 30 clip instructions, must be 30/30
+bun run eval clip-edit --give one-pack   # the editor's and cutter's vocabularies in one prompt
 ```
+
+`clip-edit` also counts **collateral** — a staged change to a clip the case is not about
+— as a failure even when the case's own predicate holds.
 
 Run the oracle first: if it is below 100 % the corpus or a tool is wrong, and no model
 number means anything. A change counts as better only when its new **min** is above the

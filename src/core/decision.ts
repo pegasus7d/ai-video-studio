@@ -1,6 +1,8 @@
 import type { JsonSchema } from "@core/json-schema.ts";
 import type { Answer } from "@core/agent-run.ts";
 import type { AnyTool } from "@core/tool.ts";
+import { CLIP_OP_NAMES, SLOTS } from "@core/clip-ops.ts";
+import { Transition } from "@core/timeline-elements.ts";
 
 /**
  * The shape a local model is allowed to answer in.
@@ -23,9 +25,12 @@ import type { AnyTool } from "@core/tool.ts";
  * transcription error becomes a refusal it cannot understand. `instruction` is the
  * person's own sentence, which the loop has verbatim and the model can only garble.
  */
-export const INJECTED = ["run", "facts", "instruction", "head"] as const;
+export const INJECTED = ["run", "facts", "film", "instruction", "head"] as const;
 
-export function decisionSchema(tools: ReadonlyArray<AnyTool>): JsonSchema {
+/** Which op vocabulary the model is offered: one closed set per pack, never both (plan 07 §4.4). */
+export type Vocabulary = "shots" | "clips";
+
+export function decisionSchema(tools: ReadonlyArray<AnyTool>, vocabulary: Vocabulary = "shots"): JsonSchema {
   const local = tools.filter((t) => t.meta.local).map((t) => t.meta.name);
   return {
     type: "object",
@@ -42,7 +47,7 @@ export function decisionSchema(tools: ReadonlyArray<AnyTool>): JsonSchema {
           // an earlier version of this file offered `shot` and `seconds` as loose
           // fields and no `ops` at all, so `propose_edit` could not be called and
           // the eval measured a schema while appearing to measure a model.
-          ops: {
+          ops: vocabulary === "clips" ? CLIP_OPS_SCHEMA : {
             type: "array",
             maxItems: 3,
             description: "One to three operations. Two shots that matter beats every shot.",
@@ -100,3 +105,38 @@ export function readAnswer(raw: unknown): Answer {
   }
   return { done: true };
 }
+
+/**
+ * The clip vocabulary, flat like the shot one: every field any clip op takes, each
+ * saying which op it belongs to. Targets are stable ids from the listing.
+ */
+const num = (description: string): JsonSchema => ({ type: "number", description });
+const str = (description: string): JsonSchema => ({ type: "string", description });
+const CLIP_OPS_SCHEMA: JsonSchema = {
+  type: "array",
+  maxItems: 3,
+  description: "One to three operations on the clips the instruction is about. Touch no other clip.",
+  items: {
+    type: "object",
+    properties: {
+      op: { type: "string", enum: [...CLIP_OP_NAMES] },
+      clip: str("The clip id from the list, e.g. clip-0001. Every op but place and transition."),
+      edge: { type: "string", enum: ["start", "end"], description: "trim only." },
+      toMs: num("trim only: the new start or end, in ms of the clip's SOURCE."),
+      atMs: num("split only: ms into the clip."),
+      after: str("move only: the clip id to put it after, or \"start\"."),
+      rate: num("speed only: 2 is twice as fast, 0.5 is slow motion."),
+      asset: str("place only: the source to show, e.g. clip-0002."),
+      over: str("place only: the clip it is shown over."),
+      slot: { type: "string", enum: Object.keys(SLOTS), description: "place only." },
+      seconds: num("place only, optional: how long it shows."),
+      into: str("transition only: the clip the transition leads into."),
+      kind: { type: "string", enum: [...Transition.shape.kind.options], description: "transition only." },
+      ms: num("transition only: its length, 300-1000."),
+      keep: { type: "boolean", description: "audio only: false mutes the clip." },
+      gainDb: num("audio only, optional: negative is quieter."),
+      remove: str("cut_words only: \"fillers\", \"silences\", or the exact words to cut."),
+    },
+    required: ["op"],
+  },
+};

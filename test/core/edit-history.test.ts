@@ -53,7 +53,7 @@ describe("moving back and forward", () => {
     let g = emptyGraph();
     g = commit(g, retime("shot-0001", 4));
     g = commit(g, retime("shot-0002", 6));
-    expect(pathTo(g, g.head).map((o) => o.shot)).toEqual(["shot-0001", "shot-0002"]);
+    expect(pathTo(g, g.head).map((o) => ("shot" in o ? o.shot : ""))).toEqual(["shot-0001", "shot-0002"]);
   });
 
   test("folding to a parent gives the state before the child — this is undo", () => {

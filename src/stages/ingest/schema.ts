@@ -14,6 +14,8 @@ export const IngestIn = z.strictObject({
 
 /** What the clip IS, as ffprobe reads it, and where its untouched copy lives. */
 export const IngestOut = z.strictObject({
+  /** The file name it was supplied as: what a person calls it ("the drone shot"). */
+  name: z.string().min(1),
   /** The clip itself, in the artifact store. Not transcoded. */
   clipPath: z.string().min(1),
   durationMs: z.number().int().positive(),

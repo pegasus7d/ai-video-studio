@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { Timeline } from "@core/timeline.ts";
+import { Timeline, Word } from "@core/timeline.ts";
+import { ClipOp } from "@core/clip-ops.ts";
 
 /**
  * `compose` is PURE — no provider (ADR 0005). Its input carries the assembled upstream
@@ -53,9 +54,15 @@ export const ComposeIn = z.strictObject({
    */
   clips: z.array(z.strictObject({
     assetId: z.string().min(1),
+    /** The file it was supplied as (S7): the listing shows it, because it is what a person calls the clip. */
+    name: z.string().min(1).optional(),
     durationMs: z.number().int().positive(),
     hasAudio: z.boolean(),
+    /** Its transcript, in source time, when `transcribe` ran (S7). */
+    words: z.array(Word).optional(),
   })).min(1).optional(),
+  /** A footage film's clip edits (S7), replayed in order. Absent when there are none. */
+  clipOps: z.array(ClipOp).optional(),
 }).refine((i) => i.beats.length > 0 || i.clips !== undefined, "compose needs beats to narrate or clips to lay out");
 
 export const ComposeOut = z.strictObject({ timelinePath: z.string().min(1), timeline: Timeline });
