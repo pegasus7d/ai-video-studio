@@ -4,6 +4,7 @@ import { describeOp } from "@shared/describe-op.ts";
 import type { ShotFacts } from "@shared/edit-parse.ts";
 import type { EditOp } from "@core/edits.ts";
 import type { Shape } from "@shared/shape-intent.ts";
+import type { AnimateLevel } from "@core/config/profile.schema.ts";
 
 /**
  * One utterance in, one message out. Pure: no spawning, no database, no model.
@@ -28,7 +29,7 @@ export interface ChatContext {
 export type ChatMessage =
   | {
       kind: "generate"; topic: string; animated: boolean;
-      minutes?: number; images?: number; format: Shape | "ask";
+      minutes?: number; images?: number; format: Shape | "ask"; animate?: AnimateLevel;
     }
   | { kind: "reshape"; runId: string; format: Shape }
   | { kind: "staged"; ops: EditOp[]; described: string[] }
@@ -62,6 +63,7 @@ export function replyTo(input: string, ctx: ChatContext): ChatMessage {
             kind: "generate", topic: intent.topic, animated: intent.animated, format: intent.format,
             ...(intent.minutes === undefined ? {} : { minutes: intent.minutes }),
             ...(intent.images === undefined ? {} : { images: intent.images }),
+            ...(intent.animate === undefined ? {} : { animate: intent.animate }),
           };
 
     case "edit": {
@@ -69,6 +71,13 @@ export function replyTo(input: string, ctx: ChatContext): ChatMessage {
       // Staging costs nothing and is allowed mid-render: only rendering is expensive.
       return refusal === undefined
         ? { kind: "staged", ops: [intent.op], described: [describeOp(intent.op)] }
+        : { kind: "refused", reason: refusal.message };
+    }
+
+    case "edits": {
+      const refusal = intent.ops.map((op) => checkOp(op, ctx.shots)).find((r) => r !== undefined);
+      return refusal === undefined
+        ? { kind: "staged", ops: intent.ops, described: intent.ops.map(describeOp) }
         : { kind: "refused", reason: refusal.message };
     }
 

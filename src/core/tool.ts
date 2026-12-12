@@ -116,6 +116,8 @@ export interface RunRequest {
   readonly sources?: string;
   readonly minutes?: number;
   readonly images?: number;
+  /** The animate level (ADR 0027); absent means the profile's. */
+  readonly animate?: "off" | "hero" | "all";
   readonly profileId?: string;
   readonly formatId?: string;
   readonly fromRun?: string;

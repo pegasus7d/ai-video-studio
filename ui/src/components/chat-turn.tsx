@@ -58,7 +58,7 @@ export function ChatTurn({ turn, threadId }: { turn: Turn; threadId?: string | u
 
   const r = turn.reply;
   switch (r.kind) {
-    case "run": return <RunTurn runId={r.runId} topic={r.topic} shape={r.shape} pictures={r.pictures} />;
+    case "run": return <RunTurn runId={r.runId} topic={r.topic} shape={r.shape} pictures={r.pictures} animate={r.animate} />;
     // A director turn: streamed while it runs, replayed from its rows after a reload,
     // ending in its own answer, so the chat never re-fetches the thread to learn it.
     case "thinking": return <TurnStream turnId={r.turnId} runCard={(id) => <RunTurn runId={id} />} />;
@@ -121,7 +121,7 @@ export function shownStages<T extends { status: string; skipReason?: string | un
 }
 
 /** Live: subscribes to the run rather than snapshotting it. */
-function RunTurn({ runId, topic, shape, pictures }: { runId: string; topic?: string | undefined; shape?: string | undefined; pictures?: string | undefined }) {
+function RunTurn({ runId, topic, shape, pictures, animate }: { runId: string; topic?: string | undefined; shape?: string | undefined; pictures?: string | undefined; animate?: string | undefined }) {
   const run = useRun(runId);
   const frames = useFrames(runId, run?.status === "running");
   const image = run?.stages.find((s) => s.stage === "image");
@@ -134,6 +134,7 @@ function RunTurn({ runId, topic, shape, pictures }: { runId: string; topic?: str
           <Film className="h-3 w-3" /> making “{topic}”
           {shape !== undefined && <span>· {shape} — say “make it {shape.startsWith("9:16") ? "landscape" : "vertical"}” to change</span>}
           {pictures !== undefined && <span>· {pictures}</span>}
+          {animate !== undefined && <span>· {animate} — say “animate everything”, “no animation” or “animate shot 3” to change</span>}
         </p>
       )}
       {run !== undefined && (

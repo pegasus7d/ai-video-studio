@@ -7,6 +7,8 @@ import type { Db } from "@core/db/client.ts";
 import { runById } from "@core/manifest.ts";
 import { formatFor, shapeByModel, shapeLabel, type Shape } from "@shared/shape-intent.ts";
 import { kindOf } from "@api/upload-kinds.ts";
+import { animateSaid } from "@shared/animate.ts";
+import type { AnimateLevel } from "@core/config/profile.schema.ts";
 
 /**
  * What the two staging intents DO, as distinct from how the route answers.
@@ -22,6 +24,7 @@ export interface Answered {
 
 export async function doGenerate(opts: {
   topic: string; animated: boolean; images?: number | undefined;
+  animate?: AnimateLevel | undefined;
   minutes: number; formatId: string; profileId?: string | undefined;
   sources?: string | undefined; threadId?: string | undefined;
   attachments: ReadonlyArray<string>;
@@ -38,6 +41,7 @@ export async function doGenerate(opts: {
   const res = await runTool(generateTool as never, {
     topic: opts.topic, animated: opts.animated,
     ...(opts.images === undefined ? {} : { images: opts.images }),
+    ...(opts.animate === undefined ? {} : { animate: opts.animate }),
   } as never, ctx);
   if (!res.ok) {
     return {
@@ -51,6 +55,8 @@ export async function doGenerate(opts: {
       kind: "run", runId: (res.value as { runId: string }).runId, topic: opts.topic,
       // Said back, so a wrong reading costs one word to correct ("make it landscape").
       shape: shapeLabel(opts.formatId),
+      // ponytail: unset is `hero`, both chat profiles' default; read the profile if one ever differs.
+      animate: animateSaid(opts.animate ?? "hero", opts.images),
       ...pictures(picturesSaid(opts.attachments, opts.images)),
     },
   };

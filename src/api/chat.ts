@@ -31,7 +31,6 @@ import * as live from "@api/live.ts";
  */
 const db = (): ReturnType<typeof createDb> => createDb(join("artifacts", "manifest.db"));
 
-
 /** The thread stands on a run; everything else is read from it. */
 function contextFor(runId: string | undefined, head: string | undefined): ChatContext {
   const timeline = runId === undefined ? undefined : timelineOf(runId);
@@ -95,9 +94,9 @@ export function chat(): Hono {
         threadId, role: "you",
         payload: JSON.stringify(attachments.length === 0 ? { text: raw } : { text: raw, attachments }),
       });
-      // Spent. The composer asks the server what is pending, so clearing the chips
-      // in the browser alone put them back on the next reload.
-      consumeUploads(db(), threadId, attachments.map((a) => a.name));
+      // Spent — unless refused: a refused send kept them, so the retry still carries them.
+      // (The composer asks the server what is pending; clearing chips in the browser alone undid nothing.)
+      if (reply.kind !== "refused") consumeUploads(db(), threadId, attachments.map((a) => a.name));
       // The first thing asked for is the best title anyone will write.
       const existing = listThreads(db()).find((t) => t.id === threadId);
       if (existing?.title === "") {
@@ -115,6 +114,7 @@ export function chat(): Hono {
           topic: reply.topic,
           animated: reply.animated,
           ...(reply.images === undefined ? {} : { images: reply.images }),
+          ...(reply.animate === undefined ? {} : { animate: reply.animate }),
           minutes: reply.minutes ?? Number(body["minutes"] ?? 4),
           formatId: await decideFormat(body["format"], reply.format, text, attachments.map((a) => a.name)),
           ...(typeof body["profile"] === "string" ? { profileId: body["profile"] } : {}),

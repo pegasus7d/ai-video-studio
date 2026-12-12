@@ -8,6 +8,7 @@ import { applyOverrides } from "@cli/redo.ts";
 import { makeRunLog } from "@cli/run-log.ts";
 import { withFixtureImages } from "@cli/fixture-assets.ts";
 import { Edits } from "@core/edits.ts";
+import { animateFlag } from "@cli/animate-flag.ts";
 
 /**
  * Re-run ONE stage against the frozen upstream of an earlier run.
@@ -91,6 +92,7 @@ export async function redoCommand(
       `${sets.length === 0 ? "" : `\n  ${sets.join("\n  ")}`}\n`,
   );
 
+  const replayed = animateFlag(prior.animate);
   const result = await runPipeline({
     db, profile,
     format: await loadFormat(`formats/${prior.formatId}.yaml`),
@@ -99,6 +101,8 @@ export async function redoCommand(
     seed: prior.seed, topic: prior.topic, sources: prior.sources,
     targetMinutes: prior.targetMinutes,
     edits, fixtureDir: prior.fixtureDir,
+    // The level the parent rendered at, so a re-render animates the same shots (ADR 0027).
+    ...(replayed.ok && replayed.level !== undefined ? { animate: replayed.level } : {}),
     fromRun, ...(flags["at-node"] === undefined ? {} : { fromNode: flags["at-node"] }),
     force: [stage],
     onEvent: (e) => { log.event(e); report(e); },

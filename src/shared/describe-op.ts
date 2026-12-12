@@ -7,6 +7,7 @@
  */
 import { isClipOp, type EditOp } from "@core/edits.ts";
 import type { ClipOp } from "@core/clip-ops.ts";
+import { MINUTES_PER_SHOT } from "@shared/animate.ts";
 
 /** `shot-0011` -> 12. Ids are zero-based; people count from one. */
 export function shotNumber(id: string): number | undefined {
@@ -43,6 +44,9 @@ export function describeOp(op: EditOp): string {
       `(${op.gainDb >= 0 ? "+" : ""}${op.gainDb}dB)`;
     case "caption": return `Shot ${n} caption: "${op.was}" to "${op.text}"`;
     case "title": return `Shot ${n} titled "${op.text}" (${op.as})`;
+    case "animate": return op.on
+      ? `Animate shot ${n} — about +${MINUTES_PER_SHOT} min (estimate)`
+      : `Shot ${n} stays a still`;
   }
 }
 
