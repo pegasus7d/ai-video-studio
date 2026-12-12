@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { EditOp, foldLog } from "@core/edits.ts";
 import { Profile } from "@core/config/profile.schema.ts";
-import { animatedBeats, animateSaid, CLIP_FRAMES, clipOwners, clipSeconds, MINUTES_PER_SHOT, motionPrompt, SLOW_AFTER_MS } from "@shared/animate.ts";
+import { animateCount, animatedBeats, animateSaid, CLIP_FRAMES, clipOwners, clipSeconds, MINUTES_PER_SHOT, motionPrompt, SLOW_AFTER_MS } from "@shared/animate.ts";
 
 /**
  * Image-to-video is controllable (owner decision): `off | hero | all`, hero the default —
@@ -118,8 +118,13 @@ describe("saying what was chosen", () => {
     expect(MINUTES_PER_SHOT).toBe(8);
     expect(animateSaid("hero")).toContain("+8 min");
     expect(animateSaid("all", 6)).toContain("+48 min");
-    expect(animateSaid("all", 6)).toMatch(/^animating all 6 shots — about \+\d+ min \(estimate\)$/u);
-    expect(animateSaid("all")).toMatch(/^animating every shot — about \+\d+ min a shot \(estimate\)$/u);
+    // One clip per picture, and only a picture with something that moves on its own (ADR 0030).
+    expect(animateSaid("all", 6)).toBe("animating up to 6 pictures (only those with something that moves on its own) — about +48 min at most (estimate)");
+    expect(animateSaid("all")).toMatch(/^animating every picture with something that moves on its own — about \+\d+ min a picture \(estimate\)$/u);
+  });
+  test("once the pictures are checked, the estimate counts only those that will animate", () => {
+    expect(animateCount(3, 4)).toBe("animating 3 of 4 pictures — about +24 min (estimate)");
+    expect(animateCount(0, 2)).toBe("animating 0 of 2 pictures — stills with camera motion");
   });
 });
 

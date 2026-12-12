@@ -42,6 +42,22 @@ export function clipOwners(pictures: ReadonlyArray<{ index: number; key: string 
   return owners;
 }
 
+/** A picture that would animate: the beat that owns its clip, its number in the film (1-based), its beats, and whether a mark forces it. */
+export interface PictureToAnimate { readonly owner: number; readonly picture: number; readonly beats: number[]; readonly forced: boolean }
+
+/** `clipOwners` grouped per picture, numbered in film order, with the per-shot marks that force animation (they skip the ambient check). */
+export function picturesToAnimate(pictures: ReadonlyArray<{ index: number; key: string }>, level: AnimateLevel, shots: Edits["shots"]): PictureToAnimate[] {
+  const number = new Map<string, number>();
+  for (const p of [...pictures].sort((a, b) => a.index - b.index)) if (!number.has(p.key)) number.set(p.key, number.size + 1);
+  const keyOf = new Map(pictures.map((p) => [p.index, p.key]));
+  const out = new Map<number, PictureToAnimate>();
+  for (const [beat, owner] of clipOwners(pictures, animatedBeats(pictures.map((p) => p.index), level, shots))) {
+    const g = out.get(owner) ?? { owner, picture: number.get(keyOf.get(owner)!)!, beats: [], forced: false };
+    out.set(owner, { ...g, beats: [...g.beats, beat], forced: g.forced || shots[shotId(beat)]?.animate === true });
+  }
+  return [...out.values()];
+}
+
 /** A shot longer than this gets the 2x slow loop: a 1.5 s loop repeating fast reads as a GIF. */
 export const SLOW_AFTER_MS = 3000;
 
@@ -63,7 +79,7 @@ const EVENT = /\b(?:lift(?:s|ing|ed)? off|take(?:s)? off|taking off|launch(?:es|
 const WHILE = /\s*,?\s+\b(?:as|while|before|after|until|when)\s+(?:it|they|he|she|we|the|its|their)\b.*$/iu;
 
 /** The picture's description minus the beat's recorded look and any event, as one sentence. */
-function stillOf(description: string, style?: string): string {
+export function stillOf(description: string, style?: string): string {
   let d = description.trim();
   if (style !== undefined && style.trim() !== "" && d.endsWith(style.trim())) d = d.slice(0, -style.trim().length);
   const clauses = d.replace(/[\s.!?]+$/u, "").split(/\s*[;,]\s*/u).map((c) => c.replace(WHILE, ""));
@@ -106,12 +122,18 @@ export function clipSeconds(frames: number): number {
 /** What the chat says one animated shot adds: the default clip's time, in whole minutes up. */
 export const MINUTES_PER_SHOT = Math.ceil(clipSeconds(CLIP_FRAMES) / 60);
 
+/** Once the pictures are checked (ADR 0030): how many of them will animate, and what that adds. */
+export function animateCount(n: number, of: number): string {
+  return n === 0 ? `animating 0 of ${of} pictures — stills with camera motion` : `animating ${n} of ${of} pictures — about +${MINUTES_PER_SHOT * n} min (estimate)`;
+}
+
 /** The level in a sentence, with its estimated extra time — what the chat and the run card say; `missing` when the model cannot run. */
 export function animateSaid(level: AnimateLevel, shots?: number, missing?: string): string {
   if (level === "off") return "animation off — stills with camera motion";
   if (missing !== undefined) return `animation unavailable (${missing}; see avs doctor) — stills with camera motion`;
   if (level === "hero") return `animating the opening shot — about +${MINUTES_PER_SHOT} min (estimate)`;
+  // One clip per picture, and only a picture where something moves on its own (ADR 0030): an upper bound until checked.
   return shots === undefined
-    ? `animating every shot — about +${MINUTES_PER_SHOT} min a shot (estimate)`
-    : `animating all ${shots} shots — about +${MINUTES_PER_SHOT * shots} min (estimate)`;
+    ? `animating every picture with something that moves on its own — about +${MINUTES_PER_SHOT} min a picture (estimate)`
+    : `animating up to ${shots} pictures (only those with something that moves on its own) — about +${MINUTES_PER_SHOT * shots} min at most (estimate)`;
 }

@@ -118,7 +118,7 @@ sd-cli -M vid_gen --diffusion-model <Wan Q4> --tae <taew2_2> --t5xxl <umt5> -i <
   -W 480 -H 832 --video-frames 49 --fps 24 --seed <run seed + beat>   # 832x480 for 16:9
 ```
 
-One clip per picture (shots reusing a picture reuse its clip). The ~2 s clip (49 frames;
+One clip per picture (shots reusing a picture reuse its clip), and only for a picture where something moves on its own: the `motion` stage asks qwen first (ADR 0030 addendum; `avs trace --llm` shows the `ambient` calls). The ~2 s clip (49 frames;
 `frames` allows up to 73) becomes a seamless loop (ADR 0030, `shared/cinemagraph.ts`): a pop
 softened, deflickered, colour-matched to the still, the last 12 frames crossfaded into the
 first (37 frames), slowed 2x to 74 for a shot over 3 s. Compose loops it across the whole
