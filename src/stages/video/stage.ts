@@ -1,8 +1,9 @@
 import { outOf } from "@core/manifest.ts";
 import { defineStage, unit } from "@core/stage.ts";
-import { animatedBeats, clipOwners, motionPrompt } from "@shared/animate.ts";
+import { animateCount, motionPrompt, picturesToAnimate } from "@shared/animate.ts";
 import { BeatsOut } from "@stages/beats/schema.ts";
 import { ImageOut } from "@stages/image/schema.ts";
+import { MotionOut } from "@stages/motion/schema.ts";
 import { TtsOut } from "@stages/tts/schema.ts";
 import { VideoIn, VideoOut } from "@stages/video/schema.ts";
 
@@ -20,7 +21,7 @@ const BREATH_MS = 300 + 2000;
 export default defineStage<"video">({
   kind: "video",
   // Stages reach each other through the manifest, never by import.
-  upstream: ["beats", "image", "tts"],
+  upstream: ["beats", "image", "tts", "motion"],
   io: { in: VideoIn, out: VideoOut },
 
   async plan(upstream, ctx) {
@@ -33,12 +34,15 @@ export default defineStage<"video">({
     const tts = byIndex("tts", (a) => outOf(a, TtsOut));
     const { width, height } = ctx.request.canvas;
 
-    const chosen = animatedBeats(beats.map((b) => b.index), ctx.request.animate, ctx.request.edits.shots);
     const ready = beats.filter((b) => image.has(b.index) && tts.has(b.index));
-    const owners = clipOwners(ready.map((b) => ({ index: b.index, key: image.get(b.index)!.source ?? image.get(b.index)!.imagePath })), chosen);
-    const longest = new Map<number, number>();
-    for (const [beat, owner] of owners) longest.set(owner, Math.max(longest.get(owner) ?? 0, tts.get(beat)!.durationMs + BREATH_MS));
-    return ready.filter((b) => owners.get(b.index) === b.index).map((b) => unit(`video-${pad(b.index)}`, {
+    // A picture the ambient check found nothing moving in keeps its still, unless a shot marks it (ADR 0030 addendum).
+    const still = byIndex("motion", (a) => outOf(a, MotionOut).moves === false);
+    const all = picturesToAnimate(ready.map((b) => ({ index: b.index, key: image.get(b.index)!.source ?? image.get(b.index)!.imagePath })),
+      ctx.request.animate, ctx.request.edits.shots);
+    const groups = all.filter((g) => g.forced || still.get(g.owner) !== true);
+    if (upstream.some((a) => a.stage === "motion")) ctx.report("-", animateCount(groups.length, all.length));
+    const longest = new Map(groups.map((g) => [g.owner, Math.max(...g.beats.map((i) => tts.get(i)!.durationMs + BREATH_MS))]));
+    return ready.filter((b) => longest.has(b.index)).map((b) => unit(`video-${pad(b.index)}`, {
       imagePath: image.get(b.index)!.imagePath,
       // TODO(vision-caption): a supplied still has no imagePrompt, so the narration stands in
       // for its description; a captioning step (qwen2.5-vl 7B, licence check pending) goes here.

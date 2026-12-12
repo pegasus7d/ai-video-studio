@@ -9,7 +9,7 @@ import stage from "@stages/video/stage.ts";
 describe("video stage", () => {
   test("declares its kind and upstream", () => {
     expect(stage.kind).toBe("video");
-    expect(stage.upstream).toEqual(["beats", "image", "tts"]);
+    expect(stage.upstream).toEqual(["beats", "image", "tts", "motion"]);
   });
 
   const beats = [0, 1, 2].map((index) => ({ index, text: `beat ${index}`, imagePrompt: `a harbour at dawn ${index}` }));
@@ -18,8 +18,9 @@ describe("video stage", () => {
     ...[0, 1, 2].map((i) => ({ stage: "image", unitId: `image-000${i}`, out: { imagePath: `/i/${i}.png`, width: 1280, height: 704 } })),
     ...[0, 1, 2].map((i) => ({ stage: "tts", unitId: `tts-000${i}`, out: { audioPath: `/a/${i}.wav`, durationMs: 4000 + i, sampleRate: 24000 } })),
   ] as never;
+  const notes: string[] = [];
   const ctx = (animate: string, shots: Record<string, unknown> = {}) =>
-    ({ seed: 10, request: { animate, edits: { shots, captions: {} }, canvas: { width: 1920, height: 1080, fps: 30 } } }) as never;
+    ({ seed: 10, report: (_u: string, m: string) => notes.push(m), request: { animate, edits: { shots, captions: {} }, canvas: { width: 1920, height: 1080, fps: 30 } } }) as never;
 
   test("hero: the opening beat only", async () => {
     const units = await stage.plan(upstream, ctx("hero"));
@@ -62,5 +63,15 @@ describe("video stage", () => {
       ...(upstream as unknown as unknown[]).filter((a) => (a as { stage: string }).stage !== "beats")] as never;
     const [u] = await stage.plan(styled, ctx("hero"));
     expect(u!.input.prompt).toBe(motionPrompt("a harbour at dawn"));
+  });
+
+  test("a picture where nothing moves on its own gets no clip; a shot marked to animate still does", async () => {
+    const still = [...(upstream as unknown as unknown[]),
+      { stage: "motion", unitId: "motion-0001", out: { moves: false, what: "" } },
+      { stage: "motion", unitId: "motion-0002", out: { moves: false, what: "" } }] as never;
+    expect((await stage.plan(still, ctx("all"))).map((u) => u.unitId)).toEqual(["video-0000"]);
+    // The estimate, once checked, counts only the pictures that will animate.
+    expect(notes.at(-1)).toBe("animating 1 of 3 pictures — about +8 min (estimate)");
+    expect((await stage.plan(still, ctx("all", { "shot-0002": { animate: true } }))).map((u) => u.unitId)).toEqual(["video-0000", "video-0002"]);
   });
 });

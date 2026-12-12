@@ -18,3 +18,13 @@ Consequence:
 - `avs doctor` checks image-to-video only when the profile animates, and lists every missing piece (sd-cli, the Wan model, the encoder, `taew2_2`) at once; the chat says "animation unavailable" instead of promising animation the machine cannot make.
 - Directional motion (a person walking, a rocket rising) ghosts in the crossfade and repeats: such shots stay stills with a camera move, or cuts between images. Big actions remain separate images (0029).
 - Not done: compositing only the moving regions over the full-resolution still (research §6), and a model-side loop (`--end-img` = the same image).
+
+## Addendum 2026-12-13 — only a picture where something moves on its own is animated
+
+Owner-approved after the real run (run_mxkrqkoq): the rocket-silhouette-over-Earth clip had almost no motion (mean frame step 0.11 against 1.1 for the pad clip) because nothing in that picture moves on its own, yet it cost a full clip.
+
+Decision: before the video stage, a `motion` stage asks qwen (`ollama/qwen-ambient`, instruction `agents/ambient/AGENT.md`, recorded in `llm_calls` with purpose `ambient`), for each picture the animate level would animate, whether its description names something that moves on its own without the scene changing (smoke, fire, flames, water, waves, clouds, mist, rain, snow, leaves, foliage, grass, hair, fabric, flags, crowds, steam, lava, sparks, light flicker). No: the picture gets no clip — still + camera move — and the run notes "picture N: nothing moves on its own — still + camera move". Applies to `hero` and `all`; a shot marked with the `animate` op is never asked, the mark wins. The description is the image prompt without its look or any event (`stillOf`).
+
+Why a stage and not a call inside the video provider: qwen (4.8 GB) and sd.cpp (6 GB) must never be leased together on this machine; a stage runs and unloads before the next leases. Judged from the description, not pixels: a vision model belongs with the vision-caption step (`TODO(vision-caption)`).
+
+Consequence: `motion: [ollama/qwen-ambient, none]` in every profile that routes `sdcpp/wan2.2-ti2v-5b-q4`; with ollama down or the stage unrouted every chosen picture is animated, as before. The chat's up-front estimate is now an upper bound per picture ("animating up to N pictures (only those with something that moves on its own)"); once checked, the video stage notes the real count ("animating 3 of 4 pictures — about +24 min (estimate)"). Clip 4's fading streak in that run came from the old event prompt, fixed in 88cb27f.

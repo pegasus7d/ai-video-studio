@@ -16,6 +16,7 @@ route:
   tts:    [mlx/kokoro, mock/tts]
   stt:    [mlx/whisper-small, mock/stt]
   image:  [hybrid/photo-or-generate]
+  motion: [ollama/qwen-ambient, none]   # ADR 0030: only a picture where something moves on its own gets a clip
   video:  [sdcpp/wan2.2-ti2v-5b-q4, none]   # ADR 0027: image-to-video (GGUF via sd.cpp), `animate` picks the shots
   music: [ffmpeg/bed, none]
   render: [ffmpeg/kenburns, browser/hyperframes]   # an animated film needs the browser
