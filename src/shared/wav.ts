@@ -27,3 +27,24 @@ export function silentWav({ durationMs, sampleRate, channels }: WavSpec): Uint8A
   buf.writeUInt32LE(dataBytes, 40);
   return new Uint8Array(buf);
 }
+
+/** 16-bit mono PCM from samples in [-1, 1]: a fixture or a corpus clip that is a real file. */
+export function pcmWav(pcm: Float32Array, sampleRate: number): Uint8Array {
+  const out = Buffer.from(silentWav({ durationMs: (pcm.length / sampleRate) * 1000, sampleRate, channels: 1 }));
+  for (let i = 0; i < pcm.length && 44 + 2 * i + 1 < out.length; i++) {
+    out.writeInt16LE(Math.round(Math.max(-1, Math.min(1, pcm[i]!)) * 32767), 44 + 2 * i);
+  }
+  return new Uint8Array(out);
+}
+
+/**
+ * Any audio file as mono float samples, decoded by ffmpeg: whatever a TTS wrote
+ * (16-bit, float, 24 or 44.1 kHz) arrives as one shape.
+ */
+export async function readMonoPcm(ffmpeg: string, path: string, sampleRate: number): Promise<Float32Array> {
+  const proc = Bun.spawn([ffmpeg, "-v", "error", "-nostdin", "-i", path, "-ac", "1", "-ar", String(sampleRate), "-f", "f32le", "-"],
+    { stdout: "pipe", stderr: "pipe" });
+  const [bytes, err, code] = await Promise.all([new Response(proc.stdout).arrayBuffer(), new Response(proc.stderr).text(), proc.exited]);
+  if (code !== 0) throw new Error(`ffmpeg could not decode ${path}: ${err.trim()}`);
+  return new Float32Array(bytes);
+}

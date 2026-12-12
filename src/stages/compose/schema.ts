@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Timeline } from "@core/timeline.ts";
+import { Gesture } from "@core/timeline-character.ts";
 
 /**
  * `compose` is PURE — no provider (ADR 0005). Its input carries the assembled upstream
@@ -24,7 +25,12 @@ export const ComposeIn = z.strictObject({
       startMs: z.number().int().nonnegative(),
       endMs: z.number().int().nonnegative(),
     })),
+    /** Character films only, so every other film's inputHash is what it was. */
+    mouth: z.array(z.tuple([z.number().int().nonnegative(), z.number().int().min(0).max(3)])).optional(),
+    gesture: Gesture.optional(),
   })).min(1),
+  /** The rig the narrator is drawn as, from the `lipsync` artifacts; absent for every other film. */
+  character: z.string().min(1).optional(),
   assets: z.record(z.string().min(1), z.string().min(1)),
   /**
    * A music bed under the whole film, when a music provider made one.
