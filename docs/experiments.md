@@ -1016,3 +1016,69 @@ slice reads it that the matte does not already give.
 | — | depth, re-measured | `python/depth-anything-v2-small` 1.0.0 | criterion (2) with a real person matte | the depth row above | **pending — only when a reader exists** | — | the same lock line, then `sidecars/.venv/bin/python -I scripts/experiments/camera_depth_spike.py` (writes `evals/camera/depth-spike.json`). **Gate:** the four criteria above. **Decides:** routing `depth` in `profiles/track.yaml` |
 | — | the owner's first VFX film, re-rendered (V1–V3) | `mediapipe/tasks` + `mediapipe/selfie` (frozen) → bake → `browser/hyperframes` 2.2.0 | the effect on the clip's own rectangle; every hand pushes; footage `fit: blur` | `run_mxkcbh7q` (`render-0000-c63864a121bc.mp4`): stars over the whole 9:16 canvas, bars included; the scatter at canvas y ≈ 0.15 — in the top bar — because the hands (clip y ≈ 0.15) were drawn in canvas fractions; one hand of three pushing; black bars | **pending — batch eval** | — | on main, in `~/Lab/ai-video-studio`: the lock line, then `bun run src/cli/index.ts redo compose --from-run run_mxkcbh7q` (re-composes against the frozen analysis, renders after), and look at 1.2 s and 2.5 s: stars only on the footage band, holes round each waving hand, a blurred fill where the bars were. Exact, no model: the positions are tested in `test/stages/compose-effects-fit.test.ts`, the fill in Chrome in `test/providers/browser-footage.test.ts`. **Decides:** nothing switches; it is the look the tests stand for |
 | — | the same clip with no format named (V4) | — | a footage film takes its first clip's shape | `run_mxkb5yue`: 16:9 clip on a 9:16 short | **pending — batch eval** | — | the lock line, then `bun run src/cli/index.ts run fixtures/vfx-wave --profile track --project samples` (no `--format`): the run line must say `format=long` and the film be 1920×1080. Exact, tested in `test/shared/footage-format.test.ts`. **Decides:** nothing switches |
+
+## Do attached images make the film, with nothing generated? (supplied images, owner's flow)
+
+The owner's flow: "I upload my images and ask for an animated video with them — image
+generation should mostly not be needed." run_mxkcsqwb (thread thr_mxkcsqt4rvj5): five
+images sent with "make a 1 minute animated video about how a rocket reaches orbit using
+these images". The script saw them; `hybrid/photo-or-generate` (embedding, floor 0.62)
+logged **`0 from photos, 10 generated (embedding)`** and spent ~17 min on FLUX. The topic
+was **"how a rocket reaches orbit using"**.
+
+Also found while fixing it: since fdb5d27 dropped `dir:` from the general profiles,
+`withFixtureImages` rewrote nothing on the router (it only rewrote keys already present),
+so on main an attached image never reached it at all — every beat generated, logged as
+`no photos attached`. Fixed at the cause (`fixture-assets.ts`: a photo router always
+gets `dir`), tested in `test/cli/fixture-assets.test.ts`.
+
+What changed (all code + tests, no model run):
+- attached images are the film: the brief sets `useAll` (and `generate` = images asked
+  for minus attached) on the router; `spreadImages` gives every image to the beats in
+  order — held across neighbouring beats when there are fewer images, several to a
+  beat (`morePaths`, one shot each, same narration and captions) when there are more;
+  embeddings only order them (`orderBySimilarity`), never reject one; FLUX runs only for
+  the asked-for extras (`hybrid/photo-or-generate` 1.3.0, `local/folder` 1.1.0);
+- the reply and the image stage's note say `using your 5 images, generating 0`;
+- attachment phrases ("using these images", "with the photos I uploaded", "from my
+  images") are stripped from the topic (`test/shared/attached-topic.test.ts`);
+- a picture held across beats never plays its last move backwards (seeds 2k/2k+1 were
+  mirror moves); other films keep their exact moves (the `ir-compat` hash is unchanged).
+
+| date | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|
+| 2026-12-12 | unit tests: 5 images / 10 beats, 5 / 3, 5 attached + 8 asked | 0 photos, 10 generated (run_mxkcsqwb log) | all 5 used, **0 generated**; 5 over 3 beats; 3 generated when 8 asked (`test/providers/hybrid-photos.test.ts`) | kept | the real run below |
+| — | the same request, end to end | 0 / 10, ~17 min of FLUX, topic "…using" | **pending — batch eval**: `mkdir -p /tmp/rocket/images && cp ~/Lab/ai-video-studio/runs/run_mxkcsqwb/fixture/images/* /tmp/rocket/images/ && printf 'how a rocket reaches orbit' > /tmp/rocket/topic.txt && L bun run src/cli/index.ts run /tmp/rocket --profile fast-animated --format long --minutes 1`, then `grep -E 'using your\|generating\|mlx' runs/<id>/run.log` and `avs timeline <id>` | — | gate: log says `using your 5 images, generating 0`, no `mlx/flux2-klein` unit, image stage seconds not minutes; by eye: every image appears, held ones move differently, captions still on the words |
+| — | the chat path, same five images | as above | **pending — batch eval**: in the UI, attach the five and send the run_mxkcsqwb sentence | — | gate: reply reads `making "how a rocket reaches orbit" · … · using your 5 images, generating 0` |
+## Can a generated presenter talk, on this Mac, and look the part? (`presenter`, ADR 0026)
+
+The talking character of `~/Lab/refs/reports/youtube-look.md` Part 2, LivePortrait route.
+Built code-and-tests only; **nothing below has been run.** Every row is for the one
+eval runner, in order, each under the shared heavy lock:
+`until mkdir ~/Lab/avs-wt/.heavy-lock 2>/dev/null; do sleep 30; done; trap 'rmdir ~/Lab/avs-wt/.heavy-lock' EXIT`
+(written "the lock line" below). The profile stays opt-in (`--profile presenter`) until
+rows 1–4 pass; then a new row turns it on by routing `lipsync: [mlx/liveportrait, envelope/rms]`
+in `profiles/character.yaml`.
+
+Licences, read 2026-12-12 (ADR 0026 has the sources): `vanch007/mlx-liveportrait` code MIT
+(pinned e789d64); `vanch007/LivePortrait-MLX` weights MIT (revision 5bf3b818, LICENSE read),
+converted from `KlingTeam/LivePortrait` MIT; deps mlx MIT, numpy BSD-3, opencv-python
+Apache-2.0, huggingface-hub Apache-2.0; FLUX.2-klein-4B Apache-2.0. Driver: our own RMS
+mouth track (no driving video, no audio model) through upstream LivePortrait's hand-set
+lip and blink offsets (MIT). Rejected on licence: InsightFace (non-commercial), the
+port's `v2v` assets (AGPL/GPL), JoyVASA's pipeline (InsightFace), FLUX.2-klein-9B.
+
+Also in `bun run check`: `test/shared/presenter-drive.test.ts` (the per-frame drive),
+`test/shared/presenter-rig.test.ts` (portrait rig, sheet commands, 4B only),
+`test/providers/lipsync-mlx-liveportrait.test.ts` (fake sidecar: job, fallback, out),
+`test/providers/liveportrait-offsets.test.ts` (the sidecar's offsets, real numpy),
+`test/stages/compose-presenter.test.ts` (clips at their narration; beside the captions
+on 1920×1080 and 1080×1920, `caption_over_narrator` clean).
+
+| date | corpus | model | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| — | 1. install + weights | `mlx-liveportrait` e789d64, `vanch007/LivePortrait-MLX` 5bf3b818 | add the package to the sidecar venv, download the four weight files | not installed | **pending — batch eval** | — | the lock line, then `uv pip install --python sidecars/.venv --no-deps "mlx-liveportrait @ git+https://github.com/vanch007/mlx-liveportrait@e789d64e414a203032ff218677ef15cb3fd455ea"` (no `[v2v]`, no `[convert]`), `sidecars/.venv/bin/python -I -c "from huggingface_hub import snapshot_download as s; print(s('vanch007/LivePortrait-MLX', revision='5bf3b818aef30ba62b2a22e7da7a18f288e93573'))"`, `ls` that directory, `bun run src/cli/index.ts doctor --profile presenter`. **Gate:** `doctor` lists `mlx/liveportrait` available; the snapshot holds exactly `feature_extractor`, `motion_extractor`, `warping_module`, `spade_generator` `.safetensors` (+ `config.json`, `LICENSE`, `README.md`) and no `.onnx`; `pip list` shows no `insightface`, `onnxruntime` or `ultralytics`. The venv is shared with the main checkout: note it in the row. **Decides:** whether rows 2–4 can run |
+| — | 2. the character sheet | FLUX.2-klein-4B q4 (mflux 0.24.0), seed 7, 1024² | `avs character sheet presenter`: front by text-to-image, 5 poses by edit mode | no presenter | **pending — batch eval** | — | the lock line, then `bun run src/cli/index.ts character sheet presenter` (writes `characters/presenter/sheet/*.png` and `sheet.json` with seconds per image). **Gate:** each image ≤ 180 s (`sheet.json`); `front.png` is one face, centred, head and shoulders, eyes open, mouth closed, no text, no logo, no brand colour; the owner judges ≥ 4 of 5 poses "the same person" (face, hair, sweater). Under 4: re-run the misses with `--force` after adding the front view twice as reference, then the LoRA route (report §2a). **Decides:** commit `sheet/` as the channel's presenter, or change `seed`/`prompt` in `rig.yaml` and re-run |
+| — | 3. a 10 s talking clip, timed per frame | `mlx/liveportrait` 1.0.0 (`sidecars/talk_liveportrait.py`), 512², 30 fps, `lipOpen` 100, `blink` 30, `swayDeg` 2 | `front.png` + 10 s of Kokoro (`evals/character` s01+s02) | — | **pending — batch eval** | — | the lock line, then `bun run scripts/experiments/presenter.ts` (writes `evals/presenter/{clip,talking}.mp4`, `sheet.png`, `result.json` with `msEach` for all 300 frames). **Gate (speed):** `framesPerSecond` ≥ 3, i.e. a 60 s Short's 1,800 frames in ≤ 10 min; report `msPerFrame`, `p95MsPerFrame`, `loadMs`, and thermal drift (first 30 vs last 30 of `msEach`). **Gate (memory):** `peakMemoryGB` < 4 — then set `meta.ramGB` from it (and bump `version`). **Decides:** whether the profile is affordable on this M4 |
+| — | 4. look and lip-sync against `ref-style-character.png` | as row 3 | the owner watches `evals/presenter/talking.mp4` once at full speed beside `~/Lab/refs/reports/ref-style-character.png` | — | **pending — batch eval** | — | no extra command. **Gate (look):** fail on any of hair tearing at its edge, the face swimming or changing identity, the mouth interior or teeth smearing, the eyes not reopening after a blink, a visible jump at 0 s or 10 s against `still.png`. **Gate (lips):** with the sound off, the pause at ~8.2 s (s01→s02) and the closed mouth before "The" are visible; lips open on speech, not on silence. Mouth too shut or gaping, blinks too strong: change `lipOpen`/`blink` in a new row, not this one. **Decides:** with rows 1–3, turning `presenter` on (the row that routes it in `character.yaml`) |
+| — | 5. a whole film, both shapes | `presenter` profile end to end | `--profile presenter` on 16:9 and on 9:16 | `character` (drawn `pip`) | **pending — batch eval** | — | after rows 1–4 pass: the lock line, then `bun run src/cli/index.ts run fixtures/demo --profile presenter --format long` and the same with `--format short`; `avs timeline --run <id>` for each (every `lipsync` unit by `mlx/liveportrait`, none fallen back); `avs check-film --run <id>`. **Gate:** no `caption_over_narrator` on either; at a frame mid-beat the presenter is square, low right, and the caption column ends left of it (exact, tested in `compose-presenter.test.ts`; this row is the look); lipsync wall clock per film second recorded. **Decides:** nothing more switches |

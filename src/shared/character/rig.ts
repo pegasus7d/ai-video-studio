@@ -7,9 +7,10 @@ import { GESTURES } from "@core/timeline-character.ts";
 /**
  * A character's rig, from `characters/<id>/rig.yaml` (plan 07 §4.3).
  *
- * Discovered like packs, not registered. Two kinds: an SVG puppet whose parts rotate
- * about pivots, driven by poses, gestures and a mouth track; and a Lottie file whose
- * acting is baked in and which only loops. Loading checks the rig against its own
+ * Discovered like packs, not registered. Three kinds: an SVG puppet whose parts rotate
+ * about pivots, driven by poses, gestures and a mouth track; a Lottie file whose
+ * acting is baked in and which only loops; and a portrait — a character sheet made
+ * once per channel (`sheet.ts`) that `mlx/liveportrait` animates (ADR 0026). Loading checks the rig against its own
  * drawing, so a gesture naming a part the SVG lacks fails here, by name, and never
  * as a limb that silently stays still in a render.
  *
@@ -30,11 +31,22 @@ const SvgRigFile = z.strictObject({
   gestures: z.record(z.string(), z.array(z.tuple([z.number().int().positive(), angles])).min(1)),
 });
 const LottieRigFile = z.strictObject({ kind: z.literal("lottie"), file: z.string().min(1) });
-const RigFile = z.discriminatedUnion("kind", [SvgRigFile, LottieRigFile]);
+const fileSafe = z.string().regex(/^[a-z0-9][a-z0-9-]*$/u);
+const PortraitRigFile = z.strictObject({
+  kind: z.literal("portrait"),
+  /** Generic: who the presenter is and how the front view is framed — never a topic or a brand. */
+  prompt: z.string().min(1),
+  seed: z.number().int().nonnegative(),
+  size: z.number().int().min(512).max(1536).default(1024),
+  /** Pose name -> what changes from the front view; each is an edit of `sheet/front.png`. */
+  poses: z.record(fileSafe, z.string().min(1)),
+});
+const RigFile = z.discriminatedUnion("kind", [SvgRigFile, LottieRigFile, PortraitRigFile]);
 
 export type SvgRig = z.infer<typeof SvgRigFile> & { id: string; markup: string; viewBox: string };
 export type LottieRig = z.infer<typeof LottieRigFile> & { id: string; data: string; fr: number; ip: number; op: number };
-export type Rig = SvgRig | LottieRig;
+export type PortraitRig = z.infer<typeof PortraitRigFile> & { id: string; dir: string; portraitPath: string };
+export type Rig = SvgRig | LottieRig | PortraitRig;
 
 const cache = new Map<string, Rig>();
 
@@ -46,7 +58,9 @@ export function loadRig(id: string, root = "characters"): Rig {
   const yamlPath = join(dir, "rig.yaml");
   if (!existsSync(yamlPath)) throw new Error(`character ${id}: no rig.yaml in ${dir}`);
   const file = RigFile.parse(parse(readFileSync(yamlPath, "utf8")));
-  const rig = file.kind === "svg" ? svgRig(id, dir, file) : lottieRig(id, dir, file);
+  const rig = file.kind === "svg" ? svgRig(id, dir, file)
+    : file.kind === "lottie" ? lottieRig(id, dir, file)
+    : { ...file, id, dir, portraitPath: join(dir, "sheet", "front.png") };
   cache.set(key, rig);
   return rig;
 }

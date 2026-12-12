@@ -19,3 +19,10 @@ describe("a started run says its shape", () => {
     expect(screen.getByText(/make it landscape/u)).toBeDefined();
   });
 });
+
+describe("a started run says what it does with the attached pictures", () => {
+  test("using your 5 images, generating 0", () => {
+    render(<ChatTurn turn={{ role: "studio", reply: { kind: "run", runId: "run_y", topic: "rockets", pictures: "using your 5 images, generating 0" } }} />);
+    expect(screen.getByText(/using your 5 images, generating 0/u)).toBeDefined();
+  });
+});

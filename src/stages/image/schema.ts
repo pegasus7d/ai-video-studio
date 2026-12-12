@@ -9,6 +9,13 @@ export const ImageOut = z.strictObject({
   height: z.number().int().positive(),
   /** Reported by MLX itself. The honest input for the Governor's ramGB. */
   peakMemoryGB: z.number().positive().optional(),
+  /**
+   * More of the person's own pictures for this beat, when they attached more images
+   * than the film has beats. compose gives each its own shot inside the beat.
+   */
+  morePaths: z.array(z.string().min(1)).optional(),
+  /** The supplied file this picture was copied from; equal on consecutive beats = held. */
+  source: z.string().min(1).optional(),
 });
 
 declare module "@core/stage-kinds.ts" {

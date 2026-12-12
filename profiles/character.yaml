@@ -1,6 +1,7 @@
 # A character explainer (plan 07 §4.3): `fast-animated`, plus a drawn narrator who
 # talks with the narration and gestures where the shot designer says. Routing
 # `lipsync` is what makes a film a character film; the rig is named on its provider.
+# `presenter` is this with a generated 3D presenter instead (ADR 0026), opt-in.
 id: character
 
 route:

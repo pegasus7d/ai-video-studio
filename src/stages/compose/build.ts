@@ -1,5 +1,5 @@
 import { TimelineV1 } from "@core/timeline.ts";
-import { kenBurnsPair } from "@shared/kenburns.ts";
+import { beatShots } from "@shared/kenburns.ts";
 import type { Edits } from "@core/edits.ts";
 import type { Gesture } from "@core/timeline-character.ts";
 
@@ -13,11 +13,16 @@ export interface ComposeBeat {
   readonly audioAsset: string;
   readonly audioDurationMs: number;
   readonly imageAsset: string;
+  /** More pictures for this beat; each gets its own shot inside it, the voice unmoved. */
+  readonly moreImageAssets?: ReadonlyArray<string> | undefined;
+  /** The same picture as the beat before (fewer pictures than beats): move it differently. */
+  readonly held?: boolean | undefined;
   /** Word timings relative to the START of this beat's audio. */
   readonly words: ReadonlyArray<{ word: string; startMs: number; endMs: number }>;
-  /** A character film only (`character.ts`): this beat's mouth track and the gesture named for it. */
+  /** A character film only (`character.ts`): this beat's mouth track, the gesture named for it, and a presenter's clip (`presenter.ts`). */
   readonly mouth?: ReadonlyArray<readonly [number, number]> | undefined;
   readonly gesture?: Gesture | undefined;
+  readonly clipAsset?: string | undefined;
 }
 
 export interface ComposeInput {
@@ -78,7 +83,7 @@ export function buildTimeline(input: ComposeInput): TimelineV1 {
   const tailMs = Math.max(0, Math.round(input.tailMs ?? 0));
 
   let cursor = 0;
-  const shots = [];
+  const shots: ReturnType<typeof beatShots> = [];
   const captions = [];
   const audio = [];
   const edits = input.edits;
@@ -111,20 +116,14 @@ export function buildTimeline(input: ComposeInput): TimelineV1 {
       );
     }
 
-    const seed = (input.seed ?? 0) + beat.index;
     // The move scales with how long the shot is on screen: narration decides
     // that here, and a fixed push across a fifteen-second shot is invisible.
-    const motion = edit?.from !== undefined && edit.to !== undefined
-      ? { from: edit.from, to: edit.to }
-      : kenBurnsPair({ seed, durationMs });
-
-    shots.push({
-      id: shotId,
-      assetId: beat.imageAsset,
-      startMs: cursor,
-      durationMs,
-      ...motion,
-    });
+    shots.push(...beatShots({
+      id: shotId, assets: [beat.imageAsset, ...(beat.moreImageAssets ?? [])],
+      startMs: cursor, durationMs, seed: (input.seed ?? 0) + beat.index,
+      ...(beat.held === true && shots.length > 0 ? { after: shots[shots.length - 1] } : {}),
+      ...(edit?.from !== undefined && edit.to !== undefined ? { motion: { from: edit.from, to: edit.to } } : {}),
+    }));
 
     audio.push({
       id: `nar-${String(beat.index).padStart(4, "0")}`,
@@ -192,8 +191,7 @@ export function buildTimeline(input: ComposeInput): TimelineV1 {
 
   return TimelineV1.parse({
     version: 1,
-    canvas: input.canvas,
-    assets: input.assets,
+    canvas: input.canvas, assets: input.assets,
     segments: [{ id: "body", kind: "body", startMs: 0, durationMs: cursor, shots, captions }],
     audio,
   });

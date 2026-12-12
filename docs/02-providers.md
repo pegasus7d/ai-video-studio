@@ -179,14 +179,15 @@ years".
 | `tts` | `mock/tts` | mock | — | no | 0.1 | 1.0.0 |
 | `stt` | `mlx/whisper-small` | mlx | 1.2 GB | no | 0.8 | 1.1.0 |
 | `stt` | `mock/stt` | mock | — | no | 0.1 | 1.0.0 |
-| `image` | `hybrid/photo-or-generate` | mock | — | no | 0.9 | 1.2.0 |
-| `image` | `local/folder` | fixture | — | no | 0.9 | 1.0.0 |
+| `image` | `hybrid/photo-or-generate` | mock | — | no | 0.9 | 1.3.0 |
+| `image` | `local/folder` | fixture | — | no | 0.9 | 1.1.0 |
 | `image` | `mlx/flux2-klein` | mlx | 6.5 GB | **yes** | 0.85 | 1.4.0 |
 | `image` | `mock/image` | mock | — | no | 0.1 | 1.0.0 |
 | `music` | `ffmpeg/bed` | ffmpeg | — | no | 0.4 | 1.0.0 |
 | `transcribe` | `mlx/whisper-asr` | mlx | 1.2 GB | no | 0.8 | 1.0.0 |
 | `transcribe` | `mock/transcribe` | mock | — | no | 0.1 | 1.0.0 |
 | `lipsync` | `envelope/rms` | ffmpeg | — | no | 0.5 | 1.0.0 |
+| `lipsync` | `mlx/liveportrait` | mlx | 2.5 GB | **yes** | 0.7 | 1.0.0 |
 | `landmarks` | `mediapipe/tasks` | python | 0.4 GB | no | 0.7 | 1.0.0 |
 | `landmarks` | `mock/landmarks` | mock | — | no | 0.1 | 1.0.0 |
 | `matte` | `mediapipe/selfie` | python | 0.4 GB | no | 0.5 | 1.0.0 |
@@ -200,7 +201,7 @@ years".
 | `shots` | `ffmpeg/scene` | ffmpeg | — | no | 0.5 | 1.0.0 |
 | `shots` | `pyscenedetect/content` | python | 0.3 GB | no | 0.7 | 1.0.0 |
 
-30 providers across 16 stages.
+31 providers across 16 stages.
 
 RAM is measured, not estimated — see `07-conventions.md`. `heavy` means at
 most one resident at a time, which the Governor enforces.

@@ -78,14 +78,26 @@ export default defineStage<"compose">({
       // would dangle as soon as the producing run is cleaned up.
       assets[audioAsset] = relative(ctx.artifactsDir, audio.audioPath);
       assets[imageAsset] = relative(ctx.artifactsDir, picture.imagePath);
+      // The person's extra pictures for this beat, when they gave more than there are beats.
+      const moreImageAssets = (picture.morePaths ?? []).map((p, n) => {
+        assets[`${imageAsset}-${n + 1}`] = relative(ctx.artifactsDir, p);
+        return `${imageAsset}-${n + 1}`;
+      });
 
-      const mouth = lipsync.get(beat.index)?.mouth;
+      const talk = lipsync.get(beat.index);
+      const mouth = talk?.mouth;
+      const clipAsset = talk?.clipPath === undefined ? undefined : `narrator-${pad(beat.index)}`;
+      if (clipAsset !== undefined) assets[clipAsset] = relative(ctx.artifactsDir, talk!.clipPath!);
+      if (talk?.stillPath !== undefined) assets["narrator-still"] ??= relative(ctx.artifactsDir, talk.stillPath);
       return {
         index: beat.index, text: beat.text,
         audioAsset, audioDurationMs: audio.durationMs, imageAsset,
+        ...(moreImageAssets.length === 0 ? {} : { moreImageAssets }),
+        ...(picture.source !== undefined && picture.source === image.get(beat.index - 1)?.source ? { held: true } : {}),
         words: stt.get(beat.index)?.words ?? [],
         ...(mouth === undefined ? {} : { mouth }),
         ...(mouth === undefined || beat.gesture === undefined ? {} : { gesture: beat.gesture }),
+        ...(clipAsset === undefined ? {} : { clipAsset }),
       };
     });
 

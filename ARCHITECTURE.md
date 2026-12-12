@@ -287,9 +287,11 @@ one stage against frozen input.
   `stt-0007`, `image-0007`. STT is alignment, not transcription: the words are known,
   Whisper says *where* they land, which is what caption cues and pacing key off.
 - **image** is routed to `hybrid/photo-or-generate`, a *policy provider*: it partitions
-  the batch once by embedding similarity against supplied photos and runs each half as
-  a single batch through a sibling it resolves **by id**, never by import (ADR 0004,
-  ADR 0005). `mlx/flux2-klein` is the heavy model of the whole pipeline.
+  the batch once and runs each half as a single batch through a sibling it resolves
+  **by id**, never by import (ADR 0004, ADR 0005). With images attached to the run
+  (`useAll`, set by the brief) every one is used across the beats and only the extra
+  images asked for are generated; otherwise beats are matched by embedding similarity
+  and the rest generated. `mlx/flux2-klein` is the heavy model of the whole pipeline.
 - **compose** is the one **pure** stage (`pure: true`, supplies its own `run()`,
   ADR 0005). `buildTimeline()` in `src/stages/compose/build.ts` walks one cursor
   through the beats, placing each shot where its narration lands, applying the folded
