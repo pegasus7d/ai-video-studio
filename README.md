@@ -101,10 +101,12 @@ script → beats → tts → stt → image → (lipsync) → compose → render
   on MLX (`mlx/liveportrait`, MIT code and weights) from the narration's own mouth track —
   head sway, blinks, lips. It sits square, low right, beside the captions on 16:9 and 9:16.
   Off by default until its batch eval passes; falls back to the drawn `pip`.
-- **video** — **image-to-video: motion inside the picture** ([ADR 0027](docs/adr/0027-image-to-video-wan22-ti2v.md)).
-  Wan2.2-TI2V-5B on MLX (`mlx/wan2.2-ti2v-5b`; weights Apache-2.0, `mlx-video` MIT) turns a
-  beat's still — generated or yours — into a ~5 s clip that starts on that still, filled to
-  the shot (trimmed, played forward and back, or held). How much moves is yours to set:
+- **video** — **image-to-video: motion inside the picture** ([ADR 0027](docs/adr/0027-image-to-video-wan22-ti2v.md), settings [ADR 0029](docs/adr/0029-i2v-sdcpp-wan-q4-tiny-decoder.md)).
+  Wan2.2-TI2V-5B as pre-quantized GGUF with the tiny `taew2_2` decoder through stable-diffusion.cpp
+  (`sdcpp/wan2.2-ti2v-5b-q4`; weights Apache-2.0 + MIT, ~7.1 GB by `scripts/fetch-wan-gguf.sh`;
+  sd.cpp MIT, by `scripts/build-sdcpp.sh`) turns a beat's still — generated or yours — into a
+  ~2 s 480p clip (~7.4 min on this M4) that starts on that still, played forward and back;
+  the still's camera move carries the rest of the shot. How much moves is yours to set:
   `--animate hero` (default — the opening shot), `all` (every shot) or `off`; in the chat,
   "animate everything", "no animation", "animate the opening", "animate shot 3" — and on a
   finished film that last one makes only that clip. Any shot the model cannot make keeps its

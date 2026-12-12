@@ -56,6 +56,7 @@ import matteMediapipeSelfie from "@providers/matte/mediapipe-selfie.ts";
 import matteMockMatte from "@providers/matte/mock-matte.ts";
 import matteSam2Tiny from "@providers/matte/sam2-tiny.ts";
 import videoMlxWan22Ti2v5b from "@providers/video/mlx-wan2.2-ti2v-5b.ts";
+import videoSdcppWan22Ti2v5bQ4 from "@providers/video/sdcpp-wan2.2-ti2v-5b-q4.ts";
 import depthPythonDepthAnythingV2Small from "@providers/depth/python-depth-anything-v2-small.ts";
 import renderBrowserHyperframes from "@providers/render/browser-hyperframes.ts";
 import renderFfmpegKenburns from "@providers/render/ffmpeg-kenburns.ts";
@@ -110,6 +111,7 @@ export const PROVIDERS = [
   matteMockMatte,
   matteSam2Tiny,
   videoMlxWan22Ti2v5b,
+  videoSdcppWan22Ti2v5bQ4,
   depthPythonDepthAnythingV2Small,
   renderBrowserHyperframes,
   renderFfmpegKenburns,

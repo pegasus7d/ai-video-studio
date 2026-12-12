@@ -31,8 +31,9 @@ const indexOf = (unitId: string) => Number(unitId.split("-").at(-1));
 export default defineStage<"compose">({
   kind: "compose",
   pure: true,
+  // 1.3.0: an i2v clip plays once at speed, then the still makes its camera move (ADR 0029).
   // 1.2.0: every shot over 4 s is split, not only an overlong one. 1.1.0: an overlong shot is several moves over its picture (sub-shots.ts).
-  version: "1.2.0",
+  version: "1.3.0",
   upstream: ["beats", "tts", "stt", "image", "music", "ingest", "transcribe", "lipsync", "landmarks", "matte", "camera", "video", "depth"],
   io: { in: ComposeIn, out: ComposeOut },
 

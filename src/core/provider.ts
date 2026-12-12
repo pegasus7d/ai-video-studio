@@ -3,7 +3,7 @@ import type { StageIn, StageKind, StageOut } from "@core/stage-kinds.ts";
 import type { RunContext } from "@core/run-context.ts";
 
 // `python`: a sidecar on CPU or torch (MediaPipe, SAM 2, PySceneDetect), not MLX.
-export const Backend = z.enum(["mlx", "ollama", "ffmpeg", "browser", "python", "fixture", "mock", "none"]);
+export const Backend = z.enum(["mlx", "ollama", "ffmpeg", "browser", "python", "sdcpp", "fixture", "mock", "none"]);
 export type Backend = z.infer<typeof Backend>;
 
 export const ProviderMeta = z.object({
