@@ -3,6 +3,7 @@ import { checkOp } from "@shared/edit-check.ts";
 import { describeOp } from "@shared/describe-op.ts";
 import type { ShotFacts } from "@shared/edit-parse.ts";
 import type { EditOp } from "@core/edits.ts";
+import type { Shape } from "@shared/shape-intent.ts";
 
 /**
  * One utterance in, one message out. Pure: no spawning, no database, no model.
@@ -27,8 +28,9 @@ export interface ChatContext {
 export type ChatMessage =
   | {
       kind: "generate"; topic: string; animated: boolean;
-      minutes?: number; images?: number;
+      minutes?: number; images?: number; format: Shape | "ask";
     }
+  | { kind: "reshape"; runId: string; format: Shape }
   | { kind: "staged"; ops: EditOp[]; described: string[] }
   | { kind: "render"; fromRun: string; atNode: string }
   | { kind: "frames"; runId: string }
@@ -57,7 +59,7 @@ export function replyTo(input: string, ctx: ChatContext): ChatMessage {
       return ctx.busy
         ? { kind: "refused", reason: "A render is already going; one at a time on this machine." }
         : {
-            kind: "generate", topic: intent.topic, animated: intent.animated,
+            kind: "generate", topic: intent.topic, animated: intent.animated, format: intent.format,
             ...(intent.minutes === undefined ? {} : { minutes: intent.minutes }),
             ...(intent.images === undefined ? {} : { images: intent.images }),
           };
@@ -78,6 +80,12 @@ export function replyTo(input: string, ctx: ChatContext): ChatMessage {
         ? { kind: "refused", reason: "A render is already going; one at a time on this machine." }
         : { kind: "render", fromRun: ctx.runId, atNode: ctx.head };
     }
+
+    case "reshape":
+      if (ctx.runId === undefined) return { kind: "refused", reason: "There is no video to reshape yet." };
+      return ctx.busy
+        ? { kind: "refused", reason: "A render is already going; one at a time on this machine." }
+        : { kind: "reshape", runId: ctx.runId, format: intent.format };
 
     case "frames":
       return ctx.runId === undefined
