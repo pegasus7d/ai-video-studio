@@ -1,4 +1,4 @@
-# 08 — Running it
+# 08 â Running it
 
 *Commands, and what to reach for when something is wrong.*
 
@@ -8,7 +8,7 @@
 bun install
 uv venv sidecars/.venv --python 3.12
 bun run sidecar:install          # mlx, mlx-whisper, mlx-audio, mflux, misaki[en]
-brew install ffmpeg-full         # NOT plain ffmpeg — see below
+brew install ffmpeg-full         # NOT plain ffmpeg â see below
 bun run doctor --fetch           # pull the weights the profile needs
 ```
 
@@ -24,23 +24,23 @@ set `AVS_FFMPEG`.
 
 ```bash
 bun run demo         # base profile: everything real
-bun run demo:voiced  # real narration, mock images — the fast way to hear it
-bun run demo:fast    # mock models, real renderer — watchable in ~1s
+bun run demo:voiced  # real narration, mock images â the fast way to hear it
+bun run demo:fast    # mock models, real renderer â watchable in ~1s
 bun run demo:mock    # no models, no ffmpeg; what CI runs
 avs run <dir> --profile <id> --format <id> [--topic "..."] [--minutes n] [--seed n]
 ```
 
 | Profile | Script | Images | Render |
 |---|---|---|---|
-| `mock` | fixture | mock | mock — no ffmpeg, what CI runs |
+| `mock` | fixture | mock | mock â no ffmpeg, what CI runs |
 | `fast` | fixture | mock | real |
 | `voiced` | fixture | mock | real, with Kokoro + Whisper |
-| `scripted` | **LLM** | mock | mock — fast loop for prompt work |
+| `scripted` | **LLM** | mock | mock â fast loop for prompt work |
 | `supplied` | LLM | **your photographs** | real |
 | `vertical` | LLM | **photo or generated, per beat** | real, 9:16 with blurred fill |
 | `base` | LLM | FLUX | real |
-| `footage` | — | **your clips**, end to end, with their sound | browser, from extracted frames (ADR 0023) |
-| `mock-character` | fixture | mock | browser, with a drawn narrator — silent mock voice, so the mouth stays shut |
+| `footage` | â | **your clips**, end to end, with their sound | browser, from extracted frames (ADR 0023) |
+| `mock-character` | fixture | mock | browser, with a drawn narrator â silent mock voice, so the mouth stays shut |
 | `character` | LLM | photo or generated | browser, with a narrator who talks and gestures (`lipsync: [envelope/rms]`) |
 
 A character film is any profile that routes `lipsync`; the rig is named on its provider
@@ -70,7 +70,7 @@ version, params and seed are unchanged. Deleting `runs/` entirely and re-running
 every artifact. There is no `--resume` flag because resume is not a mode.
 
 To force regeneration, change something real: a param, a seed, or the provider's
-`version`. Do not delete artifacts to "make it rerun" — that is the manifest's job.
+`version`. Do not delete artifacts to "make it rerun" â that is the manifest's job.
 
 ---
 
@@ -95,7 +95,9 @@ It also says why a run exists. A re-render's header names the run it came from, 
 edit node it rendered at, the instruction and the director turn that staged it
 (`runs.from_run`/`from_node`, `edit_nodes.turn_id`). Director turns that concern the run
 (`tool_calls.run_id`: the run a call started, else the one it read or changed) appear
-in time order, before the stages or after them, with every tool call and refusal.
+in time order, before the stages or after them, with every tool call and refusal — and,
+for loop v2, what code repaired in a call (`repaired: shot 2 read as shot-0001`) and the
+goal's measure after each `look` (`measure 17`; 0 is the goal met).
 
 `--unit` is the one to learn. It resolves `parents` to `stage/unit`, and because an
 artifact id *is* the content hash of its input, that walks the exact lineage of what
@@ -108,7 +110,7 @@ including each sidecar's stderr. If a model is slow or stuck, that is where it s
 
 Three tools, each runnable by hand with `avs tool <name> --json '<args>'` and by a
 director through the same surface. Every rule they report is `passed`, `failed` or
-`not_run` — a rule a source cannot see is never reported as passed.
+`not_run` â a rule a source cannot see is never reported as passed.
 
 ```bash
 avs check-film                                         # the Timeline: timing, pacing, captions
@@ -117,7 +119,7 @@ avs tool verify_render --json '{}'                     # the file: size, fps, le
 avs tool look_film --json '{}'                         # artifacts/look/<run>/{shots,seams,phone}.jpg + text boxes
 ```
 
-Two renders, frame by frame — after a renderer change, or to check a render repeats:
+Two renders, frame by frame â after a renderer change, or to check a render repeats:
 
 ```bash
 avs diff a.mp4 b.mp4 [--threshold 0.98] [--json]   # identical frames (framemd5), mean SSIM, differing frames as timed cells
@@ -126,7 +128,7 @@ avs diff a.mp4 b.mp4 [--threshold 0.98] [--json]   # identical frames (framemd5)
 `check_film --source pixels` samples each caption line and each shot at 25/50/75 %;
 a fault seen at one sample is `info`, held across two it gates. `verify_render` fixes
 its expectation from the Timeline before reading the file, and always lists
-`remaining` — what even a clean result does not establish.
+`remaining` â what even a clean result does not establish.
 
 ### Product demos: capture a walkthrough, point at a target
 
@@ -134,14 +136,14 @@ Both are tools a host (or a person) calls; neither is offered to the local direc
 
 ```bash
 avs tool capture --json '{"url":"http://localhost:3000","steps":[{"do":"click","target":"New invoice","say":"New invoice"},{"do":"type","target":"css=#customer","text":"Acme"}]}'
-#   → artifacts/capture/<hash>/step-NN.png (before each step), after.png, events.json (box + centre of every target)
+#   â artifacts/capture/<hash>/step-NN.png (before each step), after.png, events.json (box + centre of every target)
 avs tool locate --json '{"image":"artifacts/capture/<hash>/step-01.png","target":"the Export button"}'
-#   → {found, id, text, point, box} or {found:false, ask}; OCR cached in artifacts/ocr/<sha>.json
+#   â {found, id, text, point, box} or {found:false, ask}; OCR cached in artifacts/ocr/<sha>.json
 ```
 
 A target is visible text, or `css=<selector>`. A demo step's click lands on the start of
 the narration word its `say` names (`src/shared/sync-points.ts`); `focus-zoom` zooms just
-far enough to centre it (1.8–3x), and `zoom_off_target` reports a target it still cannot.
+far enough to centre it (1.8â3x), and `zoom_off_target` reports a target it still cannot.
 
 Measuring it:
 
@@ -155,18 +157,18 @@ bun run eval locate [--caller oracle]    # locate through qwen (sampled, 3 runs)
 ### "this timeline needs transitions, which ffmpeg/kenburns cannot draw"
 
 A render refused a film it cannot draw rather than flattening it (ADR 0017). The
-Timeline is v2 and asks for something the renderer lacks — `elements`, `transitions`,
+Timeline is v2 and asks for something the renderer lacks â `elements`, `transitions`,
 `captionMotion`, `audioTrim`, `video` or `blocks`. Route `render:` to
 `browser/hyperframes` (it draws every v2 requirement: elements, transitions, video, blocks, a character). A reader of
 a recorded film (`avs check-film`, the editor) says the same thing, because it reads v1
-and will not read a richer film with its layers lost — except blocks laid over a film,
+and will not read a richer film with its layers lost â except blocks laid over a film,
 which it reads past to the base track; `check_film --source pixels` and `look_film`
 draw the whole film, blocks included.
 
 ### Motion graphics: blocks
 
 ```bash
-avs tool find_block --json '{"query":"name a person"}'     # ≤ 5 blocks, each variable with its role, range, default
+avs tool find_block --json '{"query":"name a person"}'     # â¤ 5 blocks, each variable with its role, range, default
 bun run blocks:check                                     # the gate; ~6 s a block in Chrome (`--static` skips Chrome)
 bun run scripts/experiments/motion.ts                    # the `motion` corpus: 10 briefs, ~10 min
 ```
@@ -178,10 +180,10 @@ one changes the render key of every film that draws it, and only those.
 
 Check in this order:
 
-1. `run.log` — a sidecar logs before its slow phases, including imports.
+1. `run.log` â a sidecar logs before its slow phases, including imports.
 2. Is it downloading? A provider can pull weights you did not ask for. `doctor` reports
    partial downloads as a warning rather than calling them cached.
-3. `pmset -g therm` — the machine is fanless, and long GPU batches throttle.
+3. `pmset -g therm` â the machine is fanless, and long GPU batches throttle.
 
 Do not infer from `ps`: MLX allocates through unified memory, and RSS gave a 50x spread
 across a single generation. Use the `peakMemoryGB` the sidecar reports instead.
@@ -192,12 +194,12 @@ across a single generation. Use the `peakMemoryGB` the sidecar reports instead.
 
 | | |
 |---|---|
-| Money | zero — everything is local |
+| Money | zero â everything is local |
 | Disk | ~7 GB of weights for the `base` profile |
 | Time | FLUX dominates: ~24s an image, so ~180 images is ~70 minutes |
 
 `demo:fast` and `demo:mock` exist because iterating on script and pacing should not cost
-image time — and `00-overview` ranks script, voice and pacing *above* images anyway.
+image time â and `00-overview` ranks script, voice and pacing *above* images anyway.
 
 ---
 
@@ -219,13 +221,13 @@ bun run eval edit --with repair,look     # loop v2's arms, one row each (also bo
 bun run eval orchestrate --repeat 5      # the director loop: 15 tasks + 5 bias probes
 ```
 
-`--with` adds loop v2's parts (plan 07 §4.5) to the shipping loop one at a time:
+`--with` adds loop v2's parts (plan 07 Â§4.5) to the shipping loop one at a time:
 `repair` fixes small slips in an op before `checkOp` judges it, `look` gives the turn a
 goal (P0 + P1 over the film as staged) so it may stage again only after a measure that
 fell, `bounce` sends back once a question that already names one shot. An arm's run is
 never written to `latest.json` and cannot be `--accept`ed: it is a row, not the pack.
 `orchestrate`'s oracle passes only with `--with look`, since five of its tasks need two
-stagings — that is the point of the corpus.
+stagings â that is the point of the corpus.
 
 Run the oracle first: if it is below 100 % the corpus or a tool is wrong, and no model
 number means anything. A change counts as better only when its new **min** is above the
@@ -241,6 +243,6 @@ check only fails when a pack or a corpus changed since its number was recorded.
 bun run check
 ```
 
-typecheck · eslint · dependency-cruiser boundaries · conventions · registry · provider
-docs · agent packs (with their 12 kB budget) · blocks (in Chrome) · migrations · tests. Green is the only definition of done, and narrowing the check
+typecheck Â· eslint Â· dependency-cruiser boundaries Â· conventions Â· registry Â· provider
+docs Â· agent packs (with their 12 kB budget) Â· blocks (in Chrome) Â· migrations Â· tests. Green is the only definition of done, and narrowing the check
 to make it pass is not a fix.

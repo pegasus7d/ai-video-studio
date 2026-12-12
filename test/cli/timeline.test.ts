@@ -180,6 +180,20 @@ describe("why the run exists", () => {
     expect(failed).not.toContain("check_film");
   });
 
+  test("loop v2's columns show: what code repaired, and the measure after a look (0 included: it is the goal met)", () => {
+    const v2 = renderTimeline({ ...facts, turns: [
+      { turnId: "turn_c", seq: 0, tool: "propose_edit", caller: "editor", ok: true,
+        repaired: ["shot 2 read as shot-0001"], durationMs: 10, endedAt: t0 + 60_000 },
+      { turnId: "turn_c", seq: 1, tool: "look", caller: "editor", ok: true,
+        measure: 17, durationMs: 40, endedAt: t0 + 60_100 },
+      { turnId: "turn_c", seq: 2, tool: "look", caller: "editor", ok: true,
+        measure: 0, durationMs: 40, endedAt: t0 + 60_200 },
+    ] }, {});
+    expect(v2).toContain("repaired: shot 2 read as shot-0001");
+    expect(v2).toContain("measure 17");
+    expect(v2).toContain("measure 0");
+  });
+
   test("a run made from a topic says so", () => {
     expect(renderTimeline(facts, {})).toContain("came from      a topic");
   });
