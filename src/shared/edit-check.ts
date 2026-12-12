@@ -42,6 +42,10 @@ export function checkOp(op: EditOp, shots: ReadonlyArray<ShotFacts>, film: FilmF
     if (op.at + op.seconds > endS) {
       return { code: "past-the-end", message: `The film is ${endS.toFixed(1)}s long; ${op.block} at ${op.at}s for ${op.seconds}s runs past it.` };
     }
+    const follows = (film.blocks ?? loadBlocks()).get(op.block);
+    if (follows !== undefined && tracksNeeded(follows.manifest).length > 0) {
+      return { code: "no-track", message: `${op.block} follows a person in a clip; place it with effect on a clip, not as an overlay.` };
+    }
     return checkBlock(op.block, op.params, op.seconds, film, false);
   }
   if (op.op === "effect") return checkEffect(op, shots, film);

@@ -48,6 +48,7 @@ offering fewer.
 | `caption` | `in shot 2 change "forgot" to "lost"` | one cue, guarded by `was` |
 | `title` | `{"op":"title","shot":"shot-0002","text":"Camp VI","as":"lower-third"}` | a block over that shot, carried by its retime or cut; `as` is `title-card`, `lower-third` or `quote` |
 | `overlay` | `{"op":"overlay","block":"stat-counter","at":7.2,"seconds":3,"params":{"value":8600}}` | a block in film seconds, above every shot (ADR 0022) |
+| `effect` | `{"op":"effect","block":"star-particles","clip":0,"fromMs":1500,"seconds":4,"params":{"count":150}}` | a reactive block on one clip of a footage film, bound to that clip's measured hands and matte (ADR 0025) |
 
 `title` and `overlay` are motion graphics: a block from `compositions/blocks/`, named
 and filled with typed values (`avs tool find_block` lists them with their ranges). The
@@ -56,6 +57,16 @@ unknown block, an undeclared or out-of-range param (`param-out-of-range`), a len
 block cannot run for, an overlay past the end, and a block not drawn for the canvas.
 Neither has a sentence form in the deterministic parser, and the local 7B is not
 offered them yet; a host director or `propose_edit` stages them as JSON.
+
+`effect` is for footage measured under `--profile track` (or `analyze`). Its block
+declares what it `follows`; compose binds the clip's `landmarks` to it and, for a
+`sandwich` block such as `star-particles`, draws it in three layers — the stars behind
+the person, the person again through the clip's matte, the stars in front. `checkOp`
+refuses it with `no-track` when the clip has no resolved landmarks or matte, and with
+`past-the-end` when `fromMs + seconds` runs past the clip; `overlay` refuses a block
+that follows a track (`no-track`), since it has no clip to bind to. A stale one (the clip since
+re-analysed to nothing) is drawn without what it lost and `track_unresolved` says so;
+`effect_over_face` and `matte_flicker` are the other two rules it has.
 
 **Not `move`** — shots are placed by narration, not freely positioned.
 **Not front-trim** — `AudioTrack` has no in-point, so speech cannot be trimmed. A

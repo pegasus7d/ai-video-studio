@@ -785,3 +785,25 @@ they are upper bounds; `wave` carries the model load in its figure.
 | — | track (7) | `sam2/tiny` 1.1.0 | the steady prompt | 1.0.0 row above | **pending — batch eval** | — | `until mkdir ~/Lab/avs-wt/.heavy-lock 2>/dev/null; do sleep 30; done; trap "rmdir ~/Lab/avs-wt/.heavy-lock" EXIT; bun run scripts/experiments/track.ts --only sam2/tiny` — expect no-person 0 %, others unchanged |
 | — | track (7) | `mediapipe/tasks`, `mediapipe/selfie`, `pyscenedetect/content`, `ffmpeg/scene` | speed on a quiet machine, and selfie∩sam2 agreement | rows above (load 35–43) | **pending — batch eval** | — | the same lock line, once per provider: `bun run scripts/experiments/track.ts --only mediapipe/tasks`, `--only mediapipe/selfie`, `--only pyscenedetect/content`, `--only ffmpeg/scene` (each keeps the others' rows in `evals/track/latest.json`; agreement is read from the saved masks once both mattes have run) |
 | — | track (7 + 10 owner) | all | fingertip ≤ 2 %, IoU ≥ 0.90 | not measured | **pending — labels** (owner's clips, §10 Q2; `evals/track/label.html`) | — | after labelling, the five commands above; the scorer is tested without a model (`test/scripts/track-score.test.ts`) |
+
+## Do effects react to the person, and does a re-style re-measure nothing? (`react`, plan 07 S13)
+
+`star-particles`, placed with `effect` on a clip, baked from the clip's own hand track
+(`src/shared/bake/particles.ts`) and drawn either side of the person's matte (ADR 0025).
+Gates (§S13): fires within ±3 frames of a labelled reach on 5/5; the stars inside the
+reach radius have left it 10 frames later; a re-style is a cache hit on every analysis
+artifact. No language model. Measured by `bun run scripts/experiments/react.ts` over
+`evals/react/` (five of the `track` clips; **no reach labels yet**, see its README).
+
+What is verified in `bun run check` (exact, no model): the bake is the same twice from a
+seed and clears the radius in 10 frames on a synthetic reach (`test/shared/bake-particles.test.ts`);
+behind stars under a full matte change no pixel, front ones do, in Chrome
+(`test/providers/browser-matte.test.ts`); a re-style through a real pipeline run reuses
+`ingest`, `landmarks` and `matte` and re-composes (`test/stages/compose-effects-run.test.ts`,
+with the `mock-track` analysis providers — the keys are the stages', not the providers').
+
+| date | corpus | model | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| — | react (5) | `mediapipe/tasks` 1.0.0 → bake | `star-particles` defaults, placed at each reach `read_tracks` finds | none (nothing reacted) | **pending — batch eval** | — | `until mkdir ~/Lab/avs-wt/.heavy-lock 2>/dev/null; do sleep 30; done; trap "rmdir ~/Lab/avs-wt/.heavy-lock" EXIT; bun run scripts/experiments/react.ts` (or `--reuse` after the `track` rows above have run, to read their tracks and load no model). Without labels it reports reaches found, fire time and the share that left; the ±3-frame gate needs `reachMs` in `evals/react/cases.json` |
+| — | react (5) | — | a full render of one effect on a real clip, looked at | — | **pending — batch eval** | — | the same lock line, then `bun run src/cli/index.ts run <dir-with-video/> --profile track`, stage `{"op":"effect","block":"star-particles","clip":0,"fromMs":<a reach from read_tracks>,"seconds":3}` through `avs tool propose_edit`, render, and `avs diff` against the plain run: the stars must scatter at the reach and pass behind the person |
+
