@@ -26,6 +26,8 @@ export const FilmRule = z.enum([
   "text_clipped", "text_off_frame", "text_overlap", "low_contrast",
   // Over a demo's blocks in IR v2 (plan 07 S8; `film-check/demo.ts`).
   "zoom_off_target", "cursor_size",
+  // Over a footage film's effects and the tracks they follow (plan 07 S13; `film-check/effects.ts`).
+  "effect_over_face", "track_unresolved", "matte_flicker",
   // Needs IR v2. Reported as `info`, never as a fault, so the list stays honest
   // about what it cannot yet see.
   "monotone_seams", "nothing_new",

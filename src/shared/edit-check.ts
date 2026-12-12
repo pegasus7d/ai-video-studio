@@ -1,5 +1,5 @@
 import { TITLE_AS, type EditOp } from "@core/edits.ts";
-import { badParam, fitsCanvas, loadBlocks, type Block } from "@core/block.ts";
+import { badParam, fitsCanvas, loadBlocks, tracksNeeded, type Block } from "@core/block.ts";
 import type { ShotFacts } from "@shared/edit-parse.ts";
 
 /**
@@ -16,7 +16,7 @@ import type { ShotFacts } from "@shared/edit-parse.ts";
 export interface OpRefusal {
   /** Stable, kebab-case. Safe to branch on. */
   readonly code: "shorter-than-narration" | "no-such-shot" | "would-empty-video"
-    | "no-such-block" | "unknown-param" | "param-out-of-range" | "duration-out-of-range" | "past-the-end" | "does-not-fit-canvas";
+    | "no-such-block" | "unknown-param" | "param-out-of-range" | "duration-out-of-range" | "past-the-end" | "does-not-fit-canvas" | "no-track";
   /** For a person. Carries the numbers, because they have to decide what to do next. */
   readonly message: string;
 }
@@ -32,6 +32,8 @@ export interface FilmFacts {
   /** Absent: the canvas fit is not checked here, and compose's own parse is the last word. */
   readonly canvas?: { readonly width: number; readonly height: number };
   readonly blocks?: ReadonlyMap<string, Block>;
+  /** Per clip (shot id), the analyses with a resolved artifact. Absent: none are, and every `effect` that follows something is refused. */
+  readonly tracks?: ReadonlyMap<string, ReadonlySet<"landmarks" | "matte">>;
 }
 
 export function checkOp(op: EditOp, shots: ReadonlyArray<ShotFacts>, film: FilmFacts = {}): OpRefusal | undefined {
@@ -42,6 +44,7 @@ export function checkOp(op: EditOp, shots: ReadonlyArray<ShotFacts>, film: FilmF
     }
     return checkBlock(op.block, op.params, op.seconds, film, false);
   }
+  if (op.op === "effect") return checkEffect(op, shots, film);
   const shot = shots.find((s) => s.id === op.shot);
   if (shot === undefined) {
     // The fold drops these quietly, which is right for a STALE edit replayed against
@@ -111,4 +114,22 @@ function checkBlock(id: string, params: Readonly<Record<string, unknown>>, secon
     return { code: "does-not-fit-canvas", message: `${id} is drawn for ${String(m.canvas)}, not a ${film.canvas.width}×${film.canvas.height} film.` };
   }
   return undefined;
+}
+
+/** A reactive block on a clip: inside the clip, and every track it follows resolved (ADR 0025). */
+function checkEffect(op: Extract<EditOp, { op: "effect" }>, shots: ReadonlyArray<ShotFacts>, film: FilmFacts): OpRefusal | undefined {
+  const id = `clip-${String(op.clip).padStart(4, "0")}`;
+  const clip = shots.find((s) => s.id === id);
+  if (clip === undefined) return { code: "no-such-shot", message: `There is no clip ${op.clip} in this film (it has ${shots.length}).` };
+  if (op.fromMs + op.seconds * 1000 > clip.durationMs) {
+    return { code: "past-the-end", message: `Clip ${op.clip} is ${(clip.durationMs / 1000).toFixed(1)}s long; ${op.block} from ${(op.fromMs / 1000).toFixed(1)}s for ${op.seconds}s runs past it.` };
+  }
+  const refusal = checkBlock(op.block, op.params, op.seconds, film, false);
+  if (refusal !== undefined) return refusal;
+  const have = film.tracks?.get(id);
+  const missing = tracksNeeded((film.blocks ?? loadBlocks()).get(op.block)!.manifest).filter((k) => have?.has(k) !== true);
+  return missing.length === 0 ? undefined : {
+    code: "no-track",
+    message: `${op.block} follows the clip's ${missing.join(" and ")}, and clip ${op.clip} has none resolved. Run analyze on it first (profile track), or pick another clip.`,
+  };
 }

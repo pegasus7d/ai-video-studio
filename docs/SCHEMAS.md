@@ -250,6 +250,9 @@ here so the next person finds the owner instead of writing a second one.
 | `CommandOptions` / `CommandResult` | interface | `src/core/sidecar.ts` | — | defined |
 | `TrackJob` | interface | `src/shared/track-sidecar.ts` | what one analysis provider tells the shared sidecar runner (script, stage, ext, env, job) | defined |
 | `HandSummary` | interface | `src/shared/tracks-summary.ts` | `LandmarkTracks` — share measured, spans in view, reach moments (`read_tracks`) | defined |
+| `Baked` / `ParticleParams` / `PathPoint` | interface + type | `src/shared/bake/particles.ts` | the particle bake (S13, ADR 0025): followed point per frame + params in, positions per frame + layer per particle + first push out | defined |
+| `ClipAnalysis` | type | `src/shared/effects.ts` | per clip, the `landmarks`/`matte` paths an `effect` binds to (`ComposeIn.analysis`) | defined |
+| `MatteCoverage` | interface | `src/shared/film-check/effects.ts` | `MatteOut` — fps + per-frame coverage, what `matte_flicker` reads | defined |
 | `JsonlOptions` / `SidecarEvent` | interface + union | `src/core/sidecar.ts` | — | defined |
 | `ChatOptions` | interface | `src/shared/ollama.ts` | `JsonSchema` | defined |
 | `GroundingOptions` / `GroundedReviseOptions` | interface | `src/shared/grounding.ts` | — | defined |

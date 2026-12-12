@@ -46,13 +46,16 @@ export function blockHead(blocks: ReadonlyMap<string, Block>, elements: Readonly
   return used.map((id) => (blocks.get(id) as Block).html.replace(TEMPLATE, "")).join("\n");
 }
 
-export function blockMounts(placed: ReadonlyArray<Placed>, blocks: ReadonlyMap<string, Block>): string {
+/** `baked` gives a baked block's frames (v2-bake.ts); they ride as mount()'s seventh argument. */
+export function blockMounts(placed: ReadonlyArray<Placed>, blocks: ReadonlyMap<string, Block>,
+  baked: (e: BlockEl, block: Block, durationMs: number) => unknown = () => undefined): string {
   return placed.map(({ dom, element: e, startMs, endMs }) => {
     if (e.kind !== "block") return "";
     const block = blocks.get(e.blockId) as Block;
     const sync = Object.fromEntries(Object.entries({ ...block.manifest.syncPoints, ...e.sync })
       .map(([k, ms]) => [k, secs(startMs + ms)]));
+    const b = baked(e, block, endMs - startMs);
     return `
-      window.__blocks["${e.blockId}"](timeline, document.getElementById("${dom}i"), ${json(paramsOf(e, block))}, ${secs(startMs)}, ${secs(endMs - startMs)}, ${json(sync)});`;
+      window.__blocks["${e.blockId}"](timeline, document.getElementById("${dom}i"), ${json(paramsOf(e, block))}, ${secs(startMs)}, ${secs(endMs - startMs)}, ${json(sync)}${b === undefined ? "" : `, ${json(b)}`});`;
   }).join("");
 }

@@ -73,6 +73,8 @@ export const VideoElement = z
     fit,
     /** True: an `AudioTrackV2` with role "source" and `linkId` = this id carries its sound. */
     keepAudio: z.boolean().default(false),
+    /** A grey mask video (a `matte` artifact) the picture is drawn through: the person of the matte sandwich (ADR 0025). */
+    matte: z.string().min(1).optional(),
   })
   // ponytail: kept audio plays at 1x; atempo-matched audio when a slow-mo edit wants sound.
   .refine((v) => !v.keepAudio || v.rate === 1, "a video keeping its audio must play at rate 1");
@@ -85,6 +87,9 @@ export const BlockElement = z.strictObject({
   sync: z.record(z.string(), ms).default({}),
   /** Asset slots the block draws (a screenshot, a logo). */
   tracks: z.record(z.string(), z.string().min(1)).default({}),
+  /** ADR 0025: where in the tracked clip the block's first frame is; which half of a sandwiched block this is. */
+  tracksInMs: ms.optional(),
+  layer: z.enum(["behind", "front"]).optional(),
 });
 
 export const CharacterElement = z.strictObject({ ...base, ...characterFields });
