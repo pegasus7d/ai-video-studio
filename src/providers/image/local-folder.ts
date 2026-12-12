@@ -21,10 +21,10 @@ import "@stages/image/schema.ts";
  */
 const IMAGE_EXT = new Set([".png", ".jpg", ".jpeg", ".webp", ".avif"]);
 
-export default defineProvider<"image", { dir: string; cycle: boolean; assign: Record<string, string> }>({
+export default defineProvider<"image", { dir: string; cycle: boolean; assign: Record<string, string[]> }>({
   meta: {
     id: "local/folder", stage: "image", backend: "fixture",
-    ramGB: 0, heavy: false, costPerUnit: 0, quality: 0.9, version: "1.0.0",
+    ramGB: 0, heavy: false, costPerUnit: 0, quality: 0.9, version: "1.1.0", // 1.1.0: several pictures a beat (morePaths), and the source file named
   },
   params: z.strictObject({
     /** Where your images live. Sorted by filename; beat N takes the Nth. */
@@ -32,10 +32,11 @@ export default defineProvider<"image", { dir: string; cycle: boolean; assign: Re
     /** Reuse images from the start when there are fewer than beats. */
     cycle: z.boolean().default(true),
     /**
-     * unitId -> absolute file path, set by a router that has already decided. Without
-     * it this provider matches by filename and falls back to index order.
+     * unitId -> absolute file paths, set by a router that has already decided; the
+     * first is the beat's picture, the rest its `morePaths`. Without it this provider
+     * matches by filename and falls back to index order.
      */
-    assign: z.record(z.string(), z.string()).default({}),
+    assign: z.record(z.string(), z.array(z.string())).default({}),
   }),
 
   async isAvailable() {
@@ -90,7 +91,7 @@ export default defineProvider<"image", { dir: string; cycle: boolean; assign: Re
         // Prefer the image whose filename names something the beat mentions, so
         // `peter.png` lands on a beat about Peter rather than on beat 0. Index order
         // is only the fallback when nothing matches.
-        const assigned = params.assign[unit.unitId];
+        const [assigned, ...more] = params.assign[unit.unitId] ?? [];
         const matched = assigned ?? matchImage(unit.input.prompt, supplied)?.path;
         const name = matched
           ?? files[params.cycle ? i % files.length : Math.min(i, files.length - 1)];
@@ -100,14 +101,22 @@ export default defineProvider<"image", { dir: string; cycle: boolean; assign: Re
         // bare filenames. Joining an absolute path onto dir produced
         // ".../images/Users/.../images/punisher.jpg" and every photo beat failed.
         const source = isAbsolute(name) ? name : join(dir, name);
-        const target = ctx.artifactPath("image", unit.unitId, unit.inputHash, extname(source).slice(1));
-        await mkdir(dirname(target), { recursive: true });
-        await copyFile(source, target);
-        await stat(target);
+        const store = async (from: string, n: number): Promise<string> => {
+          const to = ctx.artifactPath("image", n === 0 ? unit.unitId : `${unit.unitId}-${n}`, unit.inputHash, extname(from).slice(1));
+          await mkdir(dirname(to), { recursive: true });
+          await copyFile(from, to);
+          await stat(to);
+          return to;
+        };
+        const target = await store(source, 0);
+        const morePaths = await Promise.all(more.map((m, n) => store(m, n + 1)));
 
         const { width, height } = await probeSize(bin.path.replace(/ffmpeg$/u, "ffprobe"), target);
-        ctx.report(unit.unitId, `${basename(source)} (${width}x${height})`);
-        yield { unitId: unit.unitId, ok: true, paths: [target], out: { imagePath: target, width, height } };
+        ctx.report(unit.unitId, [source, ...more].map((p) => basename(p)).join(" + ") + ` (${width}x${height})`);
+        yield {
+          unitId: unit.unitId, ok: true, paths: [target, ...morePaths],
+          out: { imagePath: target, width, height, source, ...(morePaths.length === 0 ? {} : { morePaths }) },
+        };
       } catch (err) {
         yield { unitId: unit.unitId, ok: false, error: String(err) };
       }

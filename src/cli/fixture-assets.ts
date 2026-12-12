@@ -25,12 +25,15 @@ export function withFixtureImages(
   const images = join(fixtureDir, "images");
   // An empty images/ directory is not images: `local/folder` would fail the run
   // outright rather than fall through to generation.
-  if (!existsSync(images)) return false;
-  if (!readdirSync(images).some((n) => IMAGE_EXT.test(n))) return false;
+  if (attachedImages(fixtureDir) === 0) return false;
 
   let changed = false;
   for (const params of Object.values(providers)) {
     if (params === null || typeof params !== "object") continue;
+    // A photo router needs `dir` whether or not its profile wrote one: the general
+    // profiles stopped naming a folder (fdb5d27), and a key that is not there is not
+    // rewritten — so attached photos never reached the router and every beat generated.
+    if ("photoProvider" in params) params["dir"] = "";
     for (const key of DIR_PARAMS) {
       if (!(key in params)) continue;
       params[key] = images;
@@ -38,4 +41,10 @@ export function withFixtureImages(
     }
   }
   return changed;
+}
+
+/** How many images the run brought with it (its fixture `images/`). */
+export function attachedImages(fixtureDir: string): number {
+  const images = join(fixtureDir, "images");
+  return existsSync(images) ? readdirSync(images).filter((n) => IMAGE_EXT.test(n)).length : 0;
 }

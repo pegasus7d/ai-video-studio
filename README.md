@@ -33,8 +33,9 @@ script → beats → tts → stt → image → (lipsync) → compose → render
 - **tts** — Kokoro speaks it.
 - **stt** — Whisper aligns the audio back to the text, word by word, which is what makes
   captions land on the syllable.
-- **image** — a router scores each beat against your supplied photographs by embedding
-  similarity, and sends the rest to FLUX.
+- **image** — images you attach are the film: every one is used, in story order, and
+  nothing is generated unless you ask for more images than you gave. With none
+  attached, FLUX draws each beat.
 - **compose** — a pure stage emitting a `Timeline`: canvas, shots, Ken Burns rects,
   caption cues, audio tracks.
 - **ingest** — for a footage project (`--profile footage`): the clips in the run's
