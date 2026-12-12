@@ -122,20 +122,23 @@ function CallRow({ call: c, runCard }: { call: Call; runCard?: ((runId: string) 
   return (
     <li data-tool-call={c.name} className="text-[13px]">
       <details className="group">
-        <summary className="flex cursor-pointer list-none items-center gap-1.5 text-muted-foreground">
+        <summary className="cursor-pointer list-none text-muted-foreground">
+          <span className="flex items-center gap-1.5">
           <ChevronRight className="h-3 w-3 shrink-0 transition-transform group-open:rotate-90" />
           <span>{SAID[c.name] ?? c.name}</span>
           <span className="font-mono text-[11px] text-muted-foreground/60">{c.name}</span>
           {r === undefined && <Loader2 className="h-3 w-3 animate-spin" />}
           {r !== undefined && <span className="tabular-nums text-[11px] text-muted-foreground/60">{r.durationMs} ms</span>}
           {r !== undefined && !r.ok && <span className="text-[11px] text-destructive">{r.code ?? "refused"}</span>}
+          </span>
+          {/* In the summary, so an opened row keeps its reason next to its name. */}
+          {c.why !== undefined && <span className="block pl-4 text-[12px] italic text-muted-foreground/80">{c.why}</span>}
         </summary>
         <div className="mt-1 space-y-1 pl-4">
           {c.args !== undefined && <pre className="overflow-x-auto text-[11px] text-muted-foreground/80">{pretty(c.args)}</pre>}
           {r?.ok === true && <pre className="overflow-x-auto text-[11px] text-muted-foreground/80">{pretty(r.content)}</pre>}
         </div>
       </details>
-      {c.why !== undefined && <p className="pl-4 text-[12px] italic text-muted-foreground/80">{c.why}</p>}
       {/* The refusal's reason is the whole point of keeping it: on the row, not behind a click. */}
       {r !== undefined && !r.ok && <p className="pl-4 text-[11px] text-muted-foreground/70">{r.content}</p>}
       {runCard !== undefined && c.runs.map((id) => <div key={id} className="mt-1.5">{runCard(id)}</div>)}
