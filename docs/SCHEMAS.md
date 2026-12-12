@@ -87,6 +87,7 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `OpRefusal` | type | `src/shared/edit-check.ts` | — | defined |
 | `FilmFacts` | type | `src/shared/edit-check.ts` | canvas + `Block` map a block op is checked against | defined |
 | `Intent` | type | `src/shared/intent.ts` | `EditOp` | defined |
+| `AnimateWords` | type | `src/shared/animate-intent.ts` | `AnimateLevel` — a level, the opening, or one shot, from a sentence (ADR 0027) | defined |
 | `ChatMessage` | type | `src/api/chat-reply.ts` | `EditOp` | defined |
 | `Shape` | type | `src/shared/shape-intent.ts` | the format ids `short` / `long` | defined |
 | `ChatContext` | interface | `src/api/chat-reply.ts` | `ShotFacts` | defined |
@@ -305,6 +306,7 @@ here so the next person finds the owner instead of writing a second one.
 | Name | Kind | Owning file | Derived from | Status |
 |---|---|---|---|---|
 | `Profile` | zod + type | `src/core/config/profile.schema.ts` | — | reserved |
+| `AnimateLevel` | zod + type | `src/core/config/profile.schema.ts` | `off` \| `hero` \| `all`: how much of a film is image-to-video (ADR 0027) | defined |
 | `Format` | zod + type | `src/core/config/format.schema.ts` | — | reserved |
 
 Routing shape is `route:` (stage → ordered provider chain) plus `providers:` (per-id params
@@ -365,7 +367,7 @@ IO but no provider.
 | `music` | `src/stages/music/schema.ts` | defined |
 | `lipsync` (`LipsyncIn`, `LipsyncOut`) | `src/stages/lipsync/schema.ts` — one beat's mouth track and the rig it is for (plan 07 S11) | defined |
 | `render` | `src/stages/render/schema.ts` | reserved |
-| `video` | `src/stages/video/schema.ts` | reserved |
+| `video` (`VideoIn`, `VideoOut`) | `src/stages/video/schema.ts` — one animated beat's still, prompt and target length in; a silent clip filled to it, ms/frame and peak GB out (ADR 0027) | defined |
 | `upscale` | `src/stages/upscale/schema.ts` | reserved |
 | `ingest` | `src/stages/ingest/schema.ts` — a supplied clip's name + sha256 in; ffprobe's reading and the clip's copy out (ADR 0023) | defined |
 | `shots` (`ShotsIn`, `ShotsOut`) | `src/stages/shots/schema.ts` re-exports `src/shared/tracks.ts` — one clip in (`ClipIn`); abutting shots, each optionally `resumes` an earlier one (plan 07 S12) | defined |

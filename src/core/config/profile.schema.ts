@@ -6,6 +6,13 @@ import { z } from "zod";
  * holds each provider's own params block, validated by that provider's `params` schema —
  * which is why this schema leaves the values unknown.
  */
+/**
+ * How much of a film is image-to-video (ADR 0027): `hero` the opening shot plus any shot
+ * marked with the `animate` op, `all` every shot, `off` none. A mark wins over the level.
+ */
+export const AnimateLevel = z.enum(["off", "hero", "all"]);
+export type AnimateLevel = z.infer<typeof AnimateLevel>;
+
 export const Profile = z.strictObject({
   id: z.string().min(1),
   route: z.record(z.string().min(1), z.array(z.string().min(1)).min(1)),
@@ -33,6 +40,8 @@ export const Profile = z.strictObject({
    * and a measured row, not an edit to a hashed pack. The string form is the pack
    * alone, with the pack's own model.
    */
+  /** Owner decision: hero by default. Only matters where `video` routes a model. `--animate` overrides it. */
+  animate: AnimateLevel.default("hero"),
   director: z.union([
     z.string().min(1).transform((pack) => ({ pack })),
     z.strictObject({ pack: z.string().min(1), model: z.string().min(1).optional() }),

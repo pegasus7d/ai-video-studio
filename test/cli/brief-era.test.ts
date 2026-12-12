@@ -11,7 +11,7 @@ import type { Profile } from "@core/config/profile.schema.ts";
  * else: change the era, the old era's images are correctly stale.
  */
 const profile = (style: string): Profile => ({
-  id: "p", route: {}, language: "en",
+  id: "p", route: {}, language: "en", animate: "hero",
   providers: { "ollama/qwen-beats": { style } },
 } as Profile);
 
