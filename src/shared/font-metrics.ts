@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { brotliDecompressSync } from "node:zlib";
+import { glyphYExtents } from "@shared/font-glyf.ts";
 
 /**
  * A vendored face's real glyph metrics, read from its woff2 (node's own brotli, no font
@@ -20,13 +21,16 @@ export interface FontMetrics {
   readonly ascent: number;
   readonly descent: number;
   readonly capHeight: number;
+  /** The outlines' ascender line ("bdfhklt") and descender line ("gjpqy", positive), em. */
+  readonly ascender: number;
+  readonly descender: number;
   /** Advance of one character, em; an unmapped one takes the .notdef advance. */
   advance(ch: string): number;
 }
 
 const KNOWN = ["cmap", "head", "hhea", "hmtx", "maxp", "name", "OS/2", "post", "cvt ", "fpgm", "glyf", "loca", "prep", "CFF ", "VORG", "EBDT", "EBLC", "gasp", "hdmx", "kern", "LTSH", "PCLT", "VDMX", "vhea", "vmtx", "BASE", "GDEF", "GPOS", "GSUB", "EBSC", "JSTF", "MATH", "CBDT", "CBLC", "COLR", "CPAL", "SVG ", "sbix"];
 
-/** The woff2's tables, decompressed (glyf/loca stay transformed: nothing here reads them). */
+/** The woff2's tables, decompressed (glyf stays transformed: font-glyf.ts reads it). */
 function woff2Tables(bytes: Buffer): Map<string, DataView> {
   if (bytes.subarray(0, 4).toString("latin1") !== "wOF2") throw new Error("not a woff2 file");
   const head = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -94,6 +98,9 @@ export function readFontMetrics(path: string): FontMetrics {
   const upm = head.getUint16(18);
   const longMetrics = hhea.getUint16(34);
   const glyphs = cmap4(need("cmap"));
+  const ext = glyphYExtents(need("glyf"));
+  const reach = (chars: string, pick: (e: { yMin: number; yMax: number }) => number): number =>
+    Math.max(...[...chars].map((c) => pick(ext[glyphs.get(c.codePointAt(0) ?? 0) ?? 0] ?? { yMin: 0, yMax: 0 }))) / upm;
   const adv = (g: number): number => hmtx.getUint16(Math.min(g, longMetrics - 1) * 4);
   return {
     unitsPerEm: upm,
@@ -102,6 +109,9 @@ export function readFontMetrics(path: string): FontMetrics {
     ascent: hhea.getInt16(4) / upm,
     descent: -hhea.getInt16(6) / upm,
     capHeight: os2.getUint16(0) >= 2 ? os2.getInt16(88) / upm : 0.7,
+    // ponytail: accented capitals reach higher (À 0.99 em in Poppins); a pill for them grows when a channel needs it.
+    ascender: reach("bdfhklt", (e) => e.yMax),
+    descender: reach("gjpqy", (e) => -e.yMin),
     advance: (ch) => adv(glyphs.get(ch.codePointAt(0) ?? 0) ?? 0) / upm,
   };
 }
