@@ -50,6 +50,7 @@ avs run <dir> --profile <id> --format <id> [--topic "..."] [--minutes n] [--seed
 | `base` | LLM | FLUX | real |
 | `footage` | — | **your clips**, end to end, with their sound | browser, from extracted frames (ADR 0023) |
 | `track` | — | `footage`, plus each clip **measured**: cuts, hands + pose, a person matte (plan 07 §4.7) | browser, as `footage` |
+| `mock-track` | — | `footage`, with **made-up** hands (one reach) and a still ellipse for a matte — the `effect` path in seconds, no model | browser, as `footage` |
 | `mock-character` | fixture | mock | browser, with a drawn narrator — silent mock voice, so the mouth stays shut |
 | `character` | LLM | photo or generated | browser, with a narrator who talks and gestures (`lipsync: [envelope/rms]`) |
 
@@ -80,6 +81,13 @@ for an existing footage run (`avs tool read_tracks '{}'` summarises the result).
 sidecars need `bun run sidecar:install` (MediaPipe, SAM 2, PySceneDetect); weights come
 from Hugging Face on first use (`avs doctor --fetch`). Their accuracy and speed per
 provider: `bun run scripts/experiments/track.ts` over `evals/track/` (see its README).
+
+On a measured footage film, an `effect` op (docs/10-editing.md) puts a reactive block on
+a clip: `star-particles` scatters from the hand and is drawn either side of the person
+(ADR 0025). Its motion is baked in `src/shared/bake/particles.ts` while the page is
+written, from the clip's hand track, and the page draws frame n of it. A re-style (other
+params, another seed) re-runs compose and render only; every analysis is a cache hit.
+`--profile mock-track` exercises the whole path without a model.
 
 Output lands in `artifacts/<project>/render/<provider>/`, not in `runs/`. `runs/` is
 scratch and disposable; `artifacts/` and the manifest survive deleting it.

@@ -1,0 +1,20 @@
+# The `track` profile with made-up analysis (plan 07 S13): a hand that reaches out once
+# and a still ellipse for the person, so an `effect` and its matte sandwich render in
+# seconds with no model. What the effect tests run; not a measurement of anything.
+#   avs run <dir-with-video/> --profile mock-track
+id: mock-track
+route:
+  ingest: [ffmpeg/probe]
+  landmarks: [mock/landmarks]
+  matte: [mock/matte]
+  script: [none]
+  beats:  [none]
+  tts:    [none]
+  stt:    [none]
+  image:  [none]
+  video:  [none]
+  upscale: [none]
+  music: [none]
+  render: [browser/hyperframes]
+providers:
+  browser/hyperframes: { crf: 20, preset: veryfast, scale: 0.5 }

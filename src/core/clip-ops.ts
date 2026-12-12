@@ -64,6 +64,15 @@ export const CLIP_OPS = [
       z.string().min(1),
     ]),
   }),
+  /**
+   * A reactive block on a clip (plan 07 §4.7, S13, ADR 0025): bound by compose to the
+   * clip's measured hands and matte, from `fromMs` of what is on screen. It changes no
+   * clip; refused `no-track` when the clip's source has no resolved track (`checkEffect`).
+   */
+  z.strictObject({
+    op: z.literal("effect"), clip, block: z.string().min(1), fromMs: ms, seconds: z.number().positive().finite(),
+    params: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).default({}),
+  }),
 ] as const;
 
 export const ClipOp = z.discriminatedUnion("op", CLIP_OPS);

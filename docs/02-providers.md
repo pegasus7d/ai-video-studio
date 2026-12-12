@@ -178,17 +178,19 @@ years".
 | `transcribe` | `mlx/whisper-asr` | mlx | 1.2 GB | no | 0.8 | 1.0.0 |
 | `transcribe` | `mock/transcribe` | mock | — | no | 0.1 | 1.0.0 |
 | `lipsync` | `envelope/rms` | ffmpeg | — | no | 0.5 | 1.0.0 |
-| `compose` | *(pure stage — no provider)* | — | — | — | — | — |
 | `landmarks` | `mediapipe/tasks` | python | 0.4 GB | no | 0.7 | 1.0.0 |
+| `landmarks` | `mock/landmarks` | mock | — | no | 0.1 | 1.0.0 |
 | `matte` | `mediapipe/selfie` | python | 0.4 GB | no | 0.5 | 1.0.0 |
+| `matte` | `mock/matte` | mock | — | no | 0.1 | 1.0.0 |
 | `matte` | `sam2/tiny` | python | 4.5 GB | **yes** | 0.8 | 1.1.0 |
+| `compose` | *(pure stage — no provider)* | — | — | — | — | — |
 | `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 2.1.0 |
 | `render` | `ffmpeg/kenburns` | ffmpeg | 0.5 GB | no | 0.7 | 1.3.0 |
 | `render` | `mock/render` | mock | — | no | 0.1 | 1.1.0 |
 | `shots` | `ffmpeg/scene` | ffmpeg | — | no | 0.5 | 1.0.0 |
 | `shots` | `pyscenedetect/content` | python | 0.3 GB | no | 0.7 | 1.0.0 |
 
-25 providers across 14 stages.
+27 providers across 14 stages.
 
 RAM is measured, not estimated — see `07-conventions.md`. `heavy` means at
 most one resident at a time, which the Governor enforces.

@@ -59,6 +59,12 @@ script → beats → tts → stt → image → (lipsync) → compose → render
   clip's sound, and `cut_words` (fillers, silences, or the exact words). Every edit is
   applied to the film before it is staged, and refused if it changes a clip the
   instruction did not name (the preserve-set gate).
+- **effects** — on a measured clip, the `effect` op places a reactive block: stars that
+  scatter when the person reaches into them, some behind the person and some in front
+  (the clip's matte is drawn between them). The motion is a seeded, fixed-step bake of
+  our own, so a frame renders the same every time; the block only draws it
+  ([ADR 0025](docs/adr/0025-measurements-are-artifacts-effects-bind-by-code.md)).
+  How well it reacts on real footage is not measured yet.
 - **render** — ffmpeg turns the Timeline into an MP4; or, for an animated film, a
   browser draws it frame by frame. The Timeline has two versions
   ([ADR 0017](docs/adr/0017-timeline-ir-v2.md)): v1 is stills, and what compose emits

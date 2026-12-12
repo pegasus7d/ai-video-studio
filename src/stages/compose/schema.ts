@@ -69,6 +69,16 @@ export const ComposeIn = z.strictObject({
   })).min(1).optional(),
   /** A footage film's clip edits (S7), replayed in order. Absent when there are none. */
   clipOps: z.array(ClipOp).optional(),
+  /**
+   * Per clip of a footage film (`clip-0000`), its resolved analyses, as paths in the
+   * artifact store (ADR 0025). Present only when an `effect` clip op is placed, so no other
+   * film's input hash moves; the matte's coverage rides along for `matte_flicker`.
+   */
+  analysis: z.record(z.string(), z.strictObject({
+    landmarks: z.string().min(1).optional(),
+    matte: z.string().min(1).optional(),
+    coverage: z.strictObject({ fps: z.number().positive(), coverage: z.array(z.number()) }).optional(),
+  })).optional(),
 }).refine((i) => i.beats.length > 0 || i.clips !== undefined, "compose needs beats to narrate or clips to lay out");
 
 export const ComposeOut = z.strictObject({ timelinePath: z.string().min(1), timeline: Timeline });

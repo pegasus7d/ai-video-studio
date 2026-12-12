@@ -170,6 +170,12 @@ export function applyClipOps(t: TimelineV2, ops: ReadonlyArray<ClipOpInput>): Ti
         } }];
         break;
       }
+      case "effect": {
+        // Changes no clip; compose draws it after the fold (`withEffects`), so only its window is checked here.
+        const host = find(op.clip);
+        if (op.fromMs + op.seconds * 1000 > lengthOf(host)) refuse("overrun", `${host.id} is ${lengthOf(host)} ms; ${op.block} from ${op.fromMs} ms for ${op.seconds} s runs past it.`);
+        break;
+      }
       case "cut_words": {
         const c = find(op.clip);
         const words = source(c.assetId)?.words ?? refuse("no-transcript", `${c.id} has no transcript; was its sound transcribed?`);
