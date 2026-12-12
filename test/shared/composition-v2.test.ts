@@ -47,4 +47,14 @@ describe("toCompositionV2", () => {
     expect(out).toContain(`<img class="vid fit-cover" alt="" />`);
     expect(out).not.toContain("<video");
   });
+
+  test("a video with a camera move moves like a still: the frame <img> is the Ken Burns target (i2v #8)", () => {
+    const kenBurns = { from: { x: 0, y: 0, w: 1, h: 1 }, to: { x: 0.05, y: 0.05, w: 0.9, h: 0.9 } };
+    const video = { id: "v", kind: "video", assetId: "a", startMs: 0, durationMs: 1000, z: 1, frame: full, loop: true, kenBurns };
+    const out = html(v2Film({ overlays: [video] }));
+    expect(out).toContain(`<img class="vid kb fit-cover" alt="" />`);
+    const dom = /id="(e\d+)" data-el="v"/u.exec(out)?.[1];
+    expect(out).toContain(`#${dom}i .kb`);
+    expect(contractProblems(out)).toEqual([]);
+  });
 });

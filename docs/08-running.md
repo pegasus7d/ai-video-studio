@@ -112,17 +112,19 @@ about 3.7 min per second of clip, so `hero` adds ~8 min):
 
 ```bash
 sd-cli -M vid_gen --diffusion-model <Wan Q4> --tae <taew2_2> --t5xxl <umt5> -i <still> \
-  -p "<picture description>. Everything in the picture stays in place. Slow, steady camera push-in. Same scene throughout, no new objects." \
+  -p "<picture description>. The main subject stays in place. Static camera, locked-off tripod shot. Same scene throughout, no new objects." \
   -n "<Wan's own negative>" --sampling-method euler --steps 10 --flow-shift 3 --cfg-scale 6 \
   --extra-sample-args "guidance_schedule=6x4+1x6" --cache-mode easycache --flash-attn auto \
   -W 480 -H 832 --video-frames 49 --fps 24 --seed <run seed + beat>   # 832x480 for 16:9
 ```
 
-The ~2 s clip (49 frames; `frames` allows up to 73) plays forward then back, ending on the
-still, whatever the shot's length; compose scales it to the canvas, and the still makes its
-camera move for the rest of the shot. A 97-frame clip took 1212 s and broke the picture
+One clip per picture (shots reusing a picture reuse its clip). The ~2 s clip (49 frames;
+`frames` allows up to 73) becomes a seamless loop (ADR 0030, `shared/cinemagraph.ts`): a pop
+softened, deflickered, colour-matched to the still, the last 12 frames crossfaded into the
+first (37 frames), slowed 2x to 74 for a shot over 3 s. Compose loops it across the whole
+shot with the shot's camera move on the clip; never backwards. A 97-frame clip took 1212 s and broke the picture
 (experiments row 15), so longer clips are refused. The prompt describes the picture and asks
-for gentle motion only: an event ("lifts off") makes the model invent a new scene. Without the install each
+for a locked camera only: an event ("lifts off") makes the model invent a new scene. Without the install each
 animated beat keeps its still and camera move (`avs timeline` shows `video` "shipping
 without"). Knobs on `sdcpp/wan2.2-ti2v-5b-q4`, defaults as above: `frames` (4n+1), `fps`,
 `steps`, `cfgScale`, `flowShift`, `guidanceSchedule`, `cacheMode`, `flashAttn` and

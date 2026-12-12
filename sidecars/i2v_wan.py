@@ -1,8 +1,8 @@
 """Image-to-video: Wan2.2-TI2V-5B on MLX (ADR 0027). Batch JSONL in, JSONL out (ADR 0002).
 
 One job an animated beat: the beat's still (the first frame), a prompt, a seed and the
-model's own size; out the model's clip at `rawPath`, then ffmpeg fills it to the shot
-with the argv the provider built (`src/shared/animate.ts` `fillArgs`) into `outPath`.
+model's own size; out the model's clip at `rawPath`, then ffmpeg makes it a loop
+with the argv the provider built (`src/shared/cinemagraph.ts` `loopArgs`) into `outPath`.
 
 Code: Blaizzy/mlx-video (MIT), pinned 87db56a in requirements.txt; we call its
 `generate_video` and copy nothing. Weights: Wan-AI/Wan2.2-TI2V-5B (Apache-2.0,

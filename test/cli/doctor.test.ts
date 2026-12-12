@@ -71,4 +71,32 @@ describe("checkAvailable", () => {
   test("says nothing about providers that can run", async () => {
     expect(await checkAvailable(profile({ tts: ["mock/tts"], video: ["none"] }))).toEqual([]);
   });
+
+  test("animate off: image-to-video is not checked, since no shot will ask for it", async () => {
+    const before = process.env["AVS_SDCPP_BIN"];
+    process.env["AVS_SDCPP_BIN"] = "/nonexistent/sd-cli";
+    try {
+      const off = Profile.parse({ id: "t", route: { video: ["sdcpp/wan2.2-ti2v-5b-q4", "none"] }, animate: "off" });
+      expect(await checkAvailable(off)).toEqual([]);
+    } finally {
+      if (before === undefined) delete process.env["AVS_SDCPP_BIN"];
+      else process.env["AVS_SDCPP_BIN"] = before;
+    }
+  });
+
+  test("animate on: lists every missing piece at once — sd-cli, the Wan model, the encoder and taew2_2", async () => {
+    const saved = [process.env["AVS_SDCPP_BIN"], process.env["AVS_WAN_GGUF_DIR"]] as const;
+    process.env["AVS_SDCPP_BIN"] = "/nonexistent/sd-cli";
+    process.env["AVS_WAN_GGUF_DIR"] = "/nonexistent/gguf";
+    try {
+      const [f] = await checkAvailable(profile({ video: ["sdcpp/wan2.2-ti2v-5b-q4", "none"] }));
+      expect(f?.level).toBe("warn");
+      for (const piece of ["sd-cli", "Wan2.2-TI2V-5B-Q4_K_M.gguf", "umt5-xxl-encoder-Q4_K_M.gguf", "taew2_2.safetensors"]) expect(f?.detail).toContain(piece);
+    } finally {
+      for (const [k, v] of [["AVS_SDCPP_BIN", saved[0]], ["AVS_WAN_GGUF_DIR", saved[1]]] as const) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
+  });
 });

@@ -87,7 +87,7 @@ export function elementTweens(placed: ReadonlyArray<Placed>, canvas: Canvas): st
   return placed.map(({ dom, element: e, startMs, endMs }) => {
     const inner = `#${dom}i`;
     let out = at(`#${dom}`, `{ visibility: "visible" }`, startMs) + at(`#${dom}`, `{ visibility: "hidden" }`, endMs);
-    if (e.kind === "image" && e.kenBurns !== undefined) {
+    if ((e.kind === "image" || e.kind === "video") && e.kenBurns !== undefined) {
       out += fromTo(`${inner} .kb`, `{ transform: "${tweenableTransform(e.kenBurns.from)}" }`,
         `{ transform: "${tweenableTransform(e.kenBurns.to)}", duration: ${secs(e.durationMs)}, ease: "inOutCubic" }`, startMs);
     }

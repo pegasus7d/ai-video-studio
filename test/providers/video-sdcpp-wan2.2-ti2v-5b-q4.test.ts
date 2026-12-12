@@ -31,6 +31,9 @@ while [ "$#" -gt 0 ]; do [ "$1" = "-o" ] && out="$2"; shift; done
 exec ${ffmpeg} -hide_banner -loglevel error -y -f lavfi -i testsrc=size=64x36:rate=24 -frames:v 49 "$out"
 `);
 chmodSync(bin, 0o755);
+// The still: a real picture, since the clip's colour is matched to it.
+const still = join(dir, "still.png");
+await runCommand(ffmpeg, ["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=64x36", "-frames:v", "1", still]);
 
 const saved = { bin: process.env["AVS_SDCPP_BIN"], dir: process.env["AVS_WAN_GGUF_DIR"] };
 process.env["AVS_SDCPP_BIN"] = bin;
@@ -43,8 +46,8 @@ afterAll(() => {
 });
 const { default: provider } = await import("@providers/video/sdcpp-wan2.2-ti2v-5b-q4.ts");
 
-const unitOf = (unitId: string, width: number, height: number, prompt = "a harbour, slow pan") =>
-  ({ unitId, inputHash: "h", seed: 11, input: { imagePath: "/i/0.png", prompt, durationMs: 6300, width, height } });
+const unitOf = (unitId: string, width: number, height: number, prompt = "a harbour, slow pan", durationMs = 6300) =>
+  ({ unitId, inputHash: "h", seed: 11, input: { imagePath: still, prompt, durationMs, width, height } });
 const ctx = { artifactPath: (_s: string, u: string, _h: string, ext: string) => join(dir, `${u}.${ext}`), report: () => {}, signal: new AbortController().signal };
 const run = async (units: unknown[]) => {
   rmSync(argvFile, { force: true });
@@ -71,8 +74,8 @@ describe("sdcpp/wan2.2-ti2v-5b-q4", () => {
     expect(provider.weights).toBeUndefined();
   });
 
-  test("is version 2.1 and leases 6 GB: the measured 5.0 GB peak at 480p with the tiny decoder, plus headroom", () => {
-    expect(provider.meta.version).toBe("2.1.0");
+  test("is version 2.2 (the loop replaced forward-and-back, i2v #8) and leases 6 GB: the measured 5.0 GB peak at 480p with the tiny decoder, plus headroom", () => {
+    expect(provider.meta.version).toBe("2.2.0");
     expect(provider.meta.ramGB).toBe(6);
   });
 
@@ -115,7 +118,7 @@ describe("sdcpp/wan2.2-ti2v-5b-q4", () => {
     expect(wide!.get("--tae")).toBe(join(weights, FILES[1]!));
     expect(wide!.has("--vae")).toBe(false);
     expect(wide!.get("--t5xxl")).toBe(join(weights, FILES[2]!));
-    expect(wide!.get("-i")).toBe("/i/0.png");
+    expect(wide!.get("-i")).toBe(still);
     expect(wide!.get("-p")).toBe("a harbour, slow pan");
     expect(wide!.get("--seed")).toBe("11");
     expect([wide!.get("-W"), wide!.get("-H"), wide!.get("--video-frames"), wide!.get("--fps")]).toEqual(["832", "480", "49", "24"]);
@@ -134,15 +137,21 @@ describe("sdcpp/wan2.2-ti2v-5b-q4", () => {
     expect(c!.get("--flash-attn")).toBe("auto");
   });
 
-  test("plays the model's 2 s clip forward then back, ending on the still, and no longer — however long the shot", async () => {
+  test("makes the model's clip a seamless loop, slowed 2x for a shot over 3 s: 49 frames loop as 74", async () => {
     const [ok] = await run([unitOf("video-0000", 1920, 1080)]);
     if (ok?.ok !== true) throw new Error(JSON.stringify(ok));
     const clip = join(dir, "video-0000.mp4");
-    // 49 frames at 24 fps = 2042 ms, twice; the shot asked for 6300 ms.
-    expect(ok.out).toMatchObject({ clipPath: clip, durationMs: 4084 });
+    // One period: (49 - 12) frames, twice as many slowed, at 24 fps. Compose loops it across the shot.
+    expect(ok.out).toMatchObject({ clipPath: clip, durationMs: 3083 });
     expect(ok.out.msPerFrame).toBeGreaterThan(0);
     expect(ok.paths).toEqual([clip]);
-    expect(await durationS(clip)).toBeCloseTo(4.08, 1);
+    expect(await durationS(clip)).toBeCloseTo(3.08, 1);
+  });
+
+  test("a short shot gets the loop at speed: 37 frames", async () => {
+    const [ok] = await run([unitOf("video-0004", 1920, 1080, "a harbour", 2500)]);
+    if (ok?.ok !== true) throw new Error(JSON.stringify(ok));
+    expect(ok.out.durationMs).toBe(1542);
   });
 
   test("a clip is at most 73 frames (3 s): 97 cost 1212 s and broke the picture (i2v #7)", () => {

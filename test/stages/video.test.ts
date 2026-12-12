@@ -45,4 +45,15 @@ describe("video stage", () => {
     expect(after[0]!.input).toEqual(before[0]!.input);
     expect(after[0]!.seed).toBe(before[0]!.seed);
   });
+
+  test("one clip per picture: beats sharing a picture share a unit, as long as the longest of them", async () => {
+    const shared = [
+      { stage: "beats", unitId: "beats-0000", out: { beats } },
+      ...[0, 1, 2].map((i) => ({ stage: "image", unitId: `image-000${i}`, out: { imagePath: `/i/${i}.png`, width: 1280, height: 704, source: i === 1 ? "b" : "a" } })),
+      ...[0, 1, 2].map((i) => ({ stage: "tts", unitId: `tts-000${i}`, out: { audioPath: `/a/${i}.wav`, durationMs: 4000 + i, sampleRate: 24000 } })),
+    ] as never;
+    const units = await stage.plan(shared, ctx("all"));
+    expect(units.map((u) => u.unitId)).toEqual(["video-0000", "video-0001"]);
+    expect(units[0]!.input.durationMs).toBe(4002 + 2300);
+  });
 });

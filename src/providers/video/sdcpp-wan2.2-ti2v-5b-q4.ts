@@ -3,7 +3,8 @@ import { join, resolve } from "node:path";
 import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
 import { runCommand } from "@core/sidecar.ts";
-import { CLIP_FPS, CLIP_FRAMES, CLIP_MAX_FRAMES, fillArgs } from "@shared/animate.ts";
+import { CLIP_FPS, CLIP_FRAMES, CLIP_MAX_FRAMES, SLOW_AFTER_MS } from "@shared/animate.ts";
+import { makeLoop } from "@shared/cinemagraph.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
 import { VideoOut } from "@stages/video/schema.ts";
 
@@ -14,9 +15,9 @@ import { VideoOut } from "@stages/video/schema.ts";
  * `taew2_2` encoder/decoder (madebyollin/taehv, MIT, 9055eee) in place of the full Wan2.2
  * VAE, run by `leejet/stable-diffusion.cpp` (MIT, release master-1233-571e42f, installed by
  * `scripts/build-sdcpp.sh`; weights by `scripts/fetch-wan-gguf.sh`). The beat's still is the
- * first frame; the prompt describes the picture and asks only for gentle motion. ffmpeg
- * plays the ~2 s clip forward then back (trimmed to a shorter shot), so it ends on the
- * still; compose then carries the still's camera move through the rest of the shot.
+ * first frame; the prompt describes the picture and asks for a locked camera. ffmpeg makes
+ * the ~2 s clip a seamless loop (`cinemagraph.ts`, ADR 0030), slowed 2x for a long shot;
+ * compose repeats it across the shot and draws the shot's camera move on it.
  *
  * No sidecar: one `sd-cli` call a clip. A missing binary or weight makes the provider
  * unavailable (the chain's `none`); a failed clip fails its unit; either way the beat
@@ -82,15 +83,18 @@ export default defineProvider<"video", z.infer<typeof Params>>({
   meta: {
     id: "sdcpp/wan2.2-ti2v-5b-q4", stage: "video", backend: "sdcpp",
     // Measured peak footprint 5.0 GB (docs/experiments.md i2v row 14), plus headroom.
-    ramGB: 6, heavy: true, costPerUnit: 0, quality: 0.7, version: "2.1.0",
+    // 2.2.0: a seamless loop and a locked-camera prompt, not forward-and-back (ADR 0030).
+    ramGB: 6, heavy: true, costPerUnit: 0, quality: 0.7, version: "2.2.0",
   },
   params: Params,
+  // Every missing piece at once, so `avs doctor` lists them all.
   async isAvailable() {
-    if (!(await exists(bin()))) return { ok: false, reason: `no sd-cli at ${bin()} — run scripts/build-sdcpp.sh, or set AVS_SDCPP_BIN` };
+    const why = [];
+    if (!(await exists(bin()))) why.push(`no sd-cli at ${bin()} — run scripts/build-sdcpp.sh, or set AVS_SDCPP_BIN`);
     const missing = [];
     for (const f of Object.values(files())) if (!(await exists(f))) missing.push(f);
-    return missing.length === 0 ? { ok: true }
-      : { ok: false, reason: `missing ${missing.join(", ")} — run scripts/fetch-wan-gguf.sh, or set AVS_WAN_GGUF_DIR` };
+    if (missing.length > 0) why.push(`missing ${missing.join(", ")} — run scripts/fetch-wan-gguf.sh, or set AVS_WAN_GGUF_DIR`);
+    return why.length === 0 ? { ok: true } : { ok: false, reason: why.join("; ") };
   },
 
   // One clip at a time, yielded as it lands (ADR 0004): a kill costs one clip, not the batch.
@@ -98,9 +102,6 @@ export default defineProvider<"video", z.infer<typeof Params>>({
     if (units.length === 0) return;
     const { path: ffmpeg } = await resolveFfmpeg();
     const { model, tae, t5 } = files();
-    const clipMs = Math.round((params.frames / params.fps) * 1000);
-    // Forward then back, ending on the still; never held or longer (ADR 0029, i2v #7).
-    const playMs = (shotMs: number) => Math.min(shotMs, 2 * clipMs);
     for (const u of units) {
       const [width, height] = modelSize(u.input.width, u.input.height);
       const rawPath = ctx.artifactPath("video", u.unitId, u.inputHash, "raw.avi");
@@ -121,16 +122,19 @@ export default defineProvider<"video", z.infer<typeof Params>>({
         yield { unitId: u.unitId, ok: false, error: `sd-cli exited ${gen.code}: ${lastWords(gen.stderr)}` };
         continue;
       }
-      const fill = await runCommand(ffmpeg, ["-hide_banner", "-loglevel", "error",
-        ...fillArgs({ src: rawPath, out: outPath, clipMs, targetMs: playMs(u.input.durationMs) })], { signal: ctx.signal });
-      if (fill.code !== 0) {
-        yield { unitId: u.unitId, ok: false, error: `ffmpeg fill exited ${fill.code}: ${fill.stderr.trim()}` };
+      let loop: Awaited<ReturnType<typeof makeLoop>>;
+      try {
+        loop = await makeLoop(ffmpeg, { raw: rawPath, still: u.input.imagePath, out: outPath, frames: params.frames, fps: params.fps,
+          slow: u.input.durationMs > SLOW_AFTER_MS, signal: ctx.signal });
+      } catch (err) {
+        yield { unitId: u.unitId, ok: false, error: `ffmpeg loop failed: ${String(err)}` };
         continue;
       }
+      if (loop.glitches.length > 0) ctx.report("video", `${u.unitId}: softened a pop after frame ${loop.glitches.join(", ")}`);
       ctx.report("video", `${u.unitId}: ${params.frames} frames in ${Math.round(took / 1000)}s`);
       const peak = peakGB(gen.stderr);
       const out = VideoOut.parse({
-        clipPath: outPath, durationMs: playMs(u.input.durationMs),
+        clipPath: outPath, durationMs: loop.durationMs,
         msPerFrame: Math.round((took / params.frames) * 10) / 10,
         ...(peak === undefined || peak <= 0 ? {} : { peakMemoryGB: peak }),
       });
