@@ -14,16 +14,18 @@ import type { StageKind } from "@core/stage-kinds.ts";
 
 import scriptStage from "@stages/script/stage.ts";
 import beatsStage from "@stages/beats/stage.ts";
+import ingestStage from "@stages/ingest/stage.ts";
+import cameraStage from "@stages/camera/stage.ts";
 import ttsStage from "@stages/tts/stage.ts";
 import sttStage from "@stages/stt/stage.ts";
 import imageStage from "@stages/image/stage.ts";
 import musicStage from "@stages/music/stage.ts";
-import ingestStage from "@stages/ingest/stage.ts";
 import transcribeStage from "@stages/transcribe/stage.ts";
 import lipsyncStage from "@stages/lipsync/stage.ts";
 import landmarksStage from "@stages/landmarks/stage.ts";
 import matteStage from "@stages/matte/stage.ts";
 import composeStage from "@stages/compose/stage.ts";
+import depthStage from "@stages/depth/stage.ts";
 import renderStage from "@stages/render/stage.ts";
 import shotsStage from "@stages/shots/stage.ts";
 
@@ -31,6 +33,9 @@ import scriptFixture from "@providers/script/fixture.ts";
 import scriptOllamaQwen from "@providers/script/ollama-qwen.ts";
 import beatsNaive from "@providers/beats/naive.ts";
 import beatsOllamaQwenBeats from "@providers/beats/ollama-qwen-beats.ts";
+import ingestFfmpegProbe from "@providers/ingest/ffmpeg-probe.ts";
+import cameraMockCamera from "@providers/camera/mock-camera.ts";
+import cameraOpencvPlanar from "@providers/camera/opencv-planar.ts";
 import ttsMlxKokoro from "@providers/tts/mlx-kokoro.ts";
 import ttsMock from "@providers/tts/mock.ts";
 import sttMlxWhisper from "@providers/stt/mlx-whisper.ts";
@@ -40,7 +45,6 @@ import imageLocalFolder from "@providers/image/local-folder.ts";
 import imageMlxFlux2Klein from "@providers/image/mlx-flux2-klein.ts";
 import imageMock from "@providers/image/mock.ts";
 import musicFfmpegBed from "@providers/music/ffmpeg-bed.ts";
-import ingestFfmpegProbe from "@providers/ingest/ffmpeg-probe.ts";
 import transcribeMlxWhisperAsr from "@providers/transcribe/mlx-whisper-asr.ts";
 import transcribeMockTranscribe from "@providers/transcribe/mock-transcribe.ts";
 import lipsyncEnvelopeRms from "@providers/lipsync/envelope-rms.ts";
@@ -49,6 +53,7 @@ import landmarksMockLandmarks from "@providers/landmarks/mock-landmarks.ts";
 import matteMediapipeSelfie from "@providers/matte/mediapipe-selfie.ts";
 import matteMockMatte from "@providers/matte/mock-matte.ts";
 import matteSam2Tiny from "@providers/matte/sam2-tiny.ts";
+import depthPythonDepthAnythingV2Small from "@providers/depth/python-depth-anything-v2-small.ts";
 import renderBrowserHyperframes from "@providers/render/browser-hyperframes.ts";
 import renderFfmpegKenburns from "@providers/render/ffmpeg-kenburns.ts";
 import renderMock from "@providers/render/mock.ts";
@@ -58,16 +63,18 @@ import shotsPyscenedetectContent from "@providers/shots/pyscenedetect-content.ts
 export const STAGES: ReadonlyArray<Stage<StageKind>> = [
   scriptStage,
   beatsStage,
+  ingestStage,
+  cameraStage,
   ttsStage,
   sttStage,
   imageStage,
   musicStage,
-  ingestStage,
   transcribeStage,
   lipsyncStage,
   landmarksStage,
   matteStage,
   composeStage,
+  depthStage,
   renderStage,
   shotsStage,
 ];
@@ -77,6 +84,9 @@ export const PROVIDERS = [
   scriptOllamaQwen,
   beatsNaive,
   beatsOllamaQwenBeats,
+  ingestFfmpegProbe,
+  cameraMockCamera,
+  cameraOpencvPlanar,
   ttsMlxKokoro,
   ttsMock,
   sttMlxWhisper,
@@ -86,7 +96,6 @@ export const PROVIDERS = [
   imageMlxFlux2Klein,
   imageMock,
   musicFfmpegBed,
-  ingestFfmpegProbe,
   transcribeMlxWhisperAsr,
   transcribeMockTranscribe,
   lipsyncEnvelopeRms,
@@ -95,6 +104,7 @@ export const PROVIDERS = [
   matteMediapipeSelfie,
   matteMockMatte,
   matteSam2Tiny,
+  depthPythonDepthAnythingV2Small,
   renderBrowserHyperframes,
   renderFfmpegKenburns,
   renderMock,

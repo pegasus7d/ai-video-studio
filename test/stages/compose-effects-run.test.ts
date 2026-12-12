@@ -43,11 +43,14 @@ describe("an effect, end to end", () => {
     expect(first.failed).toEqual([]);
     const t = TimelineV2.parse((first.artifacts.get("compose")?.[0]?.out as { timeline: unknown }).timeline);
     expect(t.segments[0]!.overlays.map((e) => e.id)).toEqual(["effect-0-behind", "effect-0-person", "effect-0-front"]);
+    // S14: the clip's camera path is bound too, so the stars stay in the scene.
+    expect(t.segments[0]!.overlays[0]).toMatchObject({ tracks: { scene: "camera-clip-0000" } });
   });
 
   test("a re-style reuses every analysis artifact and re-composes", () => {
     const id = (r: RunResult, stage: string) => r.artifacts.get(stage)?.map((a) => a.id);
-    for (const stage of ["ingest", "landmarks", "matte"]) expect(id(restyle, stage)).toEqual(id(first, stage));
+    for (const stage of ["ingest", "landmarks", "matte", "camera"]) expect(id(restyle, stage)).toEqual(id(first, stage));
+    expect(id(first, "camera")).toHaveLength(1);
     expect(id(restyle, "compose")).not.toEqual(id(first, "compose"));
   });
 });

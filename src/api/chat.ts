@@ -116,7 +116,7 @@ export function chat(): Hono {
           animated: reply.animated,
           ...(reply.images === undefined ? {} : { images: reply.images }),
           minutes: reply.minutes ?? Number(body["minutes"] ?? 4),
-          formatId: await decideFormat(body["format"], reply.format, text),
+          formatId: await decideFormat(body["format"], reply.format, text, attachments.map((a) => a.name)),
           ...(typeof body["profile"] === "string" ? { profileId: body["profile"] } : {}),
           ...(sources === undefined ? {} : { sources }),
           ...(threadId === undefined ? {} : { threadId }),

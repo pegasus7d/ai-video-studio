@@ -28,6 +28,12 @@ linkRunArtifact(db, "run_t", row("landmarks", "mediapipe/tasks", { tracksPath, .
 linkRunArtifact(db, "run_t", row("matte", "mediapipe/selfie",
   { maskPath: "/m.mkv", coverage: [0.2, 0.4, 0, 0, 0], ...measured }), true);
 
+const cameraPath = join(dir, "c.json");
+const locked = (tMs: number) => ({ tMs, status: "measured", anchorMs: 0, anchorToFrame: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] });
+writeFileSync(cameraPath, JSON.stringify({ fps: 10, width: 720, height: 405, frames: [locked(0), locked(100), locked(200),
+  { tMs: 300, status: "unresolved", reason: "matches do not fit one plane (parallax?): 0.31 on it" }, locked(400)] }));
+linkRunArtifact(db, "run_t", row("camera", "opencv/planar", { cameraPath, ...measured, measured: 4 }), false);
+
 const ctx = (over: Partial<ToolContext> = {}): ToolContext =>
   ({ caller: "test", busy: () => false, budget: budgetOf(1), dbPath, ...over });
 
@@ -38,6 +44,14 @@ describe("read_tracks", () => {
     const clip = (res.value as { clips: Array<Record<string, unknown>> }).clips[0]!;
     expect(clip["hands"]).toMatchObject({ provider: "mediapipe/tasks", measured: 0.4, spans: [{ fromMs: 0, toMs: 200 }] });
     expect(clip["matte"]).toMatchObject({ provider: "mediapipe/selfie", measured: 0.4, meanCoverage: 0.3 });
+  });
+
+  test("says how much of the clip the camera was locked, and where and why it was lost (S14)", async () => {
+    const res = await runTool(readTracks as never, { run: "run_t" } as never, ctx());
+    if (!res.ok) throw new Error(res.detail);
+    const clip = (res.value as { clips: Array<Record<string, unknown>> }).clips[0]!;
+    expect(clip["camera"]).toEqual({ provider: "opencv/planar", locked: 0.8,
+      lost: [{ fromMs: 300, toMs: 400, reason: "matches do not fit one plane (parallax?): 0.31 on it" }] });
   });
 
   test("an analysis that never ran is named, never silently absent", async () => {

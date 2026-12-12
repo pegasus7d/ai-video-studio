@@ -41,7 +41,7 @@ export default defineTool({
       kind: "generate",
       topic,
       profileId: animated ? "fast-animated" : "hybrid-fast",
-      formatId: "long",
+      formatId: "auto",
       ...(minutes === undefined ? {} : { minutes }),
       ...(images === undefined ? {} : { images }),
       ...(sources === undefined ? {} : { sources }),
