@@ -2,7 +2,7 @@ import { dirname, join, resolve } from "node:path";
 import { z } from "zod";
 import { createDb } from "@core/db/client.ts";
 import { artifactsUsedBy, latestRun } from "@core/manifest.ts";
-import { timelineFromArtifact } from "@core/timeline-read.ts";
+import { filmFromArtifact, timelineFromArtifact } from "@core/timeline-read.ts";
 import { defineTool, MANIFEST } from "@core/tool.ts";
 import { lookSheets } from "@shared/pixel-check/look.ts";
 
@@ -41,7 +41,7 @@ export default defineTool({
       throw new Error(`run ${runId}: no compose artifact — it never reached a timeline`);
     }
     const artifacts = resolve(dirname(dbPath));
-    const { sheets, boxes } = await lookSheets(timeline, {
+    const { sheets, boxes } = await lookSheets(filmFromArtifact(compose?.out as never) ?? timeline, {
       dir: join(artifacts, "look", runId), assetBase: `file://${artifacts}`,
     });
     return { runId, sheets, boxes: [...boxes] };

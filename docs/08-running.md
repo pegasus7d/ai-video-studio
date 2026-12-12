@@ -112,9 +112,22 @@ its expectation from the Timeline before reading the file, and always lists
 A render refused a film it cannot draw rather than flattening it (ADR 0017). The
 Timeline is v2 and asks for something the renderer lacks — `elements`, `transitions`,
 `captionMotion`, `audioTrim`, `video` or `blocks`. Route `render:` to
-`browser/hyperframes` (it draws the first four); `video` and `blocks` have no renderer
-yet (plan 07 S6, S5). A reader of a recorded film (`avs check-film`, the editor) says the
-same thing, because it reads v1 and will not read a richer film with its layers lost.
+`browser/hyperframes` (it draws all but `video`, which waits on plan 07 S6). A reader of
+a recorded film (`avs check-film`, the editor) says the same thing, because it reads v1
+and will not read a richer film with its layers lost — except blocks laid over a film,
+which it reads past to the base track; `check_film --source pixels` and `look_film`
+draw the whole film, blocks included.
+
+### Motion graphics: blocks
+
+```bash
+avs tool find_block --json '{"query":"name a person"}'     # ≤ 5 blocks, each variable with its role, range, default
+bun run blocks:check                                     # the gate; ~6 s a block in Chrome (`--static` skips Chrome)
+bun run scripts/experiments/motion.ts                    # the `motion` corpus: 10 briefs, ~10 min
+```
+
+A block is `compositions/blocks/<id>/block.yaml` + `block.html` (ADR 0022). Editing
+one changes the render key of every film that draws it, and only those.
 
 ### It looks hung
 
@@ -150,5 +163,5 @@ bun run check
 ```
 
 typecheck · eslint · dependency-cruiser boundaries · conventions · registry · provider
-docs · migrations · tests. Green is the only definition of done, and narrowing the check
+docs · agent packs (with their 12 kB budget) · blocks (in Chrome) · migrations · tests. Green is the only definition of done, and narrowing the check
 to make it pass is not a fix.

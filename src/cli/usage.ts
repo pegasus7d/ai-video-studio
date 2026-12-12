@@ -14,6 +14,7 @@ avs tool <name> [--json '<args>']   call a director tool by hand, e.g.
            check_film '{"source":"pixels"}'   audit what the page draws, in Chrome
            verify_render '{}'                 does the file match its Timeline
            look_film '{}'                     contact sheets + where the text is drawn
+           find_block '{"query":"a name"}'    motion-graphics blocks, with what each lets you fill
 avs diff-prompts --run <idA> --against <idB>
 avs redo <stage> --from-run <id> [--set providers.<id>.<key>=<value> ...]
 
