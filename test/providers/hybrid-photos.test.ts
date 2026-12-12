@@ -56,3 +56,68 @@ describe("hybrid/photo-or-generate with no photos", () => {
     );
   });
 });
+
+/**
+ * The person attached images to the message (run_mxkcsqwb): five rocket photos,
+ * then "0 from photos, 10 generated (embedding)" and seventeen minutes of FLUX,
+ * because every beat scored under the 0.62 cosine floor. Attached images are not
+ * candidates to be judged; they are the film. `useAll` is set by the brief when
+ * the run has them.
+ */
+describe("hybrid/photo-or-generate with attached images (useAll)", async () => {
+  const { mkdtempSync, writeFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const dir = mkdtempSync(join(tmpdir(), "avs-attached-"));
+  for (const n of ["e.png", "a.png", "c.jpg", "b.png", "d.webp"]) writeFileSync(join(dir, n), "x");
+
+  const runWith = async (beats: number, extra: Record<string, unknown> = {}) => {
+    const notes: string[] = [];
+    const generated: string[] = [];
+    let assign: Record<string, string[]> = {};
+    const fake = (id: string, sink?: string[]) => ({
+      meta: { id },
+      params: { parse: (p: unknown) => p },
+      async *run(units: Array<{ unitId: string }>, sub: { assign?: Record<string, string[]> }) {
+        if (sub.assign !== undefined) assign = sub.assign;
+        for (const u of units) { sink?.push(u.unitId); yield { unitId: u.unitId, ok: true, paths: [] }; }
+      },
+    });
+    const ctx = {
+      providersFor: () => [fake("local/folder"), fake("mlx/flux2-klein", generated)],
+      paramsFor: () => ({}),
+      report: (_unit: string, message: string) => notes.push(message),
+      signal: new AbortController().signal,
+    };
+    const units = Array.from({ length: beats }, (_, i) => ({
+      unitId: `image-${String(i).padStart(4, "0")}`, input: { prompt: "a rocket on the pad" },
+    }));
+    // Lexical, so the test needs no Ollama: ordering by meaning is spread-images' test.
+    const params = hybrid.params.parse({ dir, match: "lexical", useAll: true, ...extra });
+    const results = [];
+    for await (const r of hybrid.run(units as never, params, ctx as never)) results.push(r);
+    return { notes, generated, assign, results };
+  };
+
+  test("10 beats, 5 images: every image used, none generated, and the log says so", async () => {
+    const { notes, generated, assign, results } = await runWith(10);
+    expect(results).toHaveLength(10);
+    expect(generated).toEqual([]);
+    expect(Object.keys(assign)).toHaveLength(10);
+    const files = new Set(Object.values(assign).flat().map((p) => p.split("/").at(-1)));
+    expect([...files].sort()).toEqual(["a.png", "b.png", "c.jpg", "d.webp", "e.png"]);
+    expect(notes).toContain("using your 5 images, generating 0");
+  });
+
+  test("3 beats, 5 images: still all five, several to a beat", async () => {
+    const { generated, assign } = await runWith(3);
+    expect(generated).toEqual([]);
+    expect(Object.values(assign).flat()).toHaveLength(5);
+  });
+
+  test("asked for more images than attached: only the difference is generated", async () => {
+    const { notes, generated } = await runWith(8, { generate: 3 });
+    expect(generated).toHaveLength(3);
+    expect(notes).toContain("using your 5 images, generating 3");
+  });
+});

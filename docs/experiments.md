@@ -1016,3 +1016,37 @@ slice reads it that the matte does not already give.
 | — | depth, re-measured | `python/depth-anything-v2-small` 1.0.0 | criterion (2) with a real person matte | the depth row above | **pending — only when a reader exists** | — | the same lock line, then `sidecars/.venv/bin/python -I scripts/experiments/camera_depth_spike.py` (writes `evals/camera/depth-spike.json`). **Gate:** the four criteria above. **Decides:** routing `depth` in `profiles/track.yaml` |
 | — | the owner's first VFX film, re-rendered (V1–V3) | `mediapipe/tasks` + `mediapipe/selfie` (frozen) → bake → `browser/hyperframes` 2.2.0 | the effect on the clip's own rectangle; every hand pushes; footage `fit: blur` | `run_mxkcbh7q` (`render-0000-c63864a121bc.mp4`): stars over the whole 9:16 canvas, bars included; the scatter at canvas y ≈ 0.15 — in the top bar — because the hands (clip y ≈ 0.15) were drawn in canvas fractions; one hand of three pushing; black bars | **pending — batch eval** | — | on main, in `~/Lab/ai-video-studio`: the lock line, then `bun run src/cli/index.ts redo compose --from-run run_mxkcbh7q` (re-composes against the frozen analysis, renders after), and look at 1.2 s and 2.5 s: stars only on the footage band, holes round each waving hand, a blurred fill where the bars were. Exact, no model: the positions are tested in `test/stages/compose-effects-fit.test.ts`, the fill in Chrome in `test/providers/browser-footage.test.ts`. **Decides:** nothing switches; it is the look the tests stand for |
 | — | the same clip with no format named (V4) | — | a footage film takes its first clip's shape | `run_mxkb5yue`: 16:9 clip on a 9:16 short | **pending — batch eval** | — | the lock line, then `bun run src/cli/index.ts run fixtures/vfx-wave --profile track --project samples` (no `--format`): the run line must say `format=long` and the film be 1920×1080. Exact, tested in `test/shared/footage-format.test.ts`. **Decides:** nothing switches |
+
+## Do attached images make the film, with nothing generated? (supplied images, owner's flow)
+
+The owner's flow: "I upload my images and ask for an animated video with them — image
+generation should mostly not be needed." run_mxkcsqwb (thread thr_mxkcsqt4rvj5): five
+images sent with "make a 1 minute animated video about how a rocket reaches orbit using
+these images". The script saw them; `hybrid/photo-or-generate` (embedding, floor 0.62)
+logged **`0 from photos, 10 generated (embedding)`** and spent ~17 min on FLUX. The topic
+was **"how a rocket reaches orbit using"**.
+
+Also found while fixing it: since fdb5d27 dropped `dir:` from the general profiles,
+`withFixtureImages` rewrote nothing on the router (it only rewrote keys already present),
+so on main an attached image never reached it at all — every beat generated, logged as
+`no photos attached`. Fixed at the cause (`fixture-assets.ts`: a photo router always
+gets `dir`), tested in `test/cli/fixture-assets.test.ts`.
+
+What changed (all code + tests, no model run):
+- attached images are the film: the brief sets `useAll` (and `generate` = images asked
+  for minus attached) on the router; `spreadImages` gives every image to the beats in
+  order — held across neighbouring beats when there are fewer images, several to a
+  beat (`morePaths`, one shot each, same narration and captions) when there are more;
+  embeddings only order them (`orderBySimilarity`), never reject one; FLUX runs only for
+  the asked-for extras (`hybrid/photo-or-generate` 1.3.0, `local/folder` 1.1.0);
+- the reply and the image stage's note say `using your 5 images, generating 0`;
+- attachment phrases ("using these images", "with the photos I uploaded", "from my
+  images") are stripped from the topic (`test/shared/attached-topic.test.ts`);
+- a picture held across beats never plays its last move backwards (seeds 2k/2k+1 were
+  mirror moves); other films keep their exact moves (the `ir-compat` hash is unchanged).
+
+| date | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|
+| 2026-12-12 | unit tests: 5 images / 10 beats, 5 / 3, 5 attached + 8 asked | 0 photos, 10 generated (run_mxkcsqwb log) | all 5 used, **0 generated**; 5 over 3 beats; 3 generated when 8 asked (`test/providers/hybrid-photos.test.ts`) | kept | the real run below |
+| — | the same request, end to end | 0 / 10, ~17 min of FLUX, topic "…using" | **pending — batch eval**: `mkdir -p /tmp/rocket/images && cp ~/Lab/ai-video-studio/runs/run_mxkcsqwb/fixture/images/* /tmp/rocket/images/ && printf 'how a rocket reaches orbit' > /tmp/rocket/topic.txt && L bun run src/cli/index.ts run /tmp/rocket --profile fast-animated --format long --minutes 1`, then `grep -E 'using your\|generating\|mlx' runs/<id>/run.log` and `avs timeline <id>` | — | gate: log says `using your 5 images, generating 0`, no `mlx/flux2-klein` unit, image stage seconds not minutes; by eye: every image appears, held ones move differently, captions still on the words |
+| — | the chat path, same five images | as above | **pending — batch eval**: in the UI, attach the five and send the run_mxkcsqwb sentence | — | gate: reply reads `making "how a rocket reaches orbit" · … · using your 5 images, generating 0` |

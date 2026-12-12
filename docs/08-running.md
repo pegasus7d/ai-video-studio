@@ -68,7 +68,9 @@ them in the chat, which lands them there) and every photo or reference directory
 profile points at them, for `avs redo` too. The general profiles (`hybrid`,
 `hybrid-fast`, `vertical`, `fast-animated`, `character`, `supplied`) name no folder of
 their own; with nothing attached, a hybrid film generates every image and its log says
-`no photos attached to this run`. Only `spiderman` keeps a fixed folder,
+`no photos attached to this run`. With images attached, every one is used and nothing is
+generated (`using your 5 images, generating 0`) unless `--images` asks for more than were
+attached — then only the difference is. Only `spiderman` keeps a fixed folder,
 `fixtures/spiderman/images/` (its profile's comments show both routes).
 
 Generated pictures carry no lettering. `mlx/flux2-klein` strips words that ask for it
