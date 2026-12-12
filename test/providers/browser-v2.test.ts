@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { toCompositionV2 } from "@shared/composition/v2.ts";
 import { openComposition, findChrome } from "@shared/browser-page.ts";
 import { solidPng } from "@shared/png.ts";
 import { v2Film } from "../fixtures/v2-film.ts";
+import { vendorRuntime } from "@shared/composition/stage.ts";
 
 /**
  * IR v2 in a real browser (ADR 0017, ADR 0018): what the composition claims, measured
@@ -19,8 +20,7 @@ const open = async (transition = "crossfade") => {
   const dir = mkdtempSync(join(tmpdir(), "avs-v2-"));
   writeFileSync(join(dir, "a.png"), solidPng(32, 32, { r: 255, g: 0, b: 0 }));
   writeFileSync(join(dir, "b.png"), solidPng(32, 32, { r: 0, g: 0, b: 255 }));
-  mkdirSync(join(dir, "vendor"), { recursive: true });
-  copyFileSync(join(process.cwd(), "node_modules", "gsap", "dist", "gsap.min.js"), join(dir, "vendor", "gsap.min.js"));
+  vendorRuntime(dir);
   const page = join(dir, "index.html");
   writeFileSync(page, toCompositionV2(v2Film({ transition }), { assetBase: `file://${dir}` }));
   return openComposition({ url: `file://${page}`, width: 320, height: 180 });

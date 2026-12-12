@@ -25,8 +25,8 @@
     q(".tc-title").style.fontSize = p.size + "cqmin";
     // In and out are fixed; only the hold stretches, and a short mount compresses both.
     var k = Math.min(1, dur / 1.75), out = Math.max(s.in + 1.2 * k, at + dur - 0.55 * k);
-    tl.fromTo(q(".tc-kicker"), { opacity: 0, y: "2.2cqh" }, { opacity: 0.72, y: "0cqh", duration: 0.5 * k, ease: "power2.out" }, s.in);
-    tl.fromTo(q(".tc-title"), { opacity: 0, y: "3.2cqh" }, { opacity: 1, y: "0cqh", duration: 0.72 * k, ease: "power3.out" }, s.in + 0.28 * k);
-    tl.to(q(".tc-lockup"), { opacity: 0, y: "-2cqh", duration: 0.55 * k, ease: "power2.in" }, out);
+    tl.fromTo(q(".tc-kicker"), { opacity: 0, y: "2.2cqh" }, { opacity: 0.72, y: "0cqh", duration: 0.5 * k, ease: "outCubic" }, s.in);
+    tl.fromTo(q(".tc-title"), { opacity: 0, y: "3.2cqh" }, { opacity: 1, y: "0cqh", duration: 0.72 * k, ease: "outQuart" }, s.in + 0.28 * k);
+    tl.to(q(".tc-lockup"), { opacity: 0, y: "-2cqh", duration: 0.55 * k, ease: "inCubic" }, out);
   };
 </script>

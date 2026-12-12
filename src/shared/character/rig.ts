@@ -13,8 +13,8 @@ import { GESTURES } from "@core/timeline-character.ts";
  * drawing, so a gesture naming a part the SVG lacks fails here, by name, and never
  * as a limb that silently stays still in a render.
  *
- * No bone math: rigid parts nested in groups are a skeleton already, and GSAP's
- * `svgOrigin` rotates each about its pivot. pose-animator's skinning (§9) answers a
+ * No bone math: rigid parts nested in groups are a skeleton already, and a CSS
+ * `rotate` about a view-box `transform-origin` turns each about its pivot. pose-animator's skinning (§9) answers a
  * question this rig does not ask — mesh deformation — so nothing was taken from it.
  */
 const angles = z.record(z.string(), z.number().min(-360).max(360));

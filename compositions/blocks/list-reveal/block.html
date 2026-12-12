@@ -34,10 +34,10 @@
     // The whole list must be up with a second to read it before the end.
     var gap = Math.min(p.stagger, Math.max(0.1, (dur - 1.6) / Math.max(1, rows.length)));
     var out = Math.max(s.in + 0.5 + rows.length * gap, at + dur - 0.45);
-    tl.fromTo(q(".lr-head"), { opacity: 0, y: "2cqh" }, { opacity: 1, y: "0cqh", duration: 0.45, ease: "power3.out" }, s.in);
+    tl.fromTo(q(".lr-head"), { opacity: 0, y: "2cqh" }, { opacity: 1, y: "0cqh", duration: 0.45, ease: "outQuart" }, s.in);
     rows.forEach(function (li, i) {
-      tl.fromTo(li, { opacity: 0, y: "2.4cqh" }, { opacity: 1, y: "0cqh", duration: 0.45, ease: "power3.out" }, s.in + 0.25 + i * gap);
+      tl.fromTo(li, { opacity: 0, y: "2.4cqh" }, { opacity: 1, y: "0cqh", duration: 0.45, ease: "outQuart" }, s.in + 0.25 + i * gap);
     });
-    tl.to(q(".lr-col"), { opacity: 0, duration: 0.4, ease: "power2.in" }, out);
+    tl.to(q(".lr-col"), { opacity: 0, duration: 0.4, ease: "inCubic" }, out);
   };
 </script>

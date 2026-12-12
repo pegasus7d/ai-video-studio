@@ -194,7 +194,7 @@ years".
 | `matte` | `sam2/tiny` | python | 4.5 GB | **yes** | 0.8 | 1.1.0 |
 | `compose` | *(pure stage — no provider)* | — | — | — | — | — |
 | `depth` | `python/depth-anything-v2-small` | python | 2.2 GB | **yes** | 0.5 | 1.0.0 |
-| `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 2.3.0 |
+| `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 2.4.0 |
 | `render` | `ffmpeg/kenburns` | ffmpeg | 0.5 GB | no | 0.7 | 1.3.0 |
 | `render` | `mock/render` | mock | — | no | 0.1 | 1.1.0 |
 | `shots` | `ffmpeg/scene` | ffmpeg | — | no | 0.5 | 1.0.0 |

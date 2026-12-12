@@ -36,6 +36,6 @@
     var state = { f0: -1 };
     Object.defineProperty(state, "f", { get: function () { return state.f0; }, set: function (v) { state.f0 = v; draw(Math.round(v)); } });
     var last = Math.max(0, frames.length - 1);
-    tl.fromTo(state, { f: 0 }, { f: last, duration: last / ((b && b.fps) || 30), ease: "none", immediateRender: false }, at);
+    tl.fromTo(state, { f: 0 }, { f: last, duration: last / ((b && b.fps) || 30), ease: "linear" }, at);
   };
 </script>

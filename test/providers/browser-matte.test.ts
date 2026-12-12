@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { TimelineV2 } from "@core/timeline.ts";
@@ -8,6 +8,7 @@ import { toCompositionV2 } from "@shared/composition/v2.ts";
 import { findChrome, openComposition } from "@shared/browser-page.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
 import { extractFootage, withFootage } from "@shared/footage.ts";
+import { vendorRuntime } from "@shared/composition/stage.ts";
 
 /**
  * The matte sandwich (plan 07 §4.7, S13, ADR 0025): footage, the effect's `behind`
@@ -56,8 +57,7 @@ async function render(person: "white" | "black", layers: Array<"behind" | "front
     "-f", "lavfi", "-i", src, ...codec, join(dir, out)]);
   await lavfi("color=red:s=320x180:r=30:d=1", "clip.mp4", ["-c:v", "libx264", "-pix_fmt", "yuv420p"]);
   await lavfi(`color=${person}:s=160x90:r=10:d=1`, "matte.mkv", ["-c:v", "ffv1", "-pix_fmt", "gray"]);
-  mkdirSync(join(dir, "vendor"));
-  copyFileSync(join(process.cwd(), "node_modules", "gsap", "dist", "gsap.min.js"), join(dir, "vendor", "gsap.min.js"));
+  vendorRuntime(dir);
   const t = film(layers);
   writeFileSync(join(dir, "index.html"), toCompositionV2(t, { assetBase: `file://${dir}` }));
   const footage = await extractFootage(t, (id) => join(dir, t.assets[id]!), join(dir, "frames"), 1);

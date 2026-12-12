@@ -10,4 +10,4 @@ variables:
   targetX: { role: layout, type: number, min: 0, max: 1, default: 0.5 }
   targetY: { role: layout, type: number, min: 0, max: 1, default: 0.5 }
   scale: { role: layout, type: number, min: 1, max: 3, default: 1.8 }
-origin: "Ours. The motion follows HyperFrames' product-demo guidance (establish, isolate at 1.6-2x, return; camera moves 0.4-0.6 s then holds) from ~/Lab/refs/reports/hyperframes.md §B; no code copied."
+origin: "Ours. The motion follows HyperFrames' product-demo guidance (establish, isolate at 1.6-2x, return; camera moves 0.4-0.6 s then holds) from ~/Lab/refs/reports/hyperframes.md §B; no code copied. Motion re-expressed for the page timeline over anime.js (ADR 0027)."

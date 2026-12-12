@@ -8,6 +8,7 @@ import { captionTweens, elementTweens, shotTweens, type Placed, type ShotPlan } 
 import { characterMarkup } from "@shared/composition/v2-character.ts";
 import { blockHead, blockMarkup, blockMounts, blocksFor, paramsOf } from "@shared/composition/v2-blocks.ts";
 import { bakedFor, tracksReader } from "@shared/composition/v2-bake.ts";
+import { RUNTIME_SCRIPTS } from "@shared/composition/runtime.ts";
 
 /**
  * Timeline v2 as a HyperFrames composition (ADR 0017, ADR 0018).
@@ -18,7 +19,7 @@ import { bakedFor, tracksReader } from "@shared/composition/v2-bake.ts";
  *
  * DOM ids are generated (`s0`, `e3`) and the IR's ids ride along escaped in
  * `data-shot` / `data-el`: an id is model-reachable text, and a quote in one would
- * otherwise break out of an attribute or a GSAP selector.
+ * otherwise break out of an attribute or a selector.
  *
  * A v2 that needs nothing new never comes here — the renderer draws it as the v1 it
  * is, so a still film is the same HTML whichever version carried it.
@@ -96,7 +97,7 @@ export function toCompositionV2(t: TimelineV2, opts: CompositionOptions): string
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=${width}, height=${height}" />
-    <script src="vendor/gsap.min.js"></script>
+    ${RUNTIME_SCRIPTS}
     <style>
       body { margin: 0; background: #000; }
       #root { position: relative; width: ${width}px; height: ${height}px; overflow: hidden; }
@@ -133,7 +134,7 @@ export function toCompositionV2(t: TimelineV2, opts: CompositionOptions): string
     </div>
     <script>
       window.__timelines = window.__timelines || {};
-      const timeline = gsap.timeline({ paused: true });${shotTweens(plans)}${elementTweens(placed, t.canvas)}${captionTweens(lines, style)}${blockMounts(placed, blocks, (e, b, ms) =>
+      const timeline = window.__timeline();${shotTweens(plans)}${elementTweens(placed, t.canvas)}${captionTweens(lines, style)}${blockMounts(placed, blocks, (e, b, ms) =>
         bakedFor(e, b, paramsOf(e, b), ms, t.canvas.fps, tracksReader(opts.assetBase, t.assets)))}
       window.__timelines.main = timeline;
     </script>

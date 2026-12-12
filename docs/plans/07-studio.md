@@ -713,7 +713,8 @@ recommendation, the row says so and why.
 
 From the report's "License traps" section. The first two are **already in the tree**.
 
-1. **GSAP — a custom licence, not open source, and a runtime dependency today.**
+1. **Decided 2026-12-12 — replaced by anime.js (MIT), ADR 0027, branch `look`.** As first written:
+   **GSAP — a custom licence, not open source, and a runtime dependency today.**
    `gsap ^3.15.1` is in `package.json` and is copied into every composition by
    `browser-hyperframes.ts`. The report did not read the licence text ("no charge",
    not OSI). *Decide before S5*, because S5 and S8 multiply the code that depends on

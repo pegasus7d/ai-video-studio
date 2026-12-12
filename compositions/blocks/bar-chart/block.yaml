@@ -11,4 +11,4 @@ variables:
   labels: { role: content, type: text, maxLength: 120, default: "1921|1922|1924|1953" }
   unit: { role: content, type: text, maxLength: 6, default: "" }
   accent: { role: style, type: color, default: "#7bd389" }
-origin: "HyperFrames registry/components/animated-bar-chart @ e10d4a3 (Apache-2.0). Kept: bars grow from the baseline on the paused timeline. Changed: our mount() contract, bars and labels from params, values written above, staggered growth, no line overlay, no CDN GSAP."
+origin: "HyperFrames registry/components/animated-bar-chart @ e10d4a3 (Apache-2.0). Kept: bars grow from the baseline on the paused timeline. Changed: our mount() contract, bars and labels from params, values written above, staggered growth, no line overlay, GSAP replaced by the page timeline over anime.js (ADR 0027)."

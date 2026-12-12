@@ -1,15 +1,16 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parse } from "yaml";
 import { findChrome, openComposition, type CompositionPage } from "@shared/browser-page.ts";
 import { landed, zoomView } from "@shared/demo-zoom.ts";
+import { RUNTIME_SCRIPTS, vendorRuntime } from "@shared/composition/stage.ts";
 
 /**
  * The demo blocks, drawn by Chrome (plan 07 S8 golden): at the zoom's hold the
  * clicked point is within 2 % of the centre of the frame, and the cursor's tip is
- * on it at the click. Measured from the page's own layout after GSAP has moved it,
+ * on it at the click. Measured from the page's own layout after the timeline has moved it,
  * so the block's arithmetic is held to `demo-zoom.ts`, which the rules read.
  *
  * S5's builder is not on this branch, so the page is built here the way S5 builds it
@@ -38,12 +39,12 @@ function page(dir: string, blocks: Mounted[], tracks: Record<string, string>): s
   const mounts = blocks.map((b) => `window.__blocks["${b.blockId}"](timeline, document.getElementById("${b.id}i"), ` +
     `${JSON.stringify({ ...defaults(b.blockId), ...b.params })}, ${b.at}, ${b.dur}, ${JSON.stringify(b.sync)});`).join("\n");
   const file = join(dir, "index.html");
-  writeFileSync(file, `<!doctype html><html><head><script src="vendor/gsap.min.js"></script>
+  writeFileSync(file, `<!doctype html><html><head>${RUNTIME_SCRIPTS}
 <style>body{margin:0} #root{position:relative;width:${W}px;height:${H}px;overflow:hidden}
 .el{position:absolute;inset:0;overflow:hidden}.in{position:absolute;inset:0}</style>
 ${used.map((id) => html(id).replace(/<template>[\s\S]*<\/template>/u, "")).join("\n")}</head>
 <body><div id="root">${els}</div><script>
-window.__timelines = window.__timelines || {}; const timeline = gsap.timeline({ paused: true });
+window.__timelines = window.__timelines || {}; const timeline = window.__timeline();
 ${mounts}
 window.__timelines.main = timeline;</script></body></html>`);
   return file;
@@ -57,8 +58,7 @@ let browser: CompositionPage;
 beforeAll(async () => {
   if (chrome === undefined) return;
   dir = mkdtempSync(join(tmpdir(), "avs-demo-blocks-"));
-  mkdirSync(join(dir, "vendor"));
-  copyFileSync(join("node_modules", "gsap", "dist", "gsap.min.js"), join(dir, "vendor", "gsap.min.js"));
+  vendorRuntime(dir);
   writeFileSync(join(dir, "screen.svg"), `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">` +
     `<rect width="100%" height="100%" fill="#f4f5f7"/><rect x="40" y="30" width="300" height="40" fill="#cfd4dc"/></svg>`);
   const file = page(dir, [

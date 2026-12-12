@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { TimelineV1 } from "@core/timeline.ts";
 import { toComposition } from "@shared/composition.ts";
 import { openComposition, findChrome } from "@shared/browser-page.ts";
 import { solidPng } from "@shared/png.ts";
+import { vendorRuntime } from "@shared/composition/stage.ts";
 
 /**
  * The browser renderer, against a real browser, on the two things that cannot be
@@ -32,11 +33,9 @@ const fixture = (): { url: string; width: number; height: number } => {
   const dir = mkdtempSync(join(tmpdir(), "avs-browser-"));
   writeFileSync(join(dir, "a.png"), solidPng(64, 64, { r: 255, g: 0, b: 0 }));
   // Vendored, exactly as the provider does it. The first run of this file proved
-  // the guard works: with no gsap the timeline never registers, and openComposition
+  // the guard works: with no runtime the timeline never registers, and openComposition
   // refuses rather than rendering the same first frame a thousand times.
-  mkdirSync(join(dir, "vendor"), { recursive: true });
-  copyFileSync(join(process.cwd(), "node_modules", "gsap", "dist", "gsap.min.js"),
-    join(dir, "vendor", "gsap.min.js"));
+  vendorRuntime(dir);
   const timeline = TimelineV1.parse({
     version: 1,
     canvas: { width: 400, height: 200, fps: 10 },

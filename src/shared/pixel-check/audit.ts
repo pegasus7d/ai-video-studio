@@ -56,7 +56,7 @@ const MEASURE = `(() => {
   return { drawn: pictured || units.length > 0, units };
 })()`;
 
-/** Hide one unit, then put back exactly the inline visibility GSAP had set on it. */
+/** Hide one unit, then put back exactly the inline visibility the timeline had set on it. */
 const hide = (i: number, on: boolean): string => `(() => {
   const el = document.querySelector('[data-avs-unit="${i}"]');
   if (el === null) return;
