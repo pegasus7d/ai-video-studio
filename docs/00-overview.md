@@ -14,7 +14,9 @@ Genres it targets: history explainers, mythology, true crime, documentary narrat
 
 **Cinematic generative video.** A 22B video model does not fit in 16 GB, and no
 quantization, offloading, or language choice changes that arithmetic. See
-`adr/0014-scope-no-generative-video.md`.
+`adr/0014-scope-no-generative-video.md`. What it does do, since ADR 0027, is
+image-to-video on a beat's own still — a 5B model, a few seconds a shot, the
+opening shot by default — never a film generated from text.
 
 This is not a limitation we work around — it is a genre fit. Story channels are stills with
 slow pans over narration. That *is* the convention. The viewer is not waiting for camera

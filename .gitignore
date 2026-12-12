@@ -20,6 +20,7 @@ out/
 
 # model caches
 .cache/
+models/
 *.safetensors
 
 # os / editor

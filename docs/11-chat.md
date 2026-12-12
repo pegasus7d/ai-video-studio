@@ -91,6 +91,8 @@ The whole brief is read from the one text box, deterministically, with no model
 |---|---|
 | `make a video about X` | topic X, stills, the caller's default length |
 | `make an **animated** video about X` | the browser renderer instead of ffmpeg |
+| `make a **fully animated** video about X` / `..., **animate everything**` / `... **with no animation**` / `... and **animate the opening**` | the animate level `all` / `all` / `off` / `hero` (ADR 0027); the clause is the brief's, not the topic's. The reply and the run card say the level and its estimated extra time |
+| `animate shot 3` / `don't animate shot 3` / `animate the opening` / `animate everything` / `no animation` (with a run) | `animate` ops, staged like any edit: one shot, the first shot, or every shot on or off; rendering them makes only the new clips |
 | `make a **10 second** reel about X` | 0.17 minutes; `reel` and `short` imply 30s |
 | `...**with three images**` | three beats, so three images |
 | `make a **YouTube Short** / **reel** / **tiktok** / **vertical** / **portrait** / **9:16** video / an **instagram story** about X` | format `short`, 1080×1920 |
