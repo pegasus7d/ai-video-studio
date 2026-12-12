@@ -51,7 +51,7 @@ export function ChatTurn({ turn }: { turn: Turn }) {
 
   const r = turn.reply;
   switch (r.kind) {
-    case "run": return <RunTurn runId={r.runId} topic={r.topic} />;
+    case "run": return <RunTurn runId={r.runId} topic={r.topic} shape={r.shape} />;
     // A director turn: streamed while it runs, replayed from its rows after a reload,
     // ending in its own answer, so the chat never re-fetches the thread to learn it.
     case "thinking": return <TurnStream turnId={r.turnId} runCard={(id) => <RunTurn runId={id} />} />;
@@ -114,7 +114,7 @@ export function shownStages<T extends { status: string; skipReason?: string | un
 }
 
 /** Live: subscribes to the run rather than snapshotting it. */
-function RunTurn({ runId, topic }: { runId: string; topic?: string | undefined }) {
+function RunTurn({ runId, topic, shape }: { runId: string; topic?: string | undefined; shape?: string | undefined }) {
   const run = useRun(runId);
   const frames = useFrames(runId, run?.status === "running");
   const image = run?.stages.find((s) => s.stage === "image");
@@ -125,6 +125,7 @@ function RunTurn({ runId, topic }: { runId: string; topic?: string | undefined }
       {topic !== undefined && (
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
           <Film className="h-3 w-3" /> making “{topic}”
+          {shape !== undefined && <span>· {shape} — say “make it {shape.startsWith("9:16") ? "landscape" : "vertical"}” to change</span>}
         </p>
       )}
       {run !== undefined && (
