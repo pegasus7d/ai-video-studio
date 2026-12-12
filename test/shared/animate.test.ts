@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { EditOp, foldLog } from "@core/edits.ts";
 import { Profile } from "@core/config/profile.schema.ts";
-import { animatedBeats, animateSaid, clipFit, fillArgs, MINUTES_PER_SHOT, motionPrompt } from "@shared/animate.ts";
+import { animatedBeats, animateSaid, CLIP_FRAMES, clipFit, clipSeconds, fillArgs, MINUTES_PER_SHOT, motionPrompt } from "@shared/animate.ts";
 
 /**
  * Image-to-video is controllable (owner decision): `off | hero | all`, hero the default —
@@ -53,9 +53,8 @@ describe("fitting the clip to its shot", () => {
   test("a clip at least as long as the shot plays at speed, trimmed", () => {
     expect(clipFit(6000, 5000)).toEqual({ rate: 1, durationMs: 5000 });
   });
-  test("a shorter clip is slowed to fill, no slower than a quarter", () => {
-    expect(clipFit(5000, 10_000)).toEqual({ rate: 0.5, durationMs: 10_000 });
-    expect(clipFit(2000, 20_000)).toEqual({ rate: 0.25, durationMs: 8000 });
+  test("a shorter clip plays at speed and ends; the still's camera move carries the rest (i2v #7)", () => {
+    expect(clipFit(4000, 10_000)).toEqual({ rate: 1, durationMs: 4000 });
   });
 
   test("ffmpeg trims a clip longer than the target", () => {
@@ -92,11 +91,27 @@ describe("saying what was chosen", () => {
   test("names the level and an estimated extra time", () => {
     expect(animateSaid("off")).toBe("animation off — stills with camera motion");
     expect(animateSaid("hero")).toMatch(/^animating the opening shot — about \+\d+ min \(estimate\)$/u);
-    // Measured: 442 s for a 49-frame (2.04 s) 480p clip, ~3.7 min a clip-second with load.
+    // Measured: 442 s for a 49-frame (2.04 s) 480p clip.
     expect(MINUTES_PER_SHOT).toBe(8);
     expect(animateSaid("hero")).toContain("+8 min");
     expect(animateSaid("all", 6)).toContain("+48 min");
     expect(animateSaid("all", 6)).toMatch(/^animating all 6 shots — about \+\d+ min \(estimate\)$/u);
     expect(animateSaid("all")).toMatch(/^animating every shot — about \+\d+ min a shot \(estimate\)$/u);
+  });
+});
+
+describe("what a clip costs (ADR 0029: measured 49 frames 442 s, 97 frames 1212 s)", () => {
+  test("is the measured time at the measured lengths, not linear in length", () => {
+    expect(clipSeconds(49)).toBe(442);
+    expect(clipSeconds(97)).toBe(1212);
+    expect(clipSeconds(97)).toBeGreaterThan(2 * clipSeconds(49));
+  });
+  test("interpolates between them, and never goes below the shortest measured clip", () => {
+    expect(clipSeconds(73)).toBe(827);
+    expect(clipSeconds(25)).toBe(442);
+  });
+  test("the default clip is 2 s: the estimate a shot is that clip's time, rounded up", () => {
+    expect(CLIP_FRAMES).toBe(49);
+    expect(MINUTES_PER_SHOT).toBe(Math.ceil(clipSeconds(CLIP_FRAMES) / 60));
   });
 });

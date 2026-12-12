@@ -71,8 +71,8 @@ describe("sdcpp/wan2.2-ti2v-5b-q4", () => {
     expect(provider.weights).toBeUndefined();
   });
 
-  test("is version 2 and leases 6 GB: the measured 5.0 GB peak at 480p with the tiny decoder, plus headroom", () => {
-    expect(provider.meta.version).toBe("2.0.0");
+  test("is version 2.1 and leases 6 GB: the measured 5.0 GB peak at 480p with the tiny decoder, plus headroom", () => {
+    expect(provider.meta.version).toBe("2.1.0");
     expect(provider.meta.ramGB).toBe(6);
   });
 
@@ -134,14 +134,20 @@ describe("sdcpp/wan2.2-ti2v-5b-q4", () => {
     expect(c!.get("--flash-attn")).toBe("auto");
   });
 
-  test("fills the model's 2 s clip to the shot exactly, and keeps what it cost", async () => {
+  test("plays the model's 2 s clip forward then back, ending on the still, and no longer — however long the shot", async () => {
     const [ok] = await run([unitOf("video-0000", 1920, 1080)]);
     if (ok?.ok !== true) throw new Error(JSON.stringify(ok));
     const clip = join(dir, "video-0000.mp4");
-    expect(ok.out).toMatchObject({ clipPath: clip, durationMs: 6300 });
+    // 49 frames at 24 fps = 2042 ms, twice; the shot asked for 6300 ms.
+    expect(ok.out).toMatchObject({ clipPath: clip, durationMs: 4084 });
     expect(ok.out.msPerFrame).toBeGreaterThan(0);
     expect(ok.paths).toEqual([clip]);
-    expect(await durationS(clip)).toBeCloseTo(6.3, 1);
+    expect(await durationS(clip)).toBeCloseTo(4.08, 1);
+  });
+
+  test("a clip is at most 73 frames (3 s): 97 cost 1212 s and broke the picture (i2v #7)", () => {
+    expect(provider.params.safeParse({ frames: 73 }).success).toBe(true);
+    expect(provider.params.safeParse({ frames: 97 }).success).toBe(false);
   });
 
   test("a failed clip fails its unit with sd-cli's own words, and the next still gets its try", async () => {

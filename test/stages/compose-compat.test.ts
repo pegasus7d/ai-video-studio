@@ -28,8 +28,11 @@ import { TimelineV1 } from "@core/timeline.ts";
  * never sit on one move for long"): compose 1.2.0 splits every shot over 4 s, so every
  * film's timeline changes, the demo's included (its 4.8–7.5 s shots are two moves each).
  * Was artifactId 60e958b9…, timeline b44511d0…. Not a v1 field change: still v1.
+ *
+ * compose 1.3.0 (ADR 0029: an i2v clip plays once, then the still's camera move) moved the
+ * artifactId again from 9cc2a18a…; the demo animates nothing, so its timeline is unchanged.
  */
-const DEMO_COMPOSE_ARTIFACT_ID = "9cc2a18ad209d4dc1b72f0c02ea133e1d6715c1680234def63f4cf1068e3e063";
+const DEMO_COMPOSE_ARTIFACT_ID = "6723750f02743233bf237f7c5414aac6edf3b3b9dba4ab635daaf1749d6053ee";
 const DEMO_TIMELINE_HASH = "0ba921d0376d589565d72d92cacb0e95cbdc80ebd889becc6598dab17ed6fdce";
 
 const dir = mkdtempSync(join(tmpdir(), "avs-compat-"));
