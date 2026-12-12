@@ -3,7 +3,9 @@ import type { TimelineV2 } from "@core/timeline.ts";
 import type { Element } from "@core/timeline-elements.ts";
 import { requirements, type Requirement } from "@core/timeline-upgrade.ts";
 import { escapeHtml, type CompositionOptions } from "@shared/composition.ts";
-import { CAPTION_BACKING, groupIntoLines, PILL_CSS, PILL_LINES, PILL_MAX_WORDS } from "@shared/composition/caption-lines.ts";
+import { CAPTION_BACKING, groupIntoLines } from "@shared/composition/caption-lines.ts";
+import { presetHtml } from "@shared/composition/caption-preset-html.ts";
+import { isPreset, placeCaptions } from "@shared/composition/caption-presets.ts";
 import { captionPx, captionZone } from "@shared/composition/caption-zone.ts";
 import { captionTweens, elementTweens, shotTweens, type Placed, type ShotPlan } from "@shared/composition/v2-motion.ts";
 import { characterMarkup } from "@shared/composition/v2-character.ts";
@@ -88,10 +90,14 @@ export function toCompositionV2(t: TimelineV2, opts: CompositionOptions): string
   const { placement, groupWords } = seg.captions;
   // A track that chose no style takes the kit's (brands/<id>.yaml).
   const style = seg.captions.style === "plain" && opts.brand !== undefined ? opts.brand.captions.style : seg.captions.style;
-  const lines = groupIntoLines(seg.captions.cues, style === "pill" ? { ...PILL_LINES, maxWords: Math.min(groupWords, PILL_MAX_WORDS) } : { maxWords: groupWords });
   // The column captions are centred in: 80% of the width, or the side a narrator is not on.
   const zone = captionZone(t.canvas, placement, seg.overlays);
-  const cues = lines.map((line, i) => `
+  // A preset (pop, pill, plate) needs the kit's face: laid out once, as libass burns it.
+  const kit = opts.brand;
+  const laid = kit !== undefined && isPreset(style) ? placeCaptions(seg.captions.cues, t.canvas, zone, kit, style) : undefined;
+  const preset = laid !== undefined && kit !== undefined && isPreset(style) ? presetHtml(laid, kit, style) : undefined;
+  const lines = laid?.groups ?? groupIntoLines(seg.captions.cues, { maxWords: groupWords });
+  const cues = preset?.cues ?? lines.map((line, i) => `
       <div id="cue-${i}" class="clip cue ${placement} ${style}" data-start="${secs(line.startMs)}"
            data-duration="${secs(line.endMs - line.startMs)}" data-track-index="2"
         ><span>${line.words.map((w, j) => `<b id="cue-${i}-w${j}">${escapeHtml(w.text)}</b>`).join(" ")}</span></div>`).join("");
@@ -130,7 +136,7 @@ export function toCompositionV2(t: TimelineV2, opts: CompositionOptions): string
                   font: 700 ${captionPx(t.canvas)}px ui-sans-serif, sans-serif; text-shadow: 0 2px 10px rgba(0,0,0,.9);
                   ${CAPTION_BACKING} }
       .cue b { display: inline-block; color: #fff; }
-      .cue.karaoke b { color: rgba(255,255,255,.55); }${PILL_CSS}
+      .cue.karaoke b { color: rgba(255,255,255,.55); }${preset?.css ?? ""}
     </style>${opts.brand === undefined ? "" : brandHead(opts.brand)}${blockHead(blocks, all)}
   </head>
   <body>
@@ -139,7 +145,7 @@ export function toCompositionV2(t: TimelineV2, opts: CompositionOptions): string
     </div>
     <script>
       window.__timelines = window.__timelines || {};
-      const timeline = window.__timeline();${FILL_SCRIPT}${shotTweens(plans)}${elementTweens(placed, t.canvas)}${captionTweens(lines, style, opts.brand?.colours.highlight)}${blockMounts(placed, blocks, (e, b, ms) =>
+      const timeline = window.__timeline();${FILL_SCRIPT}${shotTweens(plans)}${elementTweens(placed, t.canvas)}${preset === undefined ? captionTweens(lines, style === "plate" ? "plain" : style) : captionTweens(lines, "plain") + preset.tweens}${blockMounts(placed, blocks, (e, b, ms) =>
         bakedFor(e, b, paramsOf(e, b), ms, t.canvas.fps, tracksReader(opts.assetBase, t.assets)))}
       window.__timelines.main = timeline;
     </script>

@@ -45,13 +45,13 @@ export default defineProvider<"render", {
     // A headless Chrome holding one 1080p page. Measured at ~0.5 GB; it is not
     // heavy, but it is not free either, and the Governor's only input is this
     // number.
-    ramGB: 0.8, heavy: false, costPerUnit: 0, quality: 0.85, // 2.6.0: an image with parallax layers is drawn as two sliding layers (motion B). 2.5.0: pill captions in the kit's colours inside a Short's safe area; a picture of another shape is drawn whole over a blur of itself. 2.4.0: the page timeline is anime.js under our wrapper, not GSAP (ADR 0028); the brand kit (faces, colours) is in the page. 2.3.0: a baked effect that follows `camera` is carried
+    ramGB: 0.8, heavy: false, costPerUnit: 0, quality: 0.85, // 2.8.0: the pill runs ascender line to descender line, 0.12 em clear. 2.7.0: caption presets pop / pill / plate placed by the face's real advances, as libass burns them (caption-presets.ts); Shorts-sized type. 2.6.0: an image with parallax layers is drawn as two sliding layers (motion B). 2.5.0: pill captions in the kit's colours inside a Short's safe area; a picture of another shape is drawn whole over a blur of itself. 2.4.0: the page timeline is anime.js under our wrapper, not GSAP (ADR 0028); the brand kit (faces, colours) is in the page. 2.3.0: a baked effect that follows `camera` is carried
     // by the clip's camera path; a `blur` video is drawn over a blurred fill of its own frame (plan 07 S14). 2.2.0: captions on a dark plate, and beside a drawn narrator, never across it. 2.1.0: draws blocks (ADR 0022). 2.0.0: draws video elements from
     // frames ffmpeg extracts, never from Chrome's own seek (ADR 0023). 1.3.0: draws IR v2 — elements,
     // overlays, transitions, caption styles, trimmed audio (ADR 0017); a v1 is the same page. 1.2.0: captions are lines with the spoken word lit, and seams blur-swap
     // instead of cutting. 1.1.0: the composition's transform order, caption
     // timing and visibility were all wrong — the HTML had never been rendered.
-    version: "2.6.0",
+    version: "2.8.0",
   },
   params: z.strictObject({
     crf: z.number().int().min(0).max(51).default(23),

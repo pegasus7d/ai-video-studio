@@ -304,9 +304,28 @@ the brand kit's `--brand-*` variables; `brand-plate` with no label prints the ki
 `brands/<id>.yaml` holds a channel's name, five colours (`highlight`, `accent`, `paper`,
 `ink`, `muted`), three faces and its caption style; `brands/neutral.yaml` is the default.
 A profile names it: `browser/hyperframes: { brand: my-channel }`, and the same `brand` on
-`ffmpeg/kenburns`, which burns the kit's pill captions through libass (`captionMode` overrides it). Faces must be vendored
+`ffmpeg/kenburns`, which burns the kit's caption preset through libass (`captionMode` overrides it). Faces must be vendored
 in `compositions/fonts/` (OFL, licences and sources in its `README.md`). Editing a kit,
 a face or `compositions/runtime/timeline.js` changes every browser render's key.
+
+The kit's `captions.style` is `plain`, `karaoke` or one of three presets both renderers draw
+alike, from one layout made of the caption face's real glyph advances
+(`src/shared/composition/caption-presets.ts`): `pop` (the spoken word in the highlight at
+110 %, thick outline, no box), `pill` (a rounded pill of the highlight behind it, from the
+face's ascender line to its descender line with 0.12 em clear each side, so p, y and g sit
+inside it — both read from the glyph outlines; libass draws it as a `\p` vector shape) and `plate` (a dark translucent
+rounded plate behind the 2–4 word group, the spoken word in the highlight). Type is 5.5 %
+of a 9:16 frame's height, 4 % of a 16:9's.
+
+To see the three on real frames before choosing — seconds, ffmpeg only, no render:
+
+```bash
+bun run caption:preview                         # run_mxkhpf9a (auto bright/dark/mid) + run_mxkhw9gg@6,20,28
+bun run caption:preview run_x run_y@4,12 --clip run_y@3 --out artifacts/caption-preview
+```
+
+It writes `sheet-<preset>.png` (every frame, 2×3) and `clip-<preset>.mp4` (6 s) per preset.
+A run's captionless base film is rendered once (ultrafast, ~20 s) and cached beside them.
 
 ### It looks hung
 

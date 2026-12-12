@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parse } from "yaml";
 import { TimelineV1 } from "@core/timeline.ts";
-import { pillAss } from "@shared/ass.ts";
+import { presetAss } from "@shared/ass-presets.ts";
 import { loadBrand } from "@shared/brand.ts";
 import { toComposition } from "@shared/composition.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
@@ -36,14 +36,18 @@ const routed = [...new Set(readdirSync("profiles").filter((f) => f.endsWith(".ya
 const GROUPS: Record<string, () => string[][]> = {
   "browser/hyperframes": () => {
     const html = toComposition(film(1080, 1920), { assetBase: ".", brand: kit });
-    expect(html).toContain('class="clip cue pill"');
-    return [...html.matchAll(/<div id="cue-\d+" class="clip cue pill"[\s\S]*?<\/span><\/div>/gu)]
+    expect(html).toContain('class="clip cue preset pill"');
+    return [...html.matchAll(/<div id="cue-\d+" class="clip cue preset pill"[\s\S]*?<\/span><\/div>/gu)]
       .map((m) => [...m[0].matchAll(/<b [^>]*>([^<]*)<\/b>/gu)].map((b) => b[1] ?? ""));
   },
   "ffmpeg/kenburns": () => {
-    const ass = pillAss(words, { width: 1080, height: 1920 }, kit);
-    return ass.split("\n").filter((l) => l.startsWith("Dialogue: 0,"))
-      .map((l) => l.split(",").slice(9).join(",").replace(/\{[^}]*\}/gu, "").split(" "));
+    // One event per word (layer 1, pill text); a group's words share its start time.
+    const groups = new Map<string, string[]>();
+    for (const l of presetAss(words, { width: 1080, height: 1920 }, kit, "pill").split("\n").filter((x) => x.startsWith("Dialogue: 1,"))) {
+      const start = l.split(",")[1] ?? "";
+      groups.set(start, [...(groups.get(start) ?? []), l.split(",").slice(9).join(",").replace(/\{[^}]*\}/gu, "")]);
+    }
+    return [...groups.values()];
   },
 };
 
@@ -72,7 +76,7 @@ describe("pill captions on every render path", () => {
   withLibass("burned by ffmpeg: the spoken word sits on the kit's highlight, large, above a Short's bottom quarter", async () => {
     const dir = mkdtempSync(join(tmpdir(), "pill-ass-"));
     const ass = join(dir, "c.ass");
-    writeFileSync(ass, pillAss(words, { width: 360, height: 640 }, kit));
+    writeFileSync(ass, presetAss(words, { width: 360, height: 640 }, kit, "pill"));
     // 0.65 s: "from", the second word, is being said.
     const res = Bun.spawnSync([ff?.path ?? "ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=c=0x203040:s=360x640:d=1",
       "-vf", `subtitles=filename=${ass}`, "-ss", "0.65", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]);
@@ -85,7 +89,8 @@ describe("pill captions on every render path", () => {
     for (let i = 0; i < px.length; i += 3) {
       if (Math.abs(px[i]! - hr) < 12 && Math.abs(px[i + 1]! - hg) < 12 && Math.abs(px[i + 2]! - hb) < 12) lit.push(i / 3);
     }
-    expect(lit.length).toBeGreaterThan(360 * 640 * 0.004);
+    // The pill is the spoken word's own size now, not BorderStyle 3's oversized box.
+    expect(lit.length).toBeGreaterThan(360 * 640 * 0.002);
     const rows = lit.map((p) => Math.floor(p / 360));
     expect(Math.max(...rows)).toBeLessThanOrEqual(640 * 0.75);
     expect(Math.max(...rows) - Math.min(...rows)).toBeGreaterThan(640 * 0.03);

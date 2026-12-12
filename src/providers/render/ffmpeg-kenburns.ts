@@ -3,7 +3,9 @@ import { dirname, isAbsolute, join, resolve } from "node:path";
 import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
 import { runOrThrow } from "@core/sidecar.ts";
-import { buildAss, DEFAULT_ASS_STYLE, pillAss, type CaptionMode } from "@shared/ass.ts";
+import { buildAss, DEFAULT_ASS_STYLE, type CaptionMode } from "@shared/ass.ts";
+import { presetAss } from "@shared/ass-presets.ts";
+import { isPreset } from "@shared/composition/caption-presets.ts";
 import { FONTS_DIR, loadBrand } from "@shared/brand.ts";
 import { buildRenderArgs } from "@shared/ffmpeg.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
@@ -17,15 +19,19 @@ import "@stages/render/schema.ts";
  */
 export default defineProvider<"render", {
   crf: number; preset: string; captions: boolean;
-  fit: "cover" | "contain" | "blur"; captionMode?: CaptionMode | "pill" | undefined; brand: string;
+  fit: "cover" | "contain" | "blur"; captionMode?: CaptionMode | "pop" | "pill" | "plate" | undefined; brand: string;
 }>({
   meta: {
     id: "ffmpeg/kenburns", stage: "render", backend: "ffmpeg",
+    // 1.6.0: the pill runs from the face's ascender line to its descender line, 0.12 em clear each side.
+    // 1.5.0: the caption presets (pop, pill, plate) from the layout the browser draws: words
+    // placed by the face's real advances, pills and plates as rounded \p shapes, Shorts-sized
+    // type, and no word split across a group (run_mxkhpf9a: a square lilac box, "-s—and").
     // 1.4.0: captions follow the brand kit — pills of 2-4 words in a Short's safe area,
     // as the browser draws them (run_mxkf2akz burned one small bare word at a time).
     // 1.3.0: takes the IR union (ADR 0017); a v2 asking for nothing renders as its
     // v1, anything else is refused by name. Same output for v1 — but its logic changed.
-    ramGB: 0.5, heavy: false, costPerUnit: 0, quality: 0.7, version: "1.4.0",
+    ramGB: 0.5, heavy: false, costPerUnit: 0, quality: 0.7, version: "1.6.0",
   },
   params: z.strictObject({
     crf: z.number().int().min(0).max(51).default(18),
@@ -38,8 +44,8 @@ export default defineProvider<"render", {
      * Default plain: every video so far used it, and a caption style is a taste
      * decision rather than an upgrade.
      */
-    captionMode: z.enum(["plain", "karaoke", "pill"]).optional(),
-    /** The brand kit (`brands/<id>.yaml`): its caption style when `captionMode` is unset, its face and highlight for pills. */
+    captionMode: z.enum(["plain", "karaoke", "pop", "pill", "plate"]).optional(),
+    /** The brand kit (`brands/<id>.yaml`): its caption style when `captionMode` is unset, its face and highlight for the presets. */
     brand: z.string().regex(/^[a-z][a-z0-9-]*$/u).default("neutral"),
     /** cover crops to fill, contain letterboxes, blur fills the margins with a
      *  blurred enlargement. Supplied photos want contain or blur; generated images
@@ -86,7 +92,7 @@ export default defineProvider<"render", {
           assPath = join(ctx.workDir, `${unit.unitId}.ass`);
           const kit = loadBrand(params.brand);
           const mode = params.captionMode ?? kit.captions.style;
-          await writeFile(assPath, mode === "pill" ? pillAss(cues, timeline.canvas, kit) : buildAss(cues, {
+          await writeFile(assPath, isPreset(mode) ? presetAss(cues, timeline.canvas, kit, mode) : buildAss(cues, {
             ...DEFAULT_ASS_STYLE, playResX: timeline.canvas.width, playResY: timeline.canvas.height,
           }, mode));
         }
