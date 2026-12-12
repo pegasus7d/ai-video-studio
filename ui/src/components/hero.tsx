@@ -1,4 +1,5 @@
-import { Loader2 } from "lucide-react";
+import { useState } from "react";
+import { Loader2, Square } from "lucide-react";
 import type { RunView } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -10,6 +11,7 @@ const VIDEO = /\.(mp4|mov|webm|m4v)$/iu;
  * as a page that was not expecting to succeed.
  */
 export function Hero({ run, poster }: { run: RunView; poster?: string }) {
+  const [stopping, setStopping] = useState(false);
   const video = run.outputs.find((p) => VIDEO.test(p));
 
   if (video !== undefined) {
@@ -52,6 +54,18 @@ export function Hero({ run, poster }: { run: RunView; poster?: string }) {
             : run.stages.find((s) => s.status === "running")?.notes.at(-1)
               ?? "starting"}
         </p>
+        {/* Stops the render and every model under it; the run then reads as ended. */}
+        {!done && (
+          <button
+            onClick={() => { setStopping(true); void fetch(`/api/runs/${run.runId}/stop`, { method: "POST" }); }}
+            disabled={stopping}
+            className="mt-1 flex items-center gap-1.5 rounded-full border border-border bg-background/70 px-3 py-1
+                       text-xs text-muted-foreground transition hover:border-destructive/60 hover:text-destructive
+                       disabled:opacity-50"
+          >
+            <Square className="h-3 w-3" /> {stopping ? "Stopping…" : "Stop"}
+          </button>
+        )}
       </div>
     </div>
   );
