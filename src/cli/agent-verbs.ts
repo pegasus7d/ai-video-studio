@@ -3,11 +3,12 @@ import { reviewCommand } from "@cli/review-command.ts";
 import { compareCommand } from "@cli/compare-command.ts";
 import { explainCommand } from "@cli/explain-command.ts";
 import { timelineCommand } from "@cli/timeline-command.ts";
+import { chatCommand } from "@cli/chat-command.ts";
 import { filmDiffCommand } from "@cli/film-diff.ts";
 import { skillCommand, toolCommand, toolsCommand } from "@cli/tool-command.ts";
 
 /**
- * The verbs a director uses: `tool`, `tools`, `skill`, `review`, `compare`, `diff`, `explain`, `timeline`.
+ * The verbs a director uses: `tool`, `tools`, `skill`, `review`, `compare`, `diff`, `explain`, `timeline`, `chat`.
  *
  * Split from `index.ts` at the 200-line budget, and they belong together: each one
  * is a way to reach or brief the agent surface, where the rest of that file is the
@@ -21,6 +22,7 @@ export async function agentVerb(
   if (command === "compare") return compareCommand(tail);
   if (command === "diff") return await filmDiffCommand(tail);
   if (command === "explain") return await explainCommand(parseFlags([...tail]));
+  if (command === "chat") return await chatCommand(tail.find((a) => !a.startsWith("--")), tail.includes("--json"));
   if (command === "timeline") return timelineCommand(parseFlags([...tail]));
   if (command === "tools") return await toolsCommand(parseFlags([...tail]));
   if (command === "tool") return await toolCommand(tail[0] ?? undefined, parseFlags([...tail].slice(1)));

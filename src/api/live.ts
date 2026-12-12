@@ -72,6 +72,11 @@ export function get(runId: string): RunView | undefined {
   return runs.get(runId);
 }
 
+/** Drop a view built only to be read (the chat debugger's replay of an old log). */
+export function forget(runId: string): void {
+  runs.delete(runId);
+}
+
 export function list(): RunView[] {
   return [...runs.values()].sort((a, b) => b.startedAt - a.startedAt);
 }
