@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runCommand } from "@core/sidecar.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
-import { colourMatch, drift, frameSteps, glitches, loopArgs, loopFrames, movingArea, MAX_DRIFT, MIN_MOVING_AREA } from "@shared/cinemagraph.ts";
+import { colourDrift, colourMatch, drift, frameSteps, glitches, loopArgs, loopFrames, movingArea, MAX_COLOUR_DRIFT, MAX_DRIFT, MIN_MOVING_AREA } from "@shared/cinemagraph.ts";
 
 /**
  * The model's clip made into a seamless cinemagraph loop (ADR 0030, i2v #8): a content pop
@@ -83,9 +83,42 @@ describe("the clip check", () => {
     expect(movingArea(frames)).toBe(0);
   });
 
-  test("the thresholds are the plan's: under 5 % moving, or a drift over 25", () => {
+  test("gentle motion counts: a pixel varying by 2 grey levels moves (mist measured 0 % at the old 6)", () => {
+    const frames = Array.from({ length: 12 }, (_, i) => rgb([100, 100, i % 2 === 0 ? 98 : 102, i % 2 === 0 ? 102 : 98]));
+    expect(movingArea(frames)).toBeCloseTo(0.5, 1);
+  });
+
+  test("but a pixel varying by under a grey level does not", () => {
+    const frames = Array.from({ length: 12 }, (_, i) => rgb([100, 100, i % 2 === 0 ? 100 : 101, 100]));
+    expect(movingArea(frames)).toBe(0);
+  });
+
+  test("the thresholds: under 5 % moving, a drift over 25, or a colour drift over 7", () => {
     expect(MIN_MOVING_AREA).toBe(0.05);
     expect(MAX_DRIFT).toBe(25);
+    expect(MAX_COLOUR_DRIFT).toBe(7);
+  });
+});
+
+describe("the colour drift", () => {
+  // Orange and a purple of about the same grey level: the grey drift cannot see the change.
+  const orange = new Uint8Array([200, 100, 20, 200, 100, 20]);
+  const purple = new Uint8Array([130, 100, 230, 130, 100, 230]);
+
+  test("a lava that turns orange -> purple drifts in colour, though barely in grey", () => {
+    const frames = [orange, orange, orange, purple, purple];
+    expect(drift(frames)).toBeLessThan(MAX_DRIFT);
+    expect(colourDrift(frames)).toBeGreaterThan(MAX_COLOUR_DRIFT);
+  });
+
+  test("a colour that changes mid-clip and comes back is caught by the middle frame", () => {
+    expect(colourDrift([orange, orange, purple, orange, orange])).toBeGreaterThan(MAX_COLOUR_DRIFT);
+  });
+
+  test("a brightness change is not a colour change", () => {
+    const frames = Array.from({ length: 6 }, (_, i) => rgb([40 + 20 * i, 90 + 20 * i]));
+    expect(colourDrift(frames)).toBe(0);
+    expect(colourDrift([orange])).toBe(0);
   });
 });
 

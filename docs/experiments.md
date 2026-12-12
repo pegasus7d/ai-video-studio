@@ -1230,3 +1230,13 @@ a cue that starts mid-word joins the word before it.
 | 2026-12-12 | `bun run caption:preview`, 2 runs × 3 frames × 3 presets + 3 × 6 s clips | ffmpeg only | owner preview | — | 60 s wall clock rendering both base films the first time, 12.8 s for all three presets after (cached); the owner picks from the sheets | **owner to pick** | default stays `pill` |
 | 2026-12-12 | the pill's height, owner: "taller" | `ffmpeg/kenburns` 1.6.0, `browser/hyperframes` 2.8.0 | ascender line to descender line + 0.12 em each side, from the glyph outlines (woff2 glyf decoded: Poppins 800 ascender 0.789 em, descender 0.276 em, equal to FreeType's) | cap height + 0.1 em (descenders hung out) | libass burn within 2 px of the layout; a pill row clears the other row's letters; `bun run caption:preview` re-rendered | **owner to pick** | accented capitals (À 0.99 em) reach above the pill |
 
+
+## The clip check recalibrated (`clipcheck`, ADR 0031 addendum)
+
+The first clip check (moving area < 5 % at a 6-grey-level pixel, grey drift > 25) was wrong on
+4 of 6 clips of run_mxkyob4g. Measured on 13 labelled clips (`~/Lab/refs/evidence/clip-check-set/`,
+`bun run scripts/clip-check-set.ts <dir>`), 64x64 rgb24, kept frames 5-48.
+
+| date | corpus | model | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| 2026-12-13 | 13 clips labelled by eye | `sdcpp/wan2.2-ti2v-5b-q4` 2.4.0 | pixel moves at SD > 1.5 (was 6); colour drift (r-g, b-g, first/middle/last) > 7 declines | 9 of 13 match (mist 0 %, lava 2 %, smoke 0 % dropped; orange -> purple kept) | 12 of 13 | adopted | v1-clip5 (shimmering black rock, label drop) measures as much motion as mist/smoke/drips on every measure tried (noise-relative share: mist 2 %; smoothed/residual ratio 1.45 vs mist 1.46; block concentration 1.70 vs 1.30); needs a vision look, not a threshold |
