@@ -1,5 +1,5 @@
 import type { TimelineV2 } from "@core/timeline.ts";
-import { captionZone } from "@shared/composition/caption-zone.ts";
+import { captionZone, isNarrator } from "@shared/composition/caption-zone.ts";
 import { line, type FilmFinding } from "@shared/film-check/rules.ts";
 
 /**
@@ -15,7 +15,7 @@ export function checkNarrator(t: TimelineV2): FilmFinding[] {
   const { width: W, height: H } = t.canvas;
   const zone = captionZone(t.canvas, seg.captions.placement, seg.overlays);
 
-  return seg.overlays.filter((e) => e.kind === "character").flatMap((e) => {
+  return seg.overlays.filter(isNarrator).flatMap((e) => {
     const fx = e.frame.x * W, fy = e.frame.y * H;
     const ox = Math.min(zone.x + zone.width, fx + e.frame.w * W) - Math.max(zone.x, fx);
     const oy = Math.min(zone.y + zone.height, fy + e.frame.h * H) - Math.max(zone.y, fy);

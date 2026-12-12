@@ -23,6 +23,9 @@ const json = (v: unknown): string => JSON.stringify(v).replace(/</gu, "\\u003c")
 
 export function characterMarkup(e: Character): string {
   const rig = loadRig(e.characterId);
+  if (rig.kind === "portrait") {
+    throw new Error(`character ${e.characterId} is a portrait: it is drawn from its mlx/liveportrait clips, never as a rig (ADR 0026)`);
+  }
   if (rig.kind === "lottie") {
     if (e.poses.length + e.gestures.length + e.mouth.length > 0) {
       throw new Error(`character ${e.characterId} is a Lottie: its acting is baked in, so it takes no poses, gestures or mouth`);
@@ -41,7 +44,7 @@ export function characterTweens(placed: ReadonlyArray<{ dom: string; element: El
     if (e.kind !== "character") continue;
     const rig = loadRig(e.characterId);
     if (rig.kind === "svg") out += rigTweens(dom, e, rig, startMs);
-    else { out += lottieTweens(dom, rig, startMs, lotties === 0); lotties++; }
+    else if (rig.kind === "lottie") { out += lottieTweens(dom, rig, startMs, lotties === 0); lotties++; }
   }
   return out;
 }

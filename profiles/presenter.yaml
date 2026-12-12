@@ -1,0 +1,35 @@
+# `character`, with the narrator a generated 3D-cartoon presenter who talks (ADR 0026):
+# `mlx/liveportrait` animates characters/presenter/sheet/front.png to each beat's
+# narration. OFF BY DEFAULT — nothing routes it but this profile, and it stays opt-in
+# until the `presenter` batch eval passes (docs/experiments.md).
+#
+# Before the first run, once per channel: `avs character sheet presenter`.
+# If the sidecar is missing, the sheet is not made, or a beat fails, the chain falls
+# back to `envelope/rms` and that film gets the drawn `pip` instead.
+id: presenter
+
+route:
+  script: [ollama/qwen, fixture]
+  beats:  [ollama/qwen-beats, naive]
+  tts:    [mlx/kokoro, mock/tts]
+  stt:    [mlx/whisper-small, mock/stt]
+  image:  [hybrid/photo-or-generate]
+  video:  [none]
+  music: [ffmpeg/bed, none]
+  lipsync: [mlx/liveportrait, envelope/rms]
+  render: [browser/hyperframes]
+
+providers:
+  ollama/qwen-beats: { gestures: true }
+  mlx/liveportrait: { character: presenter }
+  envelope/rms: { character: pip }
+  hybrid/photo-or-generate:
+    photoProvider: local/folder
+    generateProvider: mlx/flux2-klein
+    match: embedding
+    embedModel: nomic-embed-text
+    threshold: 0.62
+  mlx/flux2-klein: { steps: 4, genScale: 0.67 }
+  browser/hyperframes: { crf: 23, preset: veryfast, scale: 1 }
+
+director: editor

@@ -11,6 +11,9 @@ import type { CaptionTrack, Element } from "@core/timeline-elements.ts";
  * film check then reports the overlap rather than this hiding it.
  */
 
+/** The narrator: a drawn rig, or a talking presenter's still and clips (ADR 0026). */
+export const isNarrator = (e: Element): boolean => e.kind === "character" || e.id.startsWith("narrator-");
+
 export interface Zone { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
 
 /** Matches v2.ts: type is 5.2% of the height, line-height 1.25. */
@@ -28,7 +31,7 @@ export function captionZone(
   let left = W * 0.1;
   let right = W * 0.9;
 
-  const narrators = overlays.filter((e) => e.kind === "character")
+  const narrators = overlays.filter(isNarrator)
     .map((e) => ({ x: e.frame.x * W, y: e.frame.y * H, w: e.frame.w * W, h: e.frame.h * H }))
     .filter((f) => f.y < y + height && y < f.y + f.h);
   if (narrators.length === 0) return { x: left, y, width: right - left, height };

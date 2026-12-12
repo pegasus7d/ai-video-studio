@@ -29,6 +29,8 @@ export const ComposeIn = z.strictObject({
     /** Character films only, so every other film's inputHash is what it was. */
     mouth: z.array(z.tuple([z.number().int().nonnegative(), z.number().int().min(0).max(3)])).optional(),
     gesture: Gesture.optional(),
+    /** A presenter film's talking clip for this beat (ADR 0026); `assets["narrator-still"]` holds between beats. */
+    clipAsset: z.string().min(1).optional(),
   })),
   /** The rig the narrator is drawn as, from the `lipsync` artifacts; absent for every other film. */
   character: z.string().min(1).optional(),
