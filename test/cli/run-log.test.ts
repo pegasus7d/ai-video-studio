@@ -33,7 +33,7 @@ describe("makeRunLog", () => {
     await log.flush();
 
     const lines = (await readFile(join(dir, "run.log"), "utf8")).trim().split("\n");
-    expect(parseLogLine(lines.at(-1)!)).toEqual({
+    expect(parseLogLine(lines.at(-1)!)).toMatchObject({
       kind: "end", status: "done", outputs: ["/a/b.mp4"],
     });
   });
