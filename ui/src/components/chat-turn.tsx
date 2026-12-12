@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { uploadUrl } from "@/components/composer";
 import {
   AlertCircle, Clapperboard, Film, Image as ImageIcon, Lightbulb, ListVideo, Music, Undo2,
 } from "lucide-react";
@@ -20,7 +21,7 @@ import type { Turn } from "@/lib/chat-types";
  * not a frozen log line. That is what makes a stream work for something that takes
  * fifteen minutes: the message you posted keeps telling you the truth.
  */
-export function ChatTurn({ turn }: { turn: Turn }) {
+export function ChatTurn({ turn, threadId }: { turn: Turn; threadId?: string | undefined }) {
   if (turn.role === "you") {
     const files = turn.attachments ?? [];
     return (
@@ -32,6 +33,12 @@ export function ChatTurn({ turn }: { turn: Turn }) {
         {files.length > 0 && (
           <div data-message-files="" className="flex max-w-[75%] flex-wrap justify-end gap-1.5">
             {files.map((f) => {
+              if (f.kind === "image" && threadId !== undefined) {
+                return (
+                  <img key={f.name} src={uploadUrl(threadId, f.name)} alt={f.name} title={f.name} loading="lazy"
+                       className="h-24 w-24 rounded-lg border border-border object-cover" />
+                );
+              }
               const Icon = f.kind === "audio" ? Music : f.kind === "video" ? Film : ImageIcon;
               return (
                 <span

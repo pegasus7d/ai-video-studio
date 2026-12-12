@@ -40,3 +40,16 @@ describe("a message that carried files", () => {
     expect(container.querySelector("[data-message-files]")).toBeNull();
   });
 });
+
+describe("an attached image", () => {
+  test("is shown as a picture of itself, not only its name", () => {
+    const { container } = render(<ChatTurn threadId="thr_1" turn={{
+      role: "you", text: "animate these",
+      attachments: [{ name: "a b.png", kind: "image", bytes: 1 }, { name: "bed.wav", kind: "audio", bytes: 1 }],
+    }} />);
+    const img = container.querySelector("img");
+    expect(img?.getAttribute("src")).toBe("/api/threads/thr_1/uploads/a%20b.png/raw");
+    expect(img?.getAttribute("alt")).toBe("a b.png");
+    expect(screen.getByText("bed.wav")).toBeDefined();
+  });
+});

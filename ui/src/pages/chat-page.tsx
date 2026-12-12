@@ -121,6 +121,7 @@ export function ChatPage() {
               busy={busy}
               autoFocus
               attachments={uploads.attachments}
+              threadId={threadId}
               onAttach={(f) => void attach(f)}
               onDetach={uploads.detach}
             />
@@ -147,7 +148,7 @@ export function ChatPage() {
         <>
           <main className="flex-1 px-6">
             <div className="mx-auto flex max-w-3xl flex-col gap-5 py-4">
-              {turns.map((t: Turn, i: number) => <ChatTurn key={i} turn={t} />)}
+              {turns.map((t: Turn, i: number) => <ChatTurn key={i} turn={t} threadId={threadId} />)}
               <div ref={bottom} className="h-2" />
             </div>
           </main>
@@ -159,6 +160,7 @@ export function ChatPage() {
                 onSubmit={(t) => void send(t)}
                 busy={busy}
                 attachments={uploads.attachments}
+                threadId={threadId}
                 onAttach={(f) => void attach(f)}
                 onDetach={uploads.detach}
               />
