@@ -31,7 +31,8 @@ export default defineProvider<"render", {
     // as the browser draws them (run_mxkf2akz burned one small bare word at a time).
     // 1.3.0: takes the IR union (ADR 0017); a v2 asking for nothing renders as its
     // v1, anything else is refused by name. Same output for v1 — but its logic changed.
-    ramGB: 0.5, heavy: false, costPerUnit: 0, quality: 0.7, version: "1.6.0",
+    // 1.7.0: the mix at -14 LUFS (quality plan 2); a short caption line holds into the silence after it.
+    ramGB: 0.5, heavy: false, costPerUnit: 0, quality: 0.7, version: "1.7.0",
   },
   params: z.strictObject({
     crf: z.number().int().min(0).max(51).default(18),

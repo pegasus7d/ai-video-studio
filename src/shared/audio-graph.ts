@@ -17,6 +17,15 @@ import type { AudioTrackV2 } from "@core/timeline-elements.ts";
  * Returns undefined when there is nothing to mix: an empty filtergraph is a
  * syntax error, not a no-op.
  */
+/**
+ * The final mix at -14 LUFS integrated, true peak -1.5 dBTP (quality plan 2, F3). The
+ * volcano film measured -25.8 LUFS; a platform turns loud uploads down to about -14 but
+ * does not turn quiet ones up. loudnorm works at 192 kHz, so the mix goes back to 48 kHz.
+ * On digital silence it emits NaN and aac refuses the frame, so NaN becomes 0
+ * (measured: +0.7 s on a 20-minute film).
+ */
+export const LOUDNESS = "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,aeval='if(isnan(val(ch)),0,val(ch))':c=same";
+
 export function audioFilter(tracks: ReadonlyArray<AudioTrack | AudioTrackV2>): string | undefined {
   if (tracks.length === 0) return undefined;
 
@@ -28,7 +37,7 @@ export function audioFilter(tracks: ReadonlyArray<AudioTrack | AudioTrackV2>): s
   });
 
   const labels = tracks.map((_, i) => `[d${i}]`).join("");
-  return `${chains.join(";")};${labels}amix=inputs=${tracks.length}:normalize=0[a]`;
+  return `${chains.join(";")};${labels}amix=inputs=${tracks.length}:normalize=0,${LOUDNESS}[a]`;
 }
 
 const s = (ms: number): string => String(ms / 1000);

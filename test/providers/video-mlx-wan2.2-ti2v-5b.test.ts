@@ -75,10 +75,10 @@ describe("mlx/wan2.2-ti2v-5b", () => {
     expect(fill.endsWith(join(dir, "video-0000.mp4"))).toBe(true);
   });
 
-  test("keeps the loop, one period long (121 - 12 frames, twice), and what it cost; a failed unit fails, so the chain falls back to the still", async () => {
+  test("keeps the loop, one period long (121 - 5 dropped - 12 folded, twice), and what it cost; a failed unit fails, so the chain falls back to the still", async () => {
     const [ok, bad] = await run([unitOf("video-0000", 1920, 1080), unitOf("video-0003", 1920, 1080)]);
     if (ok?.ok !== true) throw new Error(JSON.stringify(ok));
-    expect(ok.out).toEqual({ clipPath: join(dir, "video-0000.mp4"), durationMs: 9083, msPerFrame: 2400.5, peakMemoryGB: 10.2 });
+    expect(ok.out).toEqual({ clipPath: join(dir, "video-0000.mp4"), durationMs: 8667, msPerFrame: 2400.5, peakMemoryGB: 10.2 });
     expect(ok.paths).toEqual([join(dir, "video-0000.mp4")]);
     expect(bad).toEqual({ unitId: "video-0003", ok: false, error: "melted" });
   });

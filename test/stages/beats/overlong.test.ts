@@ -42,6 +42,15 @@ describe("no beat is longer than a shot may be", () => {
     expect(beats[0]!.text.endsWith(",")).toBe(true);
   });
 
+  test("with no clause to cut at, it cuts before the joining word nearest the middle", () => {
+    // run_mxkuetws: cut at the middle word, it said "...when rocks melt due" | "to heat and...".
+    const s = "Magma forms beneath the Earth's surface when rocks melt due to heat and pressure from tectonic activities or mantle plumes.";
+    expect(splitIntoBeats(s).map((b) => b.text)).toEqual([
+      "Magma forms beneath the Earth's surface",
+      "when rocks melt due to heat and pressure from tectonic activities or mantle plumes.",
+    ]);
+  });
+
   test("short sentences are left exactly as they were", () => {
     const s = "The rocket's engines ignite. Fuel flows through the chamber at high pressure.";
     expect(splitIntoBeats(s).map((b) => b.text)).toEqual([

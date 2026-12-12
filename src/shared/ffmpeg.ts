@@ -1,4 +1,5 @@
 import type { TimelineV1 as Timeline } from "@core/timeline.ts";
+import { LOUDNESS } from "@shared/audio-graph.ts";
 
 /**
  * Builds the ffmpeg invocation for a Timeline: Ken Burns over stills, concatenated,
@@ -137,8 +138,7 @@ function buildAudioFilters(timeline: Timeline, inputOffset: number, filters: str
     return `[a${i}]`;
   });
 
-  if (labels.length === 1) return "a0";
-  filters.push(`${labels.join("")}amix=inputs=${labels.length}:normalize=0[amix]`);
+  filters.push(`${labels.join("")}amix=inputs=${labels.length}:normalize=0,${LOUDNESS}[amix]`);
   return "amix";
 }
 

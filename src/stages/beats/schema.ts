@@ -17,6 +17,8 @@ export const BeatsOut = z.strictObject({
     style: z.string().optional(),
     /** What the narrator does on this line, when the film has one (plan 07 §4.3). */
     gesture: Gesture.optional(),
+    /** No valid description came back for this line: `imagePrompt` is the topic as one photograph, and motion skips it. */
+    fallback: z.literal(true).optional(),
   })).min(1),
 });
 

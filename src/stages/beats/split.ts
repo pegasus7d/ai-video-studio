@@ -83,16 +83,23 @@ export function beatWordLimit(last: boolean): number {
  * One image a sentence held a 33-word sentence on screen 14.5 s (run_mxk99ypo shipped a
  * P0 shot_overlong). The image count a person asked for is honoured by `regroup`; this
  * only ever adds an image where the alternative is a shot the check fails. With no
- * comma, semicolon or dash to cut at, the middle word: an image change mid-phrase is
- * a smaller fault than a still held twice as long as a shot may be.
+ * comma, semicolon or dash, before a joining word (quality plan 2, D: the middle word
+ * said "...when rocks melt due" | "to heat"); only with none of those, the middle word.
+ * A word that opens a clause beats and/or/from, which as often join two nouns
+ * ("heat and pressure") as two clauses.
  */
+const CLAUSE_WORD = /^(?:when|because|as|which|that|while)$/iu;
+const LINK_WORD = /^(?:and|but|or|so|from|with)$/iu;
 function fitShot(text: string, limit: number): string[] {
   const words = text.split(/\s+/u).filter((w) => w !== "");
   if (words.length <= limit || words.length < 8) return [text];
   const mid = words.length / 2;
   // Cut AFTER word i; a clause end is a word ending in , ; : or a dash on its own.
   const clauses = words.map((_, i) => i).filter((i) => i >= 3 && i < words.length - 4 && /[,;:]$|^[—–-]$/u.test(words[i]!));
-  const at = clauses.length === 0 ? Math.floor(mid) - 1
-    : clauses.reduce((a, b) => (Math.abs(b + 1 - mid) < Math.abs(a + 1 - mid) ? b : a));
+  const nearest = (cuts: number[]) => cuts.reduce((a, b) => (Math.abs(b + 1 - mid) < Math.abs(a + 1 - mid) ? b : a));
+  // No punctuation: cut BEFORE a joining word (after word i - 1), never mid-phrase.
+  const before = (re: RegExp) => words.map((_, i) => i - 1).filter((i) => i >= 3 && i < words.length - 4 && re.test(words[i + 1]!));
+  const joins = [before(CLAUSE_WORD), before(LINK_WORD)].find((c) => c.length > 0);
+  const at = clauses.length > 0 ? nearest(clauses) : joins !== undefined ? nearest(joins) : Math.floor(mid) - 1;
   return [...fitShot(words.slice(0, at + 1).join(" "), limit), ...fitShot(words.slice(at + 1).join(" "), limit)];
 }

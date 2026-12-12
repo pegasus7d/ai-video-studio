@@ -39,4 +39,12 @@ describe("motion stage", () => {
     const units = await stage.plan(upstream, ctx("all", { "shot-0002": { animate: true } }));
     expect(units.map((u) => u.unitId)).toEqual(["motion-0000", "motion-0003"]);
   });
+
+  test("a beat with no description of its own (fallback) is never asked: nothing was written to judge", async () => {
+    const withFallback = [
+      { stage: "beats", unitId: "beats-0000", out: { beats: beats.map((b) => (b.index === 3 ? { ...b, fallback: true } : b)) } },
+      ...(upstream as unknown as unknown[]).slice(1),
+    ] as never;
+    expect((await stage.plan(withFallback, ctx("all"))).map((u) => u.unitId)).toEqual(["motion-0000", "motion-0002"]);
+  });
 });

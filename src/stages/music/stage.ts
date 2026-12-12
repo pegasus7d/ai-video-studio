@@ -9,6 +9,14 @@ import { MusicIn, MusicOut } from "@stages/music/schema.ts";
  * the script's word count would guess, and a bed that ends before the voice
  * does is worse than no bed.
  */
+/**
+ * Compose's lead-in (300 ms) and tail (2 s), which the film holds beyond the narration.
+ * A bed as long as the voice alone left the last 2 s silent (quality plan 2, F4); this
+ * one runs to the film's end and its own fade lands there. The video stage keeps the
+ * same sum (`BREATH_MS`).
+ */
+const FILM_BREATH_MS = 300 + 2000;
+
 export default defineStage<"music">({
   kind: "music",
   upstream: ["tts"],
@@ -25,7 +33,7 @@ export default defineStage<"music">({
     if (durationMs <= 0) return [];
 
     return [unit("music-0000", {
-      durationMs: Math.round(durationMs),
+      durationMs: Math.round(durationMs) + FILM_BREATH_MS,
       // One word, from the request's language-neutral default for now. A
       // Direction will own this (docs/plans/03-direction.md); until then the
       // bed is the same calm one for every film, which is still better than

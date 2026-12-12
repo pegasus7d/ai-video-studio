@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { groupIntoLines } from "@shared/composition/caption-lines.ts";
+import { groupIntoLines, holdFloorMs } from "@shared/composition/caption-lines.ts";
 
 /**
  * Words become LINES, with the spoken word lit.
@@ -76,5 +76,32 @@ describe("the word being spoken", () => {
     // is still reading.
     const lines = groupIntoLines(sentence, { maxWords: 3 });
     expect(lines[0]?.endMs).toBe(lines[0]?.words.at(-1)?.endMs);
+  });
+});
+
+/**
+ * run_mxkuetws (quality plan 2, D): "gases from its vent or crater." was on screen
+ * 19725-21205 ms (1480 ms, floor 1725) and 670 ms of silence followed it. A line short
+ * of its floor keeps showing into the silence, up to 80 ms before the next line.
+ */
+describe("a short line holds into the silence after it", () => {
+  const recorded = [
+    cue("volcano", 16745, 17165), cue("erupts,", 17165, 17765), cue("spewing", 18045, 18465), cue("magma,", 18465, 18945), cue("ash,", 19225, 19465), cue("and", 19665, 19725),
+    cue("gases", 19725, 20065), cue("from", 20065, 20345), cue("its", 20345, 20485), cue("vent", 20485, 20725),
+    cue("or", 20725, 20945), cue("crater.", 20945, 21205),
+    cue("the", 21875, 22275), cue("eruption's", 22275, 22875), cue("style", 22875, 23175), cue("depends", 23175, 23695),
+  ];
+
+  test("no line but the last is under its hold floor", () => {
+    const lines = groupIntoLines(recorded, {});
+    for (const l of lines.slice(0, -1)) expect(l.endMs - l.startMs).toBeGreaterThanOrEqual(holdFloorMs(l.words.length));
+    const gases = lines.find((l) => l.words[0]?.text === "gases")!;
+    expect(gases.endMs).toBe(19725 + 1725);
+  });
+
+  test("never past 80 ms before the next line starts", () => {
+    const tight = [cue("one", 0, 200), cue("two", 200, 400), cue("three.", 400, 600), cue("next", 900, 1300), cue("line.", 1300, 1600)];
+    const lines = groupIntoLines(tight, {});
+    expect(lines[0]!.endMs).toBe(900 - 80);
   });
 });

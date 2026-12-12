@@ -26,7 +26,8 @@ export default defineStage<"motion">({
     const beats = new Map(outOf(beatsArtifact, BeatsOut).beats.map((b) => [b.index, b]));
     const image = new Map(upstream.filter((a) => a.stage === "image").map((a) => [indexOf(a.unitId), outOf(a, ImageOut)]));
     const pictures = [...image].filter(([i]) => beats.has(i)).map(([index, p]) => ({ index, key: p.source ?? p.imagePath }));
-    return picturesToAnimate(pictures, ctx.request.animate, ctx.request.edits.shots).filter((p) => !p.forced).map((p) => {
+    // A fallback beat has no description to judge; the video stage keeps it still (quality plan 2, B).
+    return picturesToAnimate(pictures, ctx.request.animate, ctx.request.edits.shots).filter((p) => !p.forced && beats.get(p.owner)?.fallback !== true).map((p) => {
       const b = beats.get(p.owner)!;
       return unit(`motion-${pad(p.owner)}`, { picture: p.picture, description: stillOf(b.imagePrompt ?? b.text, b.style) }, ctx.seed);
     });
