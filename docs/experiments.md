@@ -546,3 +546,52 @@ default, played in this Chrome; that was checked, not assumed.) Synthetic flat c
 the easiest content for JPEG and h264: real phone footage was not run. A first run of this
 corpus reported "256 frames off" on the 10 s clip in both arms — the index colour had two
 digits and wrapped at 256; fixed in the corpus, not in the renderer.
+
+## Can a 7B edit footage across clips from a sentence? (`clip-edit`, plan 07 S7)
+
+Corpus `evals/clip-edit/`: thirty instructions over one footage film of three clips — a
+talking intro (14 s), a beach clip with a long pause (20 s), a silent drone shot (12 s) —
+with hand-written word timings (no Whisper in the loop). Each case is a predicate over the
+FILM the staged ops make, plus the clips it is about: a staged change to any other clip is
+`collateral` and fails the case even when its predicate holds. Three cases are vague or
+impossible ("make it better", "add some music under it"); a question passes them.
+
+**Baseline by construction: 0/30.** Before S7 a footage film could not be edited at all:
+`EditOp` had no clip verb, and `read_timeline`, `check_film` and the chat refused the film.
+
+**Oracle first: 30/30** (`bun run eval clip-edit --caller oracle`, and a test in `check`).
+The predicates discriminate: answering every case with a question scores 3/30, and giving
+each case the next case's answer scores 3/30, with every failure named (refused, collateral,
+wrong-target).
+
+| date | corpus | model | change | before (min/med/max) | after | verdict |
+|---|---|---|---|---|---|---|
+| 2026-12-12 | clip-edit | qwen2.5:7b-instruct | first baseline: the cutter pack, clip schema, preserve-set gate; listing without file names | — | 15/15/16 | gate missed (median ≥ 21, min ≥ 18) |
+
+The "after" row — the same corpus with the listing naming each clip's file — is queued
+behind other builders' live evals (one at a time); it lands here when measured.
+
+Baseline failures over five runs: collateral 35 · wrong-target 20 · asked-when-clear 10 ·
+refused 8. Ten of run 1's fifteen misses name a clip by what is in it — "the drone shot",
+"the beach clip" — and the listing showed `clip-0002 … no sound` but not that it was
+`drone.mp4`. A collateral here is mostly that: the op landed on the wrong clip. The
+`collateral` count is therefore the wrong-clip rate as well as the shotgun rate; the
+preserve-set gate refuses it in the product only when the instruction names clips by
+number or id.
+
+**Does Whisper keep fillers?** (`scripts/experiments/whisper-fillers.ts`) Kokoro speaks ten
+sentences carrying eleven fillers; `mlx_stt.py` (whisper-small) transcribes each twice.
+
+| prompt | fillers kept | words |
+|---|---|---|
+| none | 9/11 | 86 |
+| the provider's disfluent prompt (default) | 10/11 | 87 |
+
+Both lost the one "Hmm". Synthetic speech, so an upper bound on phone audio.
+**parakeet-mlx and silero-vad: not measured.** Neither is installed, and
+`sidecars/.venv` is shared with the main checkout, so installing them from a slice branch
+would change another checkout's environment. `cut_words silences` reads word gaps from the
+transcript instead of a VAD.
+
+Remaining: one three-clip film; instructions written by the builder, not by people;
+`match_loudness` not built; scored on the Timeline, not on a render.
