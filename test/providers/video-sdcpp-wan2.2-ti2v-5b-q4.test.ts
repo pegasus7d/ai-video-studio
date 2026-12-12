@@ -27,8 +27,10 @@ writeFileSync(bin, `#!/bin/sh
 printf '%s\\n' "$@" >> ${argvFile}
 echo "--" >> ${argvFile}
 case "$*" in *fail-me*) echo "ggml_metal: out of memory" >&2; exit 1;; esac
+src=testsrc=size=64x36:rate=24; vf=null
+case "$*" in *still-me*) src=color=c=gray:size=64x36:rate=24;; *morph-me*) vf=fade=t=in:st=0:n=49;; esac
 while [ "$#" -gt 0 ]; do [ "$1" = "-o" ] && out="$2"; shift; done
-exec ${ffmpeg} -hide_banner -loglevel error -y -f lavfi -i testsrc=size=64x36:rate=24 -frames:v 49 "$out"
+exec ${ffmpeg} -hide_banner -loglevel error -y -f lavfi -i "$src" -vf "$vf" -frames:v 49 "$out"
 `);
 chmodSync(bin, 0o755);
 // The still: a real picture, since the clip's colour is matched to it.
@@ -48,7 +50,8 @@ const { default: provider } = await import("@providers/video/sdcpp-wan2.2-ti2v-5
 
 const unitOf = (unitId: string, width: number, height: number, prompt = "a harbour, slow pan", durationMs = 6300) =>
   ({ unitId, inputHash: "h", seed: 11, input: { imagePath: still, prompt, durationMs, width, height } });
-const ctx = { artifactPath: (_s: string, u: string, _h: string, ext: string) => join(dir, `${u}.${ext}`), report: () => {}, signal: new AbortController().signal };
+const notes: string[] = [];
+const ctx = { artifactPath: (_s: string, u: string, _h: string, ext: string) => join(dir, `${u}.${ext}`), report: (_s: string, m: string) => notes.push(m), signal: new AbortController().signal };
 const run = async (units: unknown[]) => {
   rmSync(argvFile, { force: true });
   const out = [];
@@ -74,8 +77,8 @@ describe("sdcpp/wan2.2-ti2v-5b-q4", () => {
     expect(provider.weights).toBeUndefined();
   });
 
-  test("is version 2.2 (the loop replaced forward-and-back, i2v #8) and leases 6 GB: the measured 5.0 GB peak at 480p with the tiny decoder, plus headroom", () => {
-    expect(provider.meta.version).toBe("2.2.0");
+  test("is version 2.3 (loop from frame 5, clip check) and leases 6 GB: the measured 5.0 GB peak at 480p with the tiny decoder, plus headroom", () => {
+    expect(provider.meta.version).toBe("2.3.0");
     expect(provider.meta.ramGB).toBe(6);
   });
 
@@ -137,21 +140,33 @@ describe("sdcpp/wan2.2-ti2v-5b-q4", () => {
     expect(c!.get("--flash-attn")).toBe("auto");
   });
 
-  test("makes the model's clip a seamless loop, slowed 2x for a shot over 3 s: 49 frames loop as 74", async () => {
+  test("makes the model's clip a seamless loop, slowed 2x for a shot over 3 s: 49 frames loop as 66", async () => {
     const [ok] = await run([unitOf("video-0000", 1920, 1080)]);
     if (ok?.ok !== true) throw new Error(JSON.stringify(ok));
     const clip = join(dir, "video-0000.mp4");
-    // One period: (49 - 12) frames, twice as many slowed, at 24 fps. Compose loops it across the shot.
-    expect(ok.out).toMatchObject({ clipPath: clip, durationMs: 3083 });
+    // One period: 49 - 5 dropped - 11 folded by the seam, twice as many slowed, at 24 fps. Compose loops it across the shot.
+    expect(ok.out).toMatchObject({ clipPath: clip, durationMs: 2750 });
     expect(ok.out.msPerFrame).toBeGreaterThan(0);
     expect(ok.paths).toEqual([clip]);
-    expect(await durationS(clip)).toBeCloseTo(3.08, 1);
+    expect(await durationS(clip)).toBeCloseTo(2.75, 1);
   });
 
-  test("a short shot gets the loop at speed: 37 frames", async () => {
+  test("a short shot gets the loop at speed: 33 frames", async () => {
     const [ok] = await run([unitOf("video-0004", 1920, 1080, "a harbour", 2500)]);
     if (ok?.ok !== true) throw new Error(JSON.stringify(ok));
-    expect(ok.out.durationMs).toBe(1542);
+    expect(ok.out.durationMs).toBe(1375);
+  });
+
+  test("a clip where almost nothing moved is passed on: the shot keeps its still and camera move", async () => {
+    const [r] = await run([unitOf("video-0005", 1920, 1080, "still-me")]);
+    expect(r).toMatchObject({ unitId: "video-0005", ok: false, declined: true });
+    expect(notes.at(-1)).toBe("video-0005: almost nothing moved (0 %) — still + camera move");
+  });
+
+  test("a clip that turned into another picture is passed on too", async () => {
+    const [r] = await run([unitOf("video-0006", 1920, 1080, "morph-me")]);
+    expect(r).toMatchObject({ unitId: "video-0006", ok: false, declined: true });
+    expect(notes.at(-1)).toBe("video-0006: the picture changed — still + camera move");
   });
 
   test("a clip is at most 73 frames (3 s): 97 cost 1212 s and broke the picture (i2v #7)", () => {

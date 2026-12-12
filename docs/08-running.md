@@ -119,9 +119,11 @@ sd-cli -M vid_gen --diffusion-model <Wan Q4> --tae <taew2_2> --t5xxl <umt5> -i <
 ```
 
 One clip per picture (shots reusing a picture reuse its clip), and only for a picture where something moves on its own: the `motion` stage asks qwen first (ADR 0030 addendum; `avs trace --llm` shows the `ambient` calls). The ~2 s clip (49 frames;
-`frames` allows up to 73) becomes a seamless loop (ADR 0030, `shared/cinemagraph.ts`): a pop
-softened, deflickered, colour-matched to the still, the last 12 frames crossfaded into the
-first (37 frames), slowed 2x to 74 for a shot over 3 s. Compose loops it across the whole
+`frames` allows up to 73) becomes a seamless loop (ADR 0030, 0031, `shared/cinemagraph.ts`): the
+first 5 frames dropped, a pop softened, deflickered, colour-matched to the still, the last 11
+frames crossfaded into the first (33 frames), slowed 2x to 66 for a shot over 3 s. A clip that
+barely moved (under 5 % of the frame) or turned into another picture (drift over 25) is
+dropped with a note and the shot keeps its still (ADR 0031). Compose loops it across the whole
 shot with the shot's camera move on the clip; never backwards. A 97-frame clip took 1212 s and broke the picture
 (experiments row 15), so longer clips are refused. The prompt describes the picture and asks
 for a locked camera only: an event ("lifts off") makes the model invent a new scene. Without the install each

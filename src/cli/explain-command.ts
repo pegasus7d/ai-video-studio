@@ -3,7 +3,7 @@ import { createDb } from "@core/db/client.ts";
 import { artifactsUsedBy, latestRun, stageRunsFor } from "@core/manifest.ts";
 import { llmCallsFor } from "@core/llm-log.ts";
 import { runById } from "@core/manifest.ts";
-import { timelineFromArtifact } from "@core/timeline-read.ts";
+import { timelineFromArtifact, type ComposeOut } from "@core/timeline-read.ts";
 import { checkTimeline } from "@shared/film-check/timeline.ts";
 import { loudnessOf, probeFile } from "@shared/video-probe.ts";
 import { explainRun, type RunFacts } from "@cli/explain.ts";
@@ -24,9 +24,7 @@ export async function explainCommand(flags: Record<string, string>): Promise<num
 
   const run = runById(db, runId);
   const used = artifactsUsedBy(db, runId);
-  const timeline = timelineFromArtifact(
-    used.find((a) => a.stage === "compose")?.out as never,
-  );
+  const checked = filmFindings(used.find((a) => a.stage === "compose")?.out as never);
 
   const render = used.find((a) => a.stage === "render");
   const videoPath = (render?.out as { videoPath?: string } | null)?.videoPath;
@@ -54,7 +52,7 @@ export async function explainCommand(flags: Record<string, string>): Promise<num
     profileId: run?.profileId ?? "(not recorded)",
     // The brief's notes live in run.log rather than the manifest; what IS in the
     // manifest is the era's own call, which the list of calls below shows.
-    notes: [],
+    notes: checked.notes,
     calls: llmCallsFor(db, runId).map((c) => ({
       stage: c.stage, purpose: c.purpose, model: c.model, durationMs: c.durationMs,
       instructionHash: c.instructionHash, promptHash: c.promptHash,
@@ -66,9 +64,7 @@ export async function explainCommand(flags: Record<string, string>): Promise<num
       // a stage's peak is the worst any of its units reached.
       ...(peakOf(used, s.stage) === undefined ? {} : { peakMemoryGB: peakOf(used, s.stage) }),
     })),
-    findings: timeline === undefined ? [] : checkTimeline(timeline).map((x) => ({
-      level: x.level, rule: x.rule, message: x.message,
-    })),
+    findings: checked.findings,
     video,
   }));
   return 0;
@@ -83,4 +79,20 @@ function peakOf(
     .map((a) => (a.out as { peakMemoryGB?: unknown } | null)?.peakMemoryGB)
     .filter((n): n is number => typeof n === "number");
   return peaks.length === 0 ? undefined : Math.max(...peaks);
+}
+
+/**
+ * The timeline rules' findings, when the film can be read by them. They read v1; an
+ * animated film (video elements) is not one, and reading it as one threw for every
+ * animated film (quality plan 2, F9). Such a film is explained without them, and says so.
+ */
+export function filmFindings(out: ComposeOut | null | undefined): { findings: RunFacts["findings"]; notes: string[] } {
+  let timeline: ReturnType<typeof timelineFromArtifact>;
+  try {
+    timeline = timelineFromArtifact(out);
+  } catch (err) {
+    return { findings: [], notes: [`film checks: an animated film is not checked here yet (${err instanceof Error ? err.message : String(err)})`] };
+  }
+  const findings = timeline === undefined ? [] : checkTimeline(timeline).map((x) => ({ level: x.level, rule: x.rule, message: x.message }));
+  return { findings, notes: [] };
 }

@@ -101,7 +101,8 @@ export function sectionPrompt(p: SectionPrompt): string {
     .join("\n");
 
   const covered = p.written.length === 0
-    ? "Nothing has been written yet; this opens the film."
+    // The hook (quality plan 2, F2): the volcano film's first 8.8 s had nothing to hold anyone.
+    ? "Nothing has been written yet; this opens the film. Open with one striking, concrete fact in 12 words or fewer."
     : `Already written — do NOT restate any of it, and do not reuse its facts or ` +
       `phrasing:\n"""${p.written.join("\n\n")}"""`;
 

@@ -12,8 +12,65 @@ import { runOrThrow } from "@core/sidecar.ts";
 const SEAM = 12;
 const seamOf = (frames: number) => Math.min(SEAM, Math.floor(frames / 4));
 
+/**
+ * Frames dropped from the front before anything else (quality plan 2, C). Frame 0 is the
+ * still almost unchanged; every later frame is brighter and softer, with a step at 0->1
+ * (2-3x the clip's median) and a smaller one at 4->5, where the next group of four
+ * begins. Dropping five removes both and the steepest part of the brightness ramp. A clip
+ * too short to spare them keeps them all.
+ */
+const HEAD = 5;
+const headOf = (frames: number) => (frames >= 4 * HEAD ? HEAD : 0);
+const keptOf = (frames: number) => frames - headOf(frames);
+
 /** Frames in one period of the loop: the seam folds the tail into the head; slow doubles it. */
-export const loopFrames = (frames: number, slow: boolean) => (frames - seamOf(frames)) * (slow ? 2 : 1);
+export const loopFrames = (frames: number, slow: boolean) => (keptOf(frames) - seamOf(keptOf(frames))) * (slow ? 2 : 1);
+
+/**
+ * Below this share of the frame moving, a clip is a still that cost minutes (quality plan
+ * 2, B). Measured on run_mxkuetws's six clips: 0.2 %, 3.7 %, 31.6 %, 10.5 %, 93.2 %, 2.4 %
+ * — the three under 4 % looked still. Provisional: six clips, one subject.
+ */
+export const MIN_MOVING_AREA = 0.05;
+/**
+ * Above this mean grey difference between the first and last frame, the picture turned
+ * into another one rather than moved. Same six clips: 8.9, 12.4, 14.6, 8.4, 38.1, 7.5 —
+ * the 38.1 was a colour morph repeating every loop. Provisional, as above.
+ */
+export const MAX_DRIFT = 25;
+/** A pixel moves when its grey level, the frame's mean removed, varies by more than this (standard deviation). */
+const MOVING_SD = 6;
+
+const grey = (f: Uint8Array): Float64Array => {
+  const g = new Float64Array(Math.floor(f.length / 3));
+  for (let p = 0; p < g.length; p++) g[p] = 0.299 * f[3 * p]! + 0.587 * f[3 * p + 1]! + 0.114 * f[3 * p + 2]!;
+  return g;
+};
+
+/** Share of pixels (0-1) whose grey level varies over the clip once each frame's mean is removed (rgb24). */
+export function movingArea(frames: ReadonlyArray<Uint8Array>): number {
+  const g = frames.map(grey).map((f) => {
+    const mean = f.reduce((a, x) => a + x, 0) / Math.max(1, f.length);
+    return f.map((x) => x - mean);
+  });
+  const n = g[0]?.length ?? 0;
+  if (g.length < 2 || n === 0) return 0;
+  let moving = 0;
+  for (let p = 0; p < n; p++) {
+    const mean = g.reduce((a, f) => a + f[p]!, 0) / g.length;
+    const sd = Math.sqrt(g.reduce((a, f) => a + (f[p]! - mean) ** 2, 0) / g.length);
+    if (sd > MOVING_SD) moving++;
+  }
+  return moving / n;
+}
+
+/** Mean absolute grey difference between the first and the last frame (rgb24). */
+export function drift(frames: ReadonlyArray<Uint8Array>): number {
+  const [a, b] = [frames[0], frames.at(-1)];
+  if (a === undefined || b === undefined) return 0;
+  const [x, y] = [grey(a), grey(b)];
+  return x.reduce((s, v, p) => s + Math.abs(v - y[p]!), 0) / Math.max(1, x.length);
+}
 
 /** Mean absolute difference between each frame and the next (equal-length byte arrays). */
 export function frameSteps(frames: ReadonlyArray<Uint8Array>): number[] {
@@ -38,18 +95,21 @@ export function glitches(steps: ReadonlyArray<number>, k = 3): number[] {
 export interface ColourMatch { readonly gain: readonly [number, number, number]; readonly offset: readonly [number, number, number] }
 
 /**
- * Per channel, the gain and offset taking frame 0's mean and spread to the still's (rgb24
- * bytes): the tiny decoder shifts colour, and the still is under the clip as its fallback.
- * Clamped to a gentle correction — a wrong one is worse than none.
+ * Per channel, the gain and offset taking the kept frames' mean and spread to the still's
+ * (rgb24 bytes): the clip brightens after frame 0, and the still is under the clip as its
+ * fallback. Over all the frames the loop plays, not frame 0, which already is the still
+ * (quality plan 2, C). Clamped to a gentle correction — a wrong one is worse than none.
  */
-export function colourMatch(frame0: Uint8Array, still: Uint8Array): ColourMatch {
+export function colourMatch(frames: ReadonlyArray<Uint8Array>, still: Uint8Array): ColourMatch {
+  const pooled = new Uint8Array(frames.reduce((n, f) => n + f.length, 0));
+  frames.reduce((at, f) => (pooled.set(f, at), at + f.length), 0);
   const stats = (b: Uint8Array, c: number) => {
     const v = b.filter((_, i) => i % 3 === c);
     const mean = v.reduce((a, x) => a + x, 0) / Math.max(1, v.length);
     return { mean, sd: Math.sqrt(v.reduce((a, x) => a + (x - mean) ** 2, 0) / Math.max(1, v.length)) };
   };
   const per = [0, 1, 2].map((c) => {
-    const [f, s] = [stats(frame0, c), stats(still, c)];
+    const [f, s] = [stats(pooled, c), stats(still, c)];
     const gain = f.sd < 1 ? 1 : Math.min(1.25, Math.max(0.8, s.sd / f.sd));
     return [Math.round(gain * 1000) / 1000, Math.round(Math.min(40, Math.max(-40, s.mean - gain * f.mean)) * 10) / 10] as const;
   });
@@ -61,8 +121,9 @@ const n4 = (x: number) => x.toFixed(4);
 /** ffmpeg argv: colour match, de-glitch, deflicker, the seam crossfade, and the optional 2x slow loop. */
 export function loopArgs(o: { src: string; out: string; frames: number; fps: number; glitches: ReadonlyArray<number>;
   colour?: ColourMatch | undefined; slow: boolean }): string[] {
-  const seam = seamOf(o.frames);
-  const period = o.frames - seam;
+  const kept = keptOf(o.frames);
+  const seam = seamOf(kept);
+  const period = kept - seam;
   const g = o.colour?.gain, f = o.colour?.offset;
   const colour = g === undefined || f === undefined ? ""
     : `lutrgb=${["r", "g", "b"].map((c, i) => `${c}='clip(val*${g[i]!.toFixed(3)}+${f[i]!.toFixed(1)},0,255)'`).join(":")},`;
@@ -73,9 +134,10 @@ export function loopArgs(o: { src: string; out: string; frames: number; fps: num
   const slow = o.slow
     ? `,loop=loop=1:size=${period}:start=0,setpts=2*N/(${o.fps}*TB),minterpolate=fps=${o.fps}:mi_mode=mci:mc_mode=aobmc:vsbmc=1,trim=end_frame=${2 * period},setpts=PTS-STARTPTS`
     : "";
-  const graph = `[0:v]${colour}${mix}deflicker=size=7:mode=am,split[a][b];[a]trim=start_frame=${seam},setpts=PTS-STARTPTS[main];` +
+  const head = headOf(o.frames) === 0 ? "" : `trim=start_frame=${headOf(o.frames)},setpts=PTS-STARTPTS,`;
+  const graph = `[0:v]${head}${colour}${mix}deflicker=size=7:mode=am,split[a][b];[a]trim=start_frame=${seam},setpts=PTS-STARTPTS[main];` +
     `[b]trim=end_frame=${seam},setpts=PTS-STARTPTS[head];` +
-    `[main][head]xfade=transition=fade:duration=${n4(seam / o.fps)}:offset=${n4((o.frames - 2 * seam) / o.fps)}${slow}[v]`;
+    `[main][head]xfade=transition=fade:duration=${n4(seam / o.fps)}:offset=${n4((kept - 2 * seam) / o.fps)}${slow}[v]`;
   return ["-y", "-i", o.src, "-filter_complex", graph, "-map", "[v]", "-an", "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", o.out];
 }
 
@@ -89,14 +151,18 @@ async function thumbs(ffmpeg: string, src: string, at: string, frames?: number):
   return Array.from({ length: Math.floor(bytes.length / size) }, (_, i) => bytes.subarray(i * size, (i + 1) * size));
 }
 
-/** Analyses the raw clip against its still, then writes the loop. Returns the pops it softened. */
+/**
+ * Analyses the raw clip against its still, then writes the loop. Returns the pops it
+ * softened, and how much of the kept frames moved and how far the clip drifted.
+ */
 export async function makeLoop(ffmpeg: string, o: { raw: string; still: string; out: string; frames: number; fps: number; slow: boolean;
-  signal?: AbortSignal | undefined }): Promise<{ durationMs: number; glitches: number[] }> {
-  const frames = await thumbs(ffmpeg, o.raw, `${o.out}.rgb`);
+  signal?: AbortSignal | undefined }): Promise<{ durationMs: number; glitches: number[]; movingArea: number; drift: number }> {
+  const all = await thumbs(ffmpeg, o.raw, `${o.out}.rgb`);
+  const frames = all.slice(headOf(o.frames));
   const [still] = await thumbs(ffmpeg, o.still, `${o.out}.still.rgb`, 1);
   const pops = glitches(frameSteps(frames));
-  const colour = still === undefined || frames[0] === undefined ? undefined : colourMatch(frames[0], still);
+  const colour = still === undefined || frames.length === 0 ? undefined : colourMatch(frames, still);
   await runOrThrow(ffmpeg, ["-hide_banner", "-loglevel", "error",
     ...loopArgs({ src: o.raw, out: o.out, frames: o.frames, fps: o.fps, glitches: pops, colour, slow: o.slow })], o.signal === undefined ? {} : { signal: o.signal });
-  return { durationMs: Math.round((loopFrames(o.frames, o.slow) / o.fps) * 1000), glitches: pops };
+  return { durationMs: Math.round((loopFrames(o.frames, o.slow) / o.fps) * 1000), glitches: pops, movingArea: movingArea(frames), drift: drift(all) };
 }

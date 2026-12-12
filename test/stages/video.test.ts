@@ -34,6 +34,15 @@ describe("video stage", () => {
     expect([input.width, input.height]).toEqual([1920, 1080]);
   });
 
+  test("a fallback beat gets no clip: it keeps its still and camera move, unless a shot marks it", async () => {
+    const fb = [
+      { stage: "beats", unitId: "beats-0000", out: { beats: beats.map((b) => (b.index === 2 ? { ...b, fallback: true } : b)) } },
+      ...(upstream as unknown as unknown[]).slice(1),
+    ] as never;
+    expect((await stage.plan(fb, ctx("all"))).map((u) => u.unitId)).toEqual(["video-0000", "video-0001"]);
+    expect((await stage.plan(fb, ctx("all", { "shot-0002": { animate: true } }))).map((u) => u.unitId)).toContain("video-0002");
+  });
+
   test("all: every beat; off: none", async () => {
     expect((await stage.plan(upstream, ctx("all"))).map((u) => u.unitId)).toEqual(["video-0000", "video-0001", "video-0002"]);
     expect(await stage.plan(upstream, ctx("off"))).toEqual([]);

@@ -39,7 +39,9 @@ export default defineStage<"video">({
     const still = byIndex("motion", (a) => outOf(a, MotionOut).moves === false);
     const all = picturesToAnimate(ready.map((b) => ({ index: b.index, key: image.get(b.index)!.source ?? image.get(b.index)!.imagePath })),
       ctx.request.animate, ctx.request.edits.shots);
-    const groups = all.filter((g) => g.forced || still.get(g.owner) !== true);
+    // A fallback beat (no description of its own, quality plan 2) has nothing to animate either.
+    const fallback = new Set(beats.filter((b) => b.fallback === true).map((b) => b.index));
+    const groups = all.filter((g) => g.forced || (still.get(g.owner) !== true && !fallback.has(g.owner)));
     if (upstream.some((a) => a.stage === "motion")) ctx.report("-", animateCount(groups.length, all.length));
     const longest = new Map(groups.map((g) => [g.owner, Math.max(...g.beats.map((i) => tts.get(i)!.durationMs + BREATH_MS))]));
     return ready.filter((b) => longest.has(b.index)).map((b) => unit(`video-${pad(b.index)}`, {
