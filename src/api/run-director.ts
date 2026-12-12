@@ -3,9 +3,9 @@ import { loadProfile } from "@core/config/load.ts";
 import { direct } from "@core/agent-run.ts";
 import { createDb } from "@core/db/client.ts";
 import { budgetOf, erase, MANIFEST } from "@core/tool.ts";
-import { nextSeq, putToolCall } from "@core/tool-log.ts";
 import { localModel } from "@shared/local-director.ts";
-import { begin, describeCall, finish, step } from "@api/director-turns.ts";
+import { begin } from "@api/director-turns.ts";
+import { recorder } from "@api/turn-events.ts";
 import type { ShotFacts } from "@shared/edit-parse.ts";
 import proposeEdit from "@tools/propose_edit.ts";
 import checkFilm from "@tools/check_film.ts";
@@ -49,9 +49,11 @@ export async function directorOf(
 export function startDirector(req: DirectorRequest): string {
   const turnId = `turn_${Date.now().toString(36)}`;
   begin(turnId, req.director);
-  void runDirector(req, turnId)
-    .then((reply) => finish(turnId, reply))
-    .catch((err: unknown) => finish(turnId, {
+  const rec = recorder(createDb(MANIFEST), turnId, req.director);
+  // The answer is a row too (`reply`), so a reload shows how the turn ended.
+  void runDirector(req, turnId, rec)
+    .then((reply) => rec.close(reply))
+    .catch((err: unknown) => rec.close({
       kind: "refused",
       reason: err instanceof Error ? err.message : String(err),
       turnId,
@@ -60,13 +62,11 @@ export function startDirector(req: DirectorRequest): string {
 }
 
 export async function runDirector(
-  req: DirectorRequest, existingTurn?: string,
+  req: DirectorRequest, turnId: string,
+  { onStart, onCall }: Pick<ReturnType<typeof recorder>, "onStart" | "onCall">,
 ): Promise<Record<string, unknown>> {
   const pack = loadPack("agents", req.director);
   const kit = [erase(proposeEdit), erase(checkFilm)];
-  const turnId = existingTurn ?? `turn_${Date.now().toString(36)}`;
-  const db = createDb(MANIFEST);
-  let seq = nextSeq(db, turnId);
 
   const catalogue = req.shots.map((s) =>
     `${s.id}  ${(s.durationMs / 1000).toFixed(1)}s (min ${(s.durationMs / 1000).toFixed(1)}s) — ` +
@@ -84,14 +84,9 @@ export async function runDirector(
       // because a tool that becomes costly later must not silently become unbounded.
       budget: budgetOf(1),
       turnId,
-      onCall: (c) => {
-        putToolCall(db, { ...c, turnId, seq });
-        seq += 1;
-        // Said in the person's terms, not the log's: "reading the film", not
-        // "read_timeline ok". The log is for debugging; this is for waiting.
-        step(turnId, describeCall(c.tool, c.ok));
-      },
+      onCall,
     },
+    onStart,
     turnId,
     maxCalls: 4,
     inject: { run: req.runId, facts: req.shots, instruction: req.request,

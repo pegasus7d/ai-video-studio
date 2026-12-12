@@ -210,7 +210,7 @@ persisted: they are the shapes of a run in memory.
 | `RunRequest` | interface | `src/core/tool.ts` | the brief a tool hands its caller; not a command line | defined |
 | `ContextOptions` | interface | `src/api/tool-context.ts` | what the server adds to a tool's brief | defined |
 | `ThreadGroup` | interface | `ui/src/lib/thread-groups.ts` | `ThreadSummary` — dated buckets for the rail | defined |
-| `toolCalls` / `ToolCallRow` | drizzle table | `src/core/db/tool-schema.ts` | every call a director made, refusals included | defined |
+| `toolCalls` / `ToolCallRow` | drizzle table | `src/core/db/tool-schema.ts` | every call a director made, refusals included; `why` (S10) the model's one-sentence reason; a `reply` row is the turn's answer | defined |
 | `ToolCallIn` / `ToolCall` | interface | `src/core/tool-log.ts` | `toolCalls` — values at the boundary, JSON in the table | defined |
 | `ToolCallRecord` | interface | `src/core/tool.ts` | what `runTool` hands `ctx.onCall`; becomes a `ToolCallIn` | defined |
 | `TraceToolsOptions` | interface | `src/cli/trace-tools.ts` | — reads `toolCalls` for one turn | defined |
@@ -222,7 +222,8 @@ persisted: they are the shapes of a run in memory.
 | `LocalModelOptions` | interface | `src/shared/local-director.ts` | joins `decisionSchema` to `chat`; never throws | defined |
 | `DoorInput` / `DoorDecision` | interface | `src/api/editor-door.ts` | whether a vague instruction reaches the editor | defined |
 | `DirectorRequest` | interface | `src/api/run-director.ts` | one turn of the editor, from the chat | defined |
-| `LiveTurn` | interface | `src/api/director-turns.ts` | a turn in flight, in memory; the durable copy is `tool_calls` | defined |
+| `LiveTurn` | interface | `src/api/director-turns.ts` | a turn in flight, in memory; the durable copy is `tool_calls` (S10: its events, live) | defined |
+| `TurnEvent` | type | `src/api/director-turns.ts` | one `tool_calls` row as stream events, AG-UI names (`RUN_STARTED`, `REASONING_MESSAGE_CONTENT`, `TOOL_CALL_*`, `CUSTOM` run, `RUN_FINISHED`); derived from rows by `src/api/turn-events.ts` | defined (plan 07 S10) |
 | `ShotLike` | interface | `src/shared/film-check/fixes.ts` | the two fields a fix needs from a `Shot` | defined |
 | `Plan` / `Pass` | interface | `src/cli/review.ts` | one review pass: its ops and what it cannot fix | defined |
 | `Verdict` | interface | `src/cli/review.ts` | whether the counts fell, so whether to keep going | defined |

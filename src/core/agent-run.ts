@@ -22,7 +22,7 @@ export type { DirectResult };
 
 /** What the model may answer. Exactly one of these. */
 export type Answer =
-  | { readonly tool: string; readonly args: unknown }
+  | { readonly tool: string; readonly args: unknown; readonly why?: string }
   | { readonly ask: string }
   | { readonly look: true }
   | { readonly done: true };
@@ -53,6 +53,8 @@ export interface DirectOptions {
   /** A measure code computes. Present: the turn may take several steps (loop v2). */
   readonly goal?: Goal;
   readonly repair?: Repair;
+  /** Told before a call runs, so a stream can show it at once (plan 07 S10). */
+  readonly onStart?: (call: { readonly tool: string; readonly args: unknown; readonly why?: string }) => void;
   /** A reason to send a question back ONCE, or undefined to accept it. */
   readonly vetAsk?: (question: string) => string | undefined;
 }
@@ -141,12 +143,13 @@ export async function direct(opts: DirectOptions): Promise<DirectResult> {
       continue;
     }
 
+    const why = answer.why === undefined ? {} : { why: answer.why };
     const tool = byName.get(answer.tool);
     if (tool === undefined) {
       const known = [...byName.keys()].join(", ");
       record({
         tool: answer.tool, caller: ctx.caller, args: answer.args, ok: false,
-        code: "bad-input", detail: `no tool named ${answer.tool}. Use one of: ${known}`, durationMs: 0,
+        code: "bad-input", detail: `no tool named ${answer.tool}. Use one of: ${known}`, durationMs: 0, ...why,
       });
       log.push(`${answer.tool}: no such tool. Use one of: ${known}`);
       continue;
@@ -154,7 +157,7 @@ export async function direct(opts: DirectOptions): Promise<DirectResult> {
 
     if (tool.meta.mutates && needLook) {
       const detail = "you changed the film and have not looked at the result. Answer look first.";
-      record({ tool: tool.meta.name, caller: ctx.caller, args: answer.args, ok: false, code: "look-first", detail, durationMs: 0 });
+      record({ tool: tool.meta.name, caller: ctx.caller, args: answer.args, ok: false, code: "look-first", detail, durationMs: 0, ...why });
       log.push(`${tool.meta.name} was refused (look-first): ${detail}`);
       continue;
     }
@@ -163,8 +166,9 @@ export async function direct(opts: DirectOptions): Promise<DirectResult> {
     const fixed = opts.repair?.(tool.meta.name, said) ?? { args: said, repairs: [] };
     const extra = typeof opts.inject === "function" ? opts.inject(calls) : opts.inject ?? {};
     const repaired = fixed.repairs.length === 0 ? {} : { repaired: fixed.repairs };
+    opts.onStart?.({ tool: tool.meta.name, args: { ...fixed.args, ...extra }, ...why });
     const res = await runTool(tool, { ...fixed.args, ...extra }, {
-      ...ctx, onCall: (c) => ctx.onCall?.({ ...c, ...repaired }),
+      ...ctx, onCall: (c) => ctx.onCall?.({ ...c, ...repaired, ...why }),
     });
     if (res.ok) {
       log.push(`${tool.meta.name}: ${summarise(res.value)}`);

@@ -33,8 +33,9 @@ import type { EvalScore, FailureKind } from "@scripts/eval-record.ts";
 /** One thing given away at a time, so the difference between rows names the layer (E9.3). */
 export type Give = "tool" | "target" | "no-examples";
 /** Loop v2's arms (plan 07 §4.5), added one at a time so each has its own row. */
-export type Arm = "repair" | "look" | "bounce";
-export const ARMS: ReadonlyArray<Arm> = ["repair", "look", "bounce"];
+/** `why`: the decision schema leads with a one-sentence reason (plan 07 S10, A/B before the UI reads it). */
+export type Arm = "repair" | "look" | "bounce" | "why";
+export const ARMS: ReadonlyArray<Arm> = ["repair", "look", "bounce", "why"];
 
 export interface EditRunOptions {
   readonly caller: "model" | "oracle";
@@ -117,7 +118,7 @@ export async function runEdit(opts: EditRunOptions): Promise<EvalScore> {
     const started = Date.now();
     const model = opts.caller === "oracle" ? oracleTurn(ref)
       : localModel({
-        system, tools: kit, model: modelId, look,
+        system, tools: kit, model: modelId, look, why: arms.has("why"),
         ...(opts.give === "tool" ? { schema: toolOnly() } : {}),
       });
     const out = await direct({

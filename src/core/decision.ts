@@ -27,12 +27,17 @@ export const INJECTED = ["run", "facts", "instruction", "head"] as const;
 
 export function decisionSchema(
   tools: ReadonlyArray<AnyTool>,
-  opts: { readonly look?: boolean } = {},
+  opts: { readonly look?: boolean; readonly why?: boolean } = {},
 ): JsonSchema {
   const local = tools.filter((t) => t.meta.local).map((t) => t.meta.name);
   return {
     type: "object",
     properties: {
+      // First, so it is generated before the choice it explains (plan 07 S10). A 7B
+      // has no hidden reasoning to show; one sentence is what it can honestly give.
+      ...(opts.why === true ? {
+        why: { type: "string", description: "One short sentence, under 200 characters: why this step." },
+      } : {}),
       tool: {
         type: "string",
         enum: local,
@@ -108,11 +113,12 @@ export function decisionSchema(
  */
 export function readAnswer(raw: unknown): Answer {
   const r = (raw ?? {}) as {
-    tool?: unknown; args?: unknown; ask?: unknown; look?: unknown; done?: unknown;
+    tool?: unknown; args?: unknown; ask?: unknown; look?: unknown; done?: unknown; why?: unknown;
   };
   if (typeof r.ask === "string" && r.ask.trim() !== "") return { ask: r.ask.trim() };
   if (typeof r.tool === "string" && r.tool !== "") {
-    return { tool: r.tool, args: r.args ?? {} };
+    const why = typeof r.why === "string" && r.why.trim() !== "" ? { why: r.why.trim().slice(0, 200) } : {};
+    return { tool: r.tool, args: r.args ?? {}, ...why };
   }
   if (r.look === true) return { look: true };
   return { done: true };
