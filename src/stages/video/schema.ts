@@ -7,9 +7,9 @@ import { z } from "zod";
 export const VideoIn = z.strictObject({
   /** The beat's still — generated or supplied — and the clip's first frame. */
   imagePath: z.string().min(1),
-  /** The picture's description plus a gentle-motion suffix (`shared/animate.ts`, ADR 0029). */
+  /** The picture's description plus a locked-camera suffix (`shared/animate.ts`, ADR 0030). */
   prompt: z.string().min(1),
-  /** How long the filled clip must run: the narration plus the film's breath. */
+  /** The longest shot the clip plays in (narration plus the film's breath): past ~3 s the loop is slowed. */
   durationMs: z.number().int().positive(),
   /** The canvas; the model generates at its own size in the same orientation. */
   width: z.number().int().positive(),
@@ -17,7 +17,7 @@ export const VideoIn = z.strictObject({
 });
 
 export const VideoOut = z.strictObject({
-  /** Silent, the still as its first frame, filled to `durationMs`. */
+  /** Silent, a seamless loop of `durationMs` (ADR 0030): compose repeats it across the shot. */
   clipPath: z.string().min(1),
   durationMs: z.number().int().positive(),
   /** What the model's own clip cost on this machine. */

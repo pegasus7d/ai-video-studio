@@ -110,6 +110,7 @@ flowchart LR
   lipsync["<b>lipsync</b><br/>envelope/rms<br/>mlx/liveportrait (heavy 2.5GB)"]
   landmarks["<b>landmarks</b><br/>mediapipe/tasks<br/>mock/landmarks"]
   matte["<b>matte</b><br/>mediapipe/selfie<br/>mock/matte<br/>sam2/tiny (heavy 4.5GB)"]
+  motion["<b>motion</b><br/>ollama/qwen-ambient (heavy 4.8GB)"]
   video["<b>video</b><br/>mlx/wan2.2-ti2v-5b (heavy 11GB)<br/>sdcpp/wan2.2-ti2v-5b-q4 (heavy 6GB)"]
   depth["<b>depth</b><br/>python/depth-anything-v2-small (heavy 2.2GB)"]
   compose["<b>compose</b><br/>pure stage"]
@@ -127,9 +128,12 @@ flowchart LR
   stt --> lipsync
   ingest --> landmarks
   ingest --> matte
+  beats --> motion
+  image --> motion
   beats --> video
   image --> video
   tts --> video
+  motion --> video
   ingest --> depth
   image --> depth
   beats --> compose

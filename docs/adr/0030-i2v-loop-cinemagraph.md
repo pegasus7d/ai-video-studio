@@ -1,0 +1,30 @@
+# 0030 Image-to-video fills a shot as a looped cinemagraph, the camera move on the clip — amends 0029
+
+Status: accepted (owner request 2026-12-12: "experiment and test it, then implement it"; experiment passed, i2v #8). Amends ADR 0029 only in how a clip fills its shot, the prompt suffix, and one clip per picture. 0029's model, settings, sizes and clip length stand.
+
+Decision: Each unique picture gets one locked-camera clip (49 frames, the 0029 settings), which ffmpeg turns into a seamless loop — de-glitched, deflickered, colour-matched to the still, its last 12 frames crossfaded into its first 12, slowed 2x by motion interpolation when the shot is over ~3 s — and compose loops it across the WHOLE shot with the shot's Ken Burns move drawn on the video element; nothing is ever played backwards.
+
+Why:
+- **0029's forward-then-back fill read as a rewind** (smoke running backwards), and its clip-to-still handoff was a visible jump: the clip's "slow, steady camera push-in" ended framed differently from the still. The research (`~/Lab/refs/research/i2v-long-shots.md` §3, §4, §6, §7) ranks a crossfade loop of one locked-camera clip first: the only option whose cost (one 442 s clip whatever the shot length) and drift (none — every period replays the same frames) do not grow with the shot.
+- **Chaining clips from each clip's last frame was rejected** (research §2.1): about 7.4 min per 2 s of screen time (an 8 s shot ~30 min), a single frame carries no velocity so speed and direction change at every join, and colour and sharpness drift accumulate through the tiny encoder/decoder on each hop. Smoke, flame, water and cloud — what this model renders faithfully — do not need new content every 2 s. One 97-frame clip was rejected by 0029 (#7: 1212 s and an invented second rocket).
+- **Measured** (evidence `~/Lab/refs/evidence/i2v-2026-12-12/8-loop/`, `run.sh`): rocket still, seed 1, locked-camera prompt, 358 s total; camera shift 0 px between frame 0 and 48; faithful (one rocket); loop seam step 1.9, an ordinary frame step. One clip of three had a single content pop (frame 37 -> 38, step 9.0 against a median 1.6), which is why steps over 3x the clip's median are softened (a 4-frame mix laid over just those frames; tmix's own `enable` dropped frames, measured).
+- **The prompt suffix** is now "The main subject stays in place. Static camera, locked-off tripod shot. Same scene throughout, no new objects." — generic, no topic words; events stay banned (0029). The shot's camera move is the compositor's, on the clip, so the clip must not move its own camera.
+- **One clip per picture, not per shot** (`clipOwners` in `shared/animate.ts`): beats showing the same picture (`source`, else path) share its clip, and consecutive beats on one picture merge into one continuous shot with one camera move. `animate all` costs one clip per picture.
+- **Colour match** is a per-channel gain and offset from clip frame 0 against the still (64x64 thumbnails), clamped to 0.8-1.25 and ±40: cheap, and the still is the fallback layer under the clip.
+
+Consequence:
+- `VideoElement` gains `loop` (a short clip starts over instead of holding its last frame) and `kenBurns` (drawn on the frame `<img>` like a still's). Only the browser renderer draws video; `ffmpeg/kenburns` declines such a film and the chain hands it on as a **note**, not a unit error (`declined` on a failed `UnitResult`).
+- `VideoOut.durationMs` is one loop period, not the shot. `sdcpp/wan2.2-ti2v-5b-q4` 2.2.0, `mlx/wan2.2-ti2v-5b` 1.1.0 (no pop detection or colour match there; it is in no profile).
+- `avs doctor` checks image-to-video only when the profile animates, and lists every missing piece (sd-cli, the Wan model, the encoder, `taew2_2`) at once; the chat says "animation unavailable" instead of promising animation the machine cannot make.
+- Directional motion (a person walking, a rocket rising) ghosts in the crossfade and repeats: such shots stay stills with a camera move, or cuts between images. Big actions remain separate images (0029).
+- Not done: compositing only the moving regions over the full-resolution still (research §6), and a model-side loop (`--end-img` = the same image).
+
+## Addendum 2026-12-13 — only a picture where something moves on its own is animated
+
+Owner-approved after the real run (run_mxkrqkoq): the rocket-silhouette-over-Earth clip had almost no motion (mean frame step 0.11 against 1.1 for the pad clip) because nothing in that picture moves on its own, yet it cost a full clip.
+
+Decision: before the video stage, a `motion` stage asks qwen (`ollama/qwen-ambient`, instruction `agents/ambient/AGENT.md`, recorded in `llm_calls` with purpose `ambient`), for each picture the animate level would animate, whether its description names something that moves on its own without the scene changing (smoke, fire, flames, water, waves, clouds, mist, rain, snow, leaves, foliage, grass, hair, fabric, flags, crowds, steam, lava, sparks, light flicker). No: the picture gets no clip — still + camera move — and the run notes "picture N: nothing moves on its own — still + camera move". Applies to `hero` and `all`; a shot marked with the `animate` op is never asked, the mark wins. The description is the image prompt without its look or any event (`stillOf`).
+
+Why a stage and not a call inside the video provider: qwen (4.8 GB) and sd.cpp (6 GB) must never be leased together on this machine; a stage runs and unloads before the next leases. Judged from the description, not pixels: a vision model belongs with the vision-caption step (`TODO(vision-caption)`).
+
+Consequence: `motion: [ollama/qwen-ambient, none]` in every profile that routes `sdcpp/wan2.2-ti2v-5b-q4`; with ollama down or the stage unrouted every chosen picture is animated, as before. The chat's up-front estimate is now an upper bound per picture ("animating up to N pictures (only those with something that moves on its own)"); once checked, the video stage notes the real count ("animating 3 of 4 pictures — about +24 min (estimate)"). Clip 4's fading streak in that run came from the old event prompt, fixed in 88cb27f.

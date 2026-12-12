@@ -62,22 +62,23 @@ describe("mlx/wan2.2-ti2v-5b", () => {
     expect(readFileSync(join(dir, "env"), "utf8").trim()).toContain("wan2.2-ti2v-5b");
   });
 
-  test("asks ffmpeg to fill the model's 5 s clip to the shot: forward and back, ending on the still", async () => {
+  test("asks ffmpeg to make the model's 5 s clip a seamless loop, slowed for a shot over 3 s — never backwards", async () => {
     await run([unitOf("video-0000", 1920, 1080)]);
     const [job] = sent();
     const fill = (job!["fill"] as string[]).join(" ");
     expect(String(job!["ffmpeg"])).toContain("ffmpeg");
     expect(job!["rawPath"]).toBe(join(dir, "video-0000.raw.mp4"));
     expect(fill).toContain(`-i ${join(dir, "video-0000.raw.mp4")}`);
-    expect(fill).toContain("reverse");
-    expect(fill).toContain("-t 6.300");
+    expect(fill).not.toContain("reverse");
+    expect(fill).toContain("xfade=transition=fade");
+    expect(fill).toContain("minterpolate");
     expect(fill.endsWith(join(dir, "video-0000.mp4"))).toBe(true);
   });
 
-  test("keeps the filled clip and what it cost; a failed unit fails, so the chain falls back to the still", async () => {
+  test("keeps the loop, one period long (121 - 12 frames, twice), and what it cost; a failed unit fails, so the chain falls back to the still", async () => {
     const [ok, bad] = await run([unitOf("video-0000", 1920, 1080), unitOf("video-0003", 1920, 1080)]);
     if (ok?.ok !== true) throw new Error(JSON.stringify(ok));
-    expect(ok.out).toEqual({ clipPath: join(dir, "video-0000.mp4"), durationMs: 6300, msPerFrame: 2400.5, peakMemoryGB: 10.2 });
+    expect(ok.out).toEqual({ clipPath: join(dir, "video-0000.mp4"), durationMs: 9083, msPerFrame: 2400.5, peakMemoryGB: 10.2 });
     expect(ok.paths).toEqual([join(dir, "video-0000.mp4")]);
     expect(bad).toEqual({ unitId: "video-0003", ok: false, error: "melted" });
   });

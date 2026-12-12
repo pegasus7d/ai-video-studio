@@ -78,7 +78,7 @@ export default defineProvider<"beats", {
 }>({
   meta: {
     id: "ollama/qwen-beats", stage: "beats", backend: "ollama",
-    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.5.0", // 1.5.0: never ask a picture for labels. 1.4.0: generic wording, period rule only with an era, no narrator in imagePrompt; long beats split. 1.3.0: gestures
+    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.6.0", // 1.6.0: records the appended style. 1.5.0: never ask a picture for labels. 1.4.0: generic wording, period rule only with an era, no narrator in imagePrompt; long beats split. 1.3.0: gestures
   },
   params: z.strictObject({
     model: z.string().default("qwen2.5:7b-instruct"),
@@ -175,7 +175,7 @@ export default defineProvider<"beats", {
           const written = typeof raw === "string" ? withoutNarrator(raw.trim()) : "";
           const visual = written !== "" ? written : b.text;
           const gesture = params.gestures ? gestureOf(prompts[i]?.gesture) : undefined;
-          return { index: b.index, text: b.text, imagePrompt: `${visual}. ${params.style}`, ...(gesture === undefined ? {} : { gesture }) };
+          return { index: b.index, text: b.text, imagePrompt: `${visual}. ${params.style}`, style: params.style, ...(gesture === undefined ? {} : { gesture }) };
         });
 
         yield { unitId: unit.unitId, ok: true, paths: [], out: { beats } };

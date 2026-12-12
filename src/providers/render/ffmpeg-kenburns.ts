@@ -68,12 +68,13 @@ export default defineProvider<"render", {
     for (const unit of units) {
       const started = Date.now();
       try {
-        // The honest refusal (ADR 0017): a film this cannot draw is a failed unit
-        // that says what it needs, so the chain falls through to a renderer that
-        // can — never a render with its crossfades silently turned into cuts.
+        // The honest refusal (ADR 0017): a film this cannot draw is declined, saying what
+        // it needs, so the chain falls through to a renderer that can — never a render with
+        // its crossfades silently turned into cuts. Declined, not failed: the run shows a note.
         const need = requirements(unit.input.timeline);
         if (need.size > 0) {
-          throw new Error(`this timeline needs ${[...need].join(", ")}, which ffmpeg/kenburns cannot draw; route render to browser/hyperframes`);
+          yield { unitId: unit.unitId, ok: false, declined: true, error: `this timeline needs ${[...need].join(", ")}, which ffmpeg/kenburns cannot draw; route render to browser/hyperframes` };
+          continue;
         }
         const timeline = downgrade(unit.input.timeline);
         const outPath = ctx.artifactPath("render", unit.unitId, unit.inputHash, "mp4");

@@ -35,6 +35,7 @@ describe("the pixel check in a real page", () => {
     const dir = mkdtempSync(join(tmpdir(), "pixel-"));
     const { findings } = await checkPixels(timeline, {
       dir,
+      // transform: none — the default pop preset scales the spoken word 110 %, which would widen the box.
       patch: (html) => html.replace("</style>",
         "#cue-0 span { left: 0 !important; } #cue-0-w0 { width: 680px !important; left: -20px !important; transform: none !important; }</style>"),
     });
