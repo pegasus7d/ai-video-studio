@@ -39,6 +39,15 @@ avs run <dir> --profile <id> --format <id> [--topic "..."] [--minutes n] [--seed
 | `supplied` | LLM | **your photographs** | real |
 | `vertical` | LLM | **photo or generated, per beat** | real, 9:16 with blurred fill |
 | `base` | LLM | FLUX | real |
+| `mock-character` | fixture | mock | browser, with a drawn narrator — silent mock voice, so the mouth stays shut |
+| `character` | LLM | photo or generated | browser, with a narrator who talks and gestures (`lipsync: [envelope/rms]`) |
+
+A character film is any profile that routes `lipsync`; the rig is named on its provider
+(`envelope/rms: { character: pip }`) and the shot designer is told to pick gestures by
+`ollama/qwen-beats: { gestures: true }`. Rigs live in `characters/<id>/` (format and
+rules: `characters/pip/rig.yaml`); `loadRig` refuses a rig whose drawing lacks a part
+it names. `bun run scripts/experiments/character.ts [--browser]` measures the mouth on
+the 20-sentence `character` corpus and each gesture's onset in Chrome.
 
 A fixture directory may hold `topic.txt`, `script.txt` and `sources.md`. Source notes are
 hashed into the script unit, so editing them regenerates the script and nothing else.

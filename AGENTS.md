@@ -49,6 +49,7 @@ src/api/         Hono server, SSE, run supervisor, the editor's routes
 ui/              Vite + React + Tailwind + shadcn; its own package.json
 agents/          one folder per agent: AGENT.md is its instruction, and its source code
 profiles/        routing: stage -> ordered provider chain
+characters/      drawn narrators (rig.svg + rig.yaml, or a Lottie); discovered, checked on load
 formats/         output shape: canvas, structure, captions, container
 compositions/    plain HTML for browser-rendered segments (HyperFrames contract)
 sidecars/        Python CLIs for MLX models. Batch JSONL in, JSONL out.

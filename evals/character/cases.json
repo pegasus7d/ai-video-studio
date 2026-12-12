@@ -1,0 +1,1512 @@
+[
+ {
+  "id": "s01",
+  "file": "s01.ogg",
+  "from": "run_mxjhjcnh/tts-0000 0-8165 ms",
+  "text": "The Romans constructed aqueducts to bring fresh water from distant sources into the city using channels, tunnels, and bridges.",
+  "words": [
+   {
+    "word": "The",
+    "startMs": 0,
+    "endMs": 380
+   },
+   {
+    "word": "Romans",
+    "startMs": 380,
+    "endMs": 660
+   },
+   {
+    "word": "constructed",
+    "startMs": 660,
+    "endMs": 1320
+   },
+   {
+    "word": "aqueducts",
+    "startMs": 1320,
+    "endMs": 2080
+   },
+   {
+    "word": "to",
+    "startMs": 2080,
+    "endMs": 2200
+   },
+   {
+    "word": "bring",
+    "startMs": 2200,
+    "endMs": 2360
+   },
+   {
+    "word": "fresh",
+    "startMs": 2360,
+    "endMs": 2700
+   },
+   {
+    "word": "water",
+    "startMs": 2700,
+    "endMs": 3040
+   },
+   {
+    "word": "from",
+    "startMs": 3040,
+    "endMs": 3300
+   },
+   {
+    "word": "distant",
+    "startMs": 3300,
+    "endMs": 3640
+   },
+   {
+    "word": "sources",
+    "startMs": 3640,
+    "endMs": 4100
+   },
+   {
+    "word": "into",
+    "startMs": 4100,
+    "endMs": 4400
+   },
+   {
+    "word": "the",
+    "startMs": 4400,
+    "endMs": 4540
+   },
+   {
+    "word": "city",
+    "startMs": 4540,
+    "endMs": 4840
+   },
+   {
+    "word": "using",
+    "startMs": 4840,
+    "endMs": 5500
+   },
+   {
+    "word": "channels,",
+    "startMs": 5500,
+    "endMs": 6020
+   },
+   {
+    "word": "tunnels,",
+    "startMs": 6460,
+    "endMs": 6760
+   },
+   {
+    "word": "and",
+    "startMs": 7220,
+    "endMs": 7280
+   },
+   {
+    "word": "bridges.",
+    "startMs": 7280,
+    "endMs": 7540
+   }
+  ]
+ },
+ {
+  "id": "s02",
+  "file": "s02.ogg",
+  "from": "run_mxjhjcnh/tts-0000 8165-15125 ms",
+  "text": "These structures were built with precision, utilizing arches and vaults to span valleys and rivers efficiently.",
+  "words": [
+   {
+    "word": "These",
+    "startMs": 275,
+    "endMs": 475
+   },
+   {
+    "word": "structures",
+    "startMs": 475,
+    "endMs": 855
+   },
+   {
+    "word": "were",
+    "startMs": 855,
+    "endMs": 1215
+   },
+   {
+    "word": "built",
+    "startMs": 1215,
+    "endMs": 1455
+   },
+   {
+    "word": "with",
+    "startMs": 1455,
+    "endMs": 1655
+   },
+   {
+    "word": "precision,",
+    "startMs": 1655,
+    "endMs": 2135
+   },
+   {
+    "word": "utilizing",
+    "startMs": 2595,
+    "endMs": 3035
+   },
+   {
+    "word": "arches",
+    "startMs": 3035,
+    "endMs": 3695
+   },
+   {
+    "word": "and",
+    "startMs": 3695,
+    "endMs": 3915
+   },
+   {
+    "word": "vaults",
+    "startMs": 3915,
+    "endMs": 4375
+   },
+   {
+    "word": "to",
+    "startMs": 4375,
+    "endMs": 4435
+   },
+   {
+    "word": "span",
+    "startMs": 4435,
+    "endMs": 4735
+   },
+   {
+    "word": "valleys",
+    "startMs": 4735,
+    "endMs": 5135
+   },
+   {
+    "word": "and",
+    "startMs": 5135,
+    "endMs": 5375
+   },
+   {
+    "word": "rivers",
+    "startMs": 5375,
+    "endMs": 5595
+   },
+   {
+    "word": "efficiently.",
+    "startMs": 5595,
+    "endMs": 6195
+   }
+  ]
+ },
+ {
+  "id": "s03",
+  "file": "s03.ogg",
+  "from": "run_mxjhjcnh/tts-0001 0-6715 ms",
+  "text": "Materials included stone, brick, and concrete, ensuring durability against earthquakes and weather.",
+  "words": [
+   {
+    "word": "Materials",
+    "startMs": 0,
+    "endMs": 840
+   },
+   {
+    "word": "included",
+    "startMs": 840,
+    "endMs": 1200
+   },
+   {
+    "word": "stone,",
+    "startMs": 1200,
+    "endMs": 1700
+   },
+   {
+    "word": "brick,",
+    "startMs": 2160,
+    "endMs": 2340
+   },
+   {
+    "word": "and",
+    "startMs": 2640,
+    "endMs": 2740
+   },
+   {
+    "word": "concrete,",
+    "startMs": 2740,
+    "endMs": 3140
+   },
+   {
+    "word": "ensuring",
+    "startMs": 3620,
+    "endMs": 4040
+   },
+   {
+    "word": "durability",
+    "startMs": 4040,
+    "endMs": 4600
+   },
+   {
+    "word": "against",
+    "startMs": 4600,
+    "endMs": 5120
+   },
+   {
+    "word": "earthquakes",
+    "startMs": 5120,
+    "endMs": 5660
+   },
+   {
+    "word": "and",
+    "startMs": 5660,
+    "endMs": 5980
+   },
+   {
+    "word": "weather.",
+    "startMs": 5980,
+    "endMs": 6220
+   }
+  ]
+ },
+ {
+  "id": "s04",
+  "file": "s04.ogg",
+  "from": "run_mxjhjcnh/tts-0001 6715-12500 ms",
+  "text": "Workers aligned the aqueduct's gradient to maintain steady flow using gravity alone.",
+  "words": [
+   {
+    "word": "Workers",
+    "startMs": 385,
+    "endMs": 625
+   },
+   {
+    "word": "aligned",
+    "startMs": 625,
+    "endMs": 1025
+   },
+   {
+    "word": "the",
+    "startMs": 1025,
+    "endMs": 1305
+   },
+   {
+    "word": "aqueduct's",
+    "startMs": 1305,
+    "endMs": 1825
+   },
+   {
+    "word": "gradient",
+    "startMs": 1825,
+    "endMs": 2125
+   },
+   {
+    "word": "to",
+    "startMs": 2125,
+    "endMs": 2445
+   },
+   {
+    "word": "maintain",
+    "startMs": 2445,
+    "endMs": 2785
+   },
+   {
+    "word": "steady",
+    "startMs": 2785,
+    "endMs": 3245
+   },
+   {
+    "word": "flow",
+    "startMs": 3245,
+    "endMs": 3665
+   },
+   {
+    "word": "using",
+    "startMs": 3665,
+    "endMs": 4245
+   },
+   {
+    "word": "gravity",
+    "startMs": 4245,
+    "endMs": 4705
+   },
+   {
+    "word": "alone.",
+    "startMs": 4705,
+    "endMs": 5105
+   }
+  ]
+ },
+ {
+  "id": "s05",
+  "file": "s05.ogg",
+  "from": "run_mxjkxqbw/tts-0002 0-5880 ms",
+  "text": "Once a star ventures too close to the black hole's event horizon, it is pulled in by gravity.",
+  "words": [
+   {
+    "word": "Once",
+    "startMs": 0,
+    "endMs": 480
+   },
+   {
+    "word": "a",
+    "startMs": 480,
+    "endMs": 640
+   },
+   {
+    "word": "star",
+    "startMs": 640,
+    "endMs": 880
+   },
+   {
+    "word": "ventures",
+    "startMs": 880,
+    "endMs": 1400
+   },
+   {
+    "word": "too",
+    "startMs": 1400,
+    "endMs": 1620
+   },
+   {
+    "word": "close",
+    "startMs": 1620,
+    "endMs": 1900
+   },
+   {
+    "word": "to",
+    "startMs": 1900,
+    "endMs": 2120
+   },
+   {
+    "word": "the",
+    "startMs": 2120,
+    "endMs": 2220
+   },
+   {
+    "word": "black",
+    "startMs": 2220,
+    "endMs": 2420
+   },
+   {
+    "word": "hole's",
+    "startMs": 2420,
+    "endMs": 2860
+   },
+   {
+    "word": "event",
+    "startMs": 2860,
+    "endMs": 3020
+   },
+   {
+    "word": "horizon,",
+    "startMs": 3020,
+    "endMs": 3560
+   },
+   {
+    "word": "it",
+    "startMs": 4080,
+    "endMs": 4180
+   },
+   {
+    "word": "is",
+    "startMs": 4180,
+    "endMs": 4320
+   },
+   {
+    "word": "pulled",
+    "startMs": 4320,
+    "endMs": 4600
+   },
+   {
+    "word": "in",
+    "startMs": 4600,
+    "endMs": 4840
+   },
+   {
+    "word": "by",
+    "startMs": 4840,
+    "endMs": 5000
+   },
+   {
+    "word": "gravity.",
+    "startMs": 5000,
+    "endMs": 5440
+   }
+  ]
+ },
+ {
+  "id": "s06",
+  "file": "s06.ogg",
+  "from": "run_mxjkxqbw/tts-0002 5880-12125 ms",
+  "text": "Ultimately, the intense tidal forces disintegrate it before crossing this point of no return.",
+  "words": [
+   {
+    "word": "Ultimately,",
+    "startMs": 180,
+    "endMs": 640
+   },
+   {
+    "word": "the",
+    "startMs": 1280,
+    "endMs": 1340
+   },
+   {
+    "word": "intense",
+    "startMs": 1340,
+    "endMs": 1760
+   },
+   {
+    "word": "tidal",
+    "startMs": 1760,
+    "endMs": 2260
+   },
+   {
+    "word": "forces",
+    "startMs": 2260,
+    "endMs": 2600
+   },
+   {
+    "word": "disintegrate",
+    "startMs": 2600,
+    "endMs": 3360
+   },
+   {
+    "word": "it",
+    "startMs": 3360,
+    "endMs": 3460
+   },
+   {
+    "word": "before",
+    "startMs": 3460,
+    "endMs": 3840
+   },
+   {
+    "word": "crossing",
+    "startMs": 3840,
+    "endMs": 4300
+   },
+   {
+    "word": "this",
+    "startMs": 4300,
+    "endMs": 4560
+   },
+   {
+    "word": "point",
+    "startMs": 4560,
+    "endMs": 4820
+   },
+   {
+    "word": "of",
+    "startMs": 4820,
+    "endMs": 5040
+   },
+   {
+    "word": "no",
+    "startMs": 5040,
+    "endMs": 5220
+   },
+   {
+    "word": "return.",
+    "startMs": 5220,
+    "endMs": 5600
+   }
+  ]
+ },
+ {
+  "id": "s07",
+  "file": "s07.ogg",
+  "from": "run_mxjkxqbw/tts-0000 0-5925 ms",
+  "text": "As light travels near a black hole, its path is bent by intense gravitational force,",
+  "words": [
+   {
+    "word": "As",
+    "startMs": 0,
+    "endMs": 440
+   },
+   {
+    "word": "light",
+    "startMs": 440,
+    "endMs": 700
+   },
+   {
+    "word": "travels",
+    "startMs": 700,
+    "endMs": 1100
+   },
+   {
+    "word": "near",
+    "startMs": 1100,
+    "endMs": 1360
+   },
+   {
+    "word": "a",
+    "startMs": 1360,
+    "endMs": 1500
+   },
+   {
+    "word": "black",
+    "startMs": 1500,
+    "endMs": 1700
+   },
+   {
+    "word": "hole,",
+    "startMs": 1700,
+    "endMs": 2060
+   },
+   {
+    "word": "its",
+    "startMs": 2580,
+    "endMs": 2700
+   },
+   {
+    "word": "path",
+    "startMs": 2700,
+    "endMs": 3060
+   },
+   {
+    "word": "is",
+    "startMs": 3060,
+    "endMs": 3280
+   },
+   {
+    "word": "bent",
+    "startMs": 3280,
+    "endMs": 3540
+   },
+   {
+    "word": "by",
+    "startMs": 3540,
+    "endMs": 3820
+   },
+   {
+    "word": "intense",
+    "startMs": 3820,
+    "endMs": 4280
+   },
+   {
+    "word": "gravitational",
+    "startMs": 4280,
+    "endMs": 4880
+   },
+   {
+    "word": "force,",
+    "startMs": 4880,
+    "endMs": 5660
+   }
+  ]
+ },
+ {
+  "id": "s08",
+  "file": "s08.ogg",
+  "from": "run_mxjkxqbw/tts-0000 5925-10400 ms",
+  "text": "creating an observable phenomenon known as gravitational lensing.",
+  "words": [
+   {
+    "word": "creating",
+    "startMs": 195,
+    "endMs": 515
+   },
+   {
+    "word": "an",
+    "startMs": 515,
+    "endMs": 775
+   },
+   {
+    "word": "observable",
+    "startMs": 775,
+    "endMs": 1355
+   },
+   {
+    "word": "phenomenon",
+    "startMs": 1355,
+    "endMs": 1855
+   },
+   {
+    "word": "known",
+    "startMs": 1855,
+    "endMs": 2315
+   },
+   {
+    "word": "as",
+    "startMs": 2315,
+    "endMs": 2695
+   },
+   {
+    "word": "gravitational",
+    "startMs": 2695,
+    "endMs": 3255
+   },
+   {
+    "word": "lensing.",
+    "startMs": 3255,
+    "endMs": 3935
+   }
+  ]
+ },
+ {
+  "id": "s09",
+  "file": "s09.ogg",
+  "from": "run_mxjkxqbw/tts-0001 0-3815 ms",
+  "text": "Stars beyond the event horizon appear distorted and stretched into arcs",
+  "words": [
+   {
+    "word": "Stars",
+    "startMs": 0,
+    "endMs": 500
+   },
+   {
+    "word": "beyond",
+    "startMs": 500,
+    "endMs": 1000
+   },
+   {
+    "word": "the",
+    "startMs": 1000,
+    "endMs": 1220
+   },
+   {
+    "word": "event",
+    "startMs": 1220,
+    "endMs": 1460
+   },
+   {
+    "word": "horizon",
+    "startMs": 1460,
+    "endMs": 1960
+   },
+   {
+    "word": "appear",
+    "startMs": 1960,
+    "endMs": 2260
+   },
+   {
+    "word": "distorted",
+    "startMs": 2260,
+    "endMs": 2860
+   },
+   {
+    "word": "and",
+    "startMs": 2860,
+    "endMs": 3140
+   },
+   {
+    "word": "stretched",
+    "startMs": 3140,
+    "endMs": 3460
+   },
+   {
+    "word": "into",
+    "startMs": 3460,
+    "endMs": 3740
+   },
+   {
+    "word": "arcs",
+    "startMs": 3740,
+    "endMs": 3815
+   }
+  ]
+ },
+ {
+  "id": "s10",
+  "file": "s10.ogg",
+  "from": "run_mxjkxqbw/tts-0001 3815-7325 ms",
+  "text": "arcs or rings, resembling a cosmic mirage.",
+  "words": [
+   {
+    "word": "arcs",
+    "startMs": 0,
+    "endMs": 385
+   },
+   {
+    "word": "or",
+    "startMs": 385,
+    "endMs": 465
+   },
+   {
+    "word": "rings,",
+    "startMs": 465,
+    "endMs": 805
+   },
+   {
+    "word": "resembling",
+    "startMs": 1225,
+    "endMs": 1845
+   },
+   {
+    "word": "a",
+    "startMs": 1845,
+    "endMs": 1925
+   },
+   {
+    "word": "cosmic",
+    "startMs": 1925,
+    "endMs": 2365
+   },
+   {
+    "word": "mirage.",
+    "startMs": 2365,
+    "endMs": 2985
+   }
+  ]
+ },
+ {
+  "id": "s11",
+  "file": "s11.ogg",
+  "from": "run_mxjhi3fe/tts-0000 0-4000 ms",
+  "text": "In June 1924, two climbers walked into the clouds below",
+  "words": [
+   {
+    "word": "In",
+    "startMs": 0,
+    "endMs": 420
+   },
+   {
+    "word": "June",
+    "startMs": 420,
+    "endMs": 700
+   },
+   {
+    "word": "1924,",
+    "startMs": 700,
+    "endMs": 1680
+   },
+   {
+    "word": "two",
+    "startMs": 2240,
+    "endMs": 2400
+   },
+   {
+    "word": "climbers",
+    "startMs": 2400,
+    "endMs": 2880
+   },
+   {
+    "word": "walked",
+    "startMs": 2880,
+    "endMs": 3160
+   },
+   {
+    "word": "into",
+    "startMs": 3160,
+    "endMs": 3380
+   },
+   {
+    "word": "the",
+    "startMs": 3380,
+    "endMs": 3500
+   },
+   {
+    "word": "clouds",
+    "startMs": 3500,
+    "endMs": 3860
+   },
+   {
+    "word": "below",
+    "startMs": 3860,
+    "endMs": 4000
+   }
+  ]
+ },
+ {
+  "id": "s12",
+  "file": "s12.ogg",
+  "from": "run_mxjhi3fe/tts-0000 4000-7200 ms",
+  "text": "below the summit of Everest and never walked out.",
+  "words": [
+   {
+    "word": "below",
+    "startMs": 0,
+    "endMs": 200
+   },
+   {
+    "word": "the",
+    "startMs": 200,
+    "endMs": 420
+   },
+   {
+    "word": "summit",
+    "startMs": 420,
+    "endMs": 720
+   },
+   {
+    "word": "of",
+    "startMs": 720,
+    "endMs": 880
+   },
+   {
+    "word": "Everest",
+    "startMs": 880,
+    "endMs": 1240
+   },
+   {
+    "word": "and",
+    "startMs": 1240,
+    "endMs": 1820
+   },
+   {
+    "word": "never",
+    "startMs": 1820,
+    "endMs": 2040
+   },
+   {
+    "word": "walked",
+    "startMs": 2040,
+    "endMs": 2360
+   },
+   {
+    "word": "out.",
+    "startMs": 2360,
+    "endMs": 2600
+   }
+  ]
+ },
+ {
+  "id": "s13",
+  "file": "s13.ogg",
+  "from": "run_mxjhi3fe/tts-0006 0-6750 ms",
+  "text": "At 12, 50 on the eighth of June, a geologist below watched two dots moving up the northeast ridge.",
+  "words": [
+   {
+    "word": "At",
+    "startMs": 0,
+    "endMs": 420
+   },
+   {
+    "word": "12,",
+    "startMs": 420,
+    "endMs": 700
+   },
+   {
+    "word": "50",
+    "startMs": 1040,
+    "endMs": 1340
+   },
+   {
+    "word": "on",
+    "startMs": 1340,
+    "endMs": 1560
+   },
+   {
+    "word": "the",
+    "startMs": 1560,
+    "endMs": 1640
+   },
+   {
+    "word": "eighth",
+    "startMs": 1640,
+    "endMs": 1800
+   },
+   {
+    "word": "of",
+    "startMs": 1800,
+    "endMs": 1940
+   },
+   {
+    "word": "June,",
+    "startMs": 1940,
+    "endMs": 2200
+   },
+   {
+    "word": "a",
+    "startMs": 2680,
+    "endMs": 2780
+   },
+   {
+    "word": "geologist",
+    "startMs": 2780,
+    "endMs": 3360
+   },
+   {
+    "word": "below",
+    "startMs": 3360,
+    "endMs": 3660
+   },
+   {
+    "word": "watched",
+    "startMs": 3660,
+    "endMs": 4120
+   },
+   {
+    "word": "two",
+    "startMs": 4120,
+    "endMs": 4380
+   },
+   {
+    "word": "dots",
+    "startMs": 4380,
+    "endMs": 4740
+   },
+   {
+    "word": "moving",
+    "startMs": 4740,
+    "endMs": 5120
+   },
+   {
+    "word": "up",
+    "startMs": 5120,
+    "endMs": 5300
+   },
+   {
+    "word": "the",
+    "startMs": 5300,
+    "endMs": 5420
+   },
+   {
+    "word": "northeast",
+    "startMs": 5420,
+    "endMs": 5680
+   },
+   {
+    "word": "ridge.",
+    "startMs": 5680,
+    "endMs": 6100
+   }
+  ]
+ },
+ {
+  "id": "s14",
+  "file": "s14.ogg",
+  "from": "run_mxjhi3fe/tts-0002 0-5950 ms",
+  "text": "In his second year in place, he has been an exercise climber. He will go on a non -standard type life.",
+  "words": [
+   {
+    "word": "In",
+    "startMs": 0,
+    "endMs": 640
+   },
+   {
+    "word": "his",
+    "startMs": 640,
+    "endMs": 641
+   },
+   {
+    "word": "second",
+    "startMs": 640,
+    "endMs": 641
+   },
+   {
+    "word": "year",
+    "startMs": 640,
+    "endMs": 641
+   },
+   {
+    "word": "in",
+    "startMs": 640,
+    "endMs": 641
+   },
+   {
+    "word": "place,",
+    "startMs": 640,
+    "endMs": 641
+   },
+   {
+    "word": "he",
+    "startMs": 640,
+    "endMs": 641
+   },
+   {
+    "word": "has",
+    "startMs": 640,
+    "endMs": 2540
+   },
+   {
+    "word": "been",
+    "startMs": 2540,
+    "endMs": 2640
+   },
+   {
+    "word": "an",
+    "startMs": 2640,
+    "endMs": 2820
+   },
+   {
+    "word": "exercise",
+    "startMs": 2820,
+    "endMs": 3160
+   },
+   {
+    "word": "climber.",
+    "startMs": 3160,
+    "endMs": 3540
+   },
+   {
+    "word": "He",
+    "startMs": 3540,
+    "endMs": 3541
+   },
+   {
+    "word": "will",
+    "startMs": 3540,
+    "endMs": 3541
+   },
+   {
+    "word": "go",
+    "startMs": 3540,
+    "endMs": 5360
+   },
+   {
+    "word": "on",
+    "startMs": 5360,
+    "endMs": 5920
+   },
+   {
+    "word": "a",
+    "startMs": 5920,
+    "endMs": 5921
+   },
+   {
+    "word": "non",
+    "startMs": 5920,
+    "endMs": 5921
+   },
+   {
+    "word": "-standard",
+    "startMs": 5920,
+    "endMs": 5921
+   },
+   {
+    "word": "type",
+    "startMs": 5920,
+    "endMs": 5921
+   },
+   {
+    "word": "life.",
+    "startMs": 5920,
+    "endMs": 5921
+   }
+  ]
+ },
+ {
+  "id": "s15",
+  "file": "s15.ogg",
+  "from": "run_mxjhi3fe/tts-0004 0-5925 ms",
+  "text": "The oxygen sets of 1924 leaked, jammed, and weighed more than a small child.",
+  "words": [
+   {
+    "word": "The",
+    "startMs": 0,
+    "endMs": 380
+   },
+   {
+    "word": "oxygen",
+    "startMs": 380,
+    "endMs": 740
+   },
+   {
+    "word": "sets",
+    "startMs": 740,
+    "endMs": 1060
+   },
+   {
+    "word": "of",
+    "startMs": 1060,
+    "endMs": 1240
+   },
+   {
+    "word": "1924",
+    "startMs": 1240,
+    "endMs": 2080
+   },
+   {
+    "word": "leaked,",
+    "startMs": 2080,
+    "endMs": 2540
+   },
+   {
+    "word": "jammed,",
+    "startMs": 2980,
+    "endMs": 3420
+   },
+   {
+    "word": "and",
+    "startMs": 3760,
+    "endMs": 3840
+   },
+   {
+    "word": "weighed",
+    "startMs": 3840,
+    "endMs": 4040
+   },
+   {
+    "word": "more",
+    "startMs": 4040,
+    "endMs": 4340
+   },
+   {
+    "word": "than",
+    "startMs": 4340,
+    "endMs": 4520
+   },
+   {
+    "word": "a",
+    "startMs": 4520,
+    "endMs": 4600
+   },
+   {
+    "word": "small",
+    "startMs": 4600,
+    "endMs": 4900
+   },
+   {
+    "word": "child.",
+    "startMs": 4900,
+    "endMs": 5320
+   }
+  ]
+ },
+ {
+  "id": "s16",
+  "file": "s16.ogg",
+  "from": "run_mxjhi3fe/tts-0005 0-5875 ms",
+  "text": "Irvine rebuilt them in a tent at twenty -three thousand feet, cutting their weight by five pounds.",
+  "words": [
+   {
+    "word": "Irvine",
+    "startMs": 0,
+    "endMs": 580
+   },
+   {
+    "word": "rebuilt",
+    "startMs": 580,
+    "endMs": 920
+   },
+   {
+    "word": "them",
+    "startMs": 920,
+    "endMs": 1140
+   },
+   {
+    "word": "in",
+    "startMs": 1140,
+    "endMs": 1300
+   },
+   {
+    "word": "a",
+    "startMs": 1300,
+    "endMs": 1440
+   },
+   {
+    "word": "tent",
+    "startMs": 1440,
+    "endMs": 1660
+   },
+   {
+    "word": "at",
+    "startMs": 1660,
+    "endMs": 1920
+   },
+   {
+    "word": "twenty",
+    "startMs": 1920,
+    "endMs": 2200
+   },
+   {
+    "word": "-three",
+    "startMs": 2200,
+    "endMs": 2420
+   },
+   {
+    "word": "thousand",
+    "startMs": 2420,
+    "endMs": 2740
+   },
+   {
+    "word": "feet,",
+    "startMs": 2740,
+    "endMs": 3100
+   },
+   {
+    "word": "cutting",
+    "startMs": 3560,
+    "endMs": 3820
+   },
+   {
+    "word": "their",
+    "startMs": 3820,
+    "endMs": 4060
+   },
+   {
+    "word": "weight",
+    "startMs": 4060,
+    "endMs": 4300
+   },
+   {
+    "word": "by",
+    "startMs": 4300,
+    "endMs": 4540
+   },
+   {
+    "word": "five",
+    "startMs": 4540,
+    "endMs": 4860
+   },
+   {
+    "word": "pounds.",
+    "startMs": 4860,
+    "endMs": 5220
+   }
+  ]
+ },
+ {
+  "id": "s17",
+  "file": "s17.ogg",
+  "from": "run_mxjhjcnh/tts-0002 0-5675 ms",
+  "text": "Pipes and channels were designed to minimize water loss through evaporation or leakage.",
+  "words": [
+   {
+    "word": "Pipes",
+    "startMs": 0,
+    "endMs": 620
+   },
+   {
+    "word": "and",
+    "startMs": 620,
+    "endMs": 740
+   },
+   {
+    "word": "channels",
+    "startMs": 740,
+    "endMs": 1100
+   },
+   {
+    "word": "were",
+    "startMs": 1100,
+    "endMs": 1320
+   },
+   {
+    "word": "designed",
+    "startMs": 1320,
+    "endMs": 1680
+   },
+   {
+    "word": "to",
+    "startMs": 1680,
+    "endMs": 1900
+   },
+   {
+    "word": "minimize",
+    "startMs": 1900,
+    "endMs": 2180
+   },
+   {
+    "word": "water",
+    "startMs": 2180,
+    "endMs": 2660
+   },
+   {
+    "word": "loss",
+    "startMs": 2660,
+    "endMs": 3140
+   },
+   {
+    "word": "through",
+    "startMs": 3140,
+    "endMs": 3680
+   },
+   {
+    "word": "evaporation",
+    "startMs": 3680,
+    "endMs": 4420
+   },
+   {
+    "word": "or",
+    "startMs": 4420,
+    "endMs": 4700
+   },
+   {
+    "word": "leakage.",
+    "startMs": 4700,
+    "endMs": 4940
+   }
+  ]
+ },
+ {
+  "id": "s18",
+  "file": "s18.ogg",
+  "from": "run_mxjhi3fe/tts-0001 0-4950 ms",
+  "text": "George Mallory was thirty -seven, and had already failed on this mountain twice.",
+  "words": [
+   {
+    "word": "George",
+    "startMs": 0,
+    "endMs": 540
+   },
+   {
+    "word": "Mallory",
+    "startMs": 540,
+    "endMs": 1040
+   },
+   {
+    "word": "was",
+    "startMs": 1040,
+    "endMs": 1340
+   },
+   {
+    "word": "thirty",
+    "startMs": 1340,
+    "endMs": 1620
+   },
+   {
+    "word": "-seven,",
+    "startMs": 1620,
+    "endMs": 2020
+   },
+   {
+    "word": "and",
+    "startMs": 2460,
+    "endMs": 2620
+   },
+   {
+    "word": "had",
+    "startMs": 2620,
+    "endMs": 2720
+   },
+   {
+    "word": "already",
+    "startMs": 2720,
+    "endMs": 3040
+   },
+   {
+    "word": "failed",
+    "startMs": 3040,
+    "endMs": 3340
+   },
+   {
+    "word": "on",
+    "startMs": 3340,
+    "endMs": 3540
+   },
+   {
+    "word": "this",
+    "startMs": 3540,
+    "endMs": 3660
+   },
+   {
+    "word": "mountain",
+    "startMs": 3660,
+    "endMs": 3920
+   },
+   {
+    "word": "twice.",
+    "startMs": 3920,
+    "endMs": 4220
+   }
+  ]
+ },
+ {
+  "id": "s19",
+  "file": "s19.ogg",
+  "from": "run_mxjhi3fe/tts-0003 0-4050 ms",
+  "text": "What Irvine had that the others did not was a talent for machinery.",
+  "words": [
+   {
+    "word": "What",
+    "startMs": 0,
+    "endMs": 420
+   },
+   {
+    "word": "Irvine",
+    "startMs": 420,
+    "endMs": 740
+   },
+   {
+    "word": "had",
+    "startMs": 740,
+    "endMs": 1000
+   },
+   {
+    "word": "that",
+    "startMs": 1000,
+    "endMs": 1200
+   },
+   {
+    "word": "the",
+    "startMs": 1200,
+    "endMs": 1300
+   },
+   {
+    "word": "others",
+    "startMs": 1300,
+    "endMs": 1600
+   },
+   {
+    "word": "did",
+    "startMs": 1600,
+    "endMs": 1960
+   },
+   {
+    "word": "not",
+    "startMs": 1960,
+    "endMs": 2160
+   },
+   {
+    "word": "was",
+    "startMs": 2160,
+    "endMs": 2360
+   },
+   {
+    "word": "a",
+    "startMs": 2360,
+    "endMs": 2460
+   },
+   {
+    "word": "talent",
+    "startMs": 2460,
+    "endMs": 2800
+   },
+   {
+    "word": "for",
+    "startMs": 2800,
+    "endMs": 2940
+   },
+   {
+    "word": "machinery.",
+    "startMs": 2940,
+    "endMs": 3280
+   }
+  ]
+ },
+ {
+  "id": "s20",
+  "file": "s20.ogg",
+  "from": "run_mxjhi3fe/tts-0007 0-3075 ms",
+  "text": "Then the cloud closed, and the dots were gone.",
+  "words": [
+   {
+    "word": "Then",
+    "startMs": 0,
+    "endMs": 440
+   },
+   {
+    "word": "the",
+    "startMs": 440,
+    "endMs": 560
+   },
+   {
+    "word": "cloud",
+    "startMs": 560,
+    "endMs": 760
+   },
+   {
+    "word": "closed,",
+    "startMs": 760,
+    "endMs": 1180
+   },
+   {
+    "word": "and",
+    "startMs": 1540,
+    "endMs": 1680
+   },
+   {
+    "word": "the",
+    "startMs": 1680,
+    "endMs": 1780
+   },
+   {
+    "word": "dots",
+    "startMs": 1780,
+    "endMs": 2020
+   },
+   {
+    "word": "were",
+    "startMs": 2020,
+    "endMs": 2180
+   },
+   {
+    "word": "gone.",
+    "startMs": 2180,
+    "endMs": 2420
+   }
+  ]
+ }
+]
