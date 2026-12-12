@@ -1,0 +1,13 @@
+id: callout
+title: Callout
+description: A ring drawn around one point with a short label beside it, popping in on its cue; for naming the thing on screen the narration is talking about.
+tags: [demo, callout, highlight, label, circle, annotate, product]
+canvas: any
+duration: { min: 1, max: 12 }
+syncPoints: { in: 0 }
+variables:
+  x: { role: layout, type: number, min: 0, max: 1, default: 0.5 }
+  y: { role: layout, type: number, min: 0, max: 1, default: 0.5 }
+  label: { role: content, type: text, maxLength: 40, default: "" }
+  accent: { role: style, type: color, default: "#ff5a36" }
+origin: "Ours; no code copied."

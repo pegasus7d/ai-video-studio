@@ -259,6 +259,12 @@ here so the next person finds the owner instead of writing a second one.
 | `WavSpec` | interface | `src/shared/wav.ts` | — | defined |
 | `ComposeBeat` / `ComposeInput` | interface | `src/stages/compose/build.ts` | upstream artifacts | defined |
 | `FootageInput` | interface | `src/stages/compose/footage.ts` | `ComposeIn.clips` from `IngestOut` (ADR 0023) | defined |
+| `DemoInput` | interface | `src/stages/compose/demo.ts` | narration words + `CaptureEvents` steps (plan 07 S8) | defined |
+| `Point` | interface | `src/shared/demo-zoom.ts` | a fraction of the frame, as `ElementFrame` | defined |
+| `TimedWord` | interface | `src/shared/sync-points.ts` | `SttOut.words[number]` | defined |
+| `CaptureStep` / `CaptureEvents` | zod + type | `src/shared/capture.ts` | the `capture` tool's script and its events file (plan 07 S8) | defined |
+| `OcrWord` | interface | `src/shared/ocr.ts` | one tesseract.js word, box as fractions (plan 07 S8) | defined |
+| `LocateResult` / `Pick` | type | `src/shared/locate.ts` | an `OcrWord` id chosen, or a question | defined |
 | `Placement` | interface | `src/shared/footage.ts` | a `VideoElement` at its film time (plan 07 S6) | defined |
 | `Footage` | interface | `src/shared/footage.ts` | the frames extracted for a Timeline's `Placement`s | defined |
 

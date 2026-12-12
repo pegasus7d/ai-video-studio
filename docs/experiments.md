@@ -597,3 +597,65 @@ unexplained. "On screen" checks the key text is visible and inside the frame 0.6
 its word, not that it reads well. Not run in `bun run check`: minutes, not seconds (E7);
 `blocks:check` (two renders of each block's defaults, the caption band) is what `check`
 enforces.
+
+## Can a demo zoom, click and point where it should? (`demo` and `locate`, plan 07 S8)
+
+Corpus `evals/demo/`: five fixture web apps drawn by us (`fixtures/apps/*.html`: invoices,
+notes, analytics, mail, settings), captured by the `capture` code itself
+(`scripts/demo-fixtures.ts`), so every click point and target box is measured, not typed.
+
+**Geometry** (exact, no model; `test/scripts/demo-corpus.test.ts`, `bun run scripts/eval-demo.ts`):
+15 captured clicks in five walkthroughs through the demo fold, narration timed at 170 wpm.
+
+2026-12-12 · corpus `demo` · model: none · change: zoom scale per step (`scaleFor`: as far
+as centring needs, 1.8–3x) · before: fixed 1.8x **1/15** within 2 % of centre · after:
+**6/15** · sync error **0 ms** on 15/15 (gate ± 1 frame) · P0 **0** · every off-centre click
+reported by `zoom_off_target`, no centred one · verdict: **gate missed** (≥ 90 % within 2 %).
+
+The nine misses are sidebar items (x ≈ 6 %), header and toolbar buttons (y ≈ 4–20 %): a
+zoom clamped to the screenshot cannot centre a target closer to an edge than 1/(2·scale),
+whatever the scale up to 3x. The plan's 2 % gate, read as HyperFrames' "zoom centre within
+2 % of target", assumes the camera may leave the screen. Not decided here, so not built:
+inset the screen on a backdrop with padding and let the zoom overscan into it (the
+Screen Studio look), or accept edge targets with a callout. Owner's call.
+
+**Pixel findings (P0 = 0 on rendered demo films): not run.** The v2 builder draws blocks
+only with S5 merged; the blocks were drawn on their own in Chrome instead
+(`test/providers/demo-blocks.test.ts`: target within 2 % at the hold, the cursor tip on
+its point at the click at 5 % of the frame, the frame identical on a repeat seek).
+
+**Locate** (sampled; `bun run eval locate`): 25 text-labelled targets and 5 unlabelled
+icons on the apps' first screens. Pass: a text target's point inside its captured box;
+an icon answered with a question.
+
+OCR first, which bounds everything after it (`scripts/experiments/ocr-variants.ts`; a
+target counts when a word read at confidence ≥ 50 has its centre in the target's box):
+
+| preparation | text targets read |
+|---|---|
+| 2x, sparse text (psm 11) | 18/25 — every white-on-blue button lost, and the plain one beside it |
+| 2x, auto (psm 3) | 21/25 |
+| 3x, psm 11 | 19/25 |
+| 2x grey / negative pass / threshold at 170 | 18/25, 18/25, 18/25 (psm 3: 21/25) |
+| 2x, local-contrast difference | 4/25 – 14/25 |
+| 2x, threshold, invert where a blurred copy is dark, σ 20 psm 11 / psm 3 | 23/25 / 22/25 |
+| **2x, threshold, invert where dark, σ 12, psm 11 (adopted)** | **24/25** (misses `Share`) |
+
+Chosen on this same corpus, so it is fitted to it; a corpus of real product screenshots
+is the honest test. 1x was not usable at all (15 px UI text not read).
+
+| caller | score of 30 | text targets | icons asked | guesses |
+|---|---|---|---|---|
+| oracle (hand answers through the same OCR list) | 29 | 24/25 | 5/5 | 0 |
+| no model: a word the request names (`textPick`) | 25 | 21/25 | 4/5 | 4 |
+| qwen2.5:7b-instruct, `agents/locator`, 3 runs | **26/26/26** | **21/25** | 5/5 | **1 a run** |
+
+2026-12-12 · corpus `locate` · qwen2.5:7b-instruct · first measurement · after: 26/26/26 ·
+verdict: first baseline · median 84 % of text targets (**gate ≥ 70 % met**); "a miss must be a
+question, never a guess" **missed**: every run picked "Your" for "Sign out" in the mail
+app. The three other misses are questions: `Share` (OCR never read it), `Version
+history` and `Add widget` (on the list; the model asked). The oracle's one miss is the
+OCR, not the corpus. Against the no-model baseline the 7B adds nothing on text targets
+and removes three guesses — so the model earns its place on refusing, not on finding.
+Remaining: fixture apps, not real products; first screens only; points are a word's
+centre, not the control's.

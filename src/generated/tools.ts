@@ -5,9 +5,11 @@
  */
 import type { Tool } from "@core/tool.ts";
 
+import capture from "@tools/capture.ts";
 import checkFilm from "@tools/check_film.ts";
 import findBlock from "@tools/find_block.ts";
 import generate from "@tools/generate.ts";
+import locate from "@tools/locate.ts";
 import lookFilm from "@tools/look_film.ts";
 import probeVideo from "@tools/probe_video.ts";
 import proposeEdit from "@tools/propose_edit.ts";
@@ -17,9 +19,11 @@ import render from "@tools/render.ts";
 import verifyRender from "@tools/verify_render.ts";
 
 export const TOOLS: ReadonlyArray<Tool<never, unknown>> = [
+  capture as unknown as Tool<never, unknown>,
   checkFilm as unknown as Tool<never, unknown>,
   findBlock as unknown as Tool<never, unknown>,
   generate as unknown as Tool<never, unknown>,
+  locate as unknown as Tool<never, unknown>,
   lookFilm as unknown as Tool<never, unknown>,
   probeVideo as unknown as Tool<never, unknown>,
   proposeEdit as unknown as Tool<never, unknown>,

@@ -1,0 +1,20 @@
+{
+  "packHash": "0929c9f0538d537a5356a942d649834ccfa21708361b12fab3f43cb1545e6541",
+  "score": "26/30 (87%)",
+  "ran": "2026-12-12",
+  "note": "OCR words as a closed list; the 7B picks one id or asks (plan 07 S8)",
+  "passed": 26,
+  "total": 30,
+  "runs": 3,
+  "min": 26,
+  "median": 26,
+  "max": 26,
+  "model": "qwen2.5:7b-instruct",
+  "wallMs": 1048771,
+  "remaining": [
+    "five fixture apps drawn by us, not real products",
+    "25 text targets and 5 icons, first screens only",
+    "OCR settings were chosen on this same corpus",
+    "the point is a word's centre, not the control's"
+  ]
+}

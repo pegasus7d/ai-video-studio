@@ -8,8 +8,10 @@ import { aspectOf, blockFilesHash, fitsCanvas, loadBlocks } from "@core/block.ts
  * The block directory as the rest of the system reads it (ADR 0022).
  */
 describe("blocks", () => {
-  test("the six first blocks load", () => {
-    expect([...loadBlocks().keys()]).toEqual(["bar-chart", "list-reveal", "lower-third", "quote", "stat-counter", "title-card"]);
+  test("the motion blocks (S5) and the demo blocks (S8) load", () => {
+    const ids = [...loadBlocks().keys()];
+    for (const id of ["bar-chart", "list-reveal", "lower-third", "quote", "stat-counter", "title-card",
+      "callout", "cursor", "focus-zoom"]) expect(ids).toContain(id);
   });
 
   test("a canvas is named by its aspect; an `any` block fits every one", () => {

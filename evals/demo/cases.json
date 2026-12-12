@@ -1,0 +1,61 @@
+{
+  "walkthroughs": [
+    { "app": "invoices", "narration": "To bill a customer, press New invoice. Type the customer's name, then choose Export to download every invoice as a file.",
+      "steps": [
+        { "do": "click", "target": "New invoice", "say": "New invoice" },
+        { "do": "type", "target": "css=#customer", "text": "Acme Ltd", "say": "name" },
+        { "do": "click", "target": "Export", "say": "Export" } ] },
+    { "app": "notes", "narration": "Open your Roadmap notebook, add a Checklist for the launch, and when it is ready press Share to send it to the team.",
+      "steps": [
+        { "do": "click", "target": "Roadmap 2027", "say": "Roadmap" },
+        { "do": "click", "target": "Checklist", "say": "Checklist" },
+        { "do": "click", "target": "Share", "say": "Share" } ] },
+    { "app": "analytics", "narration": "Pick the Retention view, then Add widget for churn, and Download CSV when you want the raw numbers.",
+      "steps": [
+        { "do": "click", "target": "Retention", "say": "Retention" },
+        { "do": "click", "target": "Add widget", "say": "Add widget" },
+        { "do": "click", "target": "Download CSV", "say": "Download" } ] },
+    { "app": "mail", "narration": "Hit Compose to start a message. Or open Starred to find the mail you kept, and Archive what you have read.",
+      "steps": [
+        { "do": "click", "target": "Compose", "say": "Compose" },
+        { "do": "click", "target": "Starred", "say": "Starred" },
+        { "do": "click", "target": "Archive", "say": "Archive" } ] },
+    { "app": "settings", "narration": "Under Security you can Change password, Enable two factor sign in, or Sign out everywhere at once.",
+      "steps": [
+        { "do": "click", "target": "Change password", "say": "Change password" },
+        { "do": "click", "target": "Enable 2FA", "say": "Enable" },
+        { "do": "click", "target": "Sign out everywhere", "say": "Sign out" } ] }
+  ],
+  "locate": [
+    { "app": "invoices", "ask": "the Export button", "target": "Export" },
+    { "app": "invoices", "ask": "the button that creates a new invoice", "target": "New invoice" },
+    { "app": "invoices", "ask": "Customers in the top navigation", "target": "Customers" },
+    { "app": "invoices", "ask": "the Overdue filter in the sidebar", "target": "Overdue" },
+    { "app": "invoices", "ask": "the Help button", "target": "Help" },
+    { "app": "invoices", "ask": "the notifications bell", "target": "css=button[title=Notifications]", "icon": true },
+    { "app": "notes", "ask": "the Share button", "target": "Share" },
+    { "app": "notes", "ask": "Version history", "target": "Version history" },
+    { "app": "notes", "ask": "the button to insert an image", "target": "Insert image" },
+    { "app": "notes", "ask": "the Recipes notebook", "target": "Recipes" },
+    { "app": "notes", "ask": "the Archive tab at the top", "target": "Archive" },
+    { "app": "notes", "ask": "the magnifying glass search icon", "target": "css=button[title=Search]", "icon": true },
+    { "app": "analytics", "ask": "Download CSV", "target": "Download CSV" },
+    { "app": "analytics", "ask": "the Add widget button", "target": "Add widget" },
+    { "app": "analytics", "ask": "the Funnels page", "target": "Funnels" },
+    { "app": "analytics", "ask": "Retention in the left menu", "target": "Retention" },
+    { "app": "analytics", "ask": "the churn number", "target": "Churn" },
+    { "app": "analytics", "ask": "the gear icon", "target": "css=button[title=Settings]", "icon": true },
+    { "app": "mail", "ask": "the Compose button", "target": "Compose" },
+    { "app": "mail", "ask": "the Starred folder", "target": "Starred" },
+    { "app": "mail", "ask": "Mark as read", "target": "Mark as read" },
+    { "app": "mail", "ask": "Sign out", "target": "Sign out" },
+    { "app": "mail", "ask": "the email from Dana", "target": "Dana Okafor" },
+    { "app": "mail", "ask": "the refresh arrow", "target": "css=button[title=Refresh]", "icon": true },
+    { "app": "settings", "ask": "Change password", "target": "Change password" },
+    { "app": "settings", "ask": "the button that turns on two-factor", "target": "Enable 2FA" },
+    { "app": "settings", "ask": "Sign out everywhere", "target": "Sign out everywhere" },
+    { "app": "settings", "ask": "the Billing section", "target": "Billing" },
+    { "app": "settings", "ask": "Integrations", "target": "Integrations" },
+    { "app": "settings", "ask": "the profile smiley in the corner", "target": "css=button[title=Profile]", "icon": true }
+  ]
+}

@@ -53,6 +53,8 @@ export const NO_MECHANICAL_FIX: Partial<Record<FilmRule, string>> = {
   low_contrast: "Colour is the composition's; the finding carries the colour that would pass.",
   monotone_seams: "Needs IR v2: a seam is not an object the Timeline has.",
   nothing_new: "Needs IR v2: overlays are not objects the Timeline has.",
+  zoom_off_target: "No demo op yet: the fold already zooms as far as centring needs; a callout is the person's call.",
+  cursor_size: "No demo op yet: the fold sets the cursor in range; only a hand-edited Timeline lands outside it.",
 };
 
 /**
