@@ -22,18 +22,13 @@ export function animatedBeats(indices: ReadonlyArray<number>, level: AnimateLeve
   });
 }
 
-/** The lowest playback rate the IR allows (`VideoElement.rate`). */
-const SLOWEST = 0.25;
-
 /**
- * How a clip plays across its shot: trimmed at speed when long enough, slowed to fill
- * when not (a retimed shot outgrew it), never slower than a quarter. A shorter element
- * leaves the still under it showing, which is the clip's own first frame.
+ * How a clip plays across its shot: at speed, trimmed to the shot, never stretched. A
+ * shorter clip ends on the still it began on, and the still's camera move carries the rest
+ * of the shot (ADR 0029, i2v #7: longer clips cost far more and broke the picture).
  */
 export function clipFit(clipMs: number, shotMs: number): { rate: number; durationMs: number } {
-  if (clipMs >= shotMs) return { rate: 1, durationMs: shotMs };
-  const rate = Math.max(SLOWEST, clipMs / shotMs);
-  return { rate, durationMs: Math.min(shotMs, Math.round(clipMs / rate)) };
+  return { rate: 1, durationMs: Math.min(clipMs, shotMs) };
 }
 
 const s = (ms: number) => (ms / 1000).toFixed(3);
@@ -64,13 +59,30 @@ export function motionPrompt(description: string): string {
   return `${d}${/[.!?]$/u.test(d) ? "" : "."} ${KEEP_IT}`;
 }
 
-/** The model's own clip (ADR 0029): 49 frames at 24 fps, ~2 s; ffmpeg fills it to the shot. */
+/**
+ * The model's own clip (ADR 0029): 49 frames at 24 fps, ~2 s, at most 73 (~3 s) whatever
+ * the shot's length. The provider plays it forward then back; compose does the rest.
+ */
 export const CLIP_FRAMES = 49;
+export const CLIP_MAX_FRAMES = 73;
 export const CLIP_FPS = 24;
-// ponytail: an estimate from one measured clip (442 s for 49 frames at 480x832 with load,
-// docs/experiments.md i2v row 14): ~3.7 min a clip-second. Re-measure after more runs.
-export const MINUTES_PER_CLIP_SECOND = 3.7;
-export const MINUTES_PER_SHOT = Math.ceil((MINUTES_PER_CLIP_SECOND * CLIP_FRAMES) / CLIP_FPS);
+
+/** Wall-clock seconds measured for one 480p clip on this M4, load included (docs/experiments.md i2v rows 14-15). */
+const MEASURED: ReadonlyArray<readonly [frames: number, seconds: number]> = [[49, 442], [97, 1212]];
+
+/**
+ * A clip's estimated time: the measured points, joined by straight lines, never below the
+ * shortest. Not linear in length: attention spans every frame, so 2x the frames cost 2.7x.
+ * ponytail: two points; past 97 frames the last line extends, which undercounts — add a point if a longer clip is ever allowed.
+ */
+export function clipSeconds(frames: number): number {
+  const [a, b] = [MEASURED[0]!, MEASURED[MEASURED.length - 1]!];
+  if (frames <= a[0]) return a[1];
+  return Math.round(a[1] + ((frames - a[0]) * (b[1] - a[1])) / (b[0] - a[0]));
+}
+
+/** What the chat says one animated shot adds: the default clip's time, in whole minutes up. */
+export const MINUTES_PER_SHOT = Math.ceil(clipSeconds(CLIP_FRAMES) / 60);
 
 /** The level in a sentence, with its estimated extra time — what the chat and the run card say. */
 export function animateSaid(level: AnimateLevel, shots?: number): string {

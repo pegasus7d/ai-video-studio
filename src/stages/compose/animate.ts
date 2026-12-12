@@ -6,9 +6,9 @@ import type { ComposeInput } from "@stages/compose/build.ts";
 import { namedShots } from "@shared/sub-shots.ts";
 
 /**
- * Image-to-video in the film (ADR 0027): an animated beat's shot plays its clip full
- * frame, over the still the clip starts on — held, not moved, so where the clip ends
- * early (a shot retimed past four times its length) the picture does not jump.
+ * Image-to-video in the film (ADR 0027, 0029): an animated beat's shot plays its clip full
+ * frame, over the still the clip starts and ends on — held while it plays, then making its
+ * camera move for the rest of the shot.
  * Nothing animated, and the film is returned as it was: still, v1, ffmpeg-renderable.
  *
  * An overlong animated beat was split into moves (`sub-shots.ts`); they fold back into
@@ -29,7 +29,7 @@ export function withAnimation(film: Timeline, input: ComposeInput): Timeline {
         const anim = clips.get(shot.id);
         if (anim === undefined) return shot;
         const fit = clipFit(anim.durationMs, shot.durationMs);
-        const still = shot.elements.map((e) => (e.kind === "image" ? (({ kenBurns: _, ...rest }) => rest)(e) : e));
+        const still = shot.elements.flatMap((e): ShotV2["elements"][number][] => (e.kind === "image" ? underClip(e, fit.durationMs) : [e]));
         const top = Math.max(0, ...shot.elements.map((e) => e.z)) + 1;
         return { ...shot, elements: [...still, {
           id: `${shot.id}-anim`, kind: "video", assetId: anim.assetId, inMs: 0, rate: fit.rate, fit: "cover", keepAudio: false,
@@ -38,6 +38,19 @@ export function withAnimation(film: Timeline, input: ComposeInput): Timeline {
       }),
     })),
   });
+}
+
+/**
+ * The still under a clip: held while the clip plays (the clip starts and ends on it), then,
+ * for whatever the shot has left, making its own camera move (ADR 0029: a clip is ~2 s
+ * forward and back, however long the shot).
+ */
+function underClip(e: Extract<ShotV2["elements"][number], { kind: "image" }>, clipMs: number) {
+  const { kenBurns, ...held } = e;
+  if (e.startMs + e.durationMs <= clipMs) return [held];
+  const cut = Math.max(e.startMs, clipMs);
+  const before = cut > e.startMs ? [{ ...held, durationMs: cut - e.startMs }] : [];
+  return [...before, { ...e, id: `${e.id}-after`, startMs: cut, durationMs: e.startMs + e.durationMs - cut, ...(kenBurns === undefined ? {} : { kenBurns }) }];
 }
 
 /** Each animated beat's `-mN` moves folded into its first shot, which (with every element that ran to its end) then spans the beat. */

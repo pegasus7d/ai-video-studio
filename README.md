@@ -105,8 +105,8 @@ script → beats → tts → stt → image → (lipsync) → compose → render
   Wan2.2-TI2V-5B as pre-quantized GGUF with the tiny `taew2_2` decoder through stable-diffusion.cpp
   (`sdcpp/wan2.2-ti2v-5b-q4`; weights Apache-2.0 + MIT, ~7.1 GB by `scripts/fetch-wan-gguf.sh`;
   sd.cpp MIT, by `scripts/build-sdcpp.sh`) turns a beat's still — generated or yours — into a
-  ~2 s 480p clip (~7.4 min on this M4) that starts on that still, filled to
-  the shot (trimmed, played forward and back, or held). How much moves is yours to set:
+  ~2 s 480p clip (~7.4 min on this M4) that starts on that still, played forward and back;
+  the still's camera move carries the rest of the shot. How much moves is yours to set:
   `--animate hero` (default — the opening shot), `all` (every shot) or `off`; in the chat,
   "animate everything", "no animation", "animate the opening", "animate shot 3" — and on a
   finished film that last one makes only that clip. Any shot the model cannot make keeps its

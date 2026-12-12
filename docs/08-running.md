@@ -118,9 +118,11 @@ sd-cli -M vid_gen --diffusion-model <Wan Q4> --tae <taew2_2> --t5xxl <umt5> -i <
   -W 480 -H 832 --video-frames 49 --fps 24 --seed <run seed + beat>   # 832x480 for 16:9
 ```
 
-The ~2 s clip is filled to the shot by ffmpeg (forward, back, then the still held) and
-compose scales it to the canvas. The prompt describes the picture and asks for nothing that
-happens: an event ("lifts off") makes the model invent a new scene. Without the install each
+The ~2 s clip (49 frames; `frames` allows up to 73) plays forward then back, ending on the
+still, whatever the shot's length; compose scales it to the canvas, and the still makes its
+camera move for the rest of the shot. A 97-frame clip took 1212 s and broke the picture
+(experiments row 15), so longer clips are refused. The prompt describes the picture and asks
+for gentle motion only: an event ("lifts off") makes the model invent a new scene. Without the install each
 animated beat keeps its still and camera move (`avs timeline` shows `video` "shipping
 without"). Knobs on `sdcpp/wan2.2-ti2v-5b-q4`, defaults as above: `frames` (4n+1), `fps`,
 `steps`, `cfgScale`, `flowShift`, `guidanceSchedule`, `cacheMode`, `flashAttn` and

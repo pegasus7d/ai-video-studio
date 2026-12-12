@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
 import { runCommand } from "@core/sidecar.ts";
-import { CLIP_FPS, CLIP_FRAMES, fillArgs } from "@shared/animate.ts";
+import { CLIP_FPS, CLIP_FRAMES, CLIP_MAX_FRAMES, fillArgs } from "@shared/animate.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
 import { VideoOut } from "@stages/video/schema.ts";
 
@@ -14,8 +14,9 @@ import { VideoOut } from "@stages/video/schema.ts";
  * `taew2_2` encoder/decoder (madebyollin/taehv, MIT, 9055eee) in place of the full Wan2.2
  * VAE, run by `leejet/stable-diffusion.cpp` (MIT, release master-1233-571e42f, installed by
  * `scripts/build-sdcpp.sh`; weights by `scripts/fetch-wan-gguf.sh`). The beat's still is the
- * first frame; the prompt describes the picture and asks only for gentle motion. The model's clip is filled to the shot by ffmpeg, exactly as
- * `mlx/wan2.2-ti2v-5b` does: trimmed, played forward and back, or that and the still held.
+ * first frame; the prompt describes the picture and asks only for gentle motion. ffmpeg
+ * plays the ~2 s clip forward then back (trimmed to a shorter shot), so it ends on the
+ * still; compose then carries the still's camera move through the rest of the shot.
  *
  * No sidecar: one `sd-cli` call a clip. A missing binary or weight makes the provider
  * unavailable (the chain's `none`); a failed clip fails its unit; either way the beat
@@ -61,7 +62,7 @@ const peakGB = (stderr: string) => {
 
 /** The owner-approved settings (ADR 0029), measured faithful on this M4: 442 s a clip, 5.0 GB. */
 const Params = z.strictObject({
-  frames: z.number().int().min(5).max(241).refine((n) => n % 4 === 1, "frames must be 4n+1").default(CLIP_FRAMES),
+  frames: z.number().int().min(5).max(CLIP_MAX_FRAMES).refine((n) => n % 4 === 1, "frames must be 4n+1").default(CLIP_FRAMES),
   fps: z.number().positive().default(CLIP_FPS),
   steps: z.number().int().positive().default(10),
   /** sd.cpp's documented TI2V-5B image-to-video settings (docs/models/wan.md). */
@@ -81,7 +82,7 @@ export default defineProvider<"video", z.infer<typeof Params>>({
   meta: {
     id: "sdcpp/wan2.2-ti2v-5b-q4", stage: "video", backend: "sdcpp",
     // Measured peak footprint 5.0 GB (docs/experiments.md i2v row 14), plus headroom.
-    ramGB: 6, heavy: true, costPerUnit: 0, quality: 0.7, version: "2.0.0",
+    ramGB: 6, heavy: true, costPerUnit: 0, quality: 0.7, version: "2.1.0",
   },
   params: Params,
   async isAvailable() {
@@ -98,6 +99,8 @@ export default defineProvider<"video", z.infer<typeof Params>>({
     const { path: ffmpeg } = await resolveFfmpeg();
     const { model, tae, t5 } = files();
     const clipMs = Math.round((params.frames / params.fps) * 1000);
+    // Forward then back, ending on the still; never held or longer (ADR 0029, i2v #7).
+    const playMs = (shotMs: number) => Math.min(shotMs, 2 * clipMs);
     for (const u of units) {
       const [width, height] = modelSize(u.input.width, u.input.height);
       const rawPath = ctx.artifactPath("video", u.unitId, u.inputHash, "raw.avi");
@@ -119,7 +122,7 @@ export default defineProvider<"video", z.infer<typeof Params>>({
         continue;
       }
       const fill = await runCommand(ffmpeg, ["-hide_banner", "-loglevel", "error",
-        ...fillArgs({ src: rawPath, out: outPath, clipMs, targetMs: u.input.durationMs })], { signal: ctx.signal });
+        ...fillArgs({ src: rawPath, out: outPath, clipMs, targetMs: playMs(u.input.durationMs) })], { signal: ctx.signal });
       if (fill.code !== 0) {
         yield { unitId: u.unitId, ok: false, error: `ffmpeg fill exited ${fill.code}: ${fill.stderr.trim()}` };
         continue;
@@ -127,7 +130,7 @@ export default defineProvider<"video", z.infer<typeof Params>>({
       ctx.report("video", `${u.unitId}: ${params.frames} frames in ${Math.round(took / 1000)}s`);
       const peak = peakGB(gen.stderr);
       const out = VideoOut.parse({
-        clipPath: outPath, durationMs: u.input.durationMs,
+        clipPath: outPath, durationMs: playMs(u.input.durationMs),
         msPerFrame: Math.round((took / params.frames) * 10) / 10,
         ...(peak === undefined || peak <= 0 ? {} : { peakMemoryGB: peak }),
       });

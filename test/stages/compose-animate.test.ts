@@ -39,12 +39,17 @@ describe("withAnimation", () => {
     expect(requirements(t).has("video")).toBe(true);
   });
 
-  test("a retimed shot longer than its clip slows the clip to fill", () => {
-    const i = { ...input([beat(0, { animation: { assetId: "anim-0000", durationMs: 4000 } }), beat(1)]), edits: { shots: { "shot-0000": { seconds: 8 } }, captions: {} } };
-    const t = film(i);
+  test("a shot longer than its clip: the clip plays once at speed over a held still, then the still makes its camera move", () => {
+    const t = film(input([beat(0, { audioDurationMs: 8000, animation: { assetId: "anim-0000", durationMs: 4000 } }), beat(1)]));
     if (t.version !== 2) throw new Error("expected v2");
-    const clip = t.segments[0]!.shots[0]!.elements.find((e) => e.kind === "video");
-    expect(clip && "rate" in clip ? clip.rate : 0).toBe(0.5);
+    const shot = t.segments[0]!.shots[0]!;
+    const clip = shot.elements.find((e) => e.kind === "video");
+    expect(clip).toMatchObject({ startMs: 0, durationMs: 4000, rate: 1 });
+    const stills = shot.elements.filter((e) => e.kind === "image");
+    expect(stills.map((e) => [e.startMs, e.durationMs])).toEqual([[0, 4000], [4000, shot.durationMs - 4000]]);
+    const [held, moving] = stills.map((e) => ("kenBurns" in e ? e.kenBurns : undefined));
+    expect(held).toBeUndefined();
+    expect(moving).toBeDefined();
   });
 
   test("a cut animated beat leaves no clip behind", () => {
