@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { Hero } from "@/components/hero";
 import type { RunView } from "@/lib/types";
 
@@ -47,5 +47,22 @@ describe("Hero", () => {
     const { container } = render(<Hero run={run()} poster="/a/9.png" />);
     const img = container.querySelector("img");
     expect(img?.getAttribute("src")).toContain("%2Fa%2F9.png");
+  });
+
+  test("a running render can be stopped from where it is shown", () => {
+    const calls: string[] = [];
+    const real = globalThis.fetch;
+    globalThis.fetch = (async (url: string, init?: RequestInit) => { calls.push(`${init?.method} ${url}`); return new Response("{}"); }) as typeof fetch;
+    try {
+      render(<Hero run={run({ runId: "run_x" })} />);
+      fireEvent.click(screen.getByText("Stop"));
+      expect(calls).toEqual(["POST /api/runs/run_x/stop"]);
+      expect(screen.getByText("Stopping…")).toBeDefined();
+    } finally { globalThis.fetch = real; }
+  });
+
+  test("a finished run offers no Stop", () => {
+    render(<Hero run={run({ status: "failed" })} />);
+    expect(screen.queryByText("Stop")).toBeNull();
   });
 });
