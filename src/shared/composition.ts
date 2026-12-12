@@ -4,6 +4,7 @@ import { RUNTIME_SCRIPTS } from "@shared/composition/runtime.ts";
 import { brandHead, type BrandKit } from "@shared/brand.ts";
 import { CAPTION_BACKING, groupIntoLines, PILL_CSS, PILL_MAX_WORDS } from "@shared/composition/caption-lines.ts";
 import { captionPx, captionZone } from "@shared/composition/caption-zone.ts";
+import { FILL_BG_CSS, FILL_SCRIPT } from "@shared/composition/fill.ts";
 
 /**
  * Our Timeline IR, as a HyperFrames composition.
@@ -54,7 +55,7 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
   const clips = seg.shots.map((shot) => `
       <section id="${shot.id}" class="clip" data-start="${secs(shot.startMs)}"
                data-duration="${secs(shot.durationMs)}" data-track-index="1">
-        <img src="${asset(shot.assetId)}" alt="" />
+        <div class="pic"><img class="bg" hidden src="${asset(shot.assetId)}" alt="" /><img class="kb" src="${asset(shot.assetId)}" alt="" /></div>
       </section>`).join("");
 
   // A caption is a LINE, not a word.
@@ -114,10 +115,9 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
          parent wins, so every caption was in the DOM, on the timeline, and
          invisible in all 1124 frames. */
       .clip { position: absolute; inset: 0; overflow: hidden; }
-      .clip img {
-        width: 100%; height: 100%; object-fit: cover; transform-origin: 0 0;
-        visibility: hidden;
-      }
+      .clip .pic { position: absolute; inset: 0; visibility: hidden; }
+      .clip img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 0 0; }
+      .clip img.bg { ${FILL_BG_CSS} }
       .cue { display: flex; align-items: flex-end; justify-content: center;
              padding-bottom: ${Math.round(height - zone.y - zone.height)}px;
              left: ${Math.round(zone.x)}px; right: ${Math.round(width - zone.x - zone.width)}px; }
@@ -156,7 +156,7 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
     </div>
     <script>
       window.__timelines = window.__timelines || {};
-      const timeline = window.__timeline();${tweens}${cueTweens}${lookTweens}
+      const timeline = window.__timeline();${FILL_SCRIPT}${tweens}${cueTweens}${lookTweens}
       window.__timelines.main = timeline;
     </script>
   </body>

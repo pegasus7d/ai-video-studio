@@ -60,8 +60,8 @@ describe("the transition between two shots", () => {
       // The swap runs from 1.87 to 2.0 in, 1.82 to 2.0 out. Mid-swap both are
       // partly visible; at a hard cut exactly one would be.
       await page.seek(1.94);
-      const leaving = Number(await page.style("#shot-0000 img", "opacity"));
-      const arriving = Number(await page.style("#shot-0001 img", "opacity"));
+      const leaving = Number(await page.style("#shot-0000 .pic", "opacity"));
+      const arriving = Number(await page.style("#shot-0001 .pic", "opacity"));
       expect(leaving).toBeGreaterThan(0);
       expect(leaving).toBeLessThan(1);
       expect(arriving).toBeGreaterThan(0);
@@ -73,9 +73,9 @@ describe("the transition between two shots", () => {
     const page = await openComposition({ ...twoShots() });
     try {
       await page.seek(1.90);
-      const during = await page.style("#shot-0001 img", "filter");
+      const during = await page.style("#shot-0001 .pic", "filter");
       await page.seek(2.3);
-      const after = await page.style("#shot-0001 img", "filter");
+      const after = await page.style("#shot-0001 .pic", "filter");
       expect(during).toContain("blur");
       expect(during).not.toBe(after);
       expect(after === "none" || after?.includes("blur(0")).toBe(true);
@@ -86,8 +86,8 @@ describe("the transition between two shots", () => {
     const page = await openComposition({ ...twoShots() });
     try {
       await page.seek(1.0);
-      expect(Number(await page.style("#shot-0000 img", "opacity"))).toBe(1);
-      expect(Number(await page.style("#shot-0001 img", "opacity"))).toBe(0);
+      expect(Number(await page.style("#shot-0000 .pic", "opacity"))).toBe(1);
+      expect(Number(await page.style("#shot-0001 .pic", "opacity"))).toBe(0);
     } finally { await page.close(); }
   }, 30_000);
 });
