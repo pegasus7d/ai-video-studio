@@ -9,7 +9,7 @@ import type { StageView } from "@/lib/types";
 
 const ICON = {
   pending: <Circle className="h-3.5 w-3.5 text-muted-foreground/40" />,
-  running: <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />,
+  running: <Loader2 className="h-3.5 w-3.5 animate-spin text-primary-ink" />,
   done: <CircleCheck className="h-3.5 w-3.5 text-success" />,
   failed: <CircleX className="h-3.5 w-3.5 text-destructive" />,
   skipped: <MinusCircle className="h-3.5 w-3.5 text-muted-foreground/40" />,

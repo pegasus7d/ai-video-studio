@@ -22,7 +22,7 @@ export function OutputView({ path }: { path: string }) {
     <Card className="mt-5 flex items-center gap-2.5 px-3 py-2.5 text-muted-foreground">
       <FileText className="h-3.5 w-3.5 shrink-0" />
       <span className="truncate">{name}</span>
-      <a href={href} target="_blank" rel="noreferrer" className="ml-auto shrink-0 text-primary hover:underline">
+      <a href={href} target="_blank" rel="noreferrer" className="ml-auto shrink-0 text-primary-ink hover:underline">
         open
       </a>
     </Card>

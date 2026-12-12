@@ -8,7 +8,7 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default: "border-border bg-muted text-muted-foreground",
-        running: "border-primary/40 bg-primary/10 text-primary",
+        running: "border-primary/40 bg-primary/10 text-primary-ink",
         done: "border-success/40 bg-success/10 text-success",
         failed: "border-destructive/40 bg-destructive/10 text-destructive",
         skipped: "border-border bg-transparent text-muted-foreground",

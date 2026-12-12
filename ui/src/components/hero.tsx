@@ -42,7 +42,7 @@ export function Hero({ run, poster }: { run: RunView; poster?: string }) {
         />
       )}
       <div className="relative flex flex-col items-center gap-2.5 text-center">
-        {!done && <Loader2 className="h-5 w-5 animate-spin text-primary" />}
+        {!done && <Loader2 className="h-5 w-5 animate-spin text-primary-ink" />}
         <p className="text-sm font-medium">
           {done
             ? run.status === "failed" ? "This run did not finish" : "No video from this run"
