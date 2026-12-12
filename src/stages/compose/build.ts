@@ -1,6 +1,7 @@
 import { TimelineV1 } from "@core/timeline.ts";
 import { kenBurnsPair } from "@shared/kenburns.ts";
 import type { Edits } from "@core/edits.ts";
+import type { Gesture } from "@core/timeline-character.ts";
 
 /**
  * The pure fold (ADR 0005): every upstream artifact in, one Timeline out. No provider,
@@ -14,6 +15,9 @@ export interface ComposeBeat {
   readonly imageAsset: string;
   /** Word timings relative to the START of this beat's audio. */
   readonly words: ReadonlyArray<{ word: string; startMs: number; endMs: number }>;
+  /** A character film only (`character.ts`): this beat's mouth track and the gesture named for it. */
+  readonly mouth?: ReadonlyArray<readonly [number, number]> | undefined;
+  readonly gesture?: Gesture | undefined;
 }
 
 export interface ComposeInput {
@@ -61,6 +65,8 @@ export interface ComposeInput {
    * ms and then cut to black.
    */
   readonly tailMs?: number;
+  /** The rig the narrator is drawn as; absent, the film has no character and stays v1. */
+  readonly character?: string | undefined;
 }
 
 export function buildTimeline(input: ComposeInput): TimelineV1 {

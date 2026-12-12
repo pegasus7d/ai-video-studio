@@ -20,10 +20,10 @@ Both frames are generated. Neither shows an identifiable face, deliberately — 
 
 ## How it works
 
-Seven stages, each swappable by config rather than code:
+Seven stages (eight for a character film), each swappable by config rather than code:
 
 ```
-script → beats → tts → stt → image → compose → render
+script → beats → tts → stt → image → (lipsync) → compose → render
 ```
 
 - **script** — a local LLM writes the narration, grounded against your source notes,
@@ -50,6 +50,12 @@ script → beats → tts → stt → image → compose → render
   today; v2 adds layers — overlays across shots, text, solids, video and block elements,
   crossfade/dip/push/blur-swap transitions, caption styles, audio in/out-points. A
   renderer that cannot draw what a film needs refuses it by name rather than flattening it.
+- **lipsync** (character films only) — a drawn narrator stands beside the picture: an SVG
+  puppet from `characters/` whose mouth follows the narration's loudness, closed between
+  the words Whisper timed, and who gestures (wave, point, present, shrug, nod, think,
+  walk) on the line the shot designer chose. A Lottie character loops instead. Drawn,
+  never generated ([ADR 0014](docs/adr/0014-scope-no-generative-video.md)). Route
+  `lipsync` in a profile (`character`, `mock-character`) to get one.
 
 Everything is **content-addressed**. Re-running recomputes only what actually changed;
 the rest is reused from the manifest. The trace *is* the manifest
@@ -168,6 +174,7 @@ src/api/         Hono server, SSE, run supervisor
 ui/              Vite + React + Tailwind + shadcn
 sidecars/        Python MLX: Kokoro, Whisper, FLUX
 profiles/        routing, as data
+characters/      drawn narrators: rig.svg + rig.yaml (or a Lottie), checked on load
 docs/adr/        decisions already argued through
 ```
 

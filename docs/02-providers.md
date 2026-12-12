@@ -164,7 +164,7 @@ years".
 | `script` | `fixture` | fixture | — | no | 0.5 | 1.0.0 |
 | `script` | `ollama/qwen` | ollama | 4.8 GB | **yes** | 0.7 | 1.5.0 |
 | `beats` | `naive` | fixture | — | no | 0.4 | 1.0.0 |
-| `beats` | `ollama/qwen-beats` | ollama | 4.8 GB | **yes** | 0.7 | 1.2.0 |
+| `beats` | `ollama/qwen-beats` | ollama | 4.8 GB | **yes** | 0.7 | 1.3.0 |
 | `tts` | `mlx/kokoro` | mlx | 0.6 GB | no | 0.75 | 1.0.0 |
 | `tts` | `mock/tts` | mock | — | no | 0.1 | 1.0.0 |
 | `stt` | `mlx/whisper-small` | mlx | 1.2 GB | no | 0.8 | 1.1.0 |
@@ -175,12 +175,13 @@ years".
 | `image` | `mock/image` | mock | — | no | 0.1 | 1.0.0 |
 | `music` | `ffmpeg/bed` | ffmpeg | — | no | 0.4 | 1.0.0 |
 | `ingest` | `ffmpeg/probe` | ffmpeg | — | no | 1 | 1.0.0 |
+| `lipsync` | `envelope/rms` | ffmpeg | — | no | 0.5 | 1.0.0 |
 | `compose` | *(pure stage — no provider)* | — | — | — | — | — |
 | `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 2.0.0 |
 | `render` | `ffmpeg/kenburns` | ffmpeg | 0.5 GB | no | 0.7 | 1.3.0 |
 | `render` | `mock/render` | mock | — | no | 0.1 | 1.1.0 |
 
-17 providers across 9 stages.
+18 providers across 10 stages.
 
 RAM is measured, not estimated — see `07-conventions.md`. `heavy` means at
 most one resident at a time, which the Governor enforces.

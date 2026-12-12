@@ -13,7 +13,7 @@ import { downgrade, requirements } from "@core/timeline-upgrade.ts";
 export async function stageComposition(dir: string, timeline: Timeline, assetBase: string,
   patch: (html: string) => string = (h) => h): Promise<{ page: string; html: string }> {
   await mkdir(join(dir, "vendor"), { recursive: true });
-  await copyFile(gsapPath(), join(dir, "vendor", "gsap.min.js"));
+  await copyFile(vendored("gsap/dist", "gsap.min.js"), join(dir, "vendor", "gsap.min.js"));
   // A film that needs nothing v2 adds is drawn as the v1 it is, so a still film is the
   // same page whichever version carried it. The v2 builder refuses, by name, what it
   // cannot draw yet (video, blocks).
@@ -21,14 +21,19 @@ export async function stageComposition(dir: string, timeline: Timeline, assetBas
   const html = patch(timeline.version === 2 && requirements(timeline).size > 0
     ? toCompositionV2(timeline, opts)
     : toComposition(downgrade(timeline), opts));
+  // A Lottie character draws with dotlottie-web, vendored like GSAP; only pages that use it carry it.
+  if (html.includes("./vendor/dotlottie/")) {
+    await mkdir(join(dir, "vendor", "dotlottie"), { recursive: true });
+    for (const f of ["index.js", "dotlottie-player.wasm"]) await copyFile(vendored("@lottiefiles/dotlottie-web/dist", f), join(dir, "vendor", "dotlottie", f));
+  }
   const page = join(dir, "index.html");
   await writeFile(page, html);
   return { page, html };
 }
 
 /** The vendored copy, from the dependency rather than a CDN. */
-function gsapPath(): string {
-  const path = join(process.cwd(), "node_modules", "gsap", "dist", "gsap.min.js");
-  if (!existsSync(path)) throw new Error("gsap is not installed: bun add gsap");
+function vendored(dir: string, file: string): string {
+  const path = join(process.cwd(), "node_modules", dir, file);
+  if (!existsSync(path)) throw new Error(`${dir}/${file} is not installed: bun install`);
   return path;
 }
