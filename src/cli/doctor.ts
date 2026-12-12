@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { runCommand } from "@core/sidecar.ts";
 import { providersFor } from "@core/registry.ts";
-import { paramsFor, routeFor } from "@core/config/load.ts";
+import { chainFor, paramsFor, routeFor } from "@core/config/load.ts";
 import type { Profile } from "@core/config/profile.schema.ts";
 import type { StageKind } from "@core/stage-kinds.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
@@ -21,7 +21,26 @@ export async function diagnose(profile: Profile): Promise<Finding[]> {
     await checkPython(),
     ...(await checkOllama(profile)),
     ...(await checkWeights(profile)),
+    ...(await checkAvailable(profile)),
   ];
+}
+
+/**
+ * Each routed provider's own `isAvailable`: what `weights` cannot see — a binary built
+ * outside the venv (sd.cpp) or weight files placed by hand rather than fetched from HF.
+ */
+export async function checkAvailable(profile: Profile): Promise<Finding[]> {
+  const out: Finding[] = [];
+  for (const stage of allStages()) {
+    const id = routeFor(profile, stage.kind);
+    if (id === undefined || id === "none") continue;
+    const provider = providersFor(stage.kind as StageKind).find((p) => p.meta.id === id);
+    const a = await provider?.isAvailable();
+    if (a === undefined || a.ok) continue;
+    const shipsWithout = chainFor(profile, stage.kind).includes("none");
+    out.push({ name: `${stage.kind} ${id}`, level: shipsWithout ? "warn" : "fail", detail: a.reason });
+  }
+  return out;
 }
 
 async function checkFfmpeg(): Promise<Finding> {
