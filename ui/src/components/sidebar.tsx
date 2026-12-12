@@ -89,7 +89,7 @@ export function Sidebar({
         onClick={() => setOpen(true)}
         aria-label="Show sidebar"
         className="group fixed left-3 top-3.5 z-20 grid h-8 w-8 place-items-center rounded-lg
-                   text-primary transition hover:bg-muted"
+                   text-primary-ink transition hover:bg-muted"
       >
         <Logo className="group-hover:hidden" />
         <PanelLeft className="hidden h-4 w-4 text-foreground group-hover:block" />
@@ -107,7 +107,7 @@ export function Sidebar({
     >
       <div className="flex items-center justify-between px-3 py-3">
         <span className="flex items-center gap-2">
-          <Logo className="text-primary" />
+          <Logo className="text-primary-ink" />
           <span className="text-sm font-semibold tracking-tight">ai video studio</span>
         </span>
         <button

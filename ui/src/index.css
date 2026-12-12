@@ -12,8 +12,9 @@
   --color-muted: oklch(0.225 0.008 280);
   --color-muted-foreground: oklch(0.63 0.014 280);
   --color-border: oklch(0.245 0.009 280);
-  --color-primary: oklch(0.74 0.17 300);
-  --color-primary-foreground: oklch(0.14 0.02 300);
+  --color-primary: oklch(0.541 0.247 293); /* #7c3aed — vivid purple, same as the caption pill (owner: no lilac) */
+  --color-primary-foreground: oklch(0.99 0 0);
+  --color-primary-ink: oklch(0.627 0.265 304); /* #a855f7 — purple for text on the dark background (4.96:1); #7c3aed is 3.4:1 */
   --color-accent: oklch(0.78 0.16 40);
   --color-success: oklch(0.78 0.14 162);
   --color-destructive: oklch(0.68 0.19 20);
