@@ -9,6 +9,7 @@ import { characterMarkup } from "@shared/composition/v2-character.ts";
 import { blockHead, blockMarkup, blockMounts, blocksFor, paramsOf } from "@shared/composition/v2-blocks.ts";
 import { bakedFor, tracksReader } from "@shared/composition/v2-bake.ts";
 import { RUNTIME_SCRIPTS } from "@shared/composition/runtime.ts";
+import { brandHead } from "@shared/brand.ts";
 
 /**
  * Timeline v2 as a HyperFrames composition (ADR 0017, ADR 0018).
@@ -126,7 +127,7 @@ export function toCompositionV2(t: TimelineV2, opts: CompositionOptions): string
                   ${CAPTION_BACKING} }
       .cue b { display: inline-block; color: #fff; }
       .cue.karaoke b { color: rgba(255,255,255,.55); }
-    </style>${blockHead(blocks, all)}
+    </style>${opts.brand === undefined ? "" : brandHead(opts.brand)}${blockHead(blocks, all)}
   </head>
   <body>
     <div id="root" data-composition-id="main"

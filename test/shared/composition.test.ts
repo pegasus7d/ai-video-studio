@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { toComposition, unsupported } from "@shared/composition.ts";
+import { toComposition } from "@shared/composition.ts";
+import { unsupported } from "@shared/composition/unsupported.ts";
 import { contractProblems } from "@shared/composition/contract.ts";
 import { TimelineV1 } from "@core/timeline.ts";
 
