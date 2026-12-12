@@ -121,7 +121,11 @@ export default defineProvider<"image", {
         }
       }
     }
-    ctx.report("-", `${forPhoto.length} from photos, ${forGenerate.length} generated (${params.match})`);
+    // No photos is a normal film, not an error: the general profiles name no folder, so
+    // a run with nothing attached generates every image — and says so, once.
+    ctx.report("-", supplied.length === 0
+      ? `no photos attached to this run: generating all ${forGenerate.length} images`
+      : `${forPhoto.length} from photos, ${forGenerate.length} generated (${params.match})`);
 
     for (const [group, provider, id] of [
       [forPhoto, photo, params.photoProvider],

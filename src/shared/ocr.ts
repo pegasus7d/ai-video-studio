@@ -39,16 +39,22 @@ const PREPARE = "scale=iw*2:ih*2:flags=lanczos,format=gray,geq=lum='if(gt(lum(X\
   "split[a][b];[b]gblur=sigma=12[m];[a][m]blend=all_expr='if(lt(B\\,128)\\,255-A\\,A)'";
 const LANG = join(dirname(require.resolve("@tesseract.js-data/eng/package.json")), "4.0.0_best_int");
 
-export async function ocrWords(image: string, cacheDir = "artifacts/ocr"): Promise<OcrWord[]> {
+/**
+ * `prepare` is the ffmpeg filter run first. The default is for UI screenshots; a photo
+ * needs another (`PHOTO` in shared/no-text.ts) — its hard threshold at 170 erases the
+ * mid-grey lettering FLUX draws on a dark sky.
+ */
+export async function ocrWords(image: string, cacheDir = "artifacts/ocr", prepare = PREPARE): Promise<OcrWord[]> {
   const bytes = readFileSync(image);
-  const cached = join(cacheDir, `${hashBytes(bytes)}.json`);
+  const variant = prepare === PREPARE ? "" : `-${hashBytes(prepare).slice(0, 8)}`;
+  const cached = join(cacheDir, `${hashBytes(bytes)}${variant}.json`);
   if (existsSync(cached)) return JSON.parse(readFileSync(cached, "utf8")) as OcrWord[];
 
   const tmp = mkdtempSync(join(tmpdir(), "avs-ocr-"));
   try {
     const big = join(tmp, "x2.png");
     const ffmpeg = await resolveFfmpeg();
-    await runOrThrow(ffmpeg.path, ["-v", "error", "-y", "-i", image, "-filter_complex", PREPARE, big]);
+    await runOrThrow(ffmpeg.path, ["-v", "error", "-y", "-i", image, "-filter_complex", prepare, big]);
     const size = await pngSize(big);
     const worker = await createWorker("eng", 1, { langPath: LANG, cacheMethod: "none", gzip: true });
     try {

@@ -10,5 +10,6 @@ route:
   music: [ffmpeg/bed, none]
   render: [ffmpeg/kenburns]
 providers:
-  local/folder: { dir: fixtures/spiderman/images }
+  # The images attached to this run (fixture images/); none attached fails each unit.
+  local/folder: {}
   ffmpeg/kenburns: { crf: 28, preset: veryfast, captions: true }

@@ -124,6 +124,8 @@ generate where it does not.
 
 `mlx/flux2-klein` also takes `referenceDir`, which switches it to img2img: the supplied
 still carries the subject, the beat's shot description carries the treatment.
+It reads every image it makes back with OCR, and regenerates once with the next seed
+any that reads two or more words: FLUX cannot spell (`src/shared/no-text.ts`).
 
 ## Policy providers
 
@@ -133,6 +135,11 @@ hard-wire the choice the profile exists to make.
 
 It partitions the batch **once** and runs each group as a single batch, because ADR 0004
 forbids swapping models per unit.
+
+Its `dir` is the run's own images (`<fixture>/images/`, which `withFixtureImages`
+writes in), never a folder fixed in a general profile: a rocket film matched against
+five Spider-Man portraits found 0 photos, correctly, and was one "young man alone" beat
+away from a Spider-Man face. With no photos it generates every beat and says so once.
 
 Two matching strategies:
 
@@ -164,14 +171,14 @@ years".
 | `script` | `fixture` | fixture | — | no | 0.5 | 1.0.0 |
 | `script` | `ollama/qwen` | ollama | 4.8 GB | **yes** | 0.7 | 1.5.0 |
 | `beats` | `naive` | fixture | — | no | 0.4 | 1.0.0 |
-| `beats` | `ollama/qwen-beats` | ollama | 4.8 GB | **yes** | 0.7 | 1.3.0 |
+| `beats` | `ollama/qwen-beats` | ollama | 4.8 GB | **yes** | 0.7 | 1.4.0 |
 | `tts` | `mlx/kokoro` | mlx | 0.6 GB | no | 0.75 | 1.0.0 |
 | `tts` | `mock/tts` | mock | — | no | 0.1 | 1.0.0 |
 | `stt` | `mlx/whisper-small` | mlx | 1.2 GB | no | 0.8 | 1.1.0 |
 | `stt` | `mock/stt` | mock | — | no | 0.1 | 1.0.0 |
 | `image` | `hybrid/photo-or-generate` | mock | — | no | 0.9 | 1.2.0 |
 | `image` | `local/folder` | fixture | — | no | 0.9 | 1.0.0 |
-| `image` | `mlx/flux2-klein` | mlx | 6.5 GB | **yes** | 0.85 | 1.3.0 |
+| `image` | `mlx/flux2-klein` | mlx | 6.5 GB | **yes** | 0.85 | 1.4.0 |
 | `image` | `mock/image` | mock | — | no | 0.1 | 1.0.0 |
 | `music` | `ffmpeg/bed` | ffmpeg | — | no | 0.4 | 1.0.0 |
 | `ingest` | `ffmpeg/probe` | ffmpeg | — | no | 1 | 1.1.0 |
