@@ -7,7 +7,7 @@ import { runOrThrow } from "@core/sidecar.ts";
 import { toCompositionV2 } from "@shared/composition/v2.ts";
 import { findChrome, openComposition } from "@shared/browser-page.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
-import { extractFootage, placements, sourceFrameAt, withFootage } from "@shared/footage.ts";
+import { extractFootage, placements, shownFrame, sourceFrameAt, withFootage } from "@shared/footage.ts";
 import { vendorRuntime } from "@shared/composition/stage.ts";
 
 /**
@@ -29,6 +29,15 @@ const film = (rate = 1, inMs = 0) => TimelineV2.parse({
 });
 
 describe("which source frame a film frame shows", () => {
+  test("a looping clip shorter than its element starts over; any other holds its last frame (i2v #8)", () => {
+    expect(shownFrame(40, 37, true)).toBe(3);
+    expect(shownFrame(36, 37, true)).toBe(36);
+    expect(shownFrame(40, 37, false)).toBe(36);
+    const looped = TimelineV2.parse({ ...film(), segments: film().segments.map((g) => ({ ...g, shots: g.shots.map((s) => ({ ...s,
+      elements: s.elements.map((e) => (e.kind === "video" ? { ...e, loop: true } : e)) })) })) });
+    expect(placements(looped)[0]!.loop).toBe(true);
+  });
+
   test("frame 45 of a 30 fps film, with the clip placed at 1 s, is source frame 15", () => {
     const [p] = placements(film());
     expect(sourceFrameAt(p!, 45 / 30, 30)).toBe(15);

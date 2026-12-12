@@ -68,8 +68,7 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
   const produced = new Map<string, Artifact[]>();
   const failed: RunFailure[] = [];
 
-  let current = "-";
-  let currentProvider = "-";
+  let [current, currentProvider] = ["-", "-"];
   const ctx = makeContext(opts, {
     stage: () => current,
     provider: () => currentProvider,
@@ -81,9 +80,8 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
     profileId: opts.profileId ?? opts.profile.id, formatId: opts.format.id,
     topic: opts.topic, sources: opts.sources ?? "",
     targetMinutes: opts.targetMinutes, seed: opts.seed,
-    // Recorded so `avs redo` can reproduce this run exactly: the fixture dir because
-    // `avs run` injects it into the fixture provider's params, and the edits because
-    // a rendered edit must be replayable.
+    // Recorded so `avs redo` can reproduce this run exactly: the fixture dir (`avs run` injects
+    // it into the fixture provider's params) and the edits (a rendered edit must be replayable).
     fixtureDir: opts.fixtureDir ?? "",
     edits: JSON.stringify(opts.edits ?? {}), animate: ctx.request.animate, fromRun: opts.fromRun ?? "", fromNode: opts.fromNode ?? "",
     startedAt: new Date(),
@@ -100,8 +98,7 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
     const upstream = stage.upstream.flatMap((k) => produced.get(k) ?? []);
     const rows: Artifact[] = [];
     const stageStarted = Date.now();
-    let plannedCount = 0;
-    let reusedCount = 0;
+    let [plannedCount, reusedCount] = [0, 0];
     let lastProvider = chain[0]?.id ?? "-";
     // Units not yet satisfied. Each provider in the chain gets a pass at what is left.
     let outstanding = await stage.plan(upstream, { ...ctx, ...pathsFor(opts, chain[0]!.id) });
@@ -110,15 +107,13 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
     for (const runner of chain) {
       if (outstanding.length === 0) break;
       plannedCount = Math.max(plannedCount, outstanding.length + rows.length);
-      lastProvider = runner.id;
-      currentProvider = runner.id;
+      lastProvider = currentProvider = runner.id;
       const stageCtx: RunContext = { ...ctx, ...pathsFor(opts, runner.id) };
 
       const available = await runner.isAvailable();
       if (!available.ok) {
         lastError = `${runner.id}: ${available.reason}`;
-        emit({ kind: "stage:note", stage: stage.kind, unitId: "-", message: `skipping ${lastError}` });
-        continue;
+        emit({ kind: "stage:note", stage: stage.kind, unitId: "-", message: `skipping ${lastError}` }); continue;
       }
 
       const identityOf = (u: WorkUnit<StageIn<StageKind>>): ArtifactIdentity => ({
@@ -157,6 +152,11 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
         for await (const result of runner.run(pending, stageCtx)) {
           const source = byId.get(result.unitId);
           if (source === undefined) continue;
+          if (!result.ok && result.declined === true) {
+            [lastError, started] = [result.error, Date.now()]; retry.push(source);
+            emit({ kind: "stage:note", stage: stage.kind, unitId: result.unitId, message: `${runner.id} passed it on: ${result.error}` });
+            continue;
+          }
           const row = persist(opts, identityOf(source), upstream, result, Date.now() - started);
           started = Date.now();
           if (result.ok) {

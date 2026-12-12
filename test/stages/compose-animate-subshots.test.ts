@@ -5,8 +5,7 @@ import { withParallax } from "@stages/compose/parallax.ts";
 
 /**
  * An animated beat that is also overlong (motion A splits it into moves): its moves fold
- * into one shot spanning the beat. The ~2 s clip (forward and back, ending on the still)
- * plays first; the still then makes its camera move for the rest of the narration.
+ * into one shot spanning the beat, and the clip loops across all of it (i2v #8).
  */
 const canvas = { width: 1920, height: 1080, fps: 30 };
 const beat = (index: number, ms: number, anim = false) => ({
@@ -20,14 +19,14 @@ const film = withAnimation(buildTimeline(input), input);
 const shots = film.version === 2 ? film.segments[0]!.shots : [];
 
 describe("an i2v clip on an overlong beat", () => {
-  test("one shot spans the beat: the clip first, then the still it ends on makes its camera move", () => {
+  test("one shot spans the beat, and the clip loops across all of it with the camera move on it", () => {
     const animated = shots.filter((s) => s.id.startsWith("shot-0000"));
     expect(animated.map((s) => [s.id, s.startMs, s.durationMs])).toEqual([["shot-0000", 0, 12_200]]);
     const clip = animated[0]!.elements.find((e) => e.kind === "video")!;
-    expect([clip.startMs, clip.durationMs]).toEqual([0, 5000]);
-    // The still covers the whole beat, so nothing shows through: held under the clip, then moving.
+    expect([clip.startMs, clip.durationMs, clip.kind === "video" && clip.loop, clip.kind === "video" && clip.kenBurns !== undefined]).toEqual([0, 12_200, true, true]);
+    // The still covers the whole beat under it, the fallback layer.
     const stills = animated[0]!.elements.filter((e) => e.kind === "image");
-    expect(stills.map((e) => [e.startMs, e.durationMs, e.kind === "image" && e.kenBurns !== undefined])).toEqual([[0, 5000, false], [5000, 7200, true]]);
+    expect(stills.map((e) => [e.startMs, e.durationMs])).toEqual([[0, 12_200]]);
   });
 
   test("a beat with no clip keeps its moves", () => {

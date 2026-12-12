@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { EditOp, foldLog } from "@core/edits.ts";
 import { Profile } from "@core/config/profile.schema.ts";
-import { animatedBeats, animateSaid, CLIP_FRAMES, clipFit, clipSeconds, fillArgs, MINUTES_PER_SHOT, motionPrompt } from "@shared/animate.ts";
+import { animatedBeats, animateSaid, CLIP_FRAMES, clipOwners, clipSeconds, MINUTES_PER_SHOT, motionPrompt, SLOW_AFTER_MS } from "@shared/animate.ts";
 
 /**
  * Image-to-video is controllable (owner decision): `off | hero | all`, hero the default —
@@ -49,37 +49,30 @@ describe("which beats move", () => {
   }
 });
 
-describe("fitting the clip to its shot", () => {
-  test("a clip at least as long as the shot plays at speed, trimmed", () => {
-    expect(clipFit(6000, 5000)).toEqual({ rate: 1, durationMs: 5000 });
+describe("one clip per picture (i2v #8)", () => {
+  const pics = (keys: string[]) => keys.map((key, index) => ({ index, key }));
+  test("shots reusing a picture reuse its clip: each animated beat maps to the first beat with its picture", () => {
+    expect([...clipOwners(pics(["a", "b", "a", "c"]), [0, 1, 2, 3])]).toEqual([[0, 0], [1, 1], [2, 0], [3, 3]]);
   });
-  test("a shorter clip plays at speed and ends; the still's camera move carries the rest (i2v #7)", () => {
-    expect(clipFit(4000, 10_000)).toEqual({ rate: 1, durationMs: 4000 });
+  test("a chosen beat brings the beats after it that hold the same picture, so they merge into one shot", () => {
+    expect([...clipOwners(pics(["a", "a", "a", "b"]), [0])]).toEqual([[0, 0], [1, 0], [2, 0]]);
   });
-
-  test("ffmpeg trims a clip longer than the target", () => {
-    const a = fillArgs({ src: "in.mp4", out: "o.mp4", clipMs: 5000, targetMs: 4000 });
-    expect(a.join(" ")).toContain("-t 4.000");
-    expect(a.join(" ")).not.toContain("reverse");
+  test("a beat not chosen stays still, even when its picture has a clip elsewhere", () => {
+    expect([...clipOwners(pics(["a", "b", "a"]), [0])]).toEqual([[0, 0]]);
   });
-  test("ffmpeg loops forward and back, ending on the still, when the target is up to twice the clip", () => {
-    const a = fillArgs({ src: "in.mp4", out: "o.mp4", clipMs: 5000, targetMs: 9000 }).join(" ");
-    expect(a).toContain("reverse");
-    expect(a).not.toContain("tpad");
-  });
-  test("ffmpeg loops once then holds the still for a longer target", () => {
-    const a = fillArgs({ src: "in.mp4", out: "o.mp4", clipMs: 5000, targetMs: 14_000 }).join(" ");
-    expect(a).toContain("reverse");
-    expect(a).toContain("tpad=stop_mode=clone:stop_duration=4.000");
-    expect(a).toContain("-t 14.000");
+  test("a shot longer than ~3 s gets the slow loop", () => {
+    expect(SLOW_AFTER_MS).toBe(3000);
   });
 });
 
 describe("the motion prompt", () => {
-  test("describes the picture, then asks only for gentle motion that keeps it", () => {
+  test("describes the picture, then asks for a locked camera and nothing new", () => {
     const p = motionPrompt("a lighthouse on a cliff at dusk.");
-    expect(p).toBe("a lighthouse on a cliff at dusk. Everything in the picture stays in place. " +
-      "Slow, steady camera push-in. Same scene throughout, no new objects.");
+    expect(p).toBe("a lighthouse on a cliff at dusk. The main subject stays in place. " +
+      "Static camera, locked-off tripod shot. Same scene throughout, no new objects.");
+  });
+  test("locks the camera: no push-in, no pan (the shot's own move is drawn on the clip, i2v #8)", () => {
+    expect(motionPrompt("x")).not.toMatch(/push-in|pan|zoom/u);
   });
   test("is the same for every picture apart from the description: no events, no topic words", () => {
     const tail = (s: string) => motionPrompt(s).slice(s.length);
@@ -88,6 +81,13 @@ describe("the motion prompt", () => {
 });
 
 describe("saying what was chosen", () => {
+  test("never promises animation the machine cannot make: a missing sd-cli or model says so instead", () => {
+    const said = animateSaid("all", 6, "no sd-cli at /x/sd-cli");
+    expect(said).not.toContain("animating");
+    expect(said).toBe("animation unavailable (no sd-cli at /x/sd-cli; see avs doctor) — stills with camera motion");
+    expect(animateSaid("off", undefined, "no sd-cli")).toBe("animation off — stills with camera motion");
+  });
+
   test("names the level and an estimated extra time", () => {
     expect(animateSaid("off")).toBe("animation off — stills with camera motion");
     expect(animateSaid("hero")).toMatch(/^animating the opening shot — about \+\d+ min \(estimate\)$/u);

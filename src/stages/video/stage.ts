@@ -1,6 +1,6 @@
 import { outOf } from "@core/manifest.ts";
 import { defineStage, unit } from "@core/stage.ts";
-import { animatedBeats, motionPrompt } from "@shared/animate.ts";
+import { animatedBeats, clipOwners, motionPrompt } from "@shared/animate.ts";
 import { BeatsOut } from "@stages/beats/schema.ts";
 import { ImageOut } from "@stages/image/schema.ts";
 import { TtsOut } from "@stages/tts/schema.ts";
@@ -12,9 +12,10 @@ const indexOf = (unitId: string) => Number(unitId.split("-").at(-1));
 const BREATH_MS = 300 + 2000;
 
 /**
- * Image-to-video (ADR 0027): a unit for each beat the run's animate level picks, plus
- * every shot marked with the `animate` op. A unit's input is its own beat's only, so
- * marking one more shot on a finished film makes that one clip and reuses the rest.
+ * Image-to-video (ADR 0027, 0030): a unit for each PICTURE among the beats the run's animate
+ * level picks, plus every shot marked with the `animate` op — beats showing the same picture
+ * share its clip (`clipOwners`). A unit's input is its own picture's only, so marking one
+ * more shot on a finished film makes that one clip and reuses the rest.
  */
 export default defineStage<"video">({
   kind: "video",
@@ -32,17 +33,19 @@ export default defineStage<"video">({
     const tts = byIndex("tts", (a) => outOf(a, TtsOut));
     const { width, height } = ctx.request.canvas;
 
-    const chosen = new Set(animatedBeats(beats.map((b) => b.index), ctx.request.animate, ctx.request.edits.shots));
-    return beats.filter((b) => chosen.has(b.index) && image.has(b.index) && tts.has(b.index)).map((b) => {
-      const seed = ctx.seed + b.index;
-      return unit(`video-${pad(b.index)}`, {
-        imagePath: image.get(b.index)!.imagePath,
-        // TODO(vision-caption): a supplied still has no imagePrompt, so the narration stands in
-        // for its description; a captioning step (qwen2.5-vl 7B, licence check pending) goes here.
-        prompt: motionPrompt(b.imagePrompt ?? b.text),
-        durationMs: tts.get(b.index)!.durationMs + BREATH_MS,
-        width, height,
-      }, seed);
-    });
+    const chosen = animatedBeats(beats.map((b) => b.index), ctx.request.animate, ctx.request.edits.shots);
+    const ready = beats.filter((b) => image.has(b.index) && tts.has(b.index));
+    const owners = clipOwners(ready.map((b) => ({ index: b.index, key: image.get(b.index)!.source ?? image.get(b.index)!.imagePath })), chosen);
+    const longest = new Map<number, number>();
+    for (const [beat, owner] of owners) longest.set(owner, Math.max(longest.get(owner) ?? 0, tts.get(beat)!.durationMs + BREATH_MS));
+    return ready.filter((b) => owners.get(b.index) === b.index).map((b) => unit(`video-${pad(b.index)}`, {
+      imagePath: image.get(b.index)!.imagePath,
+      // TODO(vision-caption): a supplied still has no imagePrompt, so the narration stands in
+      // for its description; a captioning step (qwen2.5-vl 7B, licence check pending) goes here.
+      prompt: motionPrompt(b.imagePrompt ?? b.text),
+      // The longest shot the clip plays in: past ~3 s the provider slows the loop.
+      durationMs: longest.get(b.index)!,
+      width, height,
+    }, ctx.seed + b.index));
   },
 });

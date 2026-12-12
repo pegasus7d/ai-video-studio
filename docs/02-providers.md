@@ -193,8 +193,8 @@ years".
 | `matte` | `mediapipe/selfie` | python | 0.4 GB | no | 0.5 | 1.0.0 |
 | `matte` | `mock/matte` | mock | — | no | 0.1 | 1.0.0 |
 | `matte` | `sam2/tiny` | python | 4.5 GB | **yes** | 0.8 | 1.1.0 |
-| `video` | `mlx/wan2.2-ti2v-5b` | mlx | 11 GB | **yes** | 0.7 | 1.0.0 |
-| `video` | `sdcpp/wan2.2-ti2v-5b-q4` | sdcpp | 6 GB | **yes** | 0.7 | 2.1.0 |
+| `video` | `mlx/wan2.2-ti2v-5b` | mlx | 11 GB | **yes** | 0.7 | 1.1.0 |
+| `video` | `sdcpp/wan2.2-ti2v-5b-q4` | sdcpp | 6 GB | **yes** | 0.7 | 2.2.0 |
 | `depth` | `python/depth-anything-v2-small` | python | 2.2 GB | **yes** | 0.5 | 1.1.0 |
 | `compose` | *(pure stage — no provider)* | — | — | — | — | — |
 | `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 2.8.0 |

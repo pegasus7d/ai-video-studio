@@ -27,6 +27,8 @@ export interface Placement {
   readonly rate: number;
   /** A grey mask video drawn as the picture's alpha (ADR 0025), on the clip's own clock. */
   readonly matte?: string;
+  /** Past its last frame the clip starts over (a cinemagraph, ADR 0030) instead of holding. */
+  readonly loop?: boolean;
 }
 
 export interface Footage {
@@ -43,8 +45,11 @@ export interface Footage {
 export function placements(t: TimelineV2): Placement[] {
   return t.segments.flatMap(placedElements).flatMap(({ element: e, atMs }) =>
     e.kind === "video" ? [{ id: e.id, assetId: e.assetId, atMs, inMs: e.inMs, durationMs: e.durationMs, rate: e.rate,
-      ...(e.matte === undefined ? {} : { matte: e.matte }) }] : []);
+      ...(e.matte === undefined ? {} : { matte: e.matte }), ...(e.loop ? { loop: true } : {}) }] : []);
 }
+
+/** Which of `count` extracted frames source frame k shows: a loop starts over, anything else holds its last. */
+export const shownFrame = (k: number, count: number, loop = false): number => (loop ? k % count : Math.min(k, count - 1));
 
 /** Index into the placement's extracted frames, or undefined when it is off screen. */
 export function sourceFrameAt(p: Placement, seconds: number, fps: number): number | undefined {
@@ -102,8 +107,8 @@ export function withFootage(page: CompositionPage, footage: Footage, fps: number
       for (const [i, p] of footage.placements.entries()) {
         const k = sourceFrameAt(p, seconds, fps);
         if (k === undefined) continue;
-        // A clip shorter than its element holds its last frame rather than going blank.
-        const at = Math.min(k, (footage.counts[i] ?? 1) - 1);
+        // A clip shorter than its element holds its last frame rather than going blank, or loops.
+        const at = shownFrame(k, footage.counts[i] ?? 1, p.loop);
         const src = `file://${frameFile(footage.dir, i, at)}`;
         if (shown.get(i) === src) continue;
         shown.set(i, src);

@@ -23,37 +23,37 @@ export function animatedBeats(indices: ReadonlyArray<number>, level: AnimateLeve
 }
 
 /**
- * How a clip plays across its shot: at speed, trimmed to the shot, never stretched. A
- * shorter clip ends on the still it began on, and the still's camera move carries the rest
- * of the shot (ADR 0029, i2v #7: longer clips cost far more and broke the picture).
+ * One clip per picture (i2v #8): per animated beat, the beat whose clip it plays — the first
+ * animated beat showing the same picture (`key`: its source, else its path). A chosen beat
+ * brings the beats right after it that hold its picture, which compose merges into one shot.
  */
-export function clipFit(clipMs: number, shotMs: number): { rate: number; durationMs: number } {
-  return { rate: 1, durationMs: Math.min(clipMs, shotMs) };
+export function clipOwners(pictures: ReadonlyArray<{ index: number; key: string }>, chosen: ReadonlyArray<number>): Map<number, number> {
+  const picked = new Set(chosen);
+  const owners = new Map<number, number>();
+  const first = new Map<string, number>();
+  let prev: { index: number; key: string } | undefined;
+  for (const p of [...pictures].sort((a, b) => a.index - b.index)) {
+    if (picked.has(p.index) || (prev !== undefined && prev.key === p.key && owners.has(prev.index))) {
+      if (!first.has(p.key)) first.set(p.key, p.index);
+      owners.set(p.index, first.get(p.key)!);
+    }
+    prev = p;
+  }
+  return owners;
 }
 
-const s = (ms: number) => (ms / 1000).toFixed(3);
+/** A shot longer than this gets the 2x slow loop: a 1.5 s loop repeating fast reads as a GIF. */
+export const SLOW_AFTER_MS = 3000;
 
 /**
- * ffmpeg argv that makes the model's clip the target length: trimmed when longer;
- * played forward then back when up to twice as long, so it ends on the still it began
- * on; and past that, forward, back, then the still held.
+ * What the model is asked (ADR 0029, 0030): what is IN the picture, then a locked camera.
+ * Asking for an event ("lifts off", "walks away") makes the model invent the scene after
+ * it; a camera move in the clip fights the loop and the shot's own move, which compose
+ * draws on the clip instead (i2v #8: 0 px camera shift). Generic on purpose: no topic words.
  */
-export function fillArgs(o: { src: string; out: string; clipMs: number; targetMs: number }): string[] {
-  const tail = ["-t", s(o.targetMs), "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", o.out];
-  if (o.targetMs <= o.clipMs) return ["-y", "-i", o.src, ...tail];
-  const hold = o.targetMs > 2 * o.clipMs ? `,tpad=stop_mode=clone:stop_duration=${s(o.targetMs - 2 * o.clipMs)}` : "";
-  const graph = `[0:v]split[a][b];[b]reverse[r];[a][r]concat=n=2:v=1:a=0${hold}[v]`;
-  return ["-y", "-i", o.src, "-filter_complex", graph, "-map", "[v]", ...tail];
-}
+const KEEP_IT = "The main subject stays in place. Static camera, locked-off tripod shot. Same scene throughout, no new objects.";
 
-/**
- * What the model is asked (ADR 0029): what is IN the picture, then only gentle motion that
- * keeps it. Asking for an event ("lifts off", "walks away") makes the model invent the
- * scene after it; a pan reveals pixels it must make up. Generic on purpose: no topic words.
- */
-const KEEP_IT = "Everything in the picture stays in place. Slow, steady camera push-in. Same scene throughout, no new objects.";
-
-/** The picture's description (its image prompt) plus the same gentle-motion suffix. */
+/** The picture's description (its image prompt) plus the same locked-camera suffix. */
 export function motionPrompt(description: string): string {
   const d = description.trim();
   return `${d}${/[.!?]$/u.test(d) ? "" : "."} ${KEEP_IT}`;
@@ -61,7 +61,7 @@ export function motionPrompt(description: string): string {
 
 /**
  * The model's own clip (ADR 0029): 49 frames at 24 fps, ~2 s, at most 73 (~3 s) whatever
- * the shot's length. The provider plays it forward then back; compose does the rest.
+ * the shot's length. The provider makes it a loop (`cinemagraph.ts`); compose repeats it.
  */
 export const CLIP_FRAMES = 49;
 export const CLIP_MAX_FRAMES = 73;
@@ -84,9 +84,10 @@ export function clipSeconds(frames: number): number {
 /** What the chat says one animated shot adds: the default clip's time, in whole minutes up. */
 export const MINUTES_PER_SHOT = Math.ceil(clipSeconds(CLIP_FRAMES) / 60);
 
-/** The level in a sentence, with its estimated extra time — what the chat and the run card say. */
-export function animateSaid(level: AnimateLevel, shots?: number): string {
+/** The level in a sentence, with its estimated extra time — what the chat and the run card say; `missing` when the model cannot run. */
+export function animateSaid(level: AnimateLevel, shots?: number, missing?: string): string {
   if (level === "off") return "animation off — stills with camera motion";
+  if (missing !== undefined) return `animation unavailable (${missing}; see avs doctor) — stills with camera motion`;
   if (level === "hero") return `animating the opening shot — about +${MINUTES_PER_SHOT} min (estimate)`;
   return shots === undefined
     ? `animating every shot — about +${MINUTES_PER_SHOT} min a shot (estimate)`

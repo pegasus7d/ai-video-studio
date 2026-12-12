@@ -11,6 +11,7 @@ import { TranscribeOut } from "@stages/transcribe/schema.ts";
 import { withCharacter } from "@stages/compose/character.ts";
 import { LipsyncOut } from "@stages/lipsync/schema.ts";
 import { VideoOut } from "@stages/video/schema.ts";
+import { animatedBeats, clipOwners } from "@shared/animate.ts";
 import { withAnimation } from "@stages/compose/animate.ts";
 import { checkTimeline } from "@shared/film-check/timeline.ts";
 import { withBlocks } from "@shared/overlays.ts";
@@ -70,11 +71,14 @@ export default defineStage<"compose">({
     const image = byIndex("image", (a) => outOf(a, ImageOut));
     // Present only when a profile routes `lipsync`: then the narrator is drawn.
     const lipsync = byIndex("lipsync", (a) => outOf(a, LipsyncOut));
-    // Present for the beats the animate level picked and the model made (ADR 0027).
+    // Present for the pictures the animate level picked and the model made (ADR 0027), one per picture (ADR 0030).
     const video = byIndex("video", (a) => outOf(a, VideoOut));
+    const told = outOf(beatsArtifact, BeatsOut).beats;
+    const owners = clipOwners(told.flatMap((b) => { const p = image.get(b.index); return p === undefined ? [] : [{ index: b.index, key: p.source ?? p.imagePath }]; }),
+      animatedBeats(told.map((b) => b.index), ctx.request.animate, ctx.request.edits.shots));
 
     const assets: Record<string, string> = {};
-    const beats = outOf(beatsArtifact, BeatsOut).beats.map((beat) => {
+    const beats = told.map((beat) => {
       const audio = tts.get(beat.index);
       const picture = image.get(beat.index);
       if (audio === undefined) throw new Error(`compose.plan: no tts for beat ${beat.index}`);
@@ -98,8 +102,9 @@ export default defineStage<"compose">({
       const clipAsset = talk?.clipPath === undefined ? undefined : `narrator-${pad(beat.index)}`;
       if (clipAsset !== undefined) assets[clipAsset] = relative(ctx.artifactsDir, talk!.clipPath!);
       if (talk?.stillPath !== undefined) assets["narrator-still"] ??= relative(ctx.artifactsDir, talk.stillPath);
-      const moving = video.get(beat.index);
-      const animAsset = `anim-${pad(beat.index)}`;
+      const owner = owners.get(beat.index);
+      const moving = owner === undefined ? undefined : video.get(owner);
+      const animAsset = `anim-${pad(owner ?? beat.index)}`;
       if (moving !== undefined) assets[animAsset] = relative(ctx.artifactsDir, moving.clipPath);
       return {
         index: beat.index, text: beat.text,
