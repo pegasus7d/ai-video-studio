@@ -22,4 +22,4 @@ variables:
   color: { role: style, type: color, default: "#fff3c4" }
   # Star size as a share of the frame's height.
   size: { role: style, type: number, min: 0.002, max: 0.03, default: 0.008 }
-origin: "Ours (plan 07 §4.7, S13). The motion is baked by src/shared/bake/particles.ts; this file only draws frame n of it."
+origin: "Ours (plan 07 §4.7, S13). The motion is baked by src/shared/bake/particles.ts; this file only draws frame n of it. Motion re-expressed for the page timeline over anime.js (ADR 0028)."

@@ -1,0 +1,63 @@
+<!-- table-card. Ours (see block.yaml `origin`). `columns` split on "|"; `cells` rows on ";" and
+     cells on "|" — empty draws `rows` rows of placeholder bars. The last column holds `mark`. -->
+<template>
+  <div class="tbc">
+    <div class="tbc-card">
+      <div class="tbc-title" data-var="title"></div>
+      <div class="tbc-grid"></div>
+    </div>
+  </div>
+</template>
+<style>
+  .tbc { position: absolute; inset: 0; container-type: size; display: grid; place-items: start center; }
+  .tbc-card { margin-top: 12cqh; width: min(86cqw, 150cqh); box-sizing: border-box; padding: 3.2cqmin 3.6cqmin 2cqmin;
+              border-radius: 2.4cqmin; background: var(--brand-paper, #fff); color: var(--brand-ink, #111827);
+              border-left: 1.1cqmin solid var(--brand-muted, #e5e7eb); box-shadow: 0 1.2cqmin 4cqmin rgba(0, 0, 0, .18); }
+  .tbc-title { font: var(--brand-heading-weight, 700) 4.6cqmin var(--brand-heading-font, ui-sans-serif, sans-serif);
+               letter-spacing: -.01em; padding-bottom: 1.6cqmin; border-bottom: .25cqmin solid var(--brand-muted, #e5e7eb); }
+  .tbc-grid { display: grid; column-gap: 3cqmin; align-items: center; font: var(--brand-body-weight, 400) 2.9cqmin var(--brand-body-font, ui-sans-serif, sans-serif); }
+  .tbc-grid > * { height: 5.6cqmin; display: flex; align-items: center; border-bottom: .2cqmin solid var(--brand-muted, #e5e7eb); }
+  .tbc-head { opacity: .55; }
+  .tbc-bar { display: block; height: 1.7cqmin; border-radius: 1cqmin; background: var(--brand-muted, #e5e7eb); }
+  .tbc-mark { font: var(--brand-heading-weight, 700) 3.6cqmin var(--brand-heading-font, ui-sans-serif, sans-serif);
+              color: var(--brand-accent, #10b981); justify-content: flex-start; }
+  .tbc-mark span { display: inline-block; }
+</style>
+<script>
+  window.__blocks = window.__blocks || {};
+  window.__blocks["table-card"] = function (tl, host, p, at, dur, s) {
+    var q = function (sel) { return host.querySelector(sel); };
+    var grid = q(".tbc-grid");
+    var cols = String(p.columns).split("|").map(function (c) { return c.trim(); }).filter(Boolean).slice(0, 5);
+    if (cols.length === 0) cols = [""];
+    var given = String(p.cells).split(";").map(function (r) { return r.trim(); }).filter(Boolean).slice(0, 8);
+    var n = given.length > 0 ? given.length : Math.max(1, Math.min(8, Math.round(p.rows)));
+    grid.style.gridTemplateColumns = cols.map(function (c, i) { return i === cols.length - 1 ? "minmax(8cqmin, .8fr)" : "1fr"; }).join(" ");
+    var cell = function (cls, text) { var e = document.createElement("div"); e.className = cls; if (text !== undefined) e.textContent = text; grid.appendChild(e); return e; };
+    var head = cols.map(function (c) { return cell("tbc-head", c); });
+    var rows = [];
+    for (var r = 0; r < n; r++) {
+      var vals = given.length > 0 ? given[r].split("|") : [];
+      var row = cols.map(function (c, i) {
+        var last = i === cols.length - 1;
+        if (last && p.mark !== "") { var m = cell("tbc-mark"); var sp = document.createElement("span"); sp.textContent = p.mark; m.appendChild(sp); return m; }
+        if (given.length > 0) return cell("tbc-cell", (vals[i] || "").trim());
+        var c0 = cell("tbc-cell"), bar = document.createElement("i");
+        bar.className = "tbc-bar"; bar.style.width = (52 + ((r * 7 + i * 13) % 5) * 9) + "%"; c0.appendChild(bar);
+        return c0;
+      });
+      rows.push(row);
+    }
+    // In, the rows a beat apart, each row's mark landing after it; out before the block ends.
+    var gap = Math.min(p.stagger, Math.max(0.03, (dur - 1.8) / Math.max(1, n)));
+    tl.fromTo(q(".tbc-card"), { opacity: 0, y: "3cqmin" }, { opacity: 1, y: "0cqmin", duration: 0.45, ease: "outQuart" }, s.in);
+    tl.fromTo(head, { opacity: 0 }, { opacity: 0.55, duration: 0.3, ease: "outCubic" }, s.in + 0.2);
+    rows.forEach(function (row, r) {
+      var t = s.in + 0.3 + r * gap;
+      tl.fromTo(row, { opacity: 0, y: "1.2cqmin" }, { opacity: 1, y: "0cqmin", duration: 0.35, ease: "outQuart" }, t);
+      var mark = row[row.length - 1].querySelector("span");
+      if (mark) tl.fromTo(mark, { scale: 0.4 }, { scale: 1, duration: 0.3, ease: "outBack" }, t + 0.15);
+    });
+    tl.to(q(".tbc-card"), { opacity: 0, duration: 0.4, ease: "inCubic" }, Math.max(s.in + 0.8 + n * gap, at + dur - 0.45));
+  };
+</script>

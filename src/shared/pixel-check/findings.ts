@@ -23,6 +23,8 @@ export interface TextUnit {
   readonly bold: boolean;
   /** Every computed CSS colour its text is drawn in (a lit word and the dimmed rest). */
   readonly colors: ReadonlyArray<string>;
+  /** A solid outline every glyph is drawn with (`-webkit-text-stroke`), when there is one. */
+  readonly outline?: { readonly color: string; readonly px: number };
   /** Mean colour drawn behind the text with the text hidden; absent if not measured. */
   readonly bg?: Rgb;
 }
@@ -109,7 +111,9 @@ export function pixelFindings(samples: ReadonlyArray<PixelSample>, canvas: Pick<
       }
       const bg = u.bg;
       if (bg !== undefined && u.colors.length > 0) {
-        const back = luminance(bg);
+        // An outline of a twelfth of the type or more is what each glyph is read against (pill captions).
+        const ring = u.outline !== undefined && u.outline.px >= Math.max(2, u.fontPx * 0.08) ? u.outline.color : undefined;
+        const back = luminance(ring === undefined ? bg : textOver(ring, bg));
         // The line is read whole, so it is judged by its least legible colour.
         const r = Math.min(...u.colors.map((c) => ratio(luminance(textOver(c, bg)), back)));
         const need = u.fontPx >= 24 || (u.bold && u.fontPx >= 18.66) ? CONTRAST.large : CONTRAST.body;

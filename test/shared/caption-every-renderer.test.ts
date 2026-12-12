@@ -1,0 +1,90 @@
+import { describe, expect, test } from "bun:test";
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { parse } from "yaml";
+import { TimelineV1 } from "@core/timeline.ts";
+import { pillAss } from "@shared/ass.ts";
+import { loadBrand } from "@shared/brand.ts";
+import { toComposition } from "@shared/composition.ts";
+import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
+import kenburns from "@providers/render/ffmpeg-kenburns.ts";
+
+/**
+ * Pill captions on EVERY render path a profile routes, not only the browser's.
+ * run_mxkf2akz (vertical, `ffmpeg/kenburns`) burned one small word at a time with no
+ * backing ("more", "by", "days."), because the kit reached only `browser/hyperframes`.
+ * A renderer a profile routes that has no case here fails the first test.
+ */
+const kit = loadBrand();
+const words = "light from the sun is scattered more by the air on clear days".split(" ")
+  .map((text, i) => ({ text, startMs: 200 + i * 300, endMs: 200 + i * 300 + 260 }));
+const film = (w: number, h: number) => TimelineV1.parse({
+  version: 1, canvas: { width: w, height: h, fps: 30 }, assets: { i: "i.png" },
+  segments: [{ id: "body", kind: "body", startMs: 0, durationMs: 4000,
+    shots: [{ id: "s0", assetId: "i", startMs: 0, durationMs: 4000, from: { x: 0, y: 0, w: 1, h: 1 }, to: { x: 0, y: 0, w: 1, h: 1 } }],
+    captions: words }],
+  audio: [],
+});
+
+const ff = await resolveFfmpeg().catch(() => undefined);
+const routed = [...new Set(readdirSync("profiles").filter((f) => f.endsWith(".yaml"))
+  .flatMap((f) => ((parse(readFileSync(join("profiles", f), "utf8")) as { route?: { render?: string[] } }).route?.render ?? [])))]
+  .filter((id) => !id.startsWith("mock/"));
+
+/** Each renderer's caption groups, as word lists, for a 9:16 film with the default kit. */
+const GROUPS: Record<string, () => string[][]> = {
+  "browser/hyperframes": () => {
+    const html = toComposition(film(1080, 1920), { assetBase: ".", brand: kit });
+    expect(html).toContain('class="clip cue pill"');
+    return [...html.matchAll(/<div id="cue-\d+" class="clip cue pill"[\s\S]*?<\/span><\/div>/gu)]
+      .map((m) => [...m[0].matchAll(/<b [^>]*>([^<]*)<\/b>/gu)].map((b) => b[1] ?? ""));
+  },
+  "ffmpeg/kenburns": () => {
+    const ass = pillAss(words, { width: 1080, height: 1920 }, kit);
+    return ass.split("\n").filter((l) => l.startsWith("Dialogue: 0,"))
+      .map((l) => l.split(",").slice(9).join(",").replace(/\{[^}]*\}/gu, "").split(" "));
+  },
+};
+
+describe("pill captions on every render path", () => {
+  test("every renderer a profile routes has a case here", () => {
+    expect(routed.length).toBeGreaterThan(1);
+    for (const id of routed) expect(Object.keys(GROUPS)).toContain(id);
+  });
+
+  for (const [id, groups] of Object.entries(GROUPS)) {
+    test(`${id}: groups of two to four words, every word once, in order`, () => {
+      const g = groups();
+      expect(g.flat()).toEqual(words.map((w) => w.text));
+      for (const line of g) expect(line.length).toBeLessThanOrEqual(4);
+      expect(g.filter((line) => line.length >= 2).length).toBe(g.length);
+    });
+  }
+
+  test("ffmpeg/kenburns takes the kit's pill when a profile names no caption mode", () => {
+    const p = kenburns.params.parse({ crf: 28, preset: "veryfast", captions: true, fit: "blur" });
+    expect(p.brand).toBe("neutral");
+    expect(p.captionMode).toBeUndefined();
+  });
+
+  const withLibass = ff?.hasLibass === true ? test : test.skip;
+  withLibass("burned by ffmpeg: the spoken word sits on the kit's highlight, large, above a Short's bottom quarter", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "pill-ass-"));
+    const ass = join(dir, "c.ass");
+    writeFileSync(ass, pillAss(words, { width: 360, height: 640 }, kit));
+    // 0.65 s: "from", the second word, is being said.
+    const res = Bun.spawnSync([ff?.path ?? "ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=c=0x203040:s=360x640:d=1",
+      "-vf", `subtitles=filename=${ass}`, "-ss", "0.65", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]);
+    const px = res.stdout;
+    expect(px.length).toBe(360 * 640 * 3);
+    const lit: number[] = [];
+    for (let i = 0; i < px.length; i += 3) {
+      if (Math.abs(px[i]! - 91) < 12 && Math.abs(px[i + 1]! - 95) < 12 && Math.abs(px[i + 2]! - 239) < 12) lit.push(i / 3);
+    }
+    expect(lit.length).toBeGreaterThan(360 * 640 * 0.004);
+    const rows = lit.map((p) => Math.floor(p / 360));
+    expect(Math.max(...rows)).toBeLessThanOrEqual(640 * 0.75);
+    expect(Math.max(...rows) - Math.min(...rows)).toBeGreaterThan(640 * 0.03);
+  }, 30_000);
+});

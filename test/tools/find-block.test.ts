@@ -21,6 +21,13 @@ describe("find_block", () => {
     expect((await find({ query: "what Mallory said" }))[0]?.id).toBe("quote");
   });
 
+  test("the look's blocks are found the same way, with no topic words in them", async () => {
+    expect((await find({ query: "a table of the plan, rows still to fill in" }))[0]?.id).toBe("table-card");
+    expect((await find({ query: "a small label tag naming the feeling" }))[0]?.id).toBe("pill-tag");
+    expect((await find({ query: "the channel name in the corner" }))[0]?.id).toBe("brand-plate");
+    expect((await find({ query: "how many people climbed it, as a number" }))[0]?.id).toBe("stat-counter");
+  });
+
   test("never more than five, and each says what may be filled, with its range", async () => {
     const blocks = await find({ query: "" });
     expect(blocks.length).toBeLessThanOrEqual(5);

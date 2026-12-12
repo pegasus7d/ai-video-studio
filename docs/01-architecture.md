@@ -176,7 +176,8 @@ swap in `adr/0012`. It was not: no second render provider had ever existed,
 was about a swap that happened on paper.
 
 `browser/hyperframes` is the real second renderer — Chrome driven by `playwright-core`,
-seeking a paused GSAP timeline frame by frame and piping JPEGs to ffmpeg. Adding it cost
+seeking a paused timeline frame by frame and piping JPEGs to ffmpeg (GSAP at first; anime.js
+under our own wrapper since `adr/0028`, a swap that also touched nothing in `core/`). Adding it cost
 one provider, three files under `shared/composition/`, `shared/frame-loop.ts`,
 `shared/browser-page.ts`, `core/spawn-pipe.ts` and two profiles. **Nothing in `core/` or
 `pipeline/` changed.** The seam holds.

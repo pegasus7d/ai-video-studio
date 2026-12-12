@@ -54,6 +54,7 @@ and ADR 0010 exist to prevent. The owning file is always the truth.
 | `BlockManifest` | zod + type | `src/core/block.ts` | `compositions/blocks/<id>/block.yaml` (ADR 0022) | defined |
 | `BlockVariable` | zod + type | `src/core/block.ts` | `BlockManifest` | defined |
 | `Block` | type | `src/core/block.ts` | `BlockManifest` + `block.html` | defined |
+| `BrandKit` | zod + type | `src/shared/brand.ts` | `brands/<id>.yaml`: a channel's name, colours, faces, caption style (ADR 0028 branch `look`) | defined |
 | `Edits` | zod + type | `src/core/edits.ts` | `KenBurnsRect` | defined |
 | `MOTION` / `MotionPreset` | const + type | `src/core/edits.ts` | `KenBurnsRect`; a `motion` op's optional `push` (0.01–0.5 of the frame) scales a preset's travel via `pushed()` | defined |
 | `EditNode` | zod + type | `src/core/edit-history.ts` | `EditOp` | defined |

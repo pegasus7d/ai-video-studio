@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { totalmem } from "node:os";
 import { Governor } from "@core/governor.ts";
 import type { ProviderMeta } from "@core/provider.ts";
 
@@ -82,4 +83,8 @@ describe("Governor", () => {
     expect(seen).toEqual(["mlx/flux2-klein"]);
     expect(gov.resident()).toEqual([]);
   });
+});
+
+test("with no size given, the budget is this machine's memory less the reserve", () => {
+  expect(new Governor().budgetGB).toBe(Math.round(totalmem() / 1024 ** 3) - 5);
 });

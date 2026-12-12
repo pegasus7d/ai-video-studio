@@ -1,0 +1,19 @@
+# The default channel look. A channel copies this file to brands/<its-id>.yaml, changes
+# the values and names it in a profile (providers.browser/hyperframes.brand). Neutral on
+# purpose: no real brand's name, colours or logo.
+id: neutral
+# Drawn by the brand-plate block, top corner. Text only: no logo file to license or swap.
+name: Your Channel
+colours:
+  highlight: "#5b5fef"  # the spoken word's caption pill
+  accent: "#10b981"     # pill tags, the marks in a table card
+  paper: "#ffffff"      # cards and plates
+  ink: "#111827"        # text on paper
+  muted: "#e5e7eb"      # skeleton bars and rules
+# Families vendored in compositions/fonts/ (SIL OFL 1.1, licences beside them).
+fonts:
+  caption: { family: Poppins, weight: 800 }
+  heading: { family: Poppins, weight: 700 }
+  body: { family: Inter, weight: 400 }
+# For a film whose caption track chose no style: plain, karaoke or pill.
+captions: { style: pill }
