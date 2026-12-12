@@ -50,3 +50,10 @@ describe("describeOp", () => {
     expect(describeOp({ op: "transition", into: "clip-0001", kind: "crossfade", ms: 500 })).toBe("transition clip-0001");
   });
 });
+
+describe("the animate op (ADR 0027)", () => {
+  test("reads as the shot moving, or staying still", () => {
+    expect(describeOp({ op: "animate", shot: "shot-0002", on: true })).toBe("Animate shot 3");
+    expect(describeOp({ op: "animate", shot: "shot-0000", on: false })).toBe("Shot 1 stays a still");
+  });
+});

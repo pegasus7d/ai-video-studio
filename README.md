@@ -101,6 +101,16 @@ script → beats → tts → stt → image → (lipsync) → compose → render
   on MLX (`mlx/liveportrait`, MIT code and weights) from the narration's own mouth track —
   head sway, blinks, lips. It sits square, low right, beside the captions on 16:9 and 9:16.
   Off by default until its batch eval passes; falls back to the drawn `pip`.
+- **video** — **image-to-video: motion inside the picture** ([ADR 0027](docs/adr/0027-image-to-video-wan22-ti2v.md)).
+  Wan2.2-TI2V-5B on MLX (`mlx/wan2.2-ti2v-5b`; weights Apache-2.0, `mlx-video` MIT) turns a
+  beat's still — generated or yours — into a ~5 s clip that starts on that still, filled to
+  the shot (trimmed, played forward and back, or held). How much moves is yours to set:
+  `--animate hero` (default — the opening shot), `all` (every shot) or `off`; in the chat,
+  "animate everything", "no animation", "animate the opening", "animate shot 3" — and on a
+  finished film that last one makes only that clip. Any shot the model cannot make keeps its
+  still and camera move. Routed in the photo/generate profiles (`hybrid`, `hybrid-fast`,
+  `fast-animated`, `vertical`, `supplied`, `character`, `presenter`); an animated film renders
+  in the browser. Time, memory and quality are pending its batch eval.
 
 The prompts assume no genre: an explainer, a how-to, a demo or a story is narrated as
 asked, and `ollama/qwen`'s `genre` param names one when a profile wants it. A requested
@@ -149,12 +159,14 @@ A render takes minutes; wanting one shot longer should not cost another one.
 make shot 2 seven seconds      →  retime
 cut shot 4                     →  removes it, closes the gap
 shot 6 zoom in                 →  Ken Burns preset
+animate shot 3                 →  image-to-video on that shot only
 in shot 2 change "forgot" to "lost"
 ```
 
 Instructions become **typed, validated edits** — never a free-form mutation of the
 timeline — and are applied inside the compose fold, so narration and captions stay in
-sync. An edit recomputes compose and render only; everything upstream is reused.
+sync. An edit recomputes compose and render only; everything upstream is reused — except
+`animate`, which also makes that one shot's clip.
 
 **Motion graphics** are blocks — a title card, a lower third, a list, a counting
 figure, a quote, a bar chart — that an edit names and fills with typed values

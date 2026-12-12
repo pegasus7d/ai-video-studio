@@ -8,6 +8,7 @@ import { createDb } from "@core/db/client.ts";
 import { join } from "node:path";
 import { topoSort } from "@pipeline/topo.ts";
 import * as live from "@api/live.ts";
+import { stopRun } from "@api/stop-run.ts";
 import { spawnRun } from "@api/spawn-run.ts";
 import { editor } from "@api/editor.ts";
 import { chat } from "@api/chat.ts";
@@ -45,6 +46,11 @@ export function createServer(): Hono {
       return { ...run, ...(row?.topic === undefined ? {} : { topic: row.topic }) };
     });
     return c.json({ runs });
+  });
+
+  app.post("/api/runs/:id/stop", (c) => {
+    const { status, body } = stopRun(c.req.param("id"));
+    return c.json(body, status as 200);
   });
 
   app.get("/api/runs/:id", (c) => {

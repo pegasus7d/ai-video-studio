@@ -45,6 +45,7 @@ offering fewer.
 | `cut` | `cut shot 4` | removes a shot with its narration and cues, closes the gap |
 | `motion` | `shot 6 zoom in` | Ken Burns, from a fixed preset table |
 | `level` | `shot 2 quieter` | that beat's `gainDb` |
+| `animate` | `animate shot 3`, `don't animate shot 1` | image-to-video on that shot (`on: true`), or keep it a still (`on: false`), whatever the film's animate level (ADR 0027). The one op that makes something upstream of compose: that shot's clip, and no other |
 | `caption` | `in shot 2 change "forgot" to "lost"` | one cue, guarded by `was` |
 | `title` | `{"op":"title","shot":"shot-0002","text":"Camp VI","as":"lower-third"}` | a block over that shot, carried by its retime or cut; `as` is `title-card`, `lower-third` or `quote` |
 | `overlay` | `{"op":"overlay","block":"stat-counter","at":7.2,"seconds":3,"params":{"value":8600}}` | a block in film seconds, above every shot (ADR 0022) |

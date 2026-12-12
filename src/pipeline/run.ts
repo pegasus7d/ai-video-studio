@@ -7,12 +7,13 @@ import { assertRegistryIsSound, allStages } from "@core/registry.ts";
 import type { RunContext } from "@core/run-context.ts";
 import type { StageIn, StageKind } from "@core/stage-kinds.ts";
 import type { WorkUnit } from "@core/provider.ts";
-import type { Format, Profile } from "@core/config/profile.schema.ts";
+import type { AnimateLevel, Format, Profile } from "@core/config/profile.schema.ts";
 import type { Edits } from "@core/edits.ts";
 import { topoSort } from "@pipeline/topo.ts";
 import { makeContext } from "@pipeline/context.ts";
 import { pathsFor, persist } from "@pipeline/persist.ts";
 import { resolveChain } from "@pipeline/resolve.ts";
+import { chainFor } from "@core/config/load.ts";
 import { Governor } from "@core/governor.ts";
 
 export interface RunOptions {
@@ -30,6 +31,7 @@ export interface RunOptions {
   readonly sources?: string;
   /** Folded edits for this run; absent means a clean render. */
   readonly edits?: Edits;
+  /** `--animate` over the profile's level (ADR 0027); recorded on the run so a re-render keeps it. */ readonly animate?: AnimateLevel;
   /** Where the fixtures came from, recorded so a redo reproduces the same params. */
   readonly fixtureDir?: string;
   /** A re-render's parent run and the edit node it rendered at (runs.from_run/from_node). */
@@ -61,7 +63,6 @@ export interface RunResult {
 
 export async function runPipeline(opts: RunOptions): Promise<RunResult> {
   assertRegistryIsSound();
-
   const emit = opts.onEvent ?? (() => {});
   const governor = new Governor();
   const produced = new Map<string, Artifact[]>();
@@ -84,7 +85,7 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
     // `avs run` injects it into the fixture provider's params, and the edits because
     // a rendered edit must be replayable.
     fixtureDir: opts.fixtureDir ?? "",
-    edits: JSON.stringify(opts.edits ?? {}), fromRun: opts.fromRun ?? "", fromNode: opts.fromNode ?? "",
+    edits: JSON.stringify(opts.edits ?? {}), animate: ctx.request.animate, fromRun: opts.fromRun ?? "", fromNode: opts.fromNode ?? "",
     startedAt: new Date(),
   });
 
@@ -180,19 +181,18 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
       durationMs: Date.now() - stageStarted, startedAt: new Date(stageStarted),
     });
 
-    for (const u of outstanding) {
+    // ADR 0014: a chain ending in `none` ships without what it could not make.
+    const without = outstanding.length > 0 && chainFor(opts.profile, stage.kind).includes("none");
+    if (without) emit({ kind: "stage:note", stage: stage.kind, unitId: "-", message: `shipping without ${outstanding.length} unit(s): ${lastError ?? "no provider could run them"}` });
+    for (const u of without ? [] : outstanding) {
       failed.push({ stage: stage.kind, unitId: u.unitId, error: lastError ?? "no provider in the chain could run it" });
     }
     if (failed.length > 0) break; // downstream has nothing coherent to plan from
     produced.set(stage.kind, rows);
 
     if (stage.reduce !== undefined) {
-      await stage.reduce(
-        rows.map((r) => ({
-          unitId: r.unitId, ok: true as const, paths: r.paths, out: outOf(r, stage.io.out),
-        })),
-        { ...ctx, ...pathsFor(opts, chain[0]!.id) },
-      );
+      await stage.reduce(rows.map((r) => ({ unitId: r.unitId, ok: true as const, paths: r.paths, out: outOf(r, stage.io.out) })),
+        { ...ctx, ...pathsFor(opts, chain[0]!.id) });
     }
   }
 

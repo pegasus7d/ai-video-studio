@@ -25,7 +25,11 @@ export function withParallax(film: Timeline, layers: Layers | undefined): Timeli
   let runs = 0;
   const segments = v2.segments.map((seg) => {
     const shots = [...seg.shots].sort((a, b) => a.startMs - b.startMs);
-    const picture = (i: number) => { const e = shots[i]?.elements[0]; return e?.kind === "image" ? e.assetId : undefined; };
+    // A shot an i2v clip plays over is not layered: its still is under the clip, never seen.
+    const picture = (i: number) => {
+      const els = shots[i]?.elements ?? [];
+      return els[0]?.kind === "image" && !els.some((e) => e.kind === "video") ? els[0].assetId : undefined;
+    };
     const out: typeof shots = [];
     for (let i = 0; i < shots.length;) {
       const asset = picture(i);

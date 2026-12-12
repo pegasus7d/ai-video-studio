@@ -3,7 +3,7 @@ import type { EditOp } from "@/lib/edit-types";
 
 /** What the server answers. A message carries a reference, never a copy of state. */
 export type Reply =
-  | { kind: "run"; runId: string; topic?: string; shape?: string; pictures?: string }
+  | { kind: "run"; runId: string; topic?: string; shape?: string; pictures?: string; animate?: string }
   | { kind: "staged"; nodes: Array<{ id: string; op: EditOp }>; head: string;
       described: string[]; turnId?: string }
   | { kind: "frames"; runId: string }

@@ -144,6 +144,8 @@ export const runs = sqliteTable("runs", {
    */
   fromRun: text("from_run").notNull().default(""),
   fromNode: text("from_node").notNull().default(""),
+  /** The animate level this run rendered at (ADR 0027), so a re-render keeps it. "" before it existed. */
+  animate: text("animate").notNull().default(""),
   targetMinutes: real("target_minutes").notNull(),
   seed: integer("seed").notNull(),
   startedAt: integer("started_at", { mode: "timestamp_ms" }).notNull(),
