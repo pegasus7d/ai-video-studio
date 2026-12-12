@@ -2,7 +2,7 @@ import type { TimelineV1 as Timeline } from "@core/timeline.ts";
 import { motionScript } from "@shared/composition/motion.ts";
 import { RUNTIME_SCRIPTS } from "@shared/composition/runtime.ts";
 import { brandHead, type BrandKit } from "@shared/brand.ts";
-import { CAPTION_BACKING, groupIntoLines, PILL_CSS, PILL_MAX_WORDS } from "@shared/composition/caption-lines.ts";
+import { CAPTION_BACKING, groupIntoLines, PILL_CSS, PILL_LINES } from "@shared/composition/caption-lines.ts";
 import { captionPx, captionZone } from "@shared/composition/caption-zone.ts";
 import { FILL_BG_CSS, FILL_SCRIPT } from "@shared/composition/fill.ts";
 
@@ -70,7 +70,7 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
   // have been on screen together, over every shot, for the whole film. The
   // children exist because rule 5 forbids animating a clip's own visibility.
   const pill = opts.brand?.captions.style === "pill" ? opts.brand.colours.highlight : undefined;
-  const lines = groupIntoLines(seg.captions, pill === undefined ? {} : { maxWords: PILL_MAX_WORDS });
+  const lines = groupIntoLines(seg.captions, pill === undefined ? {} : PILL_LINES);
   const zone = captionZone(timeline.canvas, "bottom", []);
   const cues = lines.map((line, i) => `
       <div id="cue-${i}" class="clip cue${pill === undefined ? "" : " pill"}" data-start="${secs(line.startMs)}"

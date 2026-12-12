@@ -3,7 +3,7 @@ import type { TimelineV2 } from "@core/timeline.ts";
 import type { Element } from "@core/timeline-elements.ts";
 import { requirements, type Requirement } from "@core/timeline-upgrade.ts";
 import { escapeHtml, type CompositionOptions } from "@shared/composition.ts";
-import { CAPTION_BACKING, groupIntoLines, PILL_CSS, PILL_MAX_WORDS } from "@shared/composition/caption-lines.ts";
+import { CAPTION_BACKING, groupIntoLines, PILL_CSS, PILL_LINES, PILL_MAX_WORDS } from "@shared/composition/caption-lines.ts";
 import { captionPx, captionZone } from "@shared/composition/caption-zone.ts";
 import { captionTweens, elementTweens, shotTweens, type Placed, type ShotPlan } from "@shared/composition/v2-motion.ts";
 import { characterMarkup } from "@shared/composition/v2-character.ts";
@@ -88,7 +88,7 @@ export function toCompositionV2(t: TimelineV2, opts: CompositionOptions): string
   const { placement, groupWords } = seg.captions;
   // A track that chose no style takes the kit's (brands/<id>.yaml).
   const style = seg.captions.style === "plain" && opts.brand !== undefined ? opts.brand.captions.style : seg.captions.style;
-  const lines = groupIntoLines(seg.captions.cues, { maxWords: style === "pill" ? Math.min(groupWords, PILL_MAX_WORDS) : groupWords });
+  const lines = groupIntoLines(seg.captions.cues, style === "pill" ? { ...PILL_LINES, maxWords: Math.min(groupWords, PILL_MAX_WORDS) } : { maxWords: groupWords });
   // The column captions are centred in: 80% of the width, or the side a narrator is not on.
   const zone = captionZone(t.canvas, placement, seg.overlays);
   const cues = lines.map((line, i) => `
