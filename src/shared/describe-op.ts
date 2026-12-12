@@ -29,6 +29,7 @@ const MOTION_WORDS: Record<string, string> = {
  * a thing you can agree or disagree with at a glance.
  */
 export function describeOp(op: EditOp): string {
+  if (op.op === "overlay") return `${op.block} at ${op.at}s for ${op.seconds}s`;
   const n = shotNumber(op.shot) ?? op.shot;
   switch (op.op) {
     case "retime": return `Shot ${n} runs ${op.seconds}s`;
@@ -39,5 +40,6 @@ export function describeOp(op: EditOp): string {
     case "level": return `Shot ${n} ${op.gainDb >= 0 ? "louder" : "quieter"} ` +
       `(${op.gainDb >= 0 ? "+" : ""}${op.gainDb}dB)`;
     case "caption": return `Shot ${n} caption: "${op.was}" to "${op.text}"`;
+    case "title": return `Shot ${n} titled "${op.text}" (${op.as})`;
   }
 }

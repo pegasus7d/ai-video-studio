@@ -1,0 +1,40 @@
+<!-- stat-counter. Ported from HyperFrames' count-up (Apache-2.0, ../LICENSE.hyperframes);
+     changes in block.yaml `origin`. Motion is self-contained in mount() below. -->
+<template>
+  <div class="sc">
+    <div class="sc-stage">
+      <div class="sc-num"><span data-var="prefix"></span><span class="sc-val"></span><span data-var="suffix"></span></div>
+      <div class="sc-label" data-var="label"></div>
+    </div>
+  </div>
+</template>
+<style>
+  .sc { position: absolute; inset: 0; container-type: size; display: grid; place-items: center; color: #fff;
+        text-shadow: 0 .4cqh 1.6cqh rgba(0, 0, 0, .5); }
+  .sc-stage { text-align: center; }
+  .sc-num { font: 800 20cqmin/1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+  .sc-label { margin-top: 2.5cqh; font: 500 4.2cqmin "Helvetica Neue", Helvetica, Arial, sans-serif; opacity: .85; }
+  .sc-label:empty { display: none; }
+</style>
+<script>
+  window.__blocks = window.__blocks || {};
+  window.__blocks["stat-counter"] = function (tl, host, p, at, dur, s) {
+    var q = function (sel) { return host.querySelector(sel); };
+    var val = q(".sc-val");
+    q(".sc-num").style.color = p.accent;
+    var fmt = function (v) {
+      var parts = v.toFixed(p.decimals).split(".");
+      return parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (parts[1] ? "." + parts[1] : "");
+    };
+    var count = Math.max(0.4, Math.min(s.land, at + dur - 0.8) - s.in), steps = Math.max(2, Math.round(count * 30));
+    tl.fromTo(q(".sc-stage"), { opacity: 0, y: "3cqh", scale: 0.96 }, { opacity: 1, y: "0cqh", scale: 1, duration: 0.45, ease: "power3.out" }, s.in);
+    // Every digit is a set at a time: a seek lands on exactly one of them.
+    for (var i = 0; i <= steps; i++) {
+      var t = i / steps, eased = 1 - Math.pow(1 - t, 3);
+      tl.set(val, { textContent: fmt(p.value * eased) }, s.in + count * t);
+    }
+    tl.to(q(".sc-num"), { scale: 1.07, duration: 0.14, ease: "power3.out" }, s.in + count);
+    tl.to(q(".sc-num"), { scale: 1, duration: 0.18, ease: "power2.out" }, s.in + count + 0.14);
+    tl.to(q(".sc-stage"), { opacity: 0, y: "-2cqh", duration: 0.4, ease: "power2.in" }, Math.max(s.in + count + 0.4, at + dur - 0.45));
+  };
+</script>

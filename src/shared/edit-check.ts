@@ -1,4 +1,5 @@
-import type { EditOp } from "@core/edits.ts";
+import { TITLE_AS, type EditOp } from "@core/edits.ts";
+import { badParam, fitsCanvas, loadBlocks, type Block } from "@core/block.ts";
 import type { ShotFacts } from "@shared/edit-parse.ts";
 
 /**
@@ -14,7 +15,8 @@ import type { ShotFacts } from "@shared/edit-parse.ts";
  */
 export interface OpRefusal {
   /** Stable, kebab-case. Safe to branch on. */
-  readonly code: "shorter-than-narration" | "no-such-shot" | "would-empty-video";
+  readonly code: "shorter-than-narration" | "no-such-shot" | "would-empty-video"
+    | "no-such-block" | "unknown-param" | "param-out-of-range" | "duration-out-of-range" | "past-the-end" | "does-not-fit-canvas";
   /** For a person. Carries the numbers, because they have to decide what to do next. */
   readonly message: string;
 }
@@ -25,7 +27,21 @@ const human = (id: string): string => {
   return m === null ? id : String(Number(m[1]) + 1);
 };
 
-export function checkOp(op: EditOp, shots: ReadonlyArray<ShotFacts>): OpRefusal | undefined {
+/** What a block op is checked against besides the shots. Blocks default to `compositions/blocks/`. */
+export interface FilmFacts {
+  /** Absent: the canvas fit is not checked here, and compose's own parse is the last word. */
+  readonly canvas?: { readonly width: number; readonly height: number };
+  readonly blocks?: ReadonlyMap<string, Block>;
+}
+
+export function checkOp(op: EditOp, shots: ReadonlyArray<ShotFacts>, film: FilmFacts = {}): OpRefusal | undefined {
+  if (op.op === "overlay") {
+    const endS = Math.max(0, ...shots.map((s) => s.startMs + s.durationMs)) / 1000;
+    if (op.at + op.seconds > endS) {
+      return { code: "past-the-end", message: `The film is ${endS.toFixed(1)}s long; ${op.block} at ${op.at}s for ${op.seconds}s runs past it.` };
+    }
+    return checkBlock(op.block, op.params, op.seconds, film, false);
+  }
   const shot = shots.find((s) => s.id === op.shot);
   if (shot === undefined) {
     // The fold drops these quietly, which is right for a STALE edit replayed against
@@ -52,6 +68,10 @@ export function checkOp(op: EditOp, shots: ReadonlyArray<ShotFacts>): OpRefusal 
     }
   }
 
+  if (op.op === "title") {
+    return checkBlock(op.as, { [TITLE_AS[op.as]]: op.text }, shot.durationMs / 1000, film, true);
+  }
+
   if (op.op === "cut" && shots.length <= 1) {
     return {
       code: "would-empty-video",
@@ -59,5 +79,36 @@ export function checkOp(op: EditOp, shots: ReadonlyArray<ShotFacts>): OpRefusal 
     };
   }
 
+  return undefined;
+}
+
+/**
+ * A block, its values and its length, against its manifest. A title lasts its shot but
+ * no longer than the block may (compose clips it the same way), so only a shot too
+ * SHORT for the block refuses it.
+ */
+function checkBlock(id: string, params: Readonly<Record<string, unknown>>, seconds: number,
+  film: FilmFacts, clipToMax: boolean): OpRefusal | undefined {
+  const blocks = film.blocks ?? loadBlocks();
+  const block = blocks.get(id);
+  if (block === undefined) {
+    return { code: "no-such-block", message: `There is no block "${id}". There are: ${[...blocks.keys()].join(", ")}.` };
+  }
+  const m = block.manifest;
+  for (const [name, value] of Object.entries(params)) {
+    const spec = m.variables[name];
+    if (spec === undefined) {
+      return { code: "unknown-param", message: `${id} has no "${name}"; it takes ${Object.keys(m.variables).join(", ")}.` };
+    }
+    const why = badParam(spec, value);
+    if (why !== undefined) return { code: "param-out-of-range", message: `${id}'s ${name} must be ${why}; got ${JSON.stringify(value)}.` };
+  }
+  const s = clipToMax ? Math.min(seconds, m.duration.max) : seconds;
+  if (s < m.duration.min || s > m.duration.max) {
+    return { code: "duration-out-of-range", message: `${id} runs ${m.duration.min}–${m.duration.max}s; ${seconds.toFixed(1)}s is outside that.` };
+  }
+  if (film.canvas !== undefined && !fitsCanvas(m, film.canvas)) {
+    return { code: "does-not-fit-canvas", message: `${id} is drawn for ${String(m.canvas)}, not a ${film.canvas.width}×${film.canvas.height} film.` };
+  }
   return undefined;
 }

@@ -1,0 +1,14 @@
+id: bar-chart
+title: Bar chart
+description: Up to eight labelled bars growing from zero in turn, each value written above its bar; for comparing a few quantities.
+tags: [chart, bars, compare, data, numbers, graph]
+canvas: any
+duration: { min: 3, max: 14 }
+syncPoints: { in: 0 }
+variables:
+  title: { role: content, type: text, maxLength: 60, default: "" }
+  values: { role: content, type: text, maxLength: 80, default: "42,72,56,88" }
+  labels: { role: content, type: text, maxLength: 120, default: "1921|1922|1924|1953" }
+  unit: { role: content, type: text, maxLength: 6, default: "" }
+  accent: { role: style, type: color, default: "#7bd389" }
+origin: "HyperFrames registry/components/animated-bar-chart @ e10d4a3 (Apache-2.0). Kept: bars grow from the baseline on the paused timeline. Changed: our mount() contract, bars and labels from params, values written above, staggered growth, no line overlay, no CDN GSAP."
