@@ -13,6 +13,13 @@ describe("Hero", () => {
     expect(container.querySelector("video")).not.toBeNull();
   });
 
+  test("a 9:16 film plays in its own shape, not inside a 16:9 box", () => {
+    const { container } = render(<Hero run={run({ status: "done", outputs: ["/a/x.mp4"] })} />);
+    const cls = container.querySelector("video")!.className;
+    expect(cls).not.toContain("aspect-video");
+    expect(cls).toContain("max-h-[80vh]");
+  });
+
   test("ignores a non-video output rather than trying to play it", () => {
     const { container } = render(
       <Hero run={run({ status: "done", outputs: ["/a/x.mock.json"] })} />,

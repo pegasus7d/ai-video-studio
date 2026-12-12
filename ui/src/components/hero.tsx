@@ -17,7 +17,8 @@ export function Hero({ run, poster }: { run: RunView; poster?: string }) {
       <video
         controls
         autoPlay
-        className="animate-tile aspect-video w-full rounded-2xl border border-border bg-black shadow-2xl shadow-black/60"
+        // The film's own shape: a 9:16 short stands upright, capped so it fits the screen.
+        className="animate-tile mx-auto block max-h-[80vh] max-w-full rounded-2xl border border-border bg-black shadow-2xl shadow-black/60"
         src={`/api/file?path=${encodeURIComponent(video)}`}
       />
     );
