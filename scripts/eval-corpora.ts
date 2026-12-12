@@ -8,6 +8,7 @@ import { runLocate } from "@scripts/eval-demo.ts";
 import { CORPUS_FILES } from "../evals/edit/cases.ts";
 import { CORPUS_FILES as ORCHESTRATE_FILES } from "../evals/orchestrate/cases.ts";
 import { runOrchestrate } from "@scripts/eval-orchestrate.ts";
+import { runStream } from "@scripts/eval-stream.ts";
 
 export interface RunOptions {
   readonly caller: "model" | "oracle";
@@ -86,6 +87,15 @@ export const CORPORA: ReadonlyArray<Corpus> = [
       log(`offered a change no check measured: ${s.claims}`);
       return s;
     },
+  },
+  {
+    id: "stream", agent: "editor", latest: false, capability: "the chat's live view of a turn", kind: "sampled",
+    remaining: [
+      "six edit turns on one film, in-process — no browser, no network between server and page",
+      "the editor's two tools; no turn here starts a render, so the embedded run card is a test, not a row",
+    ],
+    note: "six edit turns watched over the SSE route, then replayed from rows (plan 07 S10)",
+    run: async ({ caller, model, log }) => runStream({ caller, log, ...(model === undefined ? {} : { model }) }),
   },
   packs("narrator"),
   packs("shot-designer"),

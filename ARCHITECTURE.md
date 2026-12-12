@@ -220,6 +220,10 @@ event so there is exactly one implementation of "what does this run look like" â
 server's. `useFrames()` polls `GET /api/runs/:id/frames` every four seconds while the
 run is going, because `RunEvent` carries unit ids, not paths. The finished mp4 is
 served by `GET /api/file?path=â€¦`, which refuses anything outside `artifacts/`.
+A director turn's message holds a `turnId`: `TurnStream` (`ui/src/components/turn-stream.tsx`)
+reads `GET /api/turns/:id/events` (`src/api/turns-route.ts`), live from
+`src/api/director-turns.ts` while it runs and replayed from `tool_calls` after;
+`src/api/turn-events.ts` turns a row into events for both, and writes the rows.
 
 A note on the chat's defaults, read from the code: `hybrid-fast` routes `script` to
 `[ollama/qwen, fixture]`. The `fixture` fallback reads `<fixtureDir>/script.txt`, and a

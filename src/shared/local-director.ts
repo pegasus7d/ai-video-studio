@@ -26,11 +26,13 @@ export interface LocalModelOptions {
   readonly schema?: JsonSchema;
   /** Offer `look`: only a turn with a goal has something to measure (loop v2). */
   readonly look?: boolean;
+  /** Ask for a leading one-sentence `why` (plan 07 S10; A/B'd as the `why` arm). */
+  readonly why?: boolean;
   readonly onCall?: Parameters<typeof chat>[0]["onCall"];
 }
 
 export function localModel(opts: LocalModelOptions): (prompt: string) => Promise<Answer> {
-  const schema = opts.schema ?? decisionSchema(opts.tools, { look: opts.look === true });
+  const schema = opts.schema ?? decisionSchema(opts.tools, { look: opts.look === true, why: opts.why === true });
   return async (prompt: string): Promise<Answer> => {
     try {
       const text = await chat({
