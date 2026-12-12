@@ -59,6 +59,7 @@ function describeClipOp(op: ClipOp): string {
     case "place": return `${op.asset} in the ${op.slot} corner over ${op.over}${op.seconds === undefined ? "" : ` for ${op.seconds}s`}`;
     case "transition": return `${op.kind} into ${op.into} (${op.ms} ms)`;
     case "audio": return `${op.clip} ${op.keep ? "keeps its sound" : "muted"}${op.gainDb === undefined ? "" : ` at ${op.gainDb}dB`}`;
+    case "effect": return `${op.block} on ${op.clip} from ${secs(op.fromMs)} for ${op.seconds}s`;
     case "cut_words": return `Cut ${typeof op.remove === "string" ? (op.remove === "fillers" || op.remove === "silences" ? op.remove : `"${op.remove}"`) : `${secs(op.remove.fromMs)}–${secs(op.remove.toMs)}`} from ${op.clip}`;
   }
 }

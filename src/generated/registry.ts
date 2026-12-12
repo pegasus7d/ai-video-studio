@@ -21,9 +21,9 @@ import musicStage from "@stages/music/stage.ts";
 import ingestStage from "@stages/ingest/stage.ts";
 import transcribeStage from "@stages/transcribe/stage.ts";
 import lipsyncStage from "@stages/lipsync/stage.ts";
-import composeStage from "@stages/compose/stage.ts";
 import landmarksStage from "@stages/landmarks/stage.ts";
 import matteStage from "@stages/matte/stage.ts";
+import composeStage from "@stages/compose/stage.ts";
 import renderStage from "@stages/render/stage.ts";
 import shotsStage from "@stages/shots/stage.ts";
 
@@ -45,7 +45,9 @@ import transcribeMlxWhisperAsr from "@providers/transcribe/mlx-whisper-asr.ts";
 import transcribeMockTranscribe from "@providers/transcribe/mock-transcribe.ts";
 import lipsyncEnvelopeRms from "@providers/lipsync/envelope-rms.ts";
 import landmarksMediapipeTasks from "@providers/landmarks/mediapipe-tasks.ts";
+import landmarksMockLandmarks from "@providers/landmarks/mock-landmarks.ts";
 import matteMediapipeSelfie from "@providers/matte/mediapipe-selfie.ts";
+import matteMockMatte from "@providers/matte/mock-matte.ts";
 import matteSam2Tiny from "@providers/matte/sam2-tiny.ts";
 import renderBrowserHyperframes from "@providers/render/browser-hyperframes.ts";
 import renderFfmpegKenburns from "@providers/render/ffmpeg-kenburns.ts";
@@ -63,9 +65,9 @@ export const STAGES: ReadonlyArray<Stage<StageKind>> = [
   ingestStage,
   transcribeStage,
   lipsyncStage,
-  composeStage,
   landmarksStage,
   matteStage,
+  composeStage,
   renderStage,
   shotsStage,
 ];
@@ -89,7 +91,9 @@ export const PROVIDERS = [
   transcribeMockTranscribe,
   lipsyncEnvelopeRms,
   landmarksMediapipeTasks,
+  landmarksMockLandmarks,
   matteMediapipeSelfie,
+  matteMockMatte,
   matteSam2Tiny,
   renderBrowserHyperframes,
   renderFfmpegKenburns,

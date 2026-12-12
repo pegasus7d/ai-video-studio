@@ -1,7 +1,7 @@
 import { TITLE_AS, type NarratedOp as EditOp } from "@core/edits.ts";
-import { badParam, fitsCanvas, loadBlocks, type Block } from "@core/block.ts";
+import { badParam, fitsCanvas, loadBlocks, tracksNeeded, type Block } from "@core/block.ts";
 import type { ShotFacts } from "@shared/edit-parse.ts";
-import type { ClipOpInput } from "@core/clip-ops.ts";
+import type { ClipOp, ClipOpInput } from "@core/clip-ops.ts";
 import type { TimelineV2 } from "@core/timeline.ts";
 import { applyClipOps, ClipRefusal, type ClipRefusalCode } from "@shared/clip-apply.ts";
 import { collateral, mentionedClips, targetsOf } from "@shared/preserve-set.ts";
@@ -20,7 +20,7 @@ import { collateral, mentionedClips, targetsOf } from "@shared/preserve-set.ts";
 export interface OpRefusal {
   /** Stable, kebab-case. Safe to branch on. */
   readonly code: "shorter-than-narration" | "no-such-shot" | "would-empty-video"
-    | "no-such-block" | "unknown-param" | "param-out-of-range" | "duration-out-of-range" | "past-the-end" | "does-not-fit-canvas";
+    | "no-such-block" | "unknown-param" | "param-out-of-range" | "duration-out-of-range" | "past-the-end" | "does-not-fit-canvas" | "no-track";
   /** For a person. Carries the numbers, because they have to decide what to do next. */
   readonly message: string;
 }
@@ -36,6 +36,8 @@ export interface FilmFacts {
   /** Absent: the canvas fit is not checked here, and compose's own parse is the last word. */
   readonly canvas?: { readonly width: number; readonly height: number };
   readonly blocks?: ReadonlyMap<string, Block>;
+  /** Per source clip (`clip-0000`), the analyses with a resolved artifact. Absent: none are, and every `effect` that follows something is refused. */
+  readonly tracks?: ReadonlyMap<string, ReadonlySet<"landmarks" | "matte">>;
 }
 
 export function checkOp(op: EditOp, shots: ReadonlyArray<ShotFacts>, film: FilmFacts = {}): OpRefusal | undefined {
@@ -43,6 +45,10 @@ export function checkOp(op: EditOp, shots: ReadonlyArray<ShotFacts>, film: FilmF
     const endS = Math.max(0, ...shots.map((s) => s.startMs + s.durationMs)) / 1000;
     if (op.at + op.seconds > endS) {
       return { code: "past-the-end", message: `The film is ${endS.toFixed(1)}s long; ${op.block} at ${op.at}s for ${op.seconds}s runs past it.` };
+    }
+    const follows = (film.blocks ?? loadBlocks()).get(op.block);
+    if (follows !== undefined && tracksNeeded(follows.manifest).length > 0) {
+      return { code: "no-track", message: `${op.block} follows a person in a clip; place it with effect on a clip, not as an overlay.` };
     }
     return checkBlock(op.block, op.params, op.seconds, film, false);
   }
@@ -140,4 +146,21 @@ function checkBlock(id: string, params: Readonly<Record<string, unknown>>, secon
     return { code: "does-not-fit-canvas", message: `${id} is drawn for ${String(m.canvas)}, not a ${film.canvas.width}×${film.canvas.height} film.` };
   }
   return undefined;
+}
+
+/**
+ * What `effect` needs beyond `checkClipOps` (which checks its clip and window): its
+ * block and values, and every track the block follows resolved on the clip's SOURCE —
+ * a split `clip-0001.1` follows `clip-0001`'s tracks (ADR 0025).
+ */
+export function checkEffect(op: Extract<ClipOp, { op: "effect" }>, film: TimelineV2, facts: FilmFacts): OpRefusal | undefined {
+  const refusal = checkBlock(op.block, op.params, op.seconds, facts, false);
+  if (refusal !== undefined) return refusal;
+  const video = film.segments[0]?.shots.find((s) => s.id === op.clip)?.elements.find((e) => e.kind === "video");
+  const have = video === undefined ? undefined : facts.tracks?.get(video.assetId);
+  const missing = tracksNeeded((facts.blocks ?? loadBlocks()).get(op.block)!.manifest).filter((k) => have?.has(k) !== true);
+  return missing.length === 0 ? undefined : {
+    code: "no-track",
+    message: `${op.block} follows the clip's ${missing.join(" and ")}, and ${op.clip} has none resolved. Run analyze on it first (profile track), or pick another clip.`,
+  };
 }

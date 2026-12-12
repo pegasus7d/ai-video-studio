@@ -1,0 +1,9 @@
+{
+  "cases": [
+    { "id": "wave", "track": "wave" },
+    { "id": "nsl-who", "track": "nsl-who" },
+    { "id": "nsl-tomorrow", "track": "nsl-tomorrow" },
+    { "id": "nsl-believe", "track": "nsl-believe" },
+    { "id": "held-camera", "track": "held-camera" }
+  ]
+}

@@ -57,6 +57,9 @@ block cannot run for, an overlay past the end, and a block not drawn for the can
 Neither has a sentence form in the deterministic parser, and the local 7B is not
 offered them yet; a host director or `propose_edit` stages them as JSON.
 
+`overlay` refuses a block that follows a track (`no-track`): it has no clip to bind
+to — use the clip op `effect` below.
+
 **Not `move`** — shots are placed by narration, not freely positioned.
 **Not front-trim** — `AudioTrack` has no in-point, so speech cannot be trimmed. A
 `retime` shorter than its narration is refused rather than clipped.
@@ -79,6 +82,7 @@ in, so it survives a reorder), `clip-0001.1` after a split, `pip-1` for an overl
 | `place` | `show clip 3 in the top left of clip 2` | a silent video overlay in a named slot, over a clip, moving with it |
 | `transition` | `crossfade into the beach clip` | the boundary into a clip; refused if it eats half the clip before |
 | `audio` | `mute the beach clip` | keep or drop a clip's own sound, and its level |
+| `effect` | `{"op":"effect","clip":"clip-0001","block":"star-particles","fromMs":1500,"seconds":4,"params":{"count":150}}` | a reactive block on the clip, bound to its measured hands and matte (ADR 0025); changes no clip |
 | `cut_words` | `cut the ums from the intro` | `fillers`, `silences` (> 0.7 s), the exact words, or a source range — never inside a word |
 
 Every batch is applied to the film it was read against (`checkClipOps`), all or none,
@@ -92,6 +96,18 @@ compose replays them on the clips as ingested, so an undo is still a cache hit.
 The base track is a sequence, so a trim cannot overlap a neighbour by construction —
 the overlap a clip op can cause is an overlay outliving its clip, which is refused.
 `match_loudness` is not built.
+
+`effect` is for footage measured under `--profile track` (or `analyze`). Its block
+declares what it `follows`; compose binds the clip's `landmarks` to it after the clip
+ops are folded and, for a `sandwich` block such as `star-particles`, draws it in three
+layers — the stars behind the person, the person again through the clip's matte, the
+stars in front. Tracks belong to the SOURCE clip, so `clip-0001.1` after a split reads
+`clip-0001`'s on its own in-point. It is refused `overrun` when `fromMs + seconds`
+runs past the clip, and `no-track` (`checkEffect`, in `propose_edit`) when the source
+has no resolved landmarks or matte. A stale one (a later trim leaves its window
+outside the clip) is dropped; one whose tracks were re-measured to nothing is drawn
+without them and `track_unresolved` says so; `effect_over_face` and `matte_flicker` are
+its other two rules.
 
 Durations are **absolute**. `shot 2 = 7s` lands in one pass; "a bit longer" invites a
 second guess and then a third. A relative instruction is resolved against the shot's

@@ -31,4 +31,12 @@ describe("blocks", () => {
     writeFileSync(join(root, "quote", "block.html"), "changed");
     expect(blockFilesHash(["quote"], root)).not.toBe(before);
   });
+
+  test("a block with a bake is keyed by the bake's code too", () => {
+    // The bake is half of what a reactive block draws; fixing it must re-render.
+    expect(loadBlocks().get("star-particles")?.manifest.bake).toBe("particles");
+    const root = mkdtempSync(join(tmpdir(), "avs-bhash-"));
+    cpSync("compositions/blocks", root, { recursive: true });
+    expect(blockFilesHash(["star-particles"], root)).not.toBe(blockFilesHash(["star-particles"], root, () => "changed"));
+  });
 });

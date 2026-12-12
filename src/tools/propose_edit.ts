@@ -6,7 +6,9 @@ import { putEditNode } from "@core/edit-store.ts";
 import { defineTool, MANIFEST } from "@core/tool.ts";
 import { hashJson } from "@core/hash.ts";
 import { describeOp } from "@shared/describe-op.ts";
-import { checkClipOps, checkOp } from "@shared/edit-check.ts";
+import { checkClipOps, checkEffect, checkOp } from "@shared/edit-check.ts";
+import { resolvedTracks } from "@shared/effects.ts";
+import { artifactsUsedBy } from "@core/manifest.ts";
 
 /**
  * Stage an edit against a film, validated before a row exists.
@@ -65,6 +67,15 @@ export default defineTool({
       // The whole batch, applied together, then the preserve-set gate (S7).
       const checked = checkClipOps(parsed.data, clipOps, instruction);
       if (!checked.ok) throw new Error(`${checked.refusal.code}: ${checked.refusal.message}`);
+      // An effect is also checked against the tracks the run measured (ADR 0025).
+      const effects = clipOps.flatMap((o) => (o.op === "effect" ? [o] : []));
+      if (effects.length > 0) {
+        const tracks = resolvedTracks(artifactsUsedBy(createDb(ctx.dbPath ?? MANIFEST), run));
+        for (const e of effects) {
+          const refused = checkEffect(e, parsed.data, { tracks });
+          if (refused !== undefined) throw new Error(`${refused.code}: ${refused.message}`);
+        }
+      }
     }
     const refusals = ops.filter((op): op is NarratedOp => !isClipOp(op))
       .map((op) => ({ op, refusal: checkOp(op, facts) }))
