@@ -24,6 +24,16 @@ export function kenBurnsTransform(r: Rect): string {
 }
 
 /**
+ * The same rect as a transform a tween can interpolate: the identity spelled out,
+ * because "none" has no numbers to move from (anime.js interpolates the numbers of two
+ * strings of one shape).
+ */
+export function tweenableTransform(r: Rect): string {
+  const t = kenBurnsTransform(r);
+  return t === "none" ? "scale(1.000000) translate(0.0000%, 0.0000%)" : t;
+}
+
+/**
  * Where a point in the unscaled image lands, doing what the browser does.
  *
  * Exists so the tests can check the MAPPING rather than the string: a test that

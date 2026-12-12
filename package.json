@@ -59,9 +59,9 @@
   "dependencies": {
     "@lottiefiles/dotlottie-web": "0.83.2",
     "@tesseract.js-data/eng": "^1.0.0",
+    "animejs": "5.0.1",
     "drizzle-orm": "^0.45",
     "drizzle-zod": "^0.8",
-    "gsap": "^3.15.1",
     "hono": "4.13.23",
     "playwright-core": "^1.65.2",
     "tesseract.js": "7.0.0",

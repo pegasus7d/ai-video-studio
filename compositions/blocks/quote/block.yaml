@@ -10,4 +10,4 @@ variables:
   author: { role: content, type: text, maxLength: 60, default: "George Mallory, 1923" }
   accent: { role: style, type: color, default: "#e9b44c" }
   backdrop: { role: style, type: color, default: "#14161a" }
-origin: "Written for this repo after HyperFrames registry/components/testimonial-card and per-word-rise @ e10d4a3 (Apache-2.0): the per-word rise and the late attribution; no code copied. An accent rule, not a large quotation mark: the glyph's box overlapped the first line (motion corpus, run 2)."
+origin: "Written for this repo after HyperFrames registry/components/testimonial-card and per-word-rise @ e10d4a3 (Apache-2.0): the per-word rise and the late attribution; no code copied. An accent rule, not a large quotation mark: the glyph's box overlapped the first line (motion corpus, run 2). Motion re-expressed for the page timeline over anime.js (ADR 0028)."

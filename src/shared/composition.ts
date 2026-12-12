@@ -1,13 +1,17 @@
 import type { TimelineV1 as Timeline } from "@core/timeline.ts";
 import { motionScript } from "@shared/composition/motion.ts";
-import { CAPTION_BACKING, groupIntoLines } from "@shared/composition/caption-lines.ts";
+import { RUNTIME_SCRIPTS } from "@shared/composition/runtime.ts";
+import { brandHead, type BrandKit } from "@shared/brand.ts";
+import { CAPTION_BACKING, groupIntoLines, PILL_CSS, PILL_LINES } from "@shared/composition/caption-lines.ts";
+import { captionPx, captionZone } from "@shared/composition/caption-zone.ts";
+import { FILL_BG_CSS, FILL_SCRIPT } from "@shared/composition/fill.ts";
 
 /**
  * Our Timeline IR, as a HyperFrames composition.
  *
  * Their contract (docs/reference/html-schema.mdx in the reference checkout): plain
  * HTML sized in real pixels, `data-start` / `data-duration` / `data-track-index` on
- * each clip, and a PAUSED GSAP timeline registered on `window.__timelines` under the
+ * each clip, and a PAUSED timeline (ADR 0027) registered on `window.__timelines` under the
  * composition id. The engine seeks that timeline per frame and screenshots.
  *
  * Pure string building, so it lives in shared/ and can be tested without a browser.
@@ -25,9 +29,9 @@ export interface CompositionOptions {
    * if motion ever makes a render unwatchable.
    */
   readonly motion?: "none" | "standard";
+  /** The channel's look (`brands/<id>.yaml`): faces, colours, its name, the caption style. Absent: the unbranded page. */
+  readonly brand?: BrandKit;
 }
-
-
 
 /** Their schema counts in seconds; ours in milliseconds. */
 const secs = (ms: number): string => String(Math.round(ms) / 1000);
@@ -45,13 +49,13 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
 
   const asset = (id: string): string => `${opts.assetBase}/${timeline.assets[id] ?? id}`;
 
-  // No inline transform: GSAP owns every transform it touches (contract rule 6).
+  // No inline transform: the timeline owns every transform it touches (contract rule 6).
   // An inline one and a tween on the same element fight, and which wins depends on
   // load order.
   const clips = seg.shots.map((shot) => `
       <section id="${shot.id}" class="clip" data-start="${secs(shot.startMs)}"
                data-duration="${secs(shot.durationMs)}" data-track-index="1">
-        <img src="${asset(shot.assetId)}" alt="" />
+        <div class="pic"><img class="bg" hidden src="${asset(shot.assetId)}" alt="" /><img class="kb" src="${asset(shot.assetId)}" alt="" /></div>
       </section>`).join("");
 
   // A caption is a LINE, not a word.
@@ -65,9 +69,11 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
   // which the contract does not time at all: all 192 cues of a real video would
   // have been on screen together, over every shot, for the whole film. The
   // children exist because rule 5 forbids animating a clip's own visibility.
-  const lines = groupIntoLines(seg.captions, {});
+  const pill = opts.brand?.captions.style === "pill" ? opts.brand.colours.highlight : undefined;
+  const lines = groupIntoLines(seg.captions, pill === undefined ? {} : PILL_LINES);
+  const zone = captionZone(timeline.canvas, "bottom", []);
   const cues = lines.map((line, i) => `
-      <div id="cue-${i}" class="clip cue" data-start="${secs(line.startMs)}"
+      <div id="cue-${i}" class="clip cue${pill === undefined ? "" : " pill"}" data-start="${secs(line.startMs)}"
            data-duration="${secs(line.endMs - line.startMs)}" data-track-index="2"
         ><span>${line.words.map((w, j) =>
           `<b id="cue-${i}-w${j}">${escapeHtml(w.text)}</b>`).join(" ")}</span></div>`).join("");
@@ -75,7 +81,7 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
   // A tween per moving shot. A shot whose from and to match gets none: a no-op tween
   // is work for the engine and noise for anyone reading the output.
   const moving = (opts.motion ?? "standard") !== "none";
-  const { tweens, cueTweens, lookTweens } = motionScript(seg, opts.motion ?? "standard", lines);
+  const { tweens, cueTweens, lookTweens } = motionScript(seg, opts.motion ?? "standard", lines, pill);
 
   // The LOOK, over everything: grain and a vignette.
   //
@@ -100,7 +106,7 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=${width}, height=${height}" />
-    <script src="vendor/gsap.min.js"></script>
+    ${RUNTIME_SCRIPTS}
     <style>
       body { margin: 0; background: #000; }
       #root { position: relative; width: ${width}px; height: ${height}px; overflow: hidden; }
@@ -109,21 +115,21 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
          parent wins, so every caption was in the DOM, on the timeline, and
          invisible in all 1124 frames. */
       .clip { position: absolute; inset: 0; overflow: hidden; }
-      .clip img {
-        width: 100%; height: 100%; object-fit: cover; transform-origin: 0 0;
-        visibility: hidden;
-      }
+      .clip .pic { position: absolute; inset: 0; visibility: hidden; }
+      .clip img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 0 0; }
+      .clip img.bg { ${FILL_BG_CSS} }
       .cue { display: flex; align-items: flex-end; justify-content: center;
-             padding-bottom: ${Math.round(height * 0.11)}px; }
+             padding-bottom: ${Math.round(height - zone.y - zone.height)}px;
+             left: ${Math.round(zone.x)}px; right: ${Math.round(width - zone.x - zone.width)}px; }
       .cue span {
         visibility: hidden;
-        max-width: 80%; text-align: center; line-height: 1.25;
-        font: 700 ${Math.round(height * 0.052)}px ui-sans-serif, sans-serif;
+        max-width: 100%; text-align: center; line-height: 1.25;
+        font: 700 ${captionPx(timeline.canvas)}px ui-sans-serif, sans-serif;
         text-shadow: 0 2px 10px rgba(0,0,0,.9); ${CAPTION_BACKING}
       }
       /* The line is readable; the word being spoken is the one lit. Dimmed
          rather than hidden, so the sentence is there to be read ahead. */
-      .cue b { font-weight: 700; color: rgba(255,255,255,.55); }
+      .cue b { font-weight: 700; color: rgba(255,255,255,.55); }${PILL_CSS}
 
       /* Over everything, never timed: the look is not a clip because it is
          never not there. */
@@ -139,7 +145,7 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
         background: radial-gradient(ellipse at center,
           rgba(0,0,0,0) 45%, rgba(0,0,0,.28) 78%, rgba(0,0,0,.52) 100%);
       }
-    </style>
+    </style>${opts.brand === undefined ? "" : brandHead(opts.brand)}
   </head>
   <body>
     <!-- The root is the composition, not a clip: it declares the video's length
@@ -150,51 +156,10 @@ export function toComposition(timeline: Timeline, opts: CompositionOptions): str
     </div>
     <script>
       window.__timelines = window.__timelines || {};
-      const timeline = gsap.timeline({ paused: true });${tweens}${cueTweens}${lookTweens}
+      const timeline = window.__timeline();${FILL_SCRIPT}${tweens}${cueTweens}${lookTweens}
       window.__timelines.main = timeline;
     </script>
   </body>
 </html>
 `;
-}
-
-/**
- * What this IR cannot say, named by the thing that wanted to say it.
- *
- * The more valuable half of this module. Each entry is a specification for the
- * Timeline's next version, derived from attempting a real translation rather than
- * guessed at a whiteboard.
- */
-export function unsupported(timeline: Timeline): string[] {
-  const gaps: string[] = [];
-  const seg = timeline.segments[0];
-  if (seg === undefined) return gaps;
-
-  gaps.push(
-    "layers: a Shot holds ONE assetId, so nothing can sit over anything — no lower " +
-    "thirds, no logo, no two images composited. Shot would need an array of elements " +
-    "with a track index rather than a single asset.",
-  );
-  gaps.push(
-    "transitions: shots abut at startMs + durationMs and the IR has no word for what " +
-    "happens between them — no crossfade, wipe or dip. Needs either a transition on " +
-    "the boundary or overlapping shots, which the segment's own invariant forbids.",
-  );
-  gaps.push(
-    "captions are a flat array on the segment with absolute times, not elements " +
-    "belonging to a shot, so a caption cannot be animated, positioned or styled per " +
-    "shot. Making text animate means captions become first-class elements.",
-  );
-  gaps.push(
-    "per-element motion: `from` and `to` describe a rect over the whole frame, so " +
-    "motion applies to the image and nothing else. Animating a title in, or moving " +
-    "one layer while another holds, has nowhere to live.",
-  );
-  if (timeline.audio.some((a) => a.role === "music")) {
-    gaps.push(
-      "a music track spans shots, which a per-shot renderer cannot cut at a shot " +
-      "boundary — it has to be mixed after the clips are joined.",
-    );
-  }
-  return gaps;
 }

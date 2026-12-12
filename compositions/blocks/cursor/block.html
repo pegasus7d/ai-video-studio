@@ -8,7 +8,7 @@
 </template>
 <style>
   .cur { position: absolute; inset: 0; container-type: size; }
-  .cur-arrow { position: absolute; overflow: visible; filter: drop-shadow(0 .3cqh .6cqh rgba(0, 0, 0, .35)); }
+  .cur-arrow { position: absolute; overflow: visible; transform-origin: 12.5% 8.333%; filter: drop-shadow(0 .3cqh .6cqh rgba(0, 0, 0, .35)); }
   .cur-ring { position: absolute; border-radius: 50%; border: .5cqh solid rgba(255, 255, 255, .95);
               box-shadow: 0 0 0 .3cqh rgba(17, 17, 17, .35); box-sizing: border-box; opacity: 0; }
 </style>
@@ -21,14 +21,14 @@
     ring.style.width = ring.style.height = (h * 1.6) + "cqh";
     ring.style.left = (p.toX * 100) + "%";
     ring.style.top = (p.toY * 100) + "%";
-    var pos = function (x, y) { return { left: (x * 100) + "%", top: (y * 100) + "%", xPercent: -12.5, yPercent: -100 / 12 }; };
+    var pos = function (x, y) { return { left: (x * 100) + "%", top: (y * 100) + "%", x: "-12.5%", y: (-100 / 12) + "%" }; };
     var glide = Math.max(at, s.click - 0.6);
     tl.set(arrow, pos(p.fromX, p.fromY), at);
-    tl.to(arrow, Object.assign(pos(p.toX, p.toY), { duration: Math.max(0.01, s.click - glide), ease: "power2.inOut" }), glide);
+    tl.to(arrow, Object.assign(pos(p.toX, p.toY), { duration: Math.max(0.01, s.click - glide), ease: "inOutCubic" }), glide);
     // The press: a short dip in scale, and a ring that opens where it clicked.
-    tl.to(arrow, { scale: 0.85, transformOrigin: "12.5% 8.333%", duration: 0.08, ease: "power2.out" }, s.click);
-    tl.to(arrow, { scale: 1, duration: 0.12, ease: "power2.out" }, s.click + 0.08);
-    tl.fromTo(ring, { xPercent: -50, yPercent: -50, scale: 0.3, opacity: 0.9 },
-      { scale: 1.4, opacity: 0, duration: 0.45, ease: "power2.out" }, s.click);
+    tl.to(arrow, { scale: 0.85, duration: 0.08, ease: "outCubic" }, s.click);
+    tl.to(arrow, { scale: 1, duration: 0.12, ease: "outCubic" }, s.click + 0.08);
+    tl.fromTo(ring, { x: "-50%", y: "-50%", scale: 0.3, opacity: 0.9 },
+      { scale: 1.4, opacity: 0, duration: 0.45, ease: "outCubic" }, s.click);
   };
 </script>

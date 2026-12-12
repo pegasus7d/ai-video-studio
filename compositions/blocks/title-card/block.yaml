@@ -11,4 +11,4 @@ variables:
   ink: { role: style, type: color, default: "#f7f7f2" }
   backdrop: { role: style, type: color, default: "#101114" }
   size: { role: layout, type: number, min: 6, max: 20, default: 14 }
-origin: "HyperFrames registry/components/titlecard-calm @ e10d4a3 (Apache-2.0). Changed: our mount() contract, params by name, kicker optional, a backdrop, no CDN GSAP, timings kept."
+origin: "HyperFrames registry/components/titlecard-calm @ e10d4a3 (Apache-2.0). Changed: our mount() contract, params by name, kicker optional, a backdrop, GSAP replaced by the page timeline over anime.js (ADR 0028), timings kept."

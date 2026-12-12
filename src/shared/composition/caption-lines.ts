@@ -24,6 +24,8 @@ export interface CaptionLine {
 export interface LineOptions {
   /** Longest line. Six is about a second and a half of speech, and one glance. */
   readonly maxWords?: number;
+  /** Shortest line, taken from the line before when it ended only for room (pills: 2). A one-word sentence stays one. */
+  readonly minWords?: number;
   /** A silence this long ends the line: a pause in speech is a pause in reading. */
   readonly maxGapMs?: number;
   /**
@@ -120,6 +122,14 @@ export function groupIntoLines(
 
   const flush = (): void => {
     if (current.length === 0) return;
+    const before = lines.at(-1);
+    const take = before === undefined || endings.at(-1) !== "cap" ? 0
+      : Math.min((opts.minWords ?? 1) - current.length, before.words.length - (opts.minWords ?? 1));
+    if (before !== undefined && take > 0) {
+      const kept = before.words.slice(0, -take);
+      current = [...before.words.slice(-take), ...current];
+      lines[lines.length - 1] = { startMs: before.startMs, endMs: kept.at(-1)?.endMs ?? before.endMs, words: kept };
+    }
     endings.push(ending);
     ending = "cap";
     lines.push({
@@ -160,3 +170,23 @@ export function groupIntoLines(
 export const CAPTION_BACKING =
   "background: rgba(0,0,0,.75); padding: 0 .3em; border-radius: .15em; " +
   "-webkit-box-decoration-break: clone; box-decoration-break: clone;";
+
+/**
+ * Pill captions (report youtube-look §1.2): heavy type in the kit's caption face, white
+ * with a black outline outside the glyph (`paint-order`), and no plate — the word being
+ * spoken carries one, a pill of the kit's highlight. Groups of at most four words.
+ */
+export const PILL_MAX_WORDS = 4;
+export const PILL_LINES = { maxWords: PILL_MAX_WORDS, minWords: 2 } as const;
+export const PILL_CSS = `
+      .cue.pill span { background: none; padding: 0; text-shadow: none;
+                       font-family: var(--brand-caption-font, ui-sans-serif, sans-serif); font-weight: var(--brand-caption-weight, 800); }
+      .cue.pill b { color: #fff; padding: 0 .18em; border-radius: .28em; -webkit-text-stroke: .12em #000; paint-order: stroke fill; }`;
+
+/** Each word lit from its start until the next word's (no blink in the gap between two), the last until its line ends. */
+export function pillTweens(lines: ReadonlyArray<CaptionLine>, highlight: string): string {
+  const at = (sel: string, colour: string, ms: number) => `
+      timeline.set("${sel}", { backgroundColor: "${colour}" }, ${Math.round(ms) / 1000});`;
+  return lines.map((line, i) => line.words.map((w, j) =>
+    at(`#cue-${i}-w${j}`, highlight, w.startMs) + at(`#cue-${i}-w${j}`, "rgba(0,0,0,0)", line.words[j + 1]?.startMs ?? line.endMs)).join("")).join("");
+}
