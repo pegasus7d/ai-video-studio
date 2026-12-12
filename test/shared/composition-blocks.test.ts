@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { toCompositionV2 } from "@shared/composition/v2.ts";
 import { contractProblems } from "@shared/composition/contract.ts";
+import { sampleTimes } from "@shared/pixel-check/check.ts";
 import { full, v2Film } from "../fixtures/v2-film.ts";
 
 /**
@@ -45,5 +46,12 @@ describe("a block in a composition", () => {
 
   test("an unknown block is refused by name, not drawn as a hole", () => {
     expect(() => html([block({ blockId: "no-such-block" })])).toThrow(/no-such-block/u);
+  });
+});
+
+describe("the pixel check looks at blocks", () => {
+  test("an overlay's window is sampled at a quarter, half and three quarters, captions or not", () => {
+    const film = v2Film({ overlays: [block({ startMs: 2200, durationMs: 1200 })] });
+    expect(sampleTimes(film)).toEqual(expect.arrayContaining([2500, 2800, 3100]));
   });
 });

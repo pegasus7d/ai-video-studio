@@ -123,9 +123,10 @@ not a ticket.
 test of the renderer seam. It cost one provider, four files under `shared/`, two
 profiles and nothing in `core/` or `pipeline/`. It brought blur-swap transitions,
 caption lines with the spoken word lit, and a grain-and-vignette look layer, all of
-which the ffmpeg path cannot do. `compositions/` is still empty and may stay that way:
-a composition is written per run into `runs/<id>/composition-*/`, because it is
-generated from the Timeline rather than authored.
+which the ffmpeg path cannot do. A film's composition is still written per run into
+`runs/<id>/composition-*/`, because it is generated from the Timeline rather than
+authored; `compositions/blocks/` holds the one authored part, the motion-graphics blocks
+a model fills by name (ADR 0022, plan 07 S5).
 
 **Also done, out of order, because the chat needed them:** the brief is read from the
 sentence (`animated`, how long, how many images) · uploads from the UI, with attached

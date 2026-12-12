@@ -13,9 +13,8 @@ import { pixelFindings, type PixelSample } from "@shared/pixel-check/findings.ts
  *
  * When: a quarter, half and three quarters into every caption line (the text a
  * person reads, three times, so a held fault is seen at least twice), and the same
- * three points of every shot (so a shot with nothing drawn is seen held, not once). ponytail: sparse on purpose;
- * a 20-minute film is ~4 samples a line. Upgrade: a fixed step when a film has text
- * that is not a caption (IR v2 overlays).
+ * three points of every shot (so a shot with nothing drawn is seen held, not once), and
+ * of every overlay. ponytail: sparse on purpose; a 20-minute film is ~4 samples a line.
  */
 export function sampleTimes(t: Timeline): number[] {
   const seg = t.segments[0];
@@ -25,6 +24,8 @@ export function sampleTimes(t: Timeline): number[] {
   const at = [
     ...lines.flatMap((l) => [0.25, 0.5, 0.75].map((f) => l.startMs + f * (l.endMs - l.startMs))),
     ...seg.shots.flatMap((s) => [0.25, 0.5, 0.75].map((f) => s.startMs + f * s.durationMs)),
+    // Overlays (a block's text) are seen held too, whether or not a caption is up.
+    ...("overlays" in seg ? seg.overlays : []).flatMap((e) => [0.25, 0.5, 0.75].map((f) => seg.startMs + e.startMs + f * e.durationMs)),
   ].map(Math.round);
   return [...new Set(at)].sort((a, b) => a - b);
 }

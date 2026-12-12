@@ -4,7 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { z } from "zod";
 import { createDb } from "@core/db/client.ts";
 import { artifactsUsedBy, latestRun } from "@core/manifest.ts";
-import { timelineFromArtifact } from "@core/timeline-read.ts";
+import { filmFromArtifact, timelineFromArtifact } from "@core/timeline-read.ts";
 import { defineTool, MANIFEST } from "@core/tool.ts";
 import { checkTimeline, TIMELINE_RULES } from "@shared/film-check/timeline.ts";
 import { Evidence, evidenceOf, FilmRule } from "@shared/film-check/rules.ts";
@@ -55,7 +55,8 @@ export default defineTool({
 
     // The film's own assets live beside the manifest, as the renderer resolves them.
     const findings = source === "timeline" ? checkTimeline(timeline)
-      : (await checkPixels(timeline, {
+      // The whole film: blocks are drawn text too, and a pixel check blind to them would pass them.
+      : (await checkPixels(filmFromArtifact(compose?.out as never) ?? timeline, {
         dir: mkdtempSync(join(tmpdir(), "avs-pixels-")),
         assetBase: `file://${resolve(dirname(dbPath))}`,
       })).findings;

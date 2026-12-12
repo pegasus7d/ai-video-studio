@@ -50,7 +50,7 @@ ui/              Vite + React + Tailwind + shadcn; its own package.json
 agents/          one folder per agent: AGENT.md is its instruction, and its source code
 profiles/        routing: stage -> ordered provider chain
 formats/         output shape: canvas, structure, captions, container
-compositions/    plain HTML for browser-rendered segments (HyperFrames contract)
+compositions/    blocks/<id>/{block.yaml,block.html}: motion graphics a model fills, never writes (ADR 0022)
 sidecars/        Python CLIs for MLX models. Batch JSONL in, JSONL out.
 ```
 
@@ -91,6 +91,10 @@ means forgetting one of them. Templates emit `throw new Error("not implemented")
 - **`agents:check`** — a pack must parse, declare every variable it uses, use every
   variable it declares, keep turn data out of its system instruction, and have the
   reference files it names.
+- **`blocks:check`** — every block's manifest matches what its HTML reads, it loads no
+  script and makes no timeline, and in Chrome it draws the same frames twice, draws
+  something, and keeps its text out of the caption band. A new block is two files in
+  `compositions/blocks/<id>/`; the gate is what makes discovery without a registry safe.
 - **`schemas:check`** — every exported interface, type and Drizzle table is claimed in
   `docs/SCHEMAS.md`.
 - **A pre-commit hook** runs the whole check. `bun run hooks:install` once per clone.

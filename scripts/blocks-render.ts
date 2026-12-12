@@ -12,8 +12,15 @@ import { stageComposition } from "@shared/composition/stage.ts";
  * through the real v2 builder over a plain backdrop, rendered twice. A frame that
  * differs between the two is a block that reads the clock or the dice in a way the
  * static contract missed; a frame that never differs from the empty backdrop is a
- * block that draws nothing. Both fail.
+ * block that draws nothing. Both fail. So does text drawn in the caption band, the
+ * bottom 22 % of the frame where captions sit (v2 `placement: "bottom"`): measured
+ * in the `motion` corpus as text over captions and white captions on a white card.
  */
+const BAND = 0.78;
+const LOWEST_TEXT = `(() => Math.max(0, ...[...document.querySelectorAll("[data-el] .in *")]
+  .filter((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+    && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() !== ""))
+  .map((e) => e.getBoundingClientRect().bottom)))()`;
 const CANVAS = { width: 640, height: 360, fps: 30 };
 const STEP_S = 0.25;
 
@@ -34,15 +41,17 @@ export function demoFilm(id: string, startMs = 250): TimelineV2 {
   });
 }
 
-async function frameHashes(page: string, durationS: number): Promise<string[]> {
+async function frameHashes(page: string, durationS: number): Promise<{ hashes: string[]; lowest: number }> {
   const browser = await openComposition({ url: `file://${page}`, width: CANVAS.width, height: CANVAS.height });
   try {
-    const out: string[] = [];
+    const hashes: string[] = [];
+    let lowest = 0;
     for (let t = 0; t <= durationS + 1e-9; t += STEP_S) {
       await browser.seek(t);
-      out.push(hashBytes(await browser.png()));
+      hashes.push(hashBytes(await browser.png()));
+      lowest = Math.max(lowest, await browser.evaluate<number>(LOWEST_TEXT));
     }
-    return out;
+    return { hashes, lowest };
   } finally {
     await browser.close();
   }
@@ -56,10 +65,14 @@ export async function blockRenderProblems(ids = blockIds()): Promise<string[]> {
       const film = demoFilm(id);
       const { page } = await stageComposition(dir, film, `file://${dir}`);
       const seconds = (film.segments[0]?.durationMs ?? 0) / 1000;
-      const [a, b] = [await frameHashes(page, seconds), await frameHashes(page, seconds)];
+      const [first, second] = [await frameHashes(page, seconds), await frameHashes(page, seconds)];
+      const [a, b] = [first.hashes, second.hashes];
       const differ = a.flatMap((h, i) => (h === b[i] ? [] : [(i * STEP_S).toFixed(2)]));
       if (differ.length > 0) problems.push(`${id}: not deterministic — frames at ${differ.join(", ")} s differ between two renders`);
       if (a.slice(1).every((h) => h === a[0])) problems.push(`${id}: draws nothing — every frame equals the empty backdrop`);
+      if (first.lowest > BAND * CANVAS.height) {
+        problems.push(`${id}: draws text down to ${Math.round((first.lowest / CANVAS.height) * 100)} % of the frame; the bottom ${Math.round((1 - BAND) * 100)} % is the captions'`);
+      }
     } catch (err) {
       problems.push(`${id}: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
