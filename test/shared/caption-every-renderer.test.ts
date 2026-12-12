@@ -36,8 +36,9 @@ const routed = [...new Set(readdirSync("profiles").filter((f) => f.endsWith(".ya
 const GROUPS: Record<string, () => string[][]> = {
   "browser/hyperframes": () => {
     const html = toComposition(film(1080, 1920), { assetBase: ".", brand: kit });
-    expect(html).toContain('class="clip cue preset pill"');
-    return [...html.matchAll(/<div id="cue-\d+" class="clip cue preset pill"[\s\S]*?<\/span><\/div>/gu)]
+    const cls = `clip cue preset ${kit.captions.style}`;
+    expect(html).toContain(`class="${cls}"`);
+    return [...html.matchAll(new RegExp(`<div id="cue-\\d+" class="${cls}"[\\s\\S]*?</span></div>`, "gu"))]
       .map((m) => [...m[0].matchAll(/<b [^>]*>([^<]*)<\/b>/gu)].map((b) => b[1] ?? ""));
   },
   "ffmpeg/kenburns": () => {

@@ -124,19 +124,9 @@ describe("the three presets", () => {
     }
   });
 
-  test("the kit's highlight is a vivid purple: white reads on it, it reads on white", () => {
-    const [r, g, b] = [1, 3, 5].map((i) => parseInt(kit.colours.highlight.slice(i, i + 2), 16) / 255) as [number, number, number];
-    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
-    const sat = (max - min) / (1 - Math.abs(2 * l - 1));
-    const hue = 60 * ((r - g) / (max - min) + 4);
-    expect(max).toBe(b);
-    expect(hue).toBeGreaterThan(255);
-    expect(hue).toBeLessThan(280);
-    expect(sat).toBeGreaterThan(0.7);
-    const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-    const lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-    expect(1.05 / (lum + 0.05)).toBeGreaterThanOrEqual(4.5);
-    expect(kit.captions.style).toBe("pill");
+  test("the default look is white words, no box (owner, 2026-12-12): pop, a white highlight", () => {
+    expect(kit.captions.style).toBe("pop");
+    expect(kit.colours.highlight.toLowerCase()).toBe("#ffffff");
     for (const style of CAPTION_PRESETS) expect(BrandKit.parse({ ...kit, captions: { style } }).captions.style).toBe(style);
   });
 });

@@ -17,6 +17,8 @@ import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
 const DEMO = "The rocket ignites, surging upward at 160 km -h within seconds. As it ascends, it sheds outer stages, each burning out and separating to reduce weight, maximizing efficiency. Once in the thinner atmosphere above 100 km, the engines keep firing. The rocket reaches orbital speed—about 7 .8 km -s—and follows a precise path to match the desired orbit. Then, it deploys its satellite or payload into place."
   .split(" ").map((text, i) => ({ text, startMs: 300 + i * 320, endMs: 300 + i * 320 + 280 }));
 const kit = loadBrand();
+// The pill tests need a pill that differs from the white glyphs; the default kit's is white now.
+const pillKit = { ...kit, colours: { ...kit.colours, highlight: "#7c3aed" } };
 const TALL = { width: 1080, height: 1920 };
 const ff = await resolveFfmpeg().catch(() => undefined);
 
@@ -64,12 +66,12 @@ describe("browser and libass draw the same thing in the same place", () => {
   withLibass("libass burns the pill where the layout put it, in the kit's face", () => {
     const canvas = { width: 540, height: 960 };
     const dir = mkdtempSync(join(tmpdir(), "preset-ass-"));
-    writeFileSync(join(dir, "c.ass"), presetAss(DEMO, canvas, kit, "pill"));
+    writeFileSync(join(dir, "c.ass"), presetAss(DEMO, canvas, pillKit, "pill"));
     // 0.75 s: "rocket", the second word, is being said.
     const res = Bun.spawnSync([ff?.path ?? "ffmpeg", "-v", "error", "-f", "lavfi", "-i", `color=c=0x808080:s=${canvas.width}x${canvas.height}:d=1`,
       "-vf", `subtitles=filename=${join(dir, "c.ass")}:fontsdir=${FONTS_DIR}`, "-ss", "0.75", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]);
     const px = res.stdout;
-    const hi = [1, 3, 5].map((i) => parseInt(kit.colours.highlight.slice(i, i + 2), 16));
+    const hi = [1, 3, 5].map((i) => parseInt(pillKit.colours.highlight.slice(i, i + 2), 16));
     let [x0, y0, x1, y1] = [Infinity, Infinity, -1, -1];
     for (let y = 0; y < canvas.height; y++) {
       for (let x = 0; x < canvas.width; x++) {
@@ -77,7 +79,7 @@ describe("browser and libass draw the same thing in the same place", () => {
         if (hi.every((c, k) => Math.abs((px[o + k] ?? 0) - c) < 12)) [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
       }
     }
-    const g = placeCaptions(DEMO, canvas, captionZone(canvas, "bottom", []), kit, "pill").groups[0]!;
+    const g = placeCaptions(DEMO, canvas, captionZone(canvas, "bottom", []), pillKit, "pill").groups[0]!;
     const [pill, word] = [g.pills[1]!, g.words[1]!];
     expect(Math.abs(x0 - pill.x)).toBeLessThanOrEqual(2);
     expect(Math.abs(x1 + 1 - (pill.x + pill.w))).toBeLessThanOrEqual(2);
@@ -94,6 +96,6 @@ describe("browser and libass draw the same thing in the same place", () => {
     expect(i0 - pill.x).toBeGreaterThan(0.6 * PRESET.padX * g.size);
     expect(pill.x + pill.w - i1).toBeGreaterThan(0.6 * PRESET.padX * g.size);
     expect(Math.abs(i1 + 1 - i0 - word.width)).toBeLessThan(0.08 * word.width);
-    expect(fontFile(kit.fonts.caption)).toBe("poppins-latin-800-normal.woff2");
+    expect(fontFile(pillKit.fonts.caption)).toBe("poppins-latin-800-normal.woff2");
   });
 });
