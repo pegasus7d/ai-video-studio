@@ -44,4 +44,9 @@ describe("describeOp", () => {
     expect(describeOp({ op: "caption", shot: "shot-0001", ordinal: 0, was: "forgot", text: "lost" }))
       .toBe('Shot 2 caption: "forgot" to "lost"');
   });
+
+  test("a footage film's clip op reads as its verb and the clip it names", () => {
+    expect(describeOp({ op: "move", clip: "clip-0002", after: "start" })).toBe("move clip-0002");
+    expect(describeOp({ op: "transition", into: "clip-0001", kind: "crossfade", ms: 500 })).toBe("transition clip-0001");
+  });
 });

@@ -1,6 +1,10 @@
-import { TITLE_AS, type EditOp } from "@core/edits.ts";
+import { TITLE_AS, type NarratedOp as EditOp } from "@core/edits.ts";
 import { badParam, fitsCanvas, loadBlocks, type Block } from "@core/block.ts";
 import type { ShotFacts } from "@shared/edit-parse.ts";
+import type { ClipOpInput } from "@core/clip-ops.ts";
+import type { TimelineV2 } from "@core/timeline.ts";
+import { applyClipOps, ClipRefusal, type ClipRefusalCode } from "@shared/clip-apply.ts";
+import { collateral, mentionedClips, targetsOf } from "@shared/preserve-set.ts";
 
 /**
  * Can this edit be applied? Answered before it is staged.
@@ -80,6 +84,31 @@ export function checkOp(op: EditOp, shots: ReadonlyArray<ShotFacts>, film: FilmF
   }
 
   return undefined;
+}
+
+/**
+ * Clip ops (S7): applied to the film they were read against, then the preserve-set
+ * gate. All or none — the first refusal answers for the batch.
+ */
+export type ClipCheck =
+  | { readonly ok: true; readonly timeline: TimelineV2 }
+  | { readonly ok: false; readonly refusal: { readonly code: ClipRefusalCode; readonly message: string } };
+
+export function checkClipOps(film: TimelineV2, ops: ReadonlyArray<ClipOpInput>, instruction = ""): ClipCheck {
+  try {
+    const after = applyClipOps(film, ops);
+    const named = mentionedClips(instruction, film);
+    const scope = named.size > 0 ? named : targetsOf(ops);
+    const stray = collateral(film, after, scope);
+    if (stray.length > 0) {
+      return { ok: false, refusal: { code: "collateral",
+        message: `That also changes ${stray.join(", ")}, which the instruction did not name (it names ${[...scope].join(", ")}).` } };
+    }
+    return { ok: true, timeline: after };
+  } catch (err) {
+    if (err instanceof ClipRefusal) return { ok: false, refusal: { code: err.code, message: err.message } };
+    throw err;
+  }
 }
 
 /**

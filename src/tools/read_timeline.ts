@@ -2,8 +2,10 @@ import { z } from "zod";
 import { artifactsUsedBy, latestRun } from "@core/manifest.ts";
 import { createDb } from "@core/db/client.ts";
 import { defineTool, MANIFEST } from "@core/tool.ts";
-import { timelineFromArtifact } from "@core/timeline-read.ts";
+import { filmFromArtifact, isFootage } from "@core/timeline-read.ts";
+import { downgrade } from "@core/timeline-upgrade.ts";
 import type { TimelineV1 as Timeline } from "@core/timeline.ts";
+import { clipCatalogue } from "@shared/clip-catalogue.ts";
 
 /**
  * What the film currently is.
@@ -18,7 +20,7 @@ export default defineTool({
     mutates: false,
     costs: "ms",
     local: true,
-    summary: "The shots, their timings and their captions, for a run (default: the latest).",
+    summary: "The shots (or, for footage, the clips and overlays by stable id), their timings and words, for a run (default: the latest).",
   },
   input: z.strictObject({
     run: z.string().optional().describe("Run id; omit for the most recent run."),
@@ -34,10 +36,12 @@ export default defineTool({
     if (runId === undefined) throw new Error("no runs recorded yet");
 
     const compose = artifactsUsedBy(db, runId).find((a) => a.stage === "compose");
-    const timeline = timelineFromArtifact(compose?.out as never);
-    if (timeline === undefined) {
+    const film = filmFromArtifact(compose?.out as never);
+    if (film === undefined) {
       throw new Error(`run ${runId}: no compose artifact — it never reached a timeline`);
     }
+    if (isFootage(film)) return { runId, timeline: film, catalogue: clipCatalogue(film) };
+    const timeline = downgrade(film);
     return { runId, timeline, catalogue: catalogueOf(timeline) };
   },
 });
