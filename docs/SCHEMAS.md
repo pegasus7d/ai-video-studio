@@ -340,7 +340,9 @@ without an import cycle. Render providers consume these and define none of them.
 | `SegmentV2` | zod + type | `timeline-elements.ts` — base track + `overlays: Element[]` | defined |
 | `AudioTrackV2` | zod + type | `timeline-elements.ts` — `AudioTrack` + in/out, fades, `linkId` | defined |
 | `MouthLevel`, `MouthKey` | type | `src/shared/mouth-track.ts` — a mouth track is `MouthKey[]`, change points | defined |
-| `Rig`, `SvgRig`, `LottieRig` | type | `src/shared/character/rig.ts` — `characters/<id>/rig.yaml` loaded and checked against its drawing | defined |
+| `Rig`, `SvgRig`, `LottieRig`, `PortraitRig` | type | `src/shared/character/rig.ts` — `characters/<id>/rig.yaml` loaded and checked against its drawing; a portrait is a character sheet's prompt, seed and poses (ADR 0026) | defined |
+| `SheetCommand` | interface | `src/shared/character/sheet.ts` — one mflux call that makes one image of a portrait rig's sheet | defined |
+| `DriveInput`, `Drive` | interface | `src/shared/character/drive.ts` — a mouth track in, one lip/blink/pitch/yaw/roll value a frame out, for `mlx/liveportrait` | defined |
 | `Requirement` | type | `timeline-upgrade.ts` — what a renderer must draw; computed, never stored | defined |
 | `Source`, `Word` | zod + type | `timeline.ts` — a time-based asset's length, sound and transcript (`TimelineV2.sources`, S7) | defined |
 | ~~`Overlay`~~ | — | **not a type** — an overlay is an `Element` in `SegmentV2.overlays`; a second name for the same shape is drift |

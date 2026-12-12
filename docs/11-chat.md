@@ -127,6 +127,15 @@ words in the filename, so `peter-parker.jpg` is the whole reason a beat about Pe
 gets that face. Attached images also beat the profile's own directory, which is what
 made an uploaded face actually appear in a video.
 
+Images attached to the message ARE the film. Every one is used and none is generated:
+they are spread across the beats in story order (embeddings order them, never reject
+them), held across neighbouring beats with a different move when there are fewer images
+than beats, and several to a beat — one shot each, voice and captions unmoved — when
+there are more. Only a count above what was attached generates: five attached and "with
+8 images" generates three. The reply says it — `using your 5 images, generating 0` — and
+so does the image stage's note. "using these images", "with the photos I uploaded" and
+the like are dropped from the topic.
+
 ---
 
 ## What it refuses, and why that is the feature

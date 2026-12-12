@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import type { Profile } from "@core/config/profile.schema.ts";
-import { withFixtureImages } from "@cli/fixture-assets.ts";
+import { attachedImages, withFixtureImages } from "@cli/fixture-assets.ts";
 
 /**
  * What the person asked for, written into the profile.
@@ -52,6 +52,15 @@ export function applyBrief(profile: Profile, brief: Brief): string[] {
   // loses to a folder of Spider-Man stills.
   if (withFixtureImages(profile.providers, brief.fixtureDir)) {
     notes.push(`using the images attached to this run: ${join(brief.fixtureDir, "images")}`);
+    // Attached images are the film, not candidates for it (run_mxkcsqwb matched five
+    // rocket photos against a 0.62 floor and generated all ten beats). The router uses
+    // every one; it generates only the images asked for beyond them.
+    const attached = attachedImages(brief.fixtureDir);
+    for (const params of Object.values(profile.providers)) {
+      if (params === null || typeof params !== "object" || !("photoProvider" in params)) continue;
+      params["useAll"] = true;
+      params["generate"] = Math.max(0, brief.images - attached);
+    }
   }
 
   return notes;

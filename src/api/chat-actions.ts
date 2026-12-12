@@ -6,6 +6,7 @@ import type { ShotFacts } from "@shared/edit-parse.ts";
 import type { Db } from "@core/db/client.ts";
 import { runById } from "@core/manifest.ts";
 import { formatFor, shapeByModel, shapeLabel, type Shape } from "@shared/shape-intent.ts";
+import { kindOf } from "@api/upload-kinds.ts";
 
 /**
  * What the two staging intents DO, as distinct from how the route answers.
@@ -50,9 +51,22 @@ export async function doGenerate(opts: {
       kind: "run", runId: (res.value as { runId: string }).runId, topic: opts.topic,
       // Said back, so a wrong reading costs one word to correct ("make it landscape").
       shape: shapeLabel(opts.formatId),
+      ...pictures(picturesSaid(opts.attachments, opts.images)),
     },
   };
 }
+
+/**
+ * What the run will do with the pictures the message carried, said plainly: the
+ * router uses every attached image and generates only the count asked for beyond
+ * them (`apply-brief.ts`). run_mxkcsqwb said nothing and generated ten beside five.
+ */
+export function picturesSaid(attachments: ReadonlyArray<string>, asked?: number): string | undefined {
+  const n = attachments.filter((a) => kindOf(a) === "image").length;
+  if (n === 0) return undefined;
+  return `using your ${n} image${n === 1 ? "" : "s"}, generating ${Math.max(0, (asked ?? 0) - n)}`;
+}
+const pictures = (said: string | undefined) => (said === undefined ? {} : { pictures: said });
 
 /** The request's own format wins; then the words; the model only when they contradict. */
 // ponytail: the model's one-word call is not in `llm_calls`; record it if it is ever wrong.

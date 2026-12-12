@@ -53,6 +53,7 @@ avs run <dir> --profile <id> --format <id> [--topic "..."] [--minutes n] [--seed
 | `mock-track` | — | `footage`, with **made-up** hands (one reach), a still ellipse for a matte and a slow pan for the camera — the `effect` path in seconds, no model | browser, as `footage` |
 | `mock-character` | fixture | mock | browser, with a drawn narrator — silent mock voice, so the mouth stays shut |
 | `character` | LLM | photo or generated | browser, with a narrator who talks and gestures (`lipsync: [envelope/rms]`) |
+| `presenter` | LLM | photo or generated | browser, with a generated 3D presenter who talks (`lipsync: [mlx/liveportrait, envelope/rms]`, ADR 0026) — **opt-in**, pending its batch eval |
 
 A character film is any profile that routes `lipsync`; the rig is named on its provider
 (`envelope/rms: { character: pip }`) and the shot designer is told to pick gestures by
@@ -61,6 +62,22 @@ rules: `characters/pip/rig.yaml`); `loadRig` refuses a rig whose drawing lacks a
 it names. `bun run scripts/experiments/character.ts [--browser]` measures the mouth on
 the 20-sentence `character` corpus and each gesture's onset in Chrome.
 
+The `presenter` profile's narrator is a `portrait` rig (`characters/presenter/rig.yaml`:
+a generic prompt, a seed, pose edits). Make its sheet once per channel, under the shared
+heavy lock — it is one FLUX.2-klein image per pose:
+
+```bash
+avs character sheet presenter --dry-run   # the mflux commands, nothing loaded
+avs character sheet presenter             # -> characters/presenter/sheet/{front,<pose>}.png + sheet.json (timings)
+avs character sheet presenter --force     # remake images already there
+```
+
+`mlx/liveportrait` needs `mlx-liveportrait` in the sidecar venv (`bun run sidecar:install`,
+pinned in `sidecars/requirements.txt`) and its weights (`avs doctor --profile presenter --fetch`).
+Without either, or without the sheet, each beat falls back to `envelope/rms` and the drawn `pip`.
+Its knobs: `lipOpen` (mouth at level 3, default 100 of LivePortrait's 120), `blink`, `swayDeg`.
+`bun run scripts/experiments/presenter.ts` makes the 10 s test clip and times every frame.
+
 A fixture directory may hold `topic.txt`, `script.txt` and `sources.md`. Source notes are
 hashed into the script unit, so editing them regenerates the script and nothing else.
 Photographs come from the run, not the profile: put them in `<dir>/images/` (or attach
@@ -68,7 +85,9 @@ them in the chat, which lands them there) and every photo or reference directory
 profile points at them, for `avs redo` too. The general profiles (`hybrid`,
 `hybrid-fast`, `vertical`, `fast-animated`, `character`, `supplied`) name no folder of
 their own; with nothing attached, a hybrid film generates every image and its log says
-`no photos attached to this run`. Only `spiderman` keeps a fixed folder,
+`no photos attached to this run`. With images attached, every one is used and nothing is
+generated (`using your 5 images, generating 0`) unless `--images` asks for more than were
+attached — then only the difference is. Only `spiderman` keeps a fixed folder,
 `fixtures/spiderman/images/` (its profile's comments show both routes).
 
 Generated pictures carry no lettering. `mlx/flux2-klein` strips words that ask for it

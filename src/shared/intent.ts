@@ -77,6 +77,19 @@ const LENGTH = /\b(\d+|[a-z]+)[\s-]*(seconds?|secs?|minutes?|mins?)\b/iu;
 /** "with three images", "5 shots". Anywhere, since people put it at either end. */
 const IMAGES = /\b(?:with\s+)?(\d+|[a-z]+)\s+(?:images?|shots?|scenes?|pictures?)\b/iu;
 
+/**
+ * "using these images", "with the photos I uploaded": a pointer at the attachments,
+ * which are the brief, not the subject. It made "how a rocket reaches orbit using"
+ * a topic (run_mxkcsqwb). Only at the end, and only with a picture noun or
+ * these/those, so "painting with these colours" and "using photos as evidence" stay.
+ */
+const PICS = String.raw`(?:images?|photos?|photographs?|pictures?|pics?|stills?)`;
+const ATTACHED = new RegExp(
+  String.raw`[\s,]+(?:using|with|from|in)\s+(?:(?:these|those)(?:\s+(?:attached|uploaded))?(?:\s+${PICS})?` +
+  String.raw`|(?:the|my|our|attached|uploaded)(?:\s+(?:attached|uploaded))?\s+${PICS})` +
+  String.raw`(?:\s+(?:i|we)\s+(?:uploaded|attached|sent|shared))?\s*$`, "iu");
+const withoutAttached = (topic: string): string => topic.replace(ATTACHED, "").trim();
+
 const ANIMATED = /\b(animated|moving|kinetic|animation|motion\s+graphics)\b/iu;
 
 const SHOW_FRAMES = /^\/frames$|\b(?:show|see|view)\b.*\bframes?\b/iu;
@@ -105,9 +118,11 @@ function generateFrom(said: string, rawTopic: string): Intent {
   const prefix = said.slice(0, said.length - rawTopic.length);
 
   // A trailing "with three images" belongs to the brief, not the subject.
+  // The attachment phrase goes first: "these images" would otherwise read as a count.
+  const bare = withoutAttached(rawTopic);
   const trailing = /\s+(?:with\s+)?(\d+|[a-z]+)\s+(?:images?|shots?|scenes?|pictures?)\s*$/iu
-    .exec(rawTopic);
-  const counted = trailing === null ? rawTopic : rawTopic.slice(0, trailing.index).trim();
+    .exec(bare);
+  const counted = withoutAttached(trailing === null ? bare : bare.slice(0, trailing.index).trim());
   const shaped = SHAPE_TRAILING.exec(counted);
   const topic = shaped === null ? counted : counted.slice(0, shaped.index).trim();
 
