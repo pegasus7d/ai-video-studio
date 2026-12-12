@@ -33,8 +33,8 @@ export interface EvalResult {
   readonly remaining?: ReadonlyArray<string>;
 }
 
-/** Why a case failed, counted by code into a closed list (E9.3). */
-export type FailureKind = "refused" | "wrong-target" | "asked-when-clear" | "shotgun" | "empty";
+/** Why a case failed, counted by code into a closed list (E9.3). `stream`: the `stream` corpus's one kind. */
+export type FailureKind = "refused" | "wrong-target" | "asked-when-clear" | "shotgun" | "empty" | "stream";
 
 /** One run of one corpus. */
 export interface EvalScore {
