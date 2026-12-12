@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { EditOp, foldLog } from "@core/edits.ts";
 import { Profile } from "@core/config/profile.schema.ts";
-import { animatedBeats, animateSaid, clipFit, fillArgs, motionPrompt } from "@shared/animate.ts";
+import { animatedBeats, animateSaid, clipFit, fillArgs, MINUTES_PER_SHOT, motionPrompt } from "@shared/animate.ts";
 
 /**
  * Image-to-video is controllable (owner decision): `off | hero | all`, hero the default —
@@ -77,15 +77,14 @@ describe("fitting the clip to its shot", () => {
 });
 
 describe("the motion prompt", () => {
-  test("is the beat's picture plus one motion verb, the same for the same seed", () => {
-    const p = motionPrompt("a lighthouse on a cliff at dusk", 7);
-    expect(p.startsWith("a lighthouse on a cliff at dusk")).toBe(true);
-    expect(p).toBe(motionPrompt("a lighthouse on a cliff at dusk", 7));
-    expect(p.length).toBeGreaterThan("a lighthouse on a cliff at dusk".length);
+  test("describes the picture, then asks only for gentle motion that keeps it", () => {
+    const p = motionPrompt("a lighthouse on a cliff at dusk.");
+    expect(p).toBe("a lighthouse on a cliff at dusk. Everything in the picture stays in place. " +
+      "Slow, steady camera push-in. Same scene throughout, no new objects.");
   });
-  test("varies the verb across seeds", () => {
-    const verbs = new Set([0, 1, 2, 3, 4, 5].map((s) => motionPrompt("x", s)));
-    expect(verbs.size).toBeGreaterThan(2);
+  test("is the same for every picture apart from the description: no events, no topic words", () => {
+    const tail = (s: string) => motionPrompt(s).slice(s.length);
+    expect(tail("a rocket on its pad")).toBe(tail("a bowl of soup"));
   });
 });
 
@@ -93,6 +92,10 @@ describe("saying what was chosen", () => {
   test("names the level and an estimated extra time", () => {
     expect(animateSaid("off")).toBe("animation off — stills with camera motion");
     expect(animateSaid("hero")).toMatch(/^animating the opening shot — about \+\d+ min \(estimate\)$/u);
+    // Measured: 442 s for a 49-frame (2.04 s) 480p clip, ~3.7 min a clip-second with load.
+    expect(MINUTES_PER_SHOT).toBe(8);
+    expect(animateSaid("hero")).toContain("+8 min");
+    expect(animateSaid("all", 6)).toContain("+48 min");
     expect(animateSaid("all", 6)).toMatch(/^animating all 6 shots — about \+\d+ min \(estimate\)$/u);
     expect(animateSaid("all")).toMatch(/^animating every shot — about \+\d+ min a shot \(estimate\)$/u);
   });

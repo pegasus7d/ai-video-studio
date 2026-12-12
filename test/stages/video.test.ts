@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { motionPrompt } from "@shared/animate.ts";
 import stage from "@stages/video/stage.ts";
 
 /**
@@ -25,7 +26,8 @@ describe("video stage", () => {
     expect(units.map((u) => u.unitId)).toEqual(["video-0000"]);
     const input = units[0]!.input;
     expect(input.imagePath).toBe("/i/0.png");
-    expect(input.prompt.startsWith("a harbour at dawn 0, ")).toBe(true);
+    expect(input.prompt).toBe(motionPrompt("a harbour at dawn 0"));
+    expect(input.prompt.startsWith("a harbour at dawn 0. ")).toBe(true);
     // The narration plus the lead-in and the tail, so the clip covers the first and last shot whole.
     expect(input.durationMs).toBe(4000 + 2300);
     expect([input.width, input.height]).toEqual([1920, 1080]);

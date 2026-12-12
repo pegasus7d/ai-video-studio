@@ -7,7 +7,7 @@ import { z } from "zod";
 export const VideoIn = z.strictObject({
   /** The beat's still — generated or supplied — and the clip's first frame. */
   imagePath: z.string().min(1),
-  /** The beat's image prompt plus a motion verb (`shared/animate.ts`). */
+  /** The picture's description plus a gentle-motion suffix (`shared/animate.ts`, ADR 0029). */
   prompt: z.string().min(1),
   /** How long the filled clip must run: the narration plus the film's breath. */
   durationMs: z.number().int().positive(),

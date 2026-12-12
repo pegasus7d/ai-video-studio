@@ -51,24 +51,26 @@ export function fillArgs(o: { src: string; out: string; clipMs: number; targetMs
   return ["-y", "-i", o.src, "-filter_complex", graph, "-map", "[v]", ...tail];
 }
 
-/** Gentle motion a still can carry without inventing a new scene. Generic on purpose. */
-const VERBS = [
-  "subtle natural motion, slow camera push-in",
-  "gentle ambient movement, slow pan to the right",
-  "soft movement in the light and air, camera slowly drifts left",
-  "slow cinematic dolly forward, elements sway gently",
-  "light breeze moves through the scene, steady camera",
-  "slow pull-back, gentle living motion",
-] as const;
+/**
+ * What the model is asked (ADR 0029): what is IN the picture, then only gentle motion that
+ * keeps it. Asking for an event ("lifts off", "walks away") makes the model invent the
+ * scene after it; a pan reveals pixels it must make up. Generic on purpose: no topic words.
+ */
+const KEEP_IT = "Everything in the picture stays in place. Slow, steady camera push-in. Same scene throughout, no new objects.";
 
-/** The beat's own image prompt plus one motion verb, picked by seed so a re-run asks the same. */
-export function motionPrompt(imagePrompt: string, seed: number): string {
-  const verb = VERBS[Math.abs(Math.trunc(seed)) % VERBS.length]!;
-  return `${imagePrompt.trim().replace(/[.,;\s]+$/u, "")}, ${verb}, consistent with the first frame, no new objects`;
+/** The picture's description (its image prompt) plus the same gentle-motion suffix. */
+export function motionPrompt(description: string): string {
+  const d = description.trim();
+  return `${d}${/[.!?]$/u.test(d) ? "" : "."} ${KEEP_IT}`;
 }
 
-// ponytail: an estimate until the `i2v` batch eval times one 5 s clip on this M4; replace with its number.
-export const MINUTES_PER_SHOT = 15;
+/** The model's own clip (ADR 0029): 49 frames at 24 fps, ~2 s; ffmpeg fills it to the shot. */
+export const CLIP_FRAMES = 49;
+export const CLIP_FPS = 24;
+// ponytail: an estimate from one measured clip (442 s for 49 frames at 480x832 with load,
+// docs/experiments.md i2v row 14): ~3.7 min a clip-second. Re-measure after more runs.
+export const MINUTES_PER_CLIP_SECOND = 3.7;
+export const MINUTES_PER_SHOT = Math.ceil((MINUTES_PER_CLIP_SECOND * CLIP_FRAMES) / CLIP_FPS);
 
 /** The level in a sentence, with its estimated extra time — what the chat and the run card say. */
 export function animateSaid(level: AnimateLevel, shots?: number): string {

@@ -14,8 +14,8 @@ import { ChatTurn } from "@/components/chat-turn";
 
 describe("a started run says its animate level", () => {
   test("the level and its estimate, beside the topic", () => {
-    render(<ChatTurn turn={{ role: "studio", reply: { kind: "run", runId: "run_a", topic: "lighthouses", animate: "animating the opening shot — about +15 min (estimate)" } }} />);
-    expect(screen.getByText(/animating the opening shot — about \+15 min \(estimate\)/u)).toBeDefined();
+    render(<ChatTurn turn={{ role: "studio", reply: { kind: "run", runId: "run_a", topic: "lighthouses", animate: "animating the opening shot — about +8 min (estimate)" } }} />);
+    expect(screen.getByText(/animating the opening shot — about \+8 min \(estimate\)/u)).toBeDefined();
     expect(screen.getByText(/animate everything/u)).toBeDefined();
   });
 

@@ -37,7 +37,9 @@ export default defineStage<"video">({
       const seed = ctx.seed + b.index;
       return unit(`video-${pad(b.index)}`, {
         imagePath: image.get(b.index)!.imagePath,
-        prompt: motionPrompt(b.imagePrompt ?? b.text, seed),
+        // TODO(vision-caption): a supplied still has no imagePrompt, so the narration stands in
+        // for its description; a captioning step (qwen2.5-vl 7B, licence check pending) goes here.
+        prompt: motionPrompt(b.imagePrompt ?? b.text),
         durationMs: tts.get(b.index)!.durationMs + BREATH_MS,
         width, height,
       }, seed);
