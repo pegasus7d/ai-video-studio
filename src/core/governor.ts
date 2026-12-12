@@ -1,7 +1,8 @@
+import { totalmem } from "node:os";
 import type { ProviderMeta } from "@core/provider.ts";
 
 /**
- * The 16 GB constraint, encoded. One heavy model resident at a time — that is the single
+ * The memory constraint, encoded (sized from the machine). One heavy model resident at a time — that is the single
  * binding limit the whole repo is shaped around (AGENTS.md), and this is the only place
  * that enforces it rather than assuming it.
  *
@@ -9,7 +10,7 @@ import type { ProviderMeta } from "@core/provider.ts";
  * no fallback chains. Those are Phase 1 and belong here when they land.
  */
 export interface GovernorOptions {
-  /** Unified memory on the machine. */
+  /** Unified memory on the machine. Default: what this machine has (was a fixed 16). */
   readonly totalGB?: number;
   /** Held back for macOS, Bun, ffmpeg and Chromium headroom (docs/01-architecture.md). */
   readonly reserveGB?: number;
@@ -28,7 +29,8 @@ export class Governor {
   #heavyQueue: Promise<unknown> = Promise.resolve();
 
   constructor(opts: GovernorOptions = {}) {
-    this.#totalGB = opts.totalGB ?? 16;
+    // The machine's own memory: a fixed 16 capped a 32 GB Mac's models at 11 GB.
+    this.#totalGB = opts.totalGB ?? Math.round(totalmem() / 1024 ** 3);
     this.#reserveGB = opts.reserveGB ?? 5;
   }
 
