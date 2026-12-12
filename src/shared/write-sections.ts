@@ -8,10 +8,11 @@ import { groundedRevise } from "@shared/grounding.ts";
  * rather than a framework (ADR 0013, and 0016 does not change this shape — it
  * changes where the INSTRUCTION lives). Split out of the Ollama provider at the
  * 200-line budget, on the seam that was already there: that file knows how to
- * talk to Ollama, this one knows what a documentary script is made of.
+ * talk to Ollama, this one knows what a narrated script is made of.
  */
 export interface SectionsInput {
   readonly title: string;
+  readonly kind: string;
   readonly sections: ReadonlyArray<{ heading: string; covers: ReadonlyArray<string> }>;
   readonly words: number;
   readonly grounding: string;
@@ -25,13 +26,14 @@ export interface SectionsInput {
 }
 
 export async function writeSections(input: SectionsInput): Promise<string[]> {
-  const perSection = Math.max(60, Math.round(input.words / input.sections.length));
+  // No floor: `max(60, …)` asked a ten-second film for 120 words (`wordBudget`).
+  const perSection = Math.round(input.words / Math.max(1, input.sections.length));
   const parts: string[] = [];
 
   for (const [i, section] of input.sections.entries()) {
     input.report(`section ${i + 1}/${input.sections.length}: ${section.heading}`);
     let prose = await input.ask(sectionPrompt({
-      title: input.title, sections: input.sections, index: i,
+      title: input.title, kind: input.kind, sections: input.sections, index: i,
       written: parts, words: perSection, grounding: input.grounding + input.language,
     }), "section");
 

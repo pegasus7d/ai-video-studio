@@ -6,6 +6,7 @@ import { defineProvider } from "@core/provider.ts";
 import { GESTURES, Gesture } from "@core/timeline-character.ts";
 import { chat, evict, isUp, type JsonSchema } from "@shared/ollama.ts";
 import { splitIntoBeats } from "@stages/beats/split.ts";
+import { withoutNarrator } from "@shared/narrator-text.ts";
 import "@stages/beats/schema.ts";
 
 /**
@@ -26,12 +27,13 @@ const SHOT_DESIGNER = loadPack("agents", "shot-designer");
  * conditionals is code nothing tests; a prompt in a string literal is not
  * reviewable and is invisible to `artifactId`. This is the seam between them.
  */
-export const shotDesignerSystem = (avoidFaces: boolean, subject: string, gestures = false): string =>
+export const shotDesignerSystem = (avoidFaces: boolean, subject: string, gestures = false, era = ""): string =>
   compose(SHOT_DESIGNER.template, {
     run: {
       subject,
       facesRule: avoidFaces ? SHOT_DESIGNER.snippets["noFaces"] ?? "" : "",
       gestureRule: gestures ? SHOT_DESIGNER.snippets["gestures"] ?? "" : "",
+      periodRule: era.trim() === "" ? "" : (SHOT_DESIGNER.snippets["period"] ?? "").replace("{era}", era.trim()),
     },
     turn: { task: "" },
   }).system;
@@ -72,11 +74,11 @@ let loaded: string | undefined;
 
 export default defineProvider<"beats", {
   beats: number;
-  model: string; style: string; temperature: number; avoidFaces: boolean; gestures: boolean;
+  model: string; style: string; temperature: number; avoidFaces: boolean; gestures: boolean; era: string;
 }>({
   meta: {
     id: "ollama/qwen-beats", stage: "beats", backend: "ollama",
-    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.3.0", // 1.3.0: a gesture per line, when asked
+    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.4.0", // 1.4.0: generic wording, period rule only with an era, no narrator in imagePrompt; long beats split. 1.3.0: gestures
   },
   params: z.strictObject({
     model: z.string().default("qwen2.5:7b-instruct"),
@@ -108,6 +110,8 @@ export default defineProvider<"beats", {
     avoidFaces: z.boolean().default(true),
     /** A gesture name per line, for a film with a drawn narrator (plan 07 §4.3). Off: the call is byte-identical. */
     gestures: z.boolean().default(false),
+    /** The brief's period (`applyEra`); empty sends no period rule at all. */
+    era: z.string().default(""),
   }),
   /** The pack's hash: editing agents/shot-designer/ must invalidate its beats. */
   identity() {
@@ -153,7 +157,7 @@ export default defineProvider<"beats", {
           // the already-decided clause rather than a conditional in the template:
           // a template with logic is code that nothing tests, and this way the
           // rendered bytes are identical to what this provider always sent.
-          system: shotDesignerSystem(params.avoidFaces, ctx.request.topic, params.gestures),
+          system: shotDesignerSystem(params.avoidFaces, ctx.request.topic, params.gestures, params.era),
           prompt:
             `For each numbered line below, describe the single image shown while it is ` +
             `spoken. Return the line unchanged as "text" and the shot as "imagePrompt".\n\n` +
@@ -166,8 +170,10 @@ export default defineProvider<"beats", {
         // Pair by POSITION and keep our own sentence text: the model is asked to echo it
         // back, and a paraphrase there would desynchronise narration from captions.
         const beats = sentences.map((b, i) => {
-          const written = prompts[i]?.imagePrompt;
-          const visual = typeof written === "string" && written.trim() !== "" ? written.trim() : b.text;
+          const raw = prompts[i]?.imagePrompt;
+          // The narrator is drawn over the picture, never in it.
+          const written = typeof raw === "string" ? withoutNarrator(raw.trim()) : "";
+          const visual = written !== "" ? written : b.text;
           const gesture = params.gestures ? gestureOf(prompts[i]?.gesture) : undefined;
           return { index: b.index, text: b.text, imagePrompt: `${visual}. ${params.style}`, ...(gesture === undefined ? {} : { gesture }) };
         });

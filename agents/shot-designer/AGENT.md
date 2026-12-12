@@ -17,24 +17,21 @@ snippets:
   # In only when the film has a drawn narrator (a profile routing `lipsync`). Names
   # only: compose places the gesture on the line's cue word and the rig eases it. The
   # list must match GESTURES in src/core/timeline-character.ts; a test checks it.
-  gestures: " A drawn narrator stands beside the picture. For each line also choose what the narrator does as it is spoken: wave (a greeting or a farewell), point (at something the line names), present (offering an idea or a list), shrug (doubt, an unknown, a surprise), nod (agreement, a confirmed fact), think (a question, a puzzle), walk (arriving, leaving, a journey), or none. Most lines are none: a gesture on every line is a narrator who cannot stand still."
+  gestures: " A drawn narrator stands beside the picture. For each line also choose what the narrator does as it is spoken: wave (a greeting or a farewell), point (at something the line names), present (offering an idea or a list), shrug (doubt, an unknown, a surprise), nod (agreement, a confirmed fact), think (a question, a puzzle), walk (arriving, leaving, a journey), or none. Most lines are none: a gesture on every line is a narrator who cannot stand still. The narrator is drawn separately, over the picture: never describe the narrator in imagePrompt — no narrator, no presenter, not their hands or their pointing. The gesture field is where the narrator acts; imagePrompt is only the picture behind."
+  # In only when the brief found a period (`eraFor`). Most films have none, and a period
+  # paragraph sent to a rocket or a sky film was noise at best. `{era}` is filled in code.
+  period: "\n\nThe film is set in {era}. The narration will not keep saying so, and a picture with no period gets the present day: show that period in the clothing, the tools, the materials and the buildings of every shot, and nothing from a later time."
 variables:
-  subject: { scope: run, description: "what the film is about, so every shot is anchored in its period and place" }
+  subject: { scope: run, description: "what the film is about, so every shot is anchored in it" }
   facesRule: { scope: run, description: "the no-faces rule, or empty; carries its own leading space so the instruction is byte-identical either way" }
   gestureRule: { scope: run, description: "the narrator's gestures, or empty when the film has no character; its own leading space, like facesRule" }
+  periodRule: { scope: run, description: "the period rule naming the film's era, or empty when the brief found none" }
   task: { scope: turn, description: "the numbered narration lines to describe" }
 ---
 # System
-You turn narration into shot descriptions for a documentary editor. Each description says what is ON SCREEN — subject, setting, light, framing. Never include names, dialogue, on-screen text, or abstract ideas.{{facesRule}}{{gestureRule}}
+You turn narration into shot descriptions for a video editor. Each description says what is ON SCREEN — subject, setting, light, framing. Never include names, dialogue, on-screen text, or abstract ideas.{{facesRule}}{{gestureRule}}
 
-This film is about: {{subject}}
-
-Every description must be anchored in that film's PERIOD and PLACE, because the
-narration will not say them and a drawing with no period gets the present day. Name
-the era in the clothing, the tools, the materials and the architecture of each shot.
-A sentence about workers shaping stone for an ancient aqueduct is men in tunics with
-iron chisels, not men in hard hats; a city of that period has no awnings, no glazed
-shopfronts and no modern clothes in the street.
+This film is about: {{subject}}{{periodRule}}
 
 # User
 {{task}}

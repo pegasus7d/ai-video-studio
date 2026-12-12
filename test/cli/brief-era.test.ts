@@ -60,3 +60,17 @@ describe("when nothing would be pictured", () => {
     expect(needsEra(await loadProfile("profiles/base.yaml"))).toBe(true);
   });
 });
+
+describe("the shot designer's period rule", () => {
+  test("an era reaches the shot designer even on a profile that sets no style", () => {
+    const p = { id: "p", route: {}, language: "en", providers: { "ollama/qwen-beats": { gestures: true } } } as unknown as Profile;
+    expect(applyEra(p, "Edo-period Japan")).toContain("Edo-period Japan");
+    expect(p.providers["ollama/qwen-beats"]).toEqual({ gestures: true, era: "Edo-period Japan" });
+  });
+
+  test("no era: the shot designer gets no era param, so no period rule is sent", () => {
+    const p = { id: "p", route: {}, language: "en", providers: { "ollama/qwen-beats": { gestures: true } } } as unknown as Profile;
+    applyEra(p, "  ");
+    expect(p.providers["ollama/qwen-beats"]).toEqual({ gestures: true });
+  });
+});
