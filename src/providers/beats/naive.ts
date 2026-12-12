@@ -7,7 +7,7 @@ import "@stages/beats/schema.ts";
 export default defineProvider<"beats", { beats: number }>({
   meta: {
     id: "naive", stage: "beats", backend: "fixture",
-    ramGB: 0, heavy: false, costPerUnit: 0, quality: 0.4, version: "1.0.0",
+    ramGB: 0, heavy: false, costPerUnit: 0, quality: 0.4, version: "1.1.0", // 1.1.0: a beat too long for one shot is split in two
   },
   params: z.strictObject({
     /** How many beats to end up with; 0 means one a sentence. See split.ts. */

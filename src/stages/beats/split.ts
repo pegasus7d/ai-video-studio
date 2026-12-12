@@ -1,4 +1,5 @@
 import { splitSentences } from "@shared/sentences.ts";
+import { THRESHOLDS } from "@shared/film-check/rules.ts";
 
 /**
  * Sentences become beats, and a beat is one image.
@@ -29,7 +30,8 @@ export interface SplitOptions {
 }
 
 export function splitIntoBeats(input: string, opts: SplitOptions = {}): Beat[] {
-  return regroup(splitSentences(input), opts.beats ?? 0).map((text, index) => ({
+  const grouped = regroup(splitSentences(input), opts.beats ?? 0);
+  return grouped.flatMap((text, i) => fitShot(text, beatWordLimit(i === grouped.length - 1))).map((text, index) => ({
     // Zero-padded so unit ids sort lexicographically the way they run.
     id: `beat-${String(index).padStart(4, "0")}`,
     index,
@@ -59,4 +61,38 @@ function regroup(sentences: ReadonlyArray<string>, target: number): string[] {
     at += take;
   }
   return out;
+}
+
+/**
+ * How fast kokoro speaks, measured: 23 words in 9.5 s, 33 in 14.5 s, 24 in 10.6 s
+ * (run_mxk99ypo, run_mxkait9n). A beat is one image, so its words are its seconds.
+ */
+export const SPOKEN_WORDS_PER_SECOND = 2.3;
+/** The last shot also holds compose's 2 s tail. */
+const TAIL_MS = 2000;
+
+/** The most words one image may carry before the film check calls the shot overlong. */
+export function beatWordLimit(last: boolean): number {
+  const ms = THRESHOLDS.shots.maxShotMs - (last ? TAIL_MS : 0);
+  return Math.floor((ms / 1000) * SPOKEN_WORDS_PER_SECOND) - 1; // -1: the lead-in and the breath
+}
+
+/**
+ * A beat too long for one image becomes two, at the clause nearest its middle.
+ *
+ * One image a sentence held a 33-word sentence on screen 14.5 s (run_mxk99ypo shipped a
+ * P0 shot_overlong). The image count a person asked for is honoured by `regroup`; this
+ * only ever adds an image where the alternative is a shot the check fails. With no
+ * comma, semicolon or dash to cut at, the middle word: an image change mid-phrase is
+ * a smaller fault than a still held twice as long as a shot may be.
+ */
+function fitShot(text: string, limit: number): string[] {
+  const words = text.split(/\s+/u).filter((w) => w !== "");
+  if (words.length <= limit || words.length < 8) return [text];
+  const mid = words.length / 2;
+  // Cut AFTER word i; a clause end is a word ending in , ; : or a dash on its own.
+  const clauses = words.map((_, i) => i).filter((i) => i >= 3 && i < words.length - 4 && /[,;:]$|^[—–-]$/u.test(words[i]!));
+  const at = clauses.length === 0 ? Math.floor(mid) - 1
+    : clauses.reduce((a, b) => (Math.abs(b + 1 - mid) < Math.abs(a + 1 - mid) ? b : a));
+  return [...fitShot(words.slice(0, at + 1).join(" "), limit), ...fitShot(words.slice(at + 1).join(" "), limit)];
 }
