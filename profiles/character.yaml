@@ -10,7 +10,7 @@ route:
   tts:    [mlx/kokoro, mock/tts]
   stt:    [mlx/whisper-small, mock/stt]
   image:  [hybrid/photo-or-generate]
-  video:  [mlx/wan2.2-ti2v-5b, none]   # ADR 0027: image-to-video, `animate` picks the shots
+  video:  [sdcpp/wan2.2-ti2v-5b-q4, none]   # ADR 0027: image-to-video (GGUF via sd.cpp), `animate` picks the shots
   music: [ffmpeg/bed, none]
   lipsync: [envelope/rms]
   render: [browser/hyperframes]
