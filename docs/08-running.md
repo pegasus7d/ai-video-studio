@@ -87,29 +87,45 @@ its re-render makes that clip and reuses every other. The profiles that route
 `video: [sdcpp/wan2.2-ti2v-5b-q4, none]` are `hybrid`, `hybrid-fast`, `fast-animated`,
 `vertical`, `supplied`, `character` and `presenter`; `base` and the mocks do not.
 
-The model is Wan2.2-TI2V-5B as pre-quantized GGUF, run by stable-diffusion.cpp's `sd-cli`
-(ADR 0027, amended). Install once (pending its batch eval, docs/experiments.md `i2v`):
-
-1. Weights, ~8.5 GB, placed by hand (no `avs doctor --fetch`; it would pull every quant) in
-   `models/wan2.2-ti2v-5b-gguf/`, or wherever `AVS_WAN_GGUF_DIR` points:
-   - `Wan2.2-TI2V-5B-Q4_K_M.gguf` and `VAE/Wan2.2_VAE.safetensors` from
-     `QuantStack/Wan2.2-TI2V-5B-GGUF` (Apache-2.0, revision 57437632dd)
-   - `umt5/umt5-xxl-encoder-Q4_K_M.gguf` from `city96/umt5-xxl-encoder-gguf`
-     (Apache-2.0, revision b535255bee; the repo keeps it at its root)
-2. The binary, under the shared lock (needs `cmake` and Xcode's command-line tools):
+The model is Wan2.2-TI2V-5B as pre-quantized GGUF, run by stable-diffusion.cpp's `sd-cli`,
+with the tiny `taew2_2` encoder/decoder in place of the full Wan2.2 VAE (ADR 0027; settings
+ADR 0029). Install once, each under the shared lock:
 
 ```bash
-scripts/build-sdcpp.sh      # clone leejet/stable-diffusion.cpp at 571e42f, cmake -DSD_METAL=ON
+scripts/build-sdcpp.sh     # release master-1233-571e42f zip, sha256-checked (SDCPP_ZIP=<zip> for one already fetched)
+scripts/fetch-wan-gguf.sh  # ~7.1 GB, each file pinned by revision + sha256 (WAN_GGUF_FROM=<dir> to copy)
 ```
 
-   It lands at `vendor/stable-diffusion.cpp/build/bin/sd-cli`; elsewhere, set `AVS_SDCPP_BIN`.
-3. `avs doctor --profile hybrid-fast` says nothing about `video` once both are in place;
-   otherwise it names the missing binary or file.
+- The binary lands at `vendor/stable-diffusion.cpp/build/bin/sd-cli`; elsewhere, set
+  `AVS_SDCPP_BIN`. `build-sdcpp.sh --source` builds the same commit with Metal instead.
+- The weights land in `models/wan2.2-ti2v-5b-gguf/`, or wherever `AVS_WAN_GGUF_DIR` points:
+  `Wan2.2-TI2V-5B-Q4_K_M.gguf` (`QuantStack/Wan2.2-TI2V-5B-GGUF` 57437632dd, Apache-2.0),
+  `umt5/umt5-xxl-encoder-Q4_K_M.gguf` (`city96/umt5-xxl-encoder-gguf` b535255bee,
+  Apache-2.0) and `taew2_2.safetensors` (`madebyollin/taehv` 9055eee, MIT). The full
+  `VAE/Wan2.2_VAE.safetensors` is not read at runtime.
+- `avs doctor --profile hybrid-fast` names every missing binary or file on its
+  `video sdcpp/wan2.2-ti2v-5b-q4` line (a warning: the chain ends in `none`, so the film
+  ships with stills).
 
-Without them each animated beat keeps its still and camera move (`avs timeline` shows
-`video` "shipping without"). Knobs on `sdcpp/wan2.2-ti2v-5b-q4`: `frames` (4n+1, default
-121 = 5 s at 24 fps), `fps`, `steps` (unset: sd-cli's own), `cfgScale` (6), `flowShift` (3)
-and `extraArgs` (appended to `sd-cli`, e.g. `["--vae-tiling"]`). The earlier MLX path,
+What the provider runs, per animated shot (measured on this 32 GB M4: 442 s, 5.0 GB peak —
+about 3.7 min per second of clip, so `hero` adds ~8 min):
+
+```bash
+sd-cli -M vid_gen --diffusion-model <Wan Q4> --tae <taew2_2> --t5xxl <umt5> -i <still> \
+  -p "<picture description>. Everything in the picture stays in place. Slow, steady camera push-in. Same scene throughout, no new objects." \
+  -n "<Wan's own negative>" --sampling-method euler --steps 10 --flow-shift 3 --cfg-scale 6 \
+  --extra-sample-args "guidance_schedule=6x4+1x6" --cache-mode easycache --flash-attn auto \
+  -W 480 -H 832 --video-frames 49 --fps 24 --seed <run seed + beat>   # 832x480 for 16:9
+```
+
+The ~2 s clip is filled to the shot by ffmpeg (forward, back, then the still held) and
+compose scales it to the canvas. The prompt describes the picture and asks for nothing that
+happens: an event ("lifts off") makes the model invent a new scene. Without the install each
+animated beat keeps its still and camera move (`avs timeline` shows `video` "shipping
+without"). Knobs on `sdcpp/wan2.2-ti2v-5b-q4`, defaults as above: `frames` (4n+1), `fps`,
+`steps`, `cfgScale`, `flowShift`, `guidanceSchedule`, `cacheMode`, `flashAttn` and
+`extraArgs` (appended to `sd-cli`). Do not use docs' `--flash-attn off,diffusion=on`: 4x
+slower here. The earlier MLX path,
 `mlx/wan2.2-ti2v-5b` (34 GB download, then a 4-bit convert; `modelDir`, `frames`, `steps`,
 `guideScale`), is still registered and routed by no profile. An animated film needs the
 browser renderer, so those profiles
