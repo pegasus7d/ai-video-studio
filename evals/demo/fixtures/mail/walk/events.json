@@ -1,0 +1,65 @@
+{
+  "url": "file:///Users/debayan/Lab/avs-wt/s8-demo/evals/demo/fixtures/apps/mail.html",
+  "width": 1280,
+  "height": 720,
+  "steps": [
+    {
+      "index": 0,
+      "do": "click",
+      "target": "Compose",
+      "screen": "step-01.png",
+      "box": {
+        "x": 0.0125,
+        "y": 0.1,
+        "w": 0.13828125,
+        "h": 0.048611111111111105
+      },
+      "point": {
+        "x": 0.081640625,
+        "y": 0.12430555555555556
+      },
+      "label": "Compose",
+      "say": "Compose",
+      "tMs": 151
+    },
+    {
+      "index": 1,
+      "do": "click",
+      "target": "Starred",
+      "screen": "step-02.png",
+      "box": {
+        "x": 0.0125,
+        "y": 0.2125,
+        "w": 0.13828125,
+        "h": 0.045833333333333365
+      },
+      "point": {
+        "x": 0.081640625,
+        "y": 0.23541666666666666
+      },
+      "label": "Starred",
+      "say": "Starred",
+      "tMs": 399
+    },
+    {
+      "index": 2,
+      "do": "click",
+      "target": "Archive",
+      "screen": "step-03.png",
+      "box": {
+        "x": 0.1890625,
+        "y": 0.11180555555555556,
+        "w": 0.062292480468749994,
+        "h": 0.04861111111111112
+      },
+      "point": {
+        "x": 0.22020874023437498,
+        "y": 0.13611111111111113
+      },
+      "label": "Archive",
+      "say": "Archive",
+      "tMs": 654
+    }
+  ],
+  "after": "after.png"
+}
