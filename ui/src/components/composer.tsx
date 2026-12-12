@@ -10,6 +10,10 @@ export interface Attachment {
 
 const ICON = { image: ImageIcon, audio: Music, video: Film } as const;
 
+/** Where the server serves an upload's bytes; an image is shown, not just named. */
+export const uploadUrl = (threadId: string, name: string): string =>
+  `/api/threads/${threadId}/uploads/${encodeURIComponent(name)}/raw`;
+
 /** Sizes people read: 2.0 MB, not 2097152. */
 function size(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -25,8 +29,10 @@ function size(bytes: number): string {
  * typing, so anything else beside it would be a second way to do the same thing.
  */
 export function Composer({
-  onSubmit, busy, autoFocus, placeholder, attachments = [], onAttach, onDetach,
+  onSubmit, busy, autoFocus, placeholder, attachments = [], onAttach, onDetach, threadId,
 }: {
+  /** With it, an attached image shows as a thumbnail. */
+  threadId?: string | undefined;
   onSubmit: (text: string) => void;
   busy: boolean;
   autoFocus?: boolean;
@@ -77,7 +83,9 @@ export function Composer({
                 className="flex items-center gap-1.5 rounded-lg border border-border bg-muted/60
                            py-1 pl-2 pr-1 text-xs"
               >
-                <Icon className="h-3 w-3 shrink-0 text-muted-foreground" />
+                {a.kind === "image" && threadId !== undefined
+                  ? <img src={uploadUrl(threadId, a.name)} alt={a.name} className="h-10 w-10 shrink-0 rounded object-cover" />
+                  : <Icon className="h-3 w-3 shrink-0 text-muted-foreground" />}
                 <span className="max-w-[12rem] truncate">{a.name}</span>
                 <span className="text-muted-foreground">{size(a.bytes)}</span>
                 <button
