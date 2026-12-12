@@ -117,7 +117,7 @@ export function elementTweens(placed: ReadonlyArray<Placed>, canvas: Canvas): st
 }
 
 /** One caption line per group of words; the style decides how it arrives and what is lit. */
-export function captionTweens(lines: ReadonlyArray<CaptionLine>, style: CaptionTrack["style"], highlight = "#5b5fef"): string {
+export function captionTweens(lines: ReadonlyArray<CaptionLine>, style: CaptionTrack["style"], highlight = "#7c3aed"): string {
   return (style === "pill" ? pillTweens(lines, highlight) : "") + lines.map((line, i) => {
     const span = `#cue-${i} span`;
     let out = style === "blurIn"
