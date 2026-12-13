@@ -24,16 +24,20 @@ snippets:
   gestures: " A drawn narrator stands beside the picture. For each line also choose what the narrator does as it is spoken: wave (a greeting or a farewell), point (at something the line names), present (offering an idea or a list), shrug (doubt, an unknown, a surprise), nod (agreement, a confirmed fact), think (a question, a puzzle), walk (arriving, leaving, a journey), or none. Most lines are none: a gesture on every line is a narrator who cannot stand still. The narrator is drawn separately, over the picture: never describe the narrator in imagePrompt — no narrator, no presenter, not their hands or their pointing. The gesture field is where the narrator acts; imagePrompt is only the picture behind."
   # In only when the brief found a period (`eraFor`). Most films have none, and a period
   # paragraph sent to a rocket or a sky film was noise at best. `{era}` is filled in code.
+  # In only when the run's language is not English (ADR 0032). run_mxls02zu: with Hindi lines in
+  # front of it qwen wrote every picture prompt in Chinese; the image model reads English.
+  english: " The narration is not in English, but the image model reads only English: write every imagePrompt in English, whatever language the lines are in."
   period: "\n\nThe film is set in {era}. The narration will not keep saying so, and a picture with no period gets the present day: show that period in the clothing, the tools, the materials and the buildings of every shot, and nothing from a later time."
 variables:
   subject: { scope: run, description: "what the film is about, so every shot is anchored in it" }
   facesRule: { scope: run, description: "the no-faces rule, the no-people rule for an animal story, or empty; carries its own leading space so the instruction is byte-identical either way" }
   gestureRule: { scope: run, description: "the narrator's gestures, or empty when the film has no character; its own leading space, like facesRule" }
+  languageRule: { scope: run, description: "the write-in-English rule for a non-English narration, or empty for English; its own leading space, like facesRule" }
   periodRule: { scope: run, description: "the period rule naming the film's era, or empty when the brief found none" }
   task: { scope: turn, description: "the numbered narration lines to describe" }
 ---
 # System
-You turn narration into shot descriptions for a video editor. Each description says what is ON SCREEN — subject, setting, light, framing. Never include names, dialogue, on-screen text, or abstract ideas.{{facesRule}}{{gestureRule}}
+You turn narration into shot descriptions for a video editor. Each description says what is ON SCREEN — subject, setting, light, framing. Never include names, dialogue, on-screen text, or abstract ideas.{{facesRule}}{{gestureRule}}{{languageRule}}
 
 Each description is ONE photograph: one place, one moment, one camera position. Write it in this
 order: the main subject and what it is doing right now; where it is; the light; the framing
