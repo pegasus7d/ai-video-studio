@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import type { CaptionCue } from "@core/timeline.ts";
-import { FONTS_DIR, fontFile, type BrandKit } from "@shared/brand.ts";
+import { devanagariFile, FONTS_DIR, fontFile, type BrandKit } from "@shared/brand.ts";
 import { groupIntoLines } from "@shared/composition/caption-lines.ts";
 import { captionPx, type Zone } from "@shared/composition/caption-zone.ts";
 import { fontMetrics, textWidth, type FontMetrics } from "@shared/font-metrics.ts";
@@ -47,7 +47,18 @@ export interface PlacedGroup {
 }
 export interface PlacedCaptions { readonly metrics: FontMetrics; readonly groups: ReadonlyArray<PlacedGroup> }
 
-export const captionMetrics = (kit: BrandKit): FontMetrics => fontMetrics(join(FONTS_DIR, fontFile(kit.fonts.caption)));
+/** The Devanagari face at the caption's weight: what draws a Hindi word (ADR 0032). */
+export const devanagariMetrics = (kit: BrandKit): FontMetrics => fontMetrics(join(FONTS_DIR, devanagariFile(kit.fonts.caption.weight)));
+/**
+ * The caption face, measuring a character it lacks with the Devanagari face that will draw it.
+ * ponytail: a word's width is its advances summed; Devanagari conjuncts shape a little
+ * narrower, so a Hindi word's gap reads slightly wide. Shape with HarfBuzz if that shows.
+ */
+export const captionMetrics = (kit: BrandKit): FontMetrics => {
+  const latin = fontMetrics(join(FONTS_DIR, fontFile(kit.fonts.caption)));
+  const deva = devanagariMetrics(kit);
+  return { ...latin, advance: (ch) => (!latin.has(ch) && deva.has(ch) ? deva.advance(ch) : latin.advance(ch)) };
+};
 
 export function placeCaptions(
   cues: ReadonlyArray<CaptionCue>, canvas: { width: number; height: number }, zone: Zone, kit: BrandKit, preset: CaptionPreset,

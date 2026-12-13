@@ -36,6 +36,8 @@ const MIN_WORDS = 4;
 
 /** The reason a prompt is rejected, or undefined when it is one photograph. */
 export function checkImagePrompt(prompt: string, lineText: string): string | undefined {
+  // FLUX reads English. A Hindi line tempts qwen to describe it in Hindi (ADR 0032).
+  if (/(?=\p{L})\P{Script=Latin}/u.test(prompt)) return "not in English: describe the picture in English";
   const words = prompt.trim().split(/\s+/u).filter((w) => w !== "");
   if (words.length < MIN_WORDS) return `too short: under ${MIN_WORDS} words`;
   for (const [re, what] of TWO_PICTURES) if (re.test(prompt)) return `two pictures in one: ${what}`;

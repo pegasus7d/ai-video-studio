@@ -38,6 +38,22 @@ export const DEFAULT_BRAND = "neutral";
 /** The vendored file of one face: Fontsource's latin subset, named as Fontsource names it. */
 export const fontFile = (f: z.infer<typeof Face>): string => `${f.family.toLowerCase()}-latin-${f.weight}-normal.woff2`;
 
+/**
+ * The face for a Devanagari word, whatever the kit (ADR 0032). The kits' faces are latin
+ * subsets, so without it Chrome and libass each pick a system face — two different ones.
+ * Fontsource's devanagari subset of Noto Sans Devanagari 5.3.2 (OFL), three weights.
+ */
+export const DEVANAGARI = {
+  family: "Noto Sans Devanagari",
+  weights: [400, 700, 800],
+  range: "U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B09",
+} as const;
+/** Its file nearest a weight (the kit's 600 draws Devanagari at 700). */
+export const devanagariFile = (weight: number): string => {
+  const w = DEVANAGARI.weights.reduce((a, b) => (Math.abs(b - weight) < Math.abs(a - weight) ? b : a));
+  return `noto-sans-devanagari-devanagari-${w}-normal.woff2`;
+};
+
 export function loadBrand(id = DEFAULT_BRAND, root = BRANDS_DIR, fonts = FONTS_DIR): BrandKit {
   const path = join(root, `${id}.yaml`);
   if (!existsSync(path)) throw new Error(`no brand kit "${id}" (${path})`);
@@ -61,16 +77,17 @@ export const brandFaces = (kit: BrandKit) => [...new Map(Object.values(kit.fonts
  */
 export function brandHead(kit: BrandKit): string {
   const faces = brandFaces(kit);
-  const v = (role: keyof BrandKit["fonts"]) => `--brand-${role}-font: "${kit.fonts[role].family}", ui-sans-serif, sans-serif; --brand-${role}-weight: ${kit.fonts[role].weight};`;
+  const v = (role: keyof BrandKit["fonts"]) => `--brand-${role}-font: "${kit.fonts[role].family}", "${DEVANAGARI.family}", ui-sans-serif, sans-serif; --brand-${role}-weight: ${kit.fonts[role].weight};`;
   return `
     <style>
 ${faces.map((f) => `      @font-face { font-family: "${f.family}"; font-weight: ${f.weight}; font-style: normal; src: url("vendor/fonts/${fontFile(f)}") format("woff2"); }`).join("\n")}
+${DEVANAGARI.weights.map((w) => `      @font-face { font-family: "${DEVANAGARI.family}"; font-weight: ${w}; font-style: normal; src: url("vendor/fonts/${devanagariFile(w)}") format("woff2"); unicode-range: ${DEVANAGARI.range}; }`).join("\n")}
       :root { ${Object.entries(kit.colours).map(([k, c]) => `--brand-${k}: ${c};`).join(" ")}
               ${v("caption")} ${v("heading")} ${v("body")} }
     </style>
     <script>
       window.__brand = ${JSON.stringify({ name: kit.name }).replace(/</gu, "\\u003c")};
-      (window.__loading = window.__loading || []).push(Promise.all([${faces.map((f) => `document.fonts.load('${f.weight} 1em "${f.family}"')`).join(", ")}]));
+      (window.__loading = window.__loading || []).push(Promise.all([${[...faces.map((f) => `document.fonts.load('${f.weight} 1em "${f.family}"')`), ...DEVANAGARI.weights.map((w) => `document.fonts.load('${w} 1em "${DEVANAGARI.family}"', "\\u0915")`)].join(", ")}]));
     </script>`;
 }
 

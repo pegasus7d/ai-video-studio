@@ -51,7 +51,8 @@ export default defineProvider<"render", {
     // overlays, transitions, caption styles, trimmed audio (ADR 0017); a v1 is the same page. 1.2.0: captions are lines with the spoken word lit, and seams blur-swap
     // instead of cutting. 1.1.0: the composition's transform order, caption
     // timing and visibility were all wrong — the HTML had never been rendered.
-    version: "2.9.0",
+    // 2.10.0: every stack falls back to the vendored Noto Sans Devanagari for Devanagari (ADR 0032).
+    version: "2.10.0",
   },
   params: z.strictObject({
     crf: z.number().int().min(0).max(51).default(23),

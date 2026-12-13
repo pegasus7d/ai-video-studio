@@ -115,7 +115,7 @@ export function joinFragments(cues: ReadonlyArray<CaptionCue>): CaptionCue[] {
 }
 
 /** A word that ends a sentence ends a line, pause or no pause. */
-const TERMINAL = /[.!?](["')\]]*)$/u;
+const TERMINAL = /[.!?।॥](["')\]]*)$/u;
 
 export function groupIntoLines(
   cues: ReadonlyArray<CaptionCue>, opts: LineOptions,

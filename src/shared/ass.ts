@@ -1,4 +1,5 @@
 import type { CaptionCue } from "@core/timeline.ts";
+import { DEVANAGARI } from "@shared/brand.ts";
 
 /**
  * Advanced SubStation Alpha. ffmpeg burns this in directly, which is why the long-form
@@ -102,12 +103,12 @@ export function buildAss(
         // \k<centis> before each word: libass lights it for that long, so the
         // highlight tracks the voice Whisper already timed.
         const text = line.words
-          .map((w) => `{\\k${centis(w.endMs - w.startMs)}}${escapeAss(w.text)}`)
+          .map((w) => `{\\k${centis(w.endMs - w.startMs)}}${inFace(escapeAss(w.text))}`)
           .join(" ");
         return `Dialogue: 0,${assTime(line.startMs)},${assTime(line.endMs)},Narration,,0,0,0,,${text}`;
       })
     : cues.map(
-        (c) => `Dialogue: 0,${assTime(c.startMs)},${assTime(c.endMs)},Narration,,0,0,0,,${escapeAss(c.text)}`,
+        (c) => `Dialogue: 0,${assTime(c.startMs)},${assTime(c.endMs)},Narration,,0,0,0,,${inFace(escapeAss(c.text))}`,
       );
 
   return [...header, ...events, ""].join("\n");
@@ -123,6 +124,10 @@ export function assTime(ms: number): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${h}:${pad(m)}:${pad(s)}.${pad(cs)}`;
 }
+
+/** Devanagari runs drawn in Noto (ADR 0032); libass would otherwise pick a system face. */
+const inFace = (text: string): string =>
+  text.replace(/\p{Script=Devanagari}+(?:\s+\p{Script=Devanagari}+)*/gu, (run) => `{\\fn${DEVANAGARI.family}}${run}{\\fn}`);
 
 export function escapeAss(text: string): string {
   // Newlines become hard breaks; braces would otherwise open an override block.

@@ -17,7 +17,8 @@ const FILLERS = new Set(["um", "umm", "uh", "uhh", "uhm", "er", "erm", "ah", "ah
 const SILENCE_MS = 700;
 const PAD_MS = 150;
 
-const norm = (w: string): string => w.toLowerCase().replace(/[^\p{L}\p{N}']/gu, "");
+// \p{M}: a Hindi vowel sign is part of its word ("हिला" is not "हल").
+const norm = (w: string): string => w.toLowerCase().replace(/[^\p{L}\p{M}\p{N}']/gu, "");
 
 export type Ranges = { ok: true; ranges: Range[] } | { ok: false; code: "inside-word" | "no-such-words"; message: string };
 
