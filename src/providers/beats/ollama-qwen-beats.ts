@@ -7,7 +7,7 @@ import { GESTURES, Gesture } from "@core/timeline-character.ts";
 import { chat, evict, isUp, type JsonSchema } from "@shared/ollama.ts";
 import { splitIntoBeats } from "@stages/beats/split.ts";
 import { withoutNarrator } from "@shared/narrator-text.ts";
-import { alignPrompts } from "@shared/image-prompt-check.ts";
+import { alignPrompts, animalStory } from "@shared/image-prompt-check.ts";
 import "@stages/beats/schema.ts";
 
 /**
@@ -23,11 +23,11 @@ const SHOT_DESIGNER = loadPack("agents", "shot-designer");
  * conditionals is code nothing tests; a prompt in a string literal is not
  * reviewable and is invisible to `artifactId`. This is the seam between them.
  */
-export const shotDesignerSystem = (avoidFaces: boolean, subject: string, gestures = false, era = ""): string =>
+export const shotDesignerSystem = (avoidFaces: boolean, subject: string, gestures = false, era = "", animals = false): string =>
   compose(SHOT_DESIGNER.template, {
     run: {
       subject,
-      facesRule: avoidFaces ? SHOT_DESIGNER.snippets["noFaces"] ?? "" : "",
+      facesRule: animals ? SHOT_DESIGNER.snippets["noPeople"] ?? "" : avoidFaces ? SHOT_DESIGNER.snippets["noFaces"] ?? "" : "",
       gestureRule: gestures ? SHOT_DESIGNER.snippets["gestures"] ?? "" : "",
       periodRule: era.trim() === "" ? "" : (SHOT_DESIGNER.snippets["period"] ?? "").replace("{era}", era.trim()),
     },
@@ -84,7 +84,7 @@ export default defineProvider<"beats", {
 }>({
   meta: {
     id: "ollama/qwen-beats", stage: "beats", backend: "ollama",
-    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.8.0", // 1.8.0: an image prompt not in English is asked again; the danda ends a line (ADR 0032). 1.7.0: count check + per-line repair, one-photograph check, never the narration as a picture. 1.6.0: records the appended style. 1.5.0: never ask a picture for labels. 1.4.0: generic wording, period rule only with an era, no narrator in imagePrompt; long beats split. 1.3.0: gestures
+    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.9.0", // 1.9.0: an animal story gets no people — the rule, ", no people" on every prompt, a person in a reply asked again. 1.8.0: an image prompt not in English is asked again; the danda ends a line (ADR 0032). 1.7.0: count check + per-line repair, one-photograph check, never the narration as a picture. 1.6.0: records the appended style. 1.5.0: never ask a picture for labels. 1.4.0: generic wording, period rule only with an era, no narrator in imagePrompt; long beats split. 1.3.0: gestures
   },
   params: z.strictObject({
     model: z.string().default("qwen2.5:7b-instruct"),
@@ -148,18 +148,17 @@ export default defineProvider<"beats", {
           continue;
         }
 
-        ctx.report(unit.unitId, `writing image prompts for ${sentences.length} beats`);
+        const animals = animalStory(ctx.request.topic);
+        const system = shotDesignerSystem(params.avoidFaces, ctx.request.topic, params.gestures, params.era, animals);
+        ctx.report(unit.unitId, `writing image prompts for ${sentences.length} beats${animals ? " (an animal story: no people)" : ""}`);
         const numbered = sentences.map((b, i) => `${i + 1}. ${b.text}`).join("\n");
         const raw = await chat({
-          model: params.model,
-          temperature: params.temperature,
-          signal: ctx.signal,
-          schema: beatsSchema(params.gestures),
-          purpose: "beats",
+          model: params.model, temperature: params.temperature, signal: ctx.signal,
+          schema: beatsSchema(params.gestures), purpose: "beats",
           onCall: (call) => ctx.recordLlm({ unitId: unit.unitId, ...call }),
           // The instruction lives in agents/shot-designer/AGENT.md; `facesRule` is the
           // already-decided clause, because a template with logic is code nothing tests.
-          system: shotDesignerSystem(params.avoidFaces, ctx.request.topic, params.gestures, params.era),
+          system,
           prompt:
             `For each numbered line below, describe the single image shown while it is ` +
             `spoken. Return the line unchanged as "text" and the shot as "imagePrompt".\n\n${numbered}`,
@@ -174,11 +173,11 @@ export default defineProvider<"beats", {
           model: params.model, temperature: params.temperature, signal: ctx.signal,
           schema: lineSchema(params.gestures, false), purpose: "beats:repair",
           onCall: (call) => ctx.recordLlm({ unitId: unit.unitId, ...call }),
-          system: shotDesignerSystem(params.avoidFaces, ctx.request.topic, params.gestures, params.era),
+          system,
           prompt: `The whole narration, for context:\n${numbered}\n\n` +
             (reason === undefined ? "" : `The last description was rejected: ${reason}.\n`) +
             `Describe the picture for line ${i + 1}: "${sentences[i]?.text ?? ""}"`,
-        })));
+        })), { animals });
 
         const beats = sentences.map((b, i) => {
           const { item, repaired } = aligned[i] ?? { item: undefined };
@@ -186,7 +185,7 @@ export default defineProvider<"beats", {
           const visual = item?.imagePrompt ?? `a single photograph of ${ctx.request.topic}`;
           const gesture = params.gestures ? gestureOf(item?.gesture) : undefined;
           return {
-            index: b.index, text: b.text, imagePrompt: `${visual}. ${params.style}`, style: params.style,
+            index: b.index, text: b.text, imagePrompt: `${visual}${animals ? ", no people" : ""}. ${params.style}`, style: params.style,
             ...(gesture === undefined ? {} : { gesture }), ...(item === undefined ? { fallback: true as const } : {}),
           };
         });

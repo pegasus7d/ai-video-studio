@@ -21,3 +21,29 @@ Consequence:
 - `fixture` 1.1.0, `mlx/kokoro` 1.1.0, `ollama/qwen-beats` 1.8.0, `ffmpeg/kenburns` 1.8.0, `browser/hyperframes` 2.10.0. English output is byte-identical; only the hashes move.
 - Not done, by design or for later: Hindi filler words for `cut_words` (the table is English); `looksTransliterated` (`captions.ts`) is not on the run path and still only knows English; a Hindi word's width is its advances summed, so conjunct-heavy words get slightly wide gaps — shape with HarfBuzz if that shows.
 - A whole message in Hindi ("हिंदी में रील बनाओ") is not routed: the generate patterns are English sentences with a Hindi narration inside.
+
+## Addendum 2026-12-13 — the Hindi voice is Maya 2 Native, Ritvik (owner's choice)
+
+Owner brief addendum in `~/Lab/refs/briefs/build-hindi.md`; research `~/Lab/refs/research/hindi-voice.md`;
+A/B `~/Lab/refs/evidence/hindi-voice/` (same 9 lines, whisper-large-v3-turbo round trip): Kokoro `hf_alpha`
+CER 3.2 %, Maya 2 Ishwari 17.7 % (dropped its last line), **Maya 2 Ritvik 0.0 %** at ~11.8 s per 10 s of audio.
+
+Decision:
+- `mlx/maya2` (Maya 2 Native, Apache-2.0; voice a param, default `Ritvik`; `languages: [hi]`) is first in every
+  profile that routed `mlx/kokoro` first. A run in any other language is passed on to Kokoro, unspoken, with one
+  note for the stage (the pipeline now notes a pass-on once per reason, not once per unit): English is byte-identical.
+- Lines go three to a call, the danda kept; a last group under 6 words joins the one before (short prompts are
+  Maya's weak spot). The sidecar returns what whisper-large-v3-turbo heard — with no prompt, so a dropped line is
+  heard as dropped. A group heard under 85 % of its letters is asked once more with another seed (a second spawn:
+  rare, and it costs a model load); the better take is kept and a still-short one is noted.
+- The group's audio is cut into one clip per shot at the widest pause within two words of each line's share of the
+  letters. The stt stage then times captions on each clip as before.
+- Mimi codec (`kyutai/moshiko-pytorch-bf16`) is CC-BY-4.0: credited in `sidecars/NOTICE.md`.
+- Animal stories get no people (run_mxloujc0 drew a man and a human face among the ants): a topic naming an animal
+  and no person swaps the no-faces rule for a no-people rule, ends every image prompt with ", no people", and asks
+  again for a description naming a person, hand or face. `ollama/qwen-beats` 1.9.0.
+
+Consequence:
+- ~12x Kokoro's synthesis time and a 5 GB model (+0.7 GB codec, +1.6 GB whisper turbo; ramGB 7.5, heavy).
+- `avs doctor` checks the three repos for every profile that routes Maya first, Hindi or not.
+- Changing one line re-speaks only that line's shot, alone, not its old group: a lone short line is less stable.
