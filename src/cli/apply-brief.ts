@@ -1,4 +1,6 @@
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { hasDevanagari } from "@shared/narration.ts";
 import type { Profile } from "@core/config/profile.schema.ts";
 import { attachedImages, withFixtureImages } from "@cli/fixture-assets.ts";
 
@@ -64,4 +66,22 @@ export function applyBrief(profile: Profile, brief: Brief): string[] {
   }
 
   return notes;
+}
+
+/**
+ * The owner's own narration (ADR 0032): `narration.txt` in the fixture is the script,
+ * read verbatim by the fixture provider, so qwen — which writes poor Hindi — writes
+ * none of it. The beats stage is untouched: qwen still writes the English pictures.
+ * The language: `--language` if given, else Hindi when the narration is Devanagari.
+ */
+export function applyNarration(profile: Profile, fixtureDir: string, language?: string): string[] {
+  if (language !== undefined && !/^[a-z]{2}$/u.test(language)) throw new Error(`--language ${language}: an ISO 639-1 code, e.g. hi`);
+  const path = join(fixtureDir, "narration.txt");
+  const narration = existsSync(path) ? readFileSync(path, "utf8").trim() : "";
+  const lang = language ?? (hasDevanagari(narration) ? "hi" : undefined);
+  if (lang !== undefined) profile.language = lang;
+  if (narration === "") return [];
+  profile.route["script"] = ["fixture"];
+  profile.providers["fixture"] = { ...profile.providers["fixture"], fixtureDir, file: "narration.txt" };
+  return [`the owner's narration, word for word: ${narration.split("\n").length} lines${lang === undefined ? "" : `, language ${lang}`}`];
 }

@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { narrationLines } from "@shared/narration.ts";
 
 /**
  * A typed topic, written as a fixture directory.
@@ -19,6 +20,8 @@ export interface FixtureRequest {
   readonly topic: string;
   /** Reference material. Without it a local model invents history confidently. */
   readonly sources?: string;
+  /** The person's own narration, kept one sentence per line; the script stage reads it verbatim. */
+  readonly narration?: string;
 }
 
 export async function writeFixture(dir: string, req: FixtureRequest): Promise<void> {
@@ -49,4 +52,6 @@ export function writeFixtureSync(dir: string, req: FixtureRequest): void {
   writeFileSync(join(dir, "topic.txt"), topic);
   const sources = req.sources?.trim() ?? "";
   if (sources !== "") writeFileSync(join(dir, "sources.md"), sources);
+  const narration = narrationLines(req.narration ?? "");
+  if (narration !== "") writeFileSync(join(dir, "narration.txt"), `${narration}\n`);
 }

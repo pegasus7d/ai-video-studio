@@ -34,4 +34,19 @@ describe("a renderer passing a film it cannot draw", () => {
     const notes = events.flatMap((e) => (e.kind === "stage:note" && e.stage === "render" ? [e.message] : []));
     expect(notes.some((n) => n.includes("ffmpeg/kenburns") && n.includes("blocks"))).toBe(true);
   });
+
+  test("a voice that speaks another language passes every line on with ONE note, not one a line", async () => {
+    const mock = await loadProfile("profiles/mock.yaml");
+    const profile = { ...mock, route: { ...mock.route, tts: ["mlx/maya2", "mock/tts"] } };
+    const events: RunEvent[] = [];
+    const result = await runPipeline({
+      db: createDb(join(dir, "t.db")), profile, format: await loadFormat("formats/demo.yaml"),
+      projectId: "p2", runId: "run_declined_tts", workDir: join(dir, "w2"), artifactsDir: join(dir, "art2"),
+      seed: 0, topic: "t", targetMinutes: 1, onEvent: (e) => events.push(e),
+    });
+    expect(result.failed).toEqual([]);
+    expect((result.artifacts.get("tts")?.length ?? 0)).toBeGreaterThan(1);
+    const notes = events.flatMap((e) => (e.kind === "stage:note" && e.stage === "tts" && e.message.includes("mlx/maya2") ? [e.message] : []));
+    expect(notes.length).toBe(1);
+  });
 });

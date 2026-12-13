@@ -30,6 +30,7 @@ export type ChatMessage =
   | {
       kind: "generate"; topic: string; animated: boolean;
       minutes?: number; images?: number; format: Shape | "ask"; animate?: AnimateLevel;
+      language?: string; narration?: string;
     }
   | { kind: "reshape"; runId: string; format: Shape }
   | { kind: "staged"; ops: EditOp[]; described: string[] }
@@ -64,6 +65,8 @@ export function replyTo(input: string, ctx: ChatContext): ChatMessage {
             ...(intent.minutes === undefined ? {} : { minutes: intent.minutes }),
             ...(intent.images === undefined ? {} : { images: intent.images }),
             ...(intent.animate === undefined ? {} : { animate: intent.animate }),
+            ...(intent.language === undefined ? {} : { language: intent.language }),
+            ...(intent.narration === undefined ? {} : { narration: intent.narration }),
           };
 
     case "edit": {

@@ -1,3 +1,5 @@
+import { splitSentences } from "@shared/sentences.ts";
+
 /**
  * Kokoro voice selection by language.
  *
@@ -35,6 +37,24 @@ export function voiceFor(language: string, explicit: string): string {
   return BY_LANGUAGE[language] ?? DEFAULT_VOICE;
 }
 
+/**
+ * Kokoro's G2P language for a voice: the name's first letter ("hf_alpha" is Hindi). Without
+ * it the sidecar defaulted to "a", and a Hindi voice read Devanagari by English rules.
+ */
+export function langCodeFor(voice: string): string {
+  const code = voice[0] ?? "";
+  return "abefhijpz".includes(code) && code !== "" ? code : "a";
+}
+
+/**
+ * The text as Kokoro's G2P should get it. espeak truncates long non-English text
+ * unless it is split on "\n", so those go one sentence per line; English is sent
+ * exactly as it always was.
+ */
+export function ttsText(text: string, langCode: string): string {
+  return langCode === "a" || langCode === "b" ? text : splitSentences(text).join("\n");
+}
+
 /** The languages this pipeline can actually speak, for a UI or `avs doctor`. */
 export function spokenLanguages(): string[] {
   return Object.keys(BY_LANGUAGE);
@@ -52,6 +72,10 @@ const NAMES: Record<string, string> = {
   bn: "Bengali", ta: "Tamil", te: "Telugu", mr: "Marathi", ur: "Urdu",
   ar: "Arabic", ru: "Russian", ko: "Korean", nl: "Dutch", pl: "Polish",
 };
+
+/** The ISO 639-1 code for a language's English name ("hindi" → "hi"), if it is one we know. */
+export const languageNamed = (word: string): string | undefined =>
+  Object.entries(NAMES).find(([, name]) => name.toLowerCase() === word.toLowerCase())?.[0];
 
 /**
  * A warning when the run's language has no voice, or the empty string when it does.

@@ -1,4 +1,7 @@
-"""Kokoro TTS on MLX. Jobs: {unitId, text, outPath, voice?, speed?}."""
+"""Kokoro TTS on MLX. Jobs: {unitId, text, outPath, voice?, speed?, langCode?}.
+
+langCode is the voice name's first letter ("h" Hindi); without it a Hindi voice reads
+Devanagari by English rules."""
 from __future__ import annotations
 
 import os

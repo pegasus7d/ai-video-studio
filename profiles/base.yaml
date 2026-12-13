@@ -7,7 +7,7 @@ id: base
 route:
   script: [fixture]
   beats:  [naive]
-  tts:    [mlx/kokoro, mock/tts]
+  tts:    [mlx/maya2, mlx/kokoro, mock/tts]
   stt:    [mlx/whisper-small, mock/stt]
   image:  [mlx/flux2-klein]
   video:  [none]            # ADR 0014 — none is a legal terminal

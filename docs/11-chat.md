@@ -138,6 +138,14 @@ there are more. Only a count above what was attached generates: five attached an
 so does the image stage's note. "using these images", "with the photos I uploaded" and
 the like are dropped from the topic.
 
+**Your own narration, in any language (ADR 0032).** Put it after the topic, quoted after
+`narration`, `script` or `voice-over` — `make a hindi reel about tiny ants with this
+narration: "एक चींटी पहाड़ नहीं हिला सकती। …"` — or, in Devanagari, simply after a colon.
+It is spoken word for word, one sentence a shot; no script is written and qwen only writes
+the English picture prompts. "hindi" or "हिंदी" before the topic makes the run Hindi, and
+so does a Devanagari narration on its own: Kokoro speaks it with `hf_alpha` by Hindi
+rules, whisper times it, and the captions show your words in Noto Sans Devanagari.
+
 ---
 
 ## What it refuses, and why that is the feature

@@ -47,6 +47,10 @@ export interface SpawnOptions {
   attachments?: ReadonlyArray<string>;
   /** The animate level the person said (ADR 0027); absent means the profile's. */
   animate?: AnimateLevel;
+  /** ISO 639-1, passed as `--language`; absent means the profile's (ADR 0032). */
+  language?: string;
+  /** The person's own narration, written into the fixture as `narration.txt`. */
+  narration?: string;
 }
 
 /** The child's argv: pure, so a test can read it without starting a render. */
@@ -59,6 +63,7 @@ export function argvForRun(opts: SpawnOptions, fixtureDir: string): string[] {
     "--minutes", String(opts.minutes),
     ...(opts.images === undefined ? [] : ["--images", String(opts.images)]),
     ...(opts.animate === undefined ? [] : ["--animate", opts.animate]),
+    ...(opts.language === undefined ? [] : ["--language", opts.language]),
     "--run-id", opts.runId,
   ];
 }
@@ -75,6 +80,7 @@ export function spawnRun(opts: SpawnOptions): void {
     writeFixtureSync(fixtureDir, {
       topic: opts.topic,
       ...(opts.sources === undefined ? {} : { sources: opts.sources }),
+      ...(opts.narration === undefined ? {} : { narration: opts.narration }),
     });
     // Attached faces, music and clips travel with the run. The CLI then points the
     // image providers at this directory, so an uploaded face beats the profile's

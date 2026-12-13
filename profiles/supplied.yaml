@@ -3,7 +3,7 @@ id: supplied
 route:
   script: [ollama/qwen, fixture]
   beats:  [ollama/qwen-beats, naive]
-  tts:    [mlx/kokoro, mock/tts]
+  tts:    [mlx/maya2, mlx/kokoro, mock/tts]
   stt:    [mlx/whisper-small, mock/stt]
   image:  [local/folder]
   video:  [sdcpp/wan2.2-ti2v-5b-q4, none]   # ADR 0027: image-to-video (GGUF via sd.cpp), `animate` picks the shots

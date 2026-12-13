@@ -5,7 +5,7 @@ id: voiced
 route:
   script: [fixture]
   beats:  [naive]
-  tts:    [mlx/kokoro]
+  tts:    [mlx/maya2, mlx/kokoro]
   stt:    [mlx/whisper-small]
   image:  [mock/image]
   video:  [none]

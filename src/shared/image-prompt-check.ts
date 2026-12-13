@@ -34,8 +34,21 @@ const DIAGRAM = /\b(?:cross[- ]section|cutaway|diagram|infographic)s?\b/iu;
 /** The fewest words a description of a picture can have and still say subject and place. */
 const MIN_WORDS = 4;
 
+/**
+ * An animal story has no people in it (owner, ADR 0032 addendum): run_mxloujc0, about ants,
+ * drew a man at the boulder and a human face for "face partially hidden". A topic naming an
+ * animal and no person is one; a person named in its picture is asked again.
+ */
+const ANIMAL = /\b(?:ants?|bees?|wasps?|beetles?|insects?|butterfl(?:y|ies)|spiders?|birds?|eagles?|owls?|crows?|penguins?|fish|sharks?|whales?|dolphins?|octop(?:us|i)|turtles?|frogs?|snakes?|lizards?|crocodiles?|cats?|dogs?|wolf|wolves|foxes|fox|bears?|lions?|tigers?|leopards?|elephants?|giraffes?|zebras?|horses?|deer|rabbits?|mice|mouse|squirrels?|monkeys?|apes?|gorillas?|animals?|wildlife|creatures?)\b/iu;
+const PERSON = /\b(?:man|men|woman|women|person|people|persons|human|humans|boy|boys|girl|girls|child|children|kid|kids|farmer|worker|workers|hunter|someone|hands?|faces?|fingers?)\b/iu;
+export const animalStory = (topic: string): boolean => ANIMAL.test(topic) && !PERSON.test(topic);
+
 /** The reason a prompt is rejected, or undefined when it is one photograph. */
-export function checkImagePrompt(prompt: string, lineText: string): string | undefined {
+export function checkImagePrompt(prompt: string, lineText: string, opts: { animals?: boolean } = {}): string | undefined {
+  const person = opts.animals === true ? PERSON.exec(prompt) : null;
+  if (person !== null) return `a person in an animal story ("${person[0]}"): show only the animals, no people`;
+  // FLUX reads English. A Hindi line tempts qwen to describe it in Hindi (ADR 0032).
+  if (/(?=\p{L})\P{Script=Latin}/u.test(prompt)) return "not in English: describe the picture in English";
   const words = prompt.trim().split(/\s+/u).filter((w) => w !== "");
   if (words.length < MIN_WORDS) return `too short: under ${MIN_WORDS} words`;
   for (const [re, what] of TWO_PICTURES) if (re.test(prompt)) return `two pictures in one: ${what}`;
@@ -66,17 +79,18 @@ export async function alignPrompts<T extends { readonly imagePrompt: string }>(
   lines: ReadonlyArray<string>,
   reply: ReadonlyArray<T | undefined>,
   ask: (index: number, reason?: string) => Promise<T | undefined>,
+  opts: { animals?: boolean } = {},
 ): Promise<Array<AlignedPrompt<T>>> {
   const fromReply = reply.length === lines.length;
   const out: Array<AlignedPrompt<T>> = [];
   for (const [i, line] of lines.entries()) {
     let item = fromReply ? reply[i] : await ask(i);
     let repaired = fromReply ? undefined : `the reply had ${reply.length} descriptions for ${lines.length} lines`;
-    const why = item === undefined ? "no description" : checkImagePrompt(item.imagePrompt, line);
+    const why = item === undefined ? "no description" : checkImagePrompt(item.imagePrompt, line, opts);
     if (why !== undefined) {
       item = await ask(i, why);
       repaired = why;
-      if (item !== undefined && checkImagePrompt(item.imagePrompt, line) !== undefined) item = undefined;
+      if (item !== undefined && checkImagePrompt(item.imagePrompt, line, opts) !== undefined) item = undefined;
     }
     out.push({ item, ...(repaired === undefined ? {} : { repaired }) });
   }

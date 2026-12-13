@@ -1,5 +1,5 @@
 import { access } from "node:fs/promises";
-import { voiceFor, voiceWarning } from "@shared/voices.ts";
+import { langCodeFor, ttsText, voiceFor, voiceWarning } from "@shared/voices.ts";
 import { resolve } from "node:path";
 import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
@@ -19,7 +19,9 @@ export default defineProvider<"tts", { voice: string; speed: number; model: stri
     id: "mlx/kokoro", stage: "tts", backend: "mlx",
     // 82M params at fp16 plus activations. Small enough to sit alongside light work,
     // which is why heavy is false — the Governor only serialises the big models.
-    ramGB: 0.6, heavy: false, costPerUnit: 0, quality: 0.75, version: "1.0.0",
+    // 1.1.0: sends the voice's langCode (a Hindi voice read Devanagari by English rules)
+    // and non-English text one sentence per line, which espeak would otherwise truncate.
+    ramGB: 0.6, heavy: false, costPerUnit: 0, quality: 0.75, version: "1.1.0",
   },
   params: z.strictObject({
     /** Empty means "pick one that speaks the run's language" — see shared/voices.ts. */
@@ -43,20 +45,20 @@ export default defineProvider<"tts", { voice: string; speed: number; model: stri
     // Say it before forty minutes of narration in the wrong accent, not after.
 
     const warning = voiceWarning(ctx.request.language, params.voice);
-
     if (warning !== "") ctx.report("-", warning);
 
-
+    const voice = voiceFor(ctx.request.language, params.voice);
+    const langCode = langCodeFor(voice);
     const jobs = units.map((unit) => ({
       unitId: unit.unitId,
-      text: unit.input.text,
+      text: ttsText(unit.input.text, langCode),
       outPath: ctx.artifactPath("tts", unit.unitId, unit.inputHash, "wav"),
-      voice: voiceFor(ctx.request.language, params.voice),
+      voice, langCode,
       speed: params.speed,
     }));
 
     const events = streamJsonl(PYTHON, ["-I", SCRIPT], jobs, {
-      env: { AVS_TTS_MODEL: params.model, AVS_TTS_VOICE: voiceFor(ctx.request.language, params.voice) },
+      env: { AVS_TTS_MODEL: params.model, AVS_TTS_VOICE: voice },
       signal: ctx.signal,
       onLog: (line) => ctx.report("tts", line),
     });

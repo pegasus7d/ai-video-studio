@@ -3,6 +3,7 @@ import { reshapeIn, SHAPE_TRAILING, shapeIn, type Shape } from "@shared/shape-in
 import type { NarratedOp as EditOp } from "@core/edits.ts";
 import type { AnimateLevel } from "@core/config/profile.schema.ts";
 import { animateIn, levelIn, withoutAnimateClause, type AnimateWords } from "@shared/animate-intent.ts";
+import { hasDevanagari, languageIn, narrationIn } from "@shared/narration.ts";
 
 /**
  * One text box, many jobs: generate a video, edit a shot, show something, explain
@@ -36,6 +37,8 @@ export type Intent =
       format: Shape | "ask";
       /** The animate level the words set (ADR 0027); unset means the profile's. */
       animate?: AnimateLevel;
+      /** ISO 639-1 from "a hindi reel" or a Devanagari narration, and the owner's narration (ADR 0032). */
+      language?: string; narration?: string;
     }
   | { kind: "reshape"; format: Shape }
   | { kind: "edit"; op: EditOp }
@@ -51,20 +54,12 @@ export type Intent =
 
 /** `make a video about X`, `/run X`. The topic is what follows, never the whole line. */
 const GENERATE = [
-  /^\/run\s+(.+)$/iu,
+  /^\/run\s+(.+)$/isu,
   // Up to four modifier words between the article and the noun, so "a 10 second
   // animated reel" needs no new alternative every time someone adds an adjective.
-  /^(?:please\s+)?(?:make|create|generate|build)\s+(?:me\s+)?(?:a|an)?\s*(?:[\w:-]+\s+){0,4}?(?:short|video|documentary|film|clip|animation|reel|tiktok|story|stories)s?\s*(?:with\s+[\w\s]*?)?\b(?:about|on|covering)\s+(.+)$/iu,
+  /^(?:please\s+)?(?:make|create|generate|build)\s+(?:me\s+)?(?:a|an)?\s*(?:[\p{L}\p{M}\p{N}:-]+\s+){0,4}?(?:short|video|documentary|film|clip|animation|reel|tiktok|story|stories)s?\s*(?:with\s+[\w\s]*?)?\b(?:about|on|covering)\s+(.+)$/isu,
 ] as const;
 
-/**
- * The words that mean "draw this, do not photograph it".
- *
- * Matched only BEFORE the topic, which is the whole subtlety: "a video about the
- * history of animation" is a film about animation made of stills, and routing it
- * to the browser renderer because the word appears would be a twenty-minute
- * mistake nobody could explain.
- */
 /** Number words up to sixty, which is as far as anyone counts out loud here. */
 const COUNTS: Record<string, number> = {
   one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
@@ -96,6 +91,7 @@ const ATTACHED = new RegExp(
   String.raw`(?:\s+(?:i|we)\s+(?:uploaded|attached|sent|shared))?\s*$`, "iu");
 const withoutAttached = (topic: string): string => topic.replace(ATTACHED, "").trim();
 
+/** "Draw this, do not photograph it" — only BEFORE the topic: "the history of animation" is stills. */
 const ANIMATED = /\b(animated|moving|kinetic|animation|motion\s+graphics)\b/iu;
 
 const SHOW_FRAMES = /^\/frames$|\b(?:show|see|view)\b.*\bframes?\b/iu;
@@ -120,8 +116,11 @@ const EXPLAIN = /^\/why$|\b(?:why|how long)\b.*\b(?:slow|take|took)\b|\bwhy is t
  * history of animation" is a film about animation made of stills, and "the three
  * gorges dam" is a subject, not a request for three images.
  */
-function generateFrom(said: string, rawTopic: string): Intent {
-  const prefix = said.slice(0, said.length - rawTopic.length);
+function generateFrom(said: string, spoken: string): Intent {
+  const prefix = said.slice(0, said.length - spoken.length);
+  // The narration first: it may hold anything, "images" and "vertical" included.
+  const { topic: rawTopic, narration } = narrationIn(spoken);
+  const language = languageIn(prefix) ?? (narration !== undefined && hasDevanagari(narration) ? "hi" : undefined);
 
   // A trailing "with three images" belongs to the brief, not the subject.
   // The attachment phrase goes first: "these images" would otherwise read as a count.
@@ -149,6 +148,8 @@ function generateFrom(said: string, rawTopic: string): Intent {
     ...(minutes === undefined ? {} : { minutes }),
     ...(images === undefined ? {} : { images }),
     ...(animate === undefined ? {} : { animate }),
+    ...(language === undefined ? {} : { language }),
+    ...(narration === undefined ? {} : { narration }),
   };
 }
 
@@ -163,7 +164,6 @@ function animateOps(w: AnimateWords, shots: IntentContext["shots"]): EditOp[] | 
 export function routeIntent(input: string, ctx: IntentContext): Intent {
   const t = input.trim();
   if (t === "") return { kind: "unknown" };
-
   // Generation first: "make a video about X" names a shot number often enough
   // ("about shot glasses") that letting the edit parser see it first would be wrong.
   for (const pattern of GENERATE) {
