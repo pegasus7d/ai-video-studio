@@ -6,7 +6,7 @@ import { toComposition } from "@shared/composition.ts";
 import { toCompositionV2 } from "@shared/composition/v2.ts";
 import { downgrade, requirements } from "@core/timeline-upgrade.ts";
 export { RUNTIME_SCRIPTS } from "@shared/composition/runtime.ts";
-import { brandFaces, fontFile, FONTS_DIR, loadBrand, type BrandKit } from "@shared/brand.ts";
+import { brandFaces, DEVANAGARI, devanagariFile, fontFile, FONTS_DIR, loadBrand, type BrandKit } from "@shared/brand.ts";
 
 /**
  * A composition on disk, ready for a browser: `index.html` plus the vendored runtime.
@@ -19,6 +19,7 @@ export async function stageComposition(dir: string, timeline: Timeline, assetBas
   vendorRuntime(dir);
   mkdirSync(join(dir, "vendor", "fonts"), { recursive: true });
   for (const f of brandFaces(brand)) copyFileSync(join(FONTS_DIR, fontFile(f)), join(dir, "vendor", "fonts", fontFile(f)));
+  for (const f of DEVANAGARI.weights.map(devanagariFile)) copyFileSync(join(FONTS_DIR, f), join(dir, "vendor", "fonts", f));
   // A film that needs nothing v2 adds is drawn as the v1 it is, so a still film is the
   // same page whichever version carried it. The v2 builder refuses, by name, what it
   // cannot draw yet (video, blocks).

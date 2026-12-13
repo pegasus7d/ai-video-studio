@@ -1,8 +1,9 @@
 import type { CaptionCue } from "@core/timeline.ts";
 import { assTime } from "@shared/ass.ts";
-import type { BrandKit } from "@shared/brand.ts";
+import { DEVANAGARI, type BrandKit } from "@shared/brand.ts";
+import { hasDevanagari } from "@shared/narration.ts";
 import { captionZone } from "@shared/composition/caption-zone.ts";
-import { placeCaptions, PRESET, turnEndMs, type RoundBox, type CaptionPreset } from "@shared/composition/caption-presets.ts";
+import { devanagariMetrics, placeCaptions, PRESET, turnEndMs, type RoundBox, type CaptionPreset } from "@shared/composition/caption-presets.ts";
 
 /**
  * The caption presets burned by ffmpeg, from the same layout the browser draws
@@ -38,15 +39,21 @@ export function presetAss(
   const shape = (b: RoundBox, colour: string, alpha: string): string =>
     `{\\an7\\pos(${f(b.x)},${f(b.y)})\\bord0\\shad0\\1c${colour}\\1a&H${alpha}&\\p1}${roundRect(b)}`;
 
+  const deva = devanagariMetrics(kit);
   const events = groups.flatMap((g) => {
-    const fs = (g.size * (m.winAscent + m.winDescent)).toFixed(2);
     // `\\b<weight>`: Bold would pick the 700 file of a face whose kit names 800.
     const bord = `${f(PRESET.outline[preset] * g.size)}\\b${kit.fonts.caption.weight}`;
     const plate = g.plate === undefined ? [] : [event(0, g.startMs, g.endMs,
       shape(g.plate, bgr(kit.colours.ink), Math.round((1 - PRESET.plate.alpha) * 255).toString(16).padStart(2, "0").toUpperCase()))];
     return [...plate, ...g.words.flatMap((w, j) => {
       const until = turnEndMs(g, j);
-      const at = `\\an7\\pos(${f(w.x)},${f(w.baseline - m.winAscent * g.size)})\\fs${fs}\\bord${bord}`;
+      // A Hindi word is drawn in Noto (ADR 0032): named, since libass would pick a system
+      // face, and sized and placed by Noto's own win cell so its baseline is the layout's.
+      const hindi = hasDevanagari(w.text);
+      const wm = hindi ? deva : m;
+      const fs = (g.size * (wm.winAscent + wm.winDescent)).toFixed(2);
+      const fn = hindi ? `\\fn${DEVANAGARI.family}` : "";
+      const at = `\\an7\\pos(${f(w.x)},${f(w.baseline - wm.winAscent * g.size)})\\fs${fs}\\bord${bord}${fn}`;
       const plain = (from: number, to: number) => (to > from ? [event(1, from, to, `{${at}}${esc(w.text)}`)] : []);
       if (preset === "pill") {
         const pill = g.pills[j];
@@ -54,7 +61,7 @@ export function presetAss(
       }
       // pop grows about the word's centre, as the browser's transform-origin does.
       const lit = preset === "pop"
-        ? `\\an5\\pos(${f(w.x + w.width / 2)},${f(w.baseline + ((m.winDescent - m.winAscent) / 2) * g.size)})\\fs${fs}\\bord${bord}` +
+        ? `\\an5\\pos(${f(w.x + w.width / 2)},${f(w.baseline + ((wm.winDescent - wm.winAscent) / 2) * g.size)})\\fs${fs}\\bord${bord}${fn}` +
           `\\fscx${Math.round(PRESET.popScale * 100)}\\fscy${Math.round(PRESET.popScale * 100)}`
         : at;
       return [...plain(g.startMs, w.startMs), event(2, w.startMs, until, `{${lit}\\1c${hi}}${esc(w.text)}`), ...plain(until, g.endMs)];

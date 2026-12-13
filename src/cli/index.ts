@@ -125,7 +125,7 @@ async function main(argv: string[]): Promise<number> {
   const briefNotes = await brief(profile, {
     images: Number(flags["images"] ?? 0), fixtureDir, topic,
     onCall: (c) => earlyCalls.push(c),
-    ...(flags["era"] === undefined ? {} : { era: flags["era"] }),
+    ...(flags["era"] === undefined ? {} : { era: flags["era"] }), ...(flags["language"] === undefined ? {} : { language: flags["language"] }),
   });
 
   // Durable state lives beside the artifacts, never under runs/ — that directory is

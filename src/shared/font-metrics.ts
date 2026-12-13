@@ -26,6 +26,8 @@ export interface FontMetrics {
   readonly descender: number;
   /** Advance of one character, em; an unmapped one takes the .notdef advance. */
   advance(ch: string): number;
+  /** Whether the face maps this character at all. */
+  has(ch: string): boolean;
 }
 
 const KNOWN = ["cmap", "head", "hhea", "hmtx", "maxp", "name", "OS/2", "post", "cvt ", "fpgm", "glyf", "loca", "prep", "CFF ", "VORG", "EBDT", "EBLC", "gasp", "hdmx", "kern", "LTSH", "PCLT", "VDMX", "vhea", "vmtx", "BASE", "GDEF", "GPOS", "GSUB", "EBSC", "JSTF", "MATH", "CBDT", "CBLC", "COLR", "CPAL", "SVG ", "sbix"];
@@ -113,6 +115,7 @@ export function readFontMetrics(path: string): FontMetrics {
     ascender: reach("bdfhklt", (e) => e.yMax),
     descender: reach("gjpqy", (e) => -e.yMin),
     advance: (ch) => adv(glyphs.get(ch.codePointAt(0) ?? 0) ?? 0) / upm,
+    has: (ch) => glyphs.has(ch.codePointAt(0) ?? 0),
   };
 }
 

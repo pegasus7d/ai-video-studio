@@ -11,7 +11,8 @@
  * ranked third for perceived quality in `00-overview.md`, above the images
  * themselves.
  */
-const TERMINATORS = ".!?";
+/** The danda (।) and double danda (॥) end a Hindi sentence as a full stop ends an English one. */
+const TERMINATORS = ".!?।॥";
 const CLOSERS = "\"'”’)]";
 
 /** Lowercased, without the dot. A dot straight after one of these does not end a sentence. */

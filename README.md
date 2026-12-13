@@ -278,6 +278,13 @@ English video otherwise — it did exactly that, once.
 far more. Asking for one it cannot speak warns loudly before generating any audio
 rather than quietly narrating Bengali in an American accent.
 
+**Hindi reels speak your own words** (ADR 0032). qwen 7B writes poor Hindi, so it writes
+none: `make a hindi reel about <topic> with this narration: "<your Hindi>"` speaks your
+lines verbatim, one image per sentence, with qwen writing only the English picture
+prompts. From the CLI, put the lines in `<fixture>/narration.txt`; Devanagari makes the run
+`hi` (or pass `--language`). Captions are your words, drawn in the vendored Noto Sans
+Devanagari in both renderers.
+
 **Generation cost is superlinear in pixels.** 0.52 MP takes ~24 s; 2.07 MP takes ~180 s.
 Four times the pixels, seven and a half times the time — which is why `genScale` exists.
 

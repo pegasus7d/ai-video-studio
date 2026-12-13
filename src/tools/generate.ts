@@ -35,9 +35,13 @@ export default defineTool({
       .describe("Image-to-video: hero is the opening shot, all every shot, off none. Unset: the profile's."),
     sources: z.string().optional()
       .describe("Reference notes. Without them a local model invents history."),
+    language: z.string().regex(/^[a-z]{2}$/u, "an ISO 639-1 code, e.g. hi").optional()
+      .describe("The film's language, ISO 639-1. Unset: the profile's."),
+    narration: z.string().min(1).optional()
+      .describe("The person's own narration, spoken word for word; no script is written."),
   }),
   output: z.strictObject({ runId: z.string() }),
-  run: async ({ topic, minutes, images, animated, animate, sources }, ctx) => {
+  run: async ({ topic, minutes, images, animated, animate, sources, language, narration }, ctx) => {
     if (ctx.spawn === undefined) throw new Error("this caller cannot start runs");
     const runId = await ctx.spawn({
       kind: "generate",
@@ -48,6 +52,8 @@ export default defineTool({
       ...(images === undefined ? {} : { images }),
       ...(animate === undefined ? {} : { animate }),
       ...(sources === undefined ? {} : { sources }),
+      ...(language === undefined ? {} : { language }),
+      ...(narration === undefined ? {} : { narration }),
     });
     return { runId };
   },

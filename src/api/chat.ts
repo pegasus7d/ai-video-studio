@@ -48,7 +48,6 @@ export function chat(): Hono {
   const app = new Hono();
   app.route("/", threads());
 
-
   /**
    * What is weak about this film, as numbers.
    *
@@ -115,6 +114,7 @@ export function chat(): Hono {
           animated: reply.animated,
           ...(reply.images === undefined ? {} : { images: reply.images }),
           ...(reply.animate === undefined ? {} : { animate: reply.animate }),
+          language: reply.language, narration: reply.narration,
           minutes: reply.minutes ?? Number(body["minutes"] ?? 4),
           formatId: await decideFormat(body["format"], reply.format, text, attachments.map((a) => a.name)),
           ...(typeof body["profile"] === "string" ? { profileId: body["profile"] } : {}),

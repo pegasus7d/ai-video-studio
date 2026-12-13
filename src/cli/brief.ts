@@ -1,5 +1,5 @@
 import type { Profile } from "@core/config/profile.schema.ts";
-import { applyBrief } from "@cli/apply-brief.ts";
+import { applyBrief, applyNarration } from "@cli/apply-brief.ts";
 import { applyEra } from "@cli/apply-era.ts";
 import { eraFor, type RecordCall } from "@shared/era.ts";
 import type { Db } from "@core/db/client.ts";
@@ -21,6 +21,8 @@ export interface Brief {
   readonly era?: string;
   /** Where the era call is written down. Without it the call is invisible. */
   readonly onCall?: RecordCall;
+  /** `--language`, ISO 639-1; unset, a Devanagari narration makes the run Hindi. */
+  readonly language?: string;
 }
 
 /** The small model every profile with an Ollama provider already has resident. */
@@ -31,7 +33,7 @@ export const needsEra = (profile: Profile): boolean =>
   ["beats", "image"].some((stage) => (profile.route[stage]?.[0] ?? "none") !== "none");
 
 export async function brief(profile: Profile, opts: Brief): Promise<string[]> {
-  const notes = applyBrief(profile, { images: opts.images, fixtureDir: opts.fixtureDir });
+  const notes = [...applyNarration(profile, opts.fixtureDir, opts.language), ...applyBrief(profile, { images: opts.images, fixtureDir: opts.fixtureDir })];
   if (!needsEra(profile)) return notes;
 
   // One short call. A film with no era is exactly today's behaviour, so this can
