@@ -1240,3 +1240,13 @@ The first clip check (moving area < 5 % at a 6-grey-level pixel, grey drift > 25
 | date | corpus | model | change | before | after | verdict | remaining |
 |---|---|---|---|---|---|---|---|
 | 2026-12-13 | 13 clips labelled by eye | `sdcpp/wan2.2-ti2v-5b-q4` 2.4.0 | pixel moves at SD > 1.5 (was 6); colour drift (r-g, b-g, first/middle/last) > 7 declines | 9 of 13 match (mist 0 %, lava 2 %, smoke 0 % dropped; orange -> purple kept) | 12 of 13 | adopted | v1-clip5 (shimmering black rock, label drop) measures as much motion as mist/smoke/drips on every measure tried (noise-relative share: mist 2 %; smoothed/residual ratio 1.45 vs mist 1.46; block concentration 1.70 vs 1.30); needs a vision look, not a threshold |
+
+## A Hindi reel in the owner's own words (`hindi`, ADR 0032)
+
+run_mxloujc0, `hybrid-fast`, `short` (1080x1920), `--animate off`, 9 lines of the owner's Hindi
+narration (`~/Lab/refs/evidence/hindi/`). Script read verbatim (fixture), 9 beats 1:1 with the 9
+lines and 9 English image prompts in one qwen call (48 s), Kokoro `hf_alpha` with `langCode h`.
+
+| date | corpus | model | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| 2026-12-13 | run_mxloujc0, 31.1 s, 835 s wall (FLUX 755 s) | whisper-large-v3-turbo, `language=hi`, on the final mp4's audio | narration verbatim, langCode, script words on captions, Noto Devanagari | (qwen Hindi: invented words; voice read Devanagari by English rules) | 8 of 9 lines word for word bar spelling variants (पहार/पहाड़, जिंदगी/ज़िंदगी, मांगना/माँगना); the full-file pass stopped at "कहो मु झाल", but the last 8 s alone transcribe as the whole last line — whisper's long-form tail, not the voice | pass | -14.5 LUFS integrated, -1.4 dBFS true peak; 2 of 9 images drew a person ("face partially hidden" meant the ant's); Hindi word gaps a little wide (advances summed, no shaping) |
