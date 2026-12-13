@@ -35,7 +35,7 @@ describe("the pack", () => {
 
 describe("what a call actually carries", () => {
   const composed = compose(pack.template, {
-    run: { subject: "How a Roman aqueduct carried water", gestureRule: "", facesRule: "", periodRule: "" },
+    run: { subject: "How a Roman aqueduct carried water", gestureRule: "", languageRule: "", facesRule: "", periodRule: "" },
     turn: { task: "1. Workers carefully chisel stones." },
   });
 
@@ -50,7 +50,7 @@ describe("what a call actually carries", () => {
   test("a call without a subject is refused rather than silently period-free", () => {
     // The whole failure was a missing anchor that nothing complained about.
     expect(() => compose(pack.template, {
-      run: { gestureRule: "", facesRule: "", periodRule: "" },
+      run: { gestureRule: "", languageRule: "", facesRule: "", periodRule: "" },
       turn: { task: "1. Workers chisel stones." },
     })).toThrow();
   });

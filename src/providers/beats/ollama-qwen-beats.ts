@@ -23,12 +23,13 @@ const SHOT_DESIGNER = loadPack("agents", "shot-designer");
  * conditionals is code nothing tests; a prompt in a string literal is not
  * reviewable and is invisible to `artifactId`. This is the seam between them.
  */
-export const shotDesignerSystem = (avoidFaces: boolean, subject: string, gestures = false, era = "", animals = false): string =>
+export const shotDesignerSystem = (avoidFaces: boolean, subject: string, gestures = false, era = "", animals = false, language = "en"): string =>
   compose(SHOT_DESIGNER.template, {
     run: {
       subject,
       facesRule: animals ? SHOT_DESIGNER.snippets["noPeople"] ?? "" : avoidFaces ? SHOT_DESIGNER.snippets["noFaces"] ?? "" : "",
       gestureRule: gestures ? SHOT_DESIGNER.snippets["gestures"] ?? "" : "",
+      languageRule: language === "en" || language === "" ? "" : SHOT_DESIGNER.snippets["english"] ?? "",
       periodRule: era.trim() === "" ? "" : (SHOT_DESIGNER.snippets["period"] ?? "").replace("{era}", era.trim()),
     },
     turn: { task: "" },
@@ -84,7 +85,7 @@ export default defineProvider<"beats", {
 }>({
   meta: {
     id: "ollama/qwen-beats", stage: "beats", backend: "ollama",
-    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.9.0", // 1.9.0: an animal story gets no people — the rule, ", no people" on every prompt, a person in a reply asked again. 1.8.0: an image prompt not in English is asked again; the danda ends a line (ADR 0032). 1.7.0: count check + per-line repair, one-photograph check, never the narration as a picture. 1.6.0: records the appended style. 1.5.0: never ask a picture for labels. 1.4.0: generic wording, period rule only with an era, no narrator in imagePrompt; long beats split. 1.3.0: gestures
+    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.10.0", // 1.10.0: a non-English run is told to write every picture prompt in English (Hindi lines drew Chinese prompts, run_mxls02zu). 1.9.0: an animal story gets no people — the rule, ", no people" on every prompt, a person in a reply asked again. 1.8.0: an image prompt not in English is asked again; the danda ends a line (ADR 0032). 1.7.0: count check + per-line repair, one-photograph check, never the narration as a picture. 1.6.0: records the appended style. 1.5.0: never ask a picture for labels. 1.4.0: generic wording, period rule only with an era, no narrator in imagePrompt; long beats split. 1.3.0: gestures
   },
   params: z.strictObject({
     model: z.string().default("qwen2.5:7b-instruct"),
@@ -149,7 +150,7 @@ export default defineProvider<"beats", {
         }
 
         const animals = animalStory(ctx.request.topic);
-        const system = shotDesignerSystem(params.avoidFaces, ctx.request.topic, params.gestures, params.era, animals);
+        const system = shotDesignerSystem(params.avoidFaces, ctx.request.topic, params.gestures, params.era, animals, ctx.request.language);
         ctx.report(unit.unitId, `writing image prompts for ${sentences.length} beats${animals ? " (an animal story: no people)" : ""}`);
         const numbered = sentences.map((b, i) => `${i + 1}. ${b.text}`).join("\n");
         const raw = await chat({
