@@ -25,6 +25,7 @@ import { SttOut } from "@stages/stt/schema.ts";
 import { TtsOut } from "@stages/tts/schema.ts";
 import { focusOf } from "@shared/saliency.ts";
 import { layersFrom, withParallax } from "@stages/compose/parallax.ts";
+import { onScript } from "@shared/narration.ts";
 
 const pad = (n: number) => String(n).padStart(4, "0");
 const indexOf = (unitId: string) => Number(unitId.split("-").at(-1));
@@ -111,7 +112,8 @@ export default defineStage<"compose">({
         audioAsset, audioDurationMs: audio.durationMs, imageAsset,
         ...(moreImageAssets.length === 0 ? {} : { moreImageAssets }),
         ...(picture.source !== undefined && picture.source === image.get(beat.index - 1)?.source ? { held: true } : {}),
-        words: stt.get(beat.index)?.words ?? [],
+        // ponytail: English keeps whisper's words (they match); other languages caption the script's (ADR 0032).
+        words: ctx.request.language === "en" ? stt.get(beat.index)?.words ?? [] : onScript(beat.text, stt.get(beat.index)?.words ?? []),
         ...(mouth === undefined ? {} : { mouth }),
         ...(mouth === undefined || beat.gesture === undefined ? {} : { gesture: beat.gesture }),
         ...(clipAsset === undefined ? {} : { clipAsset }),

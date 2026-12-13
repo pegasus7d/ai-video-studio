@@ -8,7 +8,7 @@ id: parallax
 route:
   script: [ollama/qwen, fixture]
   beats:  [ollama/qwen-beats, naive]
-  tts:    [mlx/kokoro, mock/tts]
+  tts:    [mlx/maya2, mlx/kokoro, mock/tts]
   stt:    [mlx/whisper-small, mock/stt]
   image:  [hybrid/photo-or-generate]
   video:  [none]

@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { runTool } from "@core/tool-run.ts";
 import { contextFor as toolContext } from "@api/tool-context.ts";
 import generateTool from "@tools/generate.ts";
@@ -27,6 +29,7 @@ export interface Answered {
 export async function doGenerate(opts: {
   topic: string; animated: boolean; images?: number | undefined;
   animate?: AnimateLevel | undefined;
+  language?: string | undefined; narration?: string | undefined;
   minutes: number; formatId: string; profileId?: string | undefined;
   sources?: string | undefined; threadId?: string | undefined;
   attachments: ReadonlyArray<string>;
@@ -44,6 +47,8 @@ export async function doGenerate(opts: {
     topic: opts.topic, animated: opts.animated,
     ...(opts.images === undefined ? {} : { images: opts.images }),
     ...(opts.animate === undefined ? {} : { animate: opts.animate }),
+    ...(opts.language === undefined ? {} : { language: opts.language }),
+    ...(opts.narration === undefined ? {} : { narration: opts.narration }),
   } as never, ctx);
   if (!res.ok) {
     return {
@@ -113,6 +118,8 @@ export async function doReshape(db: Db, opts: { runId: string; format: Shape; th
     topic: run.topic, animated: run.profileId === "fast-animated", minutes: run.targetMinutes,
     formatId: opts.format, profileId: run.profileId,
     ...(run.sources === "" ? {} : { sources: run.sources }),
+    // The owner's narration travels with the film (ADR 0032); its language is read off it again.
+    narration: existsSync(join(run.fixtureDir, "narration.txt")) ? readFileSync(join(run.fixtureDir, "narration.txt"), "utf8") : undefined,
     threadId: opts.threadId, attachments: [],
   });
 }

@@ -44,5 +44,8 @@ avs redo <stage> --from-run <id> [--set providers.<id>.<key>=<value> ...]
   --seed <n>       default: 0
   --animate <lvl>  image-to-video: off | hero (the opening shot, the profile default) | all
                    (every shot). A shot marked with the \`animate\` edit op moves whatever the level.
+  --language <xx>  the film's language, ISO 639-1 (default: the profile's; a Devanagari
+                   <fixtureDir>/narration.txt makes it hi). narration.txt, if present, is spoken
+                   word for word, one line a sentence — no script is written (ADR 0032)
   --project <id>   default: the fixture directory name
 `;

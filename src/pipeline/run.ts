@@ -1,8 +1,6 @@
 import type { Db } from "@core/db/client.ts";
 import type { Artifact } from "@core/db/schema.ts";
-import {
-  find, isFresh, linkRunArtifact, outOf, putRun, putStageRun, type ArtifactIdentity,
-} from "@core/manifest.ts";
+import { find, isFresh, linkRunArtifact, outOf, putRun, putStageRun, type ArtifactIdentity } from "@core/manifest.ts";
 import { assertRegistryIsSound, allStages } from "@core/registry.ts";
 import type { RunContext } from "@core/run-context.ts";
 import type { StageIn, StageKind } from "@core/stage-kinds.ts";
@@ -147,6 +145,8 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
       // models per unit is forbidden by the memory budget (ADR 0004).
       const retry: WorkUnit<StageIn<StageKind>>[] = [];
       const byId = new Map(pending.map((u) => [u.unitId, u]));
+      // One note per reason: a voice passing on all 200 lines of an English film is one fact.
+      const passedOn = new Set<string>();
       await governor.lease(runner.meta, async () => {
         let started = Date.now();
         for await (const result of runner.run(pending, stageCtx)) {
@@ -154,7 +154,7 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
           if (source === undefined) continue;
           if (!result.ok && result.declined === true) {
             [lastError, started] = [result.error, Date.now()]; retry.push(source);
-            emit({ kind: "stage:note", stage: stage.kind, unitId: result.unitId, message: `${runner.id} passed it on: ${result.error}` });
+            if (!passedOn.has(result.error)) { emit({ kind: "stage:note", stage: stage.kind, unitId: result.unitId, message: `${runner.id} passed it on: ${result.error}` }); passedOn.add(result.error); }
             continue;
           }
           const row = persist(opts, identityOf(source), upstream, result, Date.now() - started);
