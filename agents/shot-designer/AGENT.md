@@ -14,6 +14,10 @@ snippets:
   # person. Until identity conditioning is wired up, this is the mitigation
   # documentary editors already use when they have no footage of someone.
   noFaces: " No identifiable face is ever the subject. Frame people from behind, in silhouette, cropped at the shoulders, as hands or as a figure at distance — or show the place and the objects instead of the person. Vary it: a run of empty streets is as monotonous as a run of portraits."
+  # In place of noFaces when the film is an animal story (`animalStory`: the topic names an
+  # animal and no person). run_mxloujc0, about ants, drew a man at the boulder and a human
+  # face; "frame people from behind" had told it people belonged in the picture.
+  noPeople: " This is a story about animals: every picture shows only the animals and their world — no people, no human figures, faces or hands. Give an animal's effort or feeling through the animal itself, its posture and its surroundings."
   # In only when the film has a drawn narrator (a profile routing `lipsync`). Names
   # only: compose places the gesture on the line's cue word and the rig eases it. The
   # list must match GESTURES in src/core/timeline-character.ts; a test checks it.
@@ -23,7 +27,7 @@ snippets:
   period: "\n\nThe film is set in {era}. The narration will not keep saying so, and a picture with no period gets the present day: show that period in the clothing, the tools, the materials and the buildings of every shot, and nothing from a later time."
 variables:
   subject: { scope: run, description: "what the film is about, so every shot is anchored in it" }
-  facesRule: { scope: run, description: "the no-faces rule, or empty; carries its own leading space so the instruction is byte-identical either way" }
+  facesRule: { scope: run, description: "the no-faces rule, the no-people rule for an animal story, or empty; carries its own leading space so the instruction is byte-identical either way" }
   gestureRule: { scope: run, description: "the narrator's gestures, or empty when the film has no character; its own leading space, like facesRule" }
   periodRule: { scope: run, description: "the period rule naming the film's era, or empty when the brief found none" }
   task: { scope: turn, description: "the numbered narration lines to describe" }

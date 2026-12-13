@@ -284,6 +284,9 @@ lines verbatim, one image per sentence, with qwen writing only the English pictu
 prompts. From the CLI, put the lines in `<fixture>/narration.txt`; Devanagari makes the run
 `hi` (or pass `--language`). Captions are your words, drawn in the vendored Noto Sans
 Devanagari in both renderers.
+The Hindi voice is **Maya 2 Native, "Ritvik"** (Apache-2.0; its Mimi codec is CC-BY-4.0, see
+`sidecars/NOTICE.md`): lines spoken three to a call, each call checked by whisper and asked again
+if a line was dropped, then cut back into one clip per shot. English stays Kokoro `af_heart`.
 
 **Generation cost is superlinear in pixels.** 0.52 MP takes ~24 s; 2.07 MP takes ~180 s.
 Four times the pixels, seven and a half times the time — which is why `genScale` exists.
