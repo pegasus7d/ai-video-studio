@@ -28,4 +28,6 @@ providers:
     # (it was the Spider-Man rain-slick NYC) drew every topic as New York at night.
     style: cinematic still, muted colour grade, shallow depth of field, natural light
   mlx/flux2-klein: { steps: 4 }
-  ffmpeg/kenburns: { crf: 28, preset: veryfast, captions: true, fit: blur }
+  # Upload quality: near-lossless x264 (CRF 28 veryfast gave 0.7 Mbps reels, soft after YouTube re-encodes).
+  ffmpeg/kenburns: { crf: 18, preset: medium, captions: true, fit: blur }
+  browser/hyperframes: { crf: 18, preset: medium, scale: 1, brand: neutral }
