@@ -4,6 +4,7 @@ import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
 import { runOrThrow } from "@core/sidecar.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
+import { Mood } from "@shared/mood.ts";
 import { bedArgs } from "@shared/music-bed.ts";
 import "@stages/music/schema.ts";
 
@@ -24,14 +25,18 @@ import "@stages/music/schema.ts";
  * Deterministic: same duration, same mood, same seed, same bytes — so the
  * artifact caches like everything else.
  */
-export default defineProvider<"music", { fadeMs: number }>({
+export default defineProvider<"music", { fadeMs: number; mood?: Mood | undefined }>({
   meta: {
     id: "ffmpeg/bed", stage: "music", backend: "ffmpeg",
-    ramGB: 0, heavy: false, costPerUnit: 0, quality: 0.4, version: "1.0.0",
+    ramGB: 0, heavy: false, costPerUnit: 0, quality: 0.4,
+    // 1.1.0: the file is at the bed loudness; the timeline alone applies `gainDb`, which was applied twice. The film's mood (ADR 0035).
+    version: "1.1.0",
   },
   params: z.strictObject({
     /** sound.md: end on a bar line with a short fade under the end card. */
     fadeMs: z.number().int().min(0).default(1500),
+    /** The film's, from the brief; it has a drone for calm and tense, and plays calm for the rest. */
+    mood: Mood.optional(),
   }),
 
   async isAvailable() {
@@ -49,7 +54,7 @@ export default defineProvider<"music", { fadeMs: number }>({
         await mkdir(dirname(audioPath), { recursive: true });
 
         await runOrThrow(bin.path, bedArgs({
-          durationMs, mood, gainDb, fadeMs: params.fadeMs, outPath: audioPath,
+          durationMs, mood: params.mood ?? mood, fadeMs: params.fadeMs, outPath: audioPath,
         }), { signal: ctx.signal });
 
         await stat(audioPath);

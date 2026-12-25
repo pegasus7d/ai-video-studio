@@ -282,6 +282,7 @@ here so the next person finds the owner instead of writing a second one.
 | `KenBurnsOptions` | interface | `src/shared/kenburns.ts` | `KenBurnsRect` | defined |
 | `RenderArgsOptions` | interface | `src/shared/ffmpeg.ts` | `Timeline` | defined |
 | `BedOptions` | interface | `src/shared/music-bed.ts` | `MusicIn` | defined |
+| `Mood` | Zod enum | `src/shared/mood.ts` | — the words qwen may pick for the music (ADR 0035) | defined |
 | `FfmpegBin` | interface | `src/shared/ffmpeg-bin.ts` | — | defined |
 | `EmbeddingMatch` / `ReuseOptions` | interface | `src/shared/image-match.ts` | `SuppliedImage` | defined |
 | `Split` | interface | `src/shared/split-notes.ts` | — | defined |

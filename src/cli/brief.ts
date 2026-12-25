@@ -1,7 +1,9 @@
 import type { Profile } from "@core/config/profile.schema.ts";
 import { applyBrief, applyNarration } from "@cli/apply-brief.ts";
 import { applyEra } from "@cli/apply-era.ts";
+import { applyMood, needsMood } from "@cli/apply-mood.ts";
 import { eraFor, type RecordCall } from "@shared/era.ts";
+import { moodFor } from "@shared/mood.ts";
 import type { Db } from "@core/db/client.ts";
 import { putLlmCall } from "@core/llm-log.ts";
 
@@ -34,6 +36,10 @@ export const needsEra = (profile: Profile): boolean =>
 
 export async function brief(profile: Profile, opts: Brief): Promise<string[]> {
   const notes = [...applyNarration(profile, opts.fixtureDir, opts.language), ...applyBrief(profile, { images: opts.images, fixtureDir: opts.fixtureDir })];
+  if (needsMood(profile)) {
+    const mood = await moodFor(opts.topic, opts.onCall);
+    if (mood !== undefined) notes.push(applyMood(profile, mood));
+  }
   if (!needsEra(profile)) return notes;
 
   // One short call. A film with no era is exactly today's behaviour, so this can

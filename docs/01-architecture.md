@@ -105,7 +105,7 @@ flowchart LR
   tts["<b>tts</b><br/>mlx/kokoro<br/>mlx/maya2 (heavy 7.5GB)<br/>mock/tts"]
   stt["<b>stt</b><br/>mlx/whisper-small<br/>mock/stt"]
   image["<b>image</b><br/>hybrid/photo-or-generate<br/>local/folder<br/>mlx/flux2-klein (heavy 6.5GB)<br/>mock/image"]
-  music["<b>music</b><br/>ffmpeg/bed"]
+  music["<b>music</b><br/>ffmpeg/bed<br/>mlx/ace-step-1.5 (heavy 13GB)"]
   transcribe["<b>transcribe</b><br/>mlx/whisper-asr<br/>mock/transcribe"]
   lipsync["<b>lipsync</b><br/>envelope/rms<br/>mlx/liveportrait (heavy 2.5GB)"]
   landmarks["<b>landmarks</b><br/>mediapipe/tasks<br/>mock/landmarks"]
