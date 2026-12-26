@@ -163,7 +163,7 @@ export async function isUp(): Promise<boolean> {
 export async function hasModel(model: string): Promise<boolean> {
   try {
     const json = (await (await fetch(`${host()}/api/tags`)).json()) as { models?: Array<{ name: string }> };
-    return (json.models ?? []).some((m) => m.name === model);
+    return (json.models ?? []).some((m) => m.name === model || m.name === `${model}:latest`);
   } catch {
     return false;
   }

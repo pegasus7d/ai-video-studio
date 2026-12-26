@@ -11,8 +11,10 @@ const shot = (line: number, over: object = {}) => ({
   camera: "wide shot", sounds: "quiet room", once: "", ...over,
 });
 let answers: object[] = [];
+let installed: string[] = [];
 const asked: Array<{ system: string; prompt: string }> = [];
 const fake = Bun.serve({ port: 0, fetch: async (req) => {
+  if (new URL(req.url).pathname === "/api/tags") return Response.json({ models: installed.map((name) => ({ name })) });
   if (req.method !== "POST") return Response.json({ version: "fake" });
   const body = await req.json() as { messages: Array<{ content: string }> };
   asked.push({ system: body.messages[0]!.content, prompt: body.messages.at(-1)!.content });
@@ -59,6 +61,12 @@ describe("ollama/h3-shots", () => {
     const r = await run();
     expect(r).toMatchObject({ ok: false });
     expect(JSON.stringify(r)).toContain("line 2");
+  });
+  test("the brain is there under the name Ollama lists it by, with its :latest", async () => {
+    installed = ["qwen3.5-35b-a3b:latest"];
+    expect(await provider.isAvailable()).toEqual({ ok: true });
+    installed = ["qwen3.5-35b-a3b:q8"];
+    expect((await provider.isAvailable()).ok).toBe(false);
   });
   test("editing the bible makes new shots", () => {
     expect(provider.identity!(provider.params.parse({ series: "juno-and-pim" }))).toMatchObject({ series: expect.any(String), pack: expect.any(String) });
