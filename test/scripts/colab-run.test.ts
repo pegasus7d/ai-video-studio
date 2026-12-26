@@ -55,7 +55,7 @@ describe("a job on Colab", () => {
     const r = job();
     expect(r.err).toBe("");
     expect(r.code).toBe(0);
-    expect(calls()).toContain("new -s avs --gpu T4");
+    expect(calls()).toContain("new -s avs --gpu T4 --high-mem"); // about 30 GB of weights wait in its RAM
     for (const s of ["prepare", "binary", "job"]) expect(calls()).toContain(`STEP=${s} `);
     expect(calls()).not.toContain("stop");
     expect(readFileSync(at("got/out.mp4"), "utf8")).toBe("painted\n");

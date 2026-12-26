@@ -4,6 +4,9 @@
  */
 export const BRAIN_MODEL = "qwen3.5-35b-a3b";
 
+/** Whether a name Ollama lists is this model: one pulled without a tag is listed as `model:latest`. */
+export const sameModel = (listed: string, model: string): boolean => listed === model || listed === `${model}:latest`;
+
 /** `AVS_BRAIN_URL` moves it; set to nothing, the brain stays on the Mac. */
 const url = (): string => process.env["AVS_BRAIN_URL"] ?? "http://127.0.0.1:11435";
 /** A round trip through the tunnel is well under a second. */
@@ -20,7 +23,7 @@ export async function colabBrain(model: string): Promise<string | undefined> {
   if (model !== BRAIN_MODEL || base === "") return undefined;
   if (last === undefined || last.base !== base || Date.now() - last.at > FRESH_MS) {
     const up = await fetch(`${base}/api/ps`, { signal: AbortSignal.timeout(PROBE_MS) })
-      .then(async (r) => ((await r.json()) as { models?: Array<{ name: string }> }).models?.some((m) => m.name === model || m.name === `${model}:latest`) ?? false)
+      .then(async (r) => ((await r.json()) as { models?: Array<{ name: string }> }).models?.some((m) => sameModel(m.name, model)) ?? false)
       .catch(() => false);
     last = { base, up, at: Date.now() };
   }

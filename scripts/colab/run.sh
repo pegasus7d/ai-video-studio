@@ -11,7 +11,7 @@
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 TGZ=${AVS_COLAB_TGZ:-$HERE/../../models/colab/sdcpp-cuda-t4.tgz}
-S=avs GPU=${GPU:-T4}
+S=avs GPU=${GPU:-T4} MEM=--high-mem   # H3's weights, about 30 GB, wait in RAM
 command -v colab >/dev/null || { echo "Colab cannot: no colab CLI (uv tool install google-colab-cli)" >&2; exit 75; }
 . "$HERE/session.sh"
 if [ "${1:-}" = --stop ]; then stop; exit 0; fi

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { BRAIN_MODEL } from "@shared/brain.ts";
+import { BRAIN_MODEL, sameModel } from "@shared/brain.ts";
 import { chat, KEEP_ALIVE } from "@shared/ollama.ts";
 
 /**
@@ -38,6 +38,10 @@ describe("where the brain answers", () => {
     expect(await ask()).toBe("colab");
     expect(colab.asked[0]?.["keep_alive"]).toBe(-1);
     expect(mac.asked).toHaveLength(0);
+  });
+
+  test("a listed name is the model with or without :latest, and no other tag", () => {
+    expect(["m", "m:latest", "m:q8", "m2:latest"].map((listed) => sameModel(listed, "m"))).toEqual([true, true, false, false]);
   });
 
   test("from the Mac when nothing listens: no session, or a dead tunnel", async () => {
