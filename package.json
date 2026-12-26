@@ -17,6 +17,7 @@
     "demo:mock": "bun run src/cli/index.ts run fixtures/demo --profile mock",
     "sidecar:install": "uv pip install --python sidecars/.venv --no-deps -r sidecars/requirements.txt",
     "sidecar:install:ace": "uv venv --allow-existing sidecars/.venv-ace --python 3.12 && uv pip install --python sidecars/.venv-ace --no-deps -r sidecars/requirements-ace.txt",
+    "sidecar:install:mapanything": "uv venv --allow-existing sidecars/.venv-mapanything --python 3.12 && uv pip install --python sidecars/.venv-mapanything --no-deps -r sidecars/requirements-mapanything.txt && uvx --from huggingface_hub hf download facebook/map-anything-apache --revision 00f9c245bbcb60522d1ed7f9e9d88462c6e3f38a --local-dir models/map-anything",
     "sidecar:freeze": "uv pip freeze --python sidecars/.venv > sidecars/requirements.txt",
     "db:generate": "drizzle-kit generate",
     "db:check": "drizzle-kit check",
