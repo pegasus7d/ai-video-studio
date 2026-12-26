@@ -1,0 +1,24 @@
+subject_definitions:
+<Subject 1> Juno, based on <Picture 1>: one small girl, drawn there from three angles, with orange hair in two round buns, green eyes, freckles, a teal t-shirt, bright pink shorts, white socks and white sneakers. Ignore the plain grey background and the repeated poses of the picture.
+<Subject 2> Pim, based on <Picture 2>: one small boy, drawn there from three angles, with dark brown curly hair, brown eyes, a mustard-yellow hoodie, dark teal shorts, white socks and red sneakers. Ignore the plain grey background and the repeated poses of the picture.
+<Subject 3> The soft-play hall, based on <Picture 3>: cream walls, yellow posts, large coral and blue padded panels, and a deep pit filled with purple, lilac and blue foam cubes. Fixed layout: the raised coral platform is on the left, the foam pit is on the right. Use only the room of this picture, not the pose of the girl in it.
+
+summary:
+[reference generation] In <Subject 3>, <Subject 2> goes from worry to joy on the platform, then <Subject 1> and <Subject 2> celebrate side by side in the foam pit. Two shots.
+
+retention_analysis:
+<Subject 1> (appears in [Shot 2]): fully_preserved - face, freckles, green eyes, two orange buns, teal t-shirt, pink shorts, white sneakers and small rounded proportions are retained; only pose and expression change.
+<Subject 2> (appears in [Shot 1], [Shot 2]): fully_preserved - face, brown eyes, dark curls, mustard hoodie, dark teal shorts, red sneakers and small rounded proportions are retained; only pose and expression change.
+<Subject 3> (appears in [Shot 1], [Shot 2]): fully_preserved - cream walls, yellow posts, coral and blue padding, and purple, lilac and blue foam cubes are retained.
+
+detailed_description:
+The target video is a stylized 3D animated film with rounded toy-like characters, soft fabric and foam textures, warm indoor light, clean saturated colors and smooth, weighty, expressive character motion. There is only one girl and only one boy in the scene. Faces, hair, clothes, body proportions and the layout of the hall stay the same in every shot. Nobody jumps in this video.
+[Shot 1] A medium close-up of <Subject 2> alone on the coral platform in front of a yellow post and blue padding, hands held at his chest, looking down to the right. His worried eyes widen, his mouth opens into a big smile, and he throws both fists up, cheering with a joyful wordless shout. The camera pushes in with small amplitude at slow speed toward his face.
+[Shot 2] At 00:03.500, make a hard cinematic cut to a front view of the foam pit. <Subject 2> on the left and <Subject 1> on the right stand side by side, waist-deep in the purple and blue cubes. They look at each other, laugh, and raise their arms together. The camera pulls back with small amplitude at slow speed. End with both facing the camera, smiling, arms up.
+No dialogue. No narration. No subtitles. No visible text.
+
+overall_soundscape:
+Soft indoor room tone of a large padded hall. The boy gives a happy wordless cheer, then both children laugh and foam cubes rustle.
+
+non_diegetic_music:
+Light plucked strings and marimba at a quick, bouncy tempo with soft hand claps, quiet beneath the sounds.

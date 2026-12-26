@@ -1,0 +1,26 @@
+subject_definitions:
+<Subject 1> Juno, based on <Picture 1>: one small girl, drawn there from three angles, with orange hair in two round buns, green eyes, freckles, a teal t-shirt, bright pink shorts, white socks and white sneakers. Ignore the plain grey background and the repeated poses of the picture.
+<Subject 2> Pim, based on <Picture 2>: one small boy, drawn there from three angles, with dark brown curly hair, brown eyes, a mustard-yellow hoodie, dark teal shorts, white socks and red sneakers. Ignore the plain grey background and the repeated poses of the picture.
+<Subject 3> The soft-play hall, based on <Picture 3>: cream walls, yellow posts, large coral and blue padded panels, and a deep pit filled with purple, lilac and blue foam cubes. Fixed layout: the raised coral platform is on the left, the foam pit is on the right. Use only the room of this picture, not the pose of the girl in it.
+
+summary:
+[reference generation] In <Subject 3>, <Subject 1> runs along a raised coral platform, does one backflip into the foam pit and pops up laughing, while <Subject 2> watches from the platform and then cheers. Four shots.
+
+retention_analysis:
+<Subject 1> (appears in [Shot 1], [Shot 2], [Shot 3]): fully_preserved - face, freckles, two orange buns, teal t-shirt, pink shorts and white sneakers are retained.
+<Subject 2> (appears in [Shot 1], [Shot 4]): fully_preserved - face, dark curls, mustard hoodie, dark teal shorts and red sneakers are retained.
+<Subject 3> (appears in [Shot 1], [Shot 2], [Shot 3], [Shot 4]): fully_preserved - cream walls, yellow posts, coral and blue padding, and purple and blue foam cubes are retained.
+
+detailed_description:
+The target video is a stylized 3D animated film with rounded toy-like characters, soft fabric and foam textures, warm indoor light, clean saturated colors and smooth, weighty, expressive character motion. There is only one girl and only one boy in the scene. Faces, hair, clothes and the layout of the hall stay the same in every shot.
+[Shot 1] A wide side view establishes <Subject 3>: a raised platform with a thick coral padded top runs from left to right and ends at the pit of purple and blue foam cubes. <Subject 2>, the boy in the mustard hoodie, stands still near the back of the platform, hands held nervously at his chest. <Subject 1>, the girl with two orange buns and a teal t-shirt, sprints along the platform from left to right, arms pumping, and passes in front of him. He turns his head to follow her. The camera tracks right with medium amplitude at medium speed beside her.
+[Shot 2] At 00:02.000, make a hard cinematic cut to a side view of the platform's edge above the pit. <Subject 1> plants both feet on the coral edge, bends her knees, swings her arms up and jumps. She tucks her knees and makes one complete backward somersault high in the air over the pit, then opens her body and starts to fall feet first. The camera tilts up and then down with small amplitude, keeping her whole body in frame.
+[Shot 3] At 00:04.000, make a hard cinematic cut to a front view of the pit. <Subject 1> drops into the foam cubes up to her waist. Purple and blue cubes bounce up around her and tumble back down. She pops up, throws both arms into the air and laughs with a wide open smile. The camera is static.
+[Shot 4] At 00:05.700, make a hard cinematic cut to a medium close-up of <Subject 2> on the platform in front of a yellow post and blue padding. His worried eyes widen, his mouth opens into a big smile, and he throws both fists up and bounces on his toes, cheering with a joyful wordless shout. The camera pushes in with small amplitude at slow speed toward his face. End with his happy face and both fists in the air.
+No dialogue. No narration. No subtitles. No visible text.
+
+overall_soundscape:
+Soft indoor room tone of a large padded hall. Quick light sneaker steps thud on the padded platform, a short whoosh accompanies the flip, and a deep soft foam thump with muffled tumbling cubes follows the landing. The girl giggles and the boy gives a happy wordless cheer.
+
+non_diegetic_music:
+Light plucked strings and marimba at a quick, bouncy tempo with soft hand claps. The music thins out during the flip and returns fuller on the landing, staying quiet beneath the sounds.

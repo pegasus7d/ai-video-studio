@@ -1,0 +1,24 @@
+subject_definitions:
+<Subject 1> Juno, based on <Picture 1>: one small girl, drawn there from three angles, with orange hair in two round buns, green eyes, freckles, a teal t-shirt, bright pink shorts, white socks and white sneakers. Ignore the plain grey background and the repeated poses of the picture.
+<Subject 2> Pim, based on <Picture 2>: one small boy, drawn there from three angles, with dark brown curly hair, brown eyes, a mustard-yellow hoodie, dark teal shorts, white socks and red sneakers. Ignore the plain grey background and the repeated poses of the picture.
+<Subject 3> The soft-play hall, based on <Picture 3>: cream walls, yellow posts, large coral and blue padded panels, and a deep pit filled with purple, lilac and blue foam cubes. Fixed layout: the raised coral platform is on the left, the foam pit is on the right. Use only the room of this picture, not the pose of the girl in it.
+
+summary:
+[reference generation] In <Subject 3>, <Subject 1> reaches the edge of the coral platform, does one backflip and lands in the foam pit, then pops up laughing. Two shots.
+
+retention_analysis:
+<Subject 1> (appears in [Shot 1], [Shot 2]): fully_preserved - face, freckles, green eyes, two orange buns, teal t-shirt, pink shorts, white sneakers and small rounded proportions are retained; only pose and expression change.
+<Subject 2> does not appear in this video.
+<Subject 3> (appears in [Shot 1], [Shot 2]): fully_preserved - cream walls, yellow posts, coral and blue padding, and purple, lilac and blue foam cubes are retained.
+
+detailed_description:
+The target video is a stylized 3D animated film with rounded toy-like characters, soft fabric and foam textures, warm indoor light, clean saturated colors and smooth, weighty, expressive character motion. There is only one girl and only one boy in the scene. Faces, hair, clothes, body proportions and the layout of the hall stay the same in every shot. She jumps exactly once in the whole video, in [Shot 1]. She lands in the pit exactly once, in [Shot 2].
+[Shot 1] A side view of the platform's edge above the pit. The shot opens as <Subject 1> arrives at the edge from the left, still moving, turns her back to the pit and plants her feet. She bends her knees, swings her arms up and jumps straight up and backward, away from the platform. She hugs her knees to her chest and turns over backward once, a full backflip high above the pit, with her face and hands clearly separate, then opens her body and falls feet first. The shot ends while she is still in the air, before she touches the cubes. The camera tilts up and then down with small amplitude, keeping her whole body in frame.
+[Shot 2] At 00:03.700, make a hard cinematic cut to a front view of the pit. The shot opens with <Subject 1> still in the air just above the cubes, finishing the same fall. She drops into the foam cubes up to her waist. Purple and blue cubes bounce up around her and tumble back down. She pushes herself up, throws both arms into the air and laughs with a wide open smile. The camera is static. She does not jump again.
+No dialogue. No narration. No subtitles. No visible text.
+
+overall_soundscape:
+Soft indoor room tone of a large padded hall. A short whoosh accompanies the flip, and a deep soft foam thump with muffled tumbling cubes follows the landing. The girl giggles.
+
+non_diegetic_music:
+Light plucked strings and marimba at a quick, bouncy tempo with soft hand claps, quiet beneath the sounds.

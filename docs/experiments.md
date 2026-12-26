@@ -1678,3 +1678,27 @@ Files: `~/Lab/refs/evidence/comfy-2026-12-27/` (`compare-comfy-left-sdcpp-right.
 | change between frames, whole picture / top strip | 7.49 / 1.76 grey levels | 8.34 / 2.49: the grain |
 
 Kodak Gold colour at a third of its strength, weak halation, fine grain: a little warmer, with visible grain on flat walls; faces and outlines are unchanged. The upscale has not run yet: it waits for a Colab GPU.
+||||||| 9351122
+
+## MiniMax H3 against our own reel (`h3`)
+
+One A/B on a Colab T4 High-RAM with stable-diffusion.cpp: full H3 (ref2va pruned Q4_K_M) with the 8-step turbo LoRA, from two character sheets and a hall picture. Scripts: `scripts/experiments/h3/`.
+
+| Clip | Size | Seconds | Units | What came out |
+|---|---|---|---|---|
+| turbo, first prompt | 352x608, 7.3 s | 774 | 0.47 | characters right; she jumps twice, and dives forward |
+| turbo, prompt v1b | 480x832, 7.3 s | 1572 | 0.95 | best: one jump, a real backflip, one landing |
+| turbo, three reel clips | 352x608, 7.3 s each | 727-736 | 0.44 each | same characters in all three; two of them break in the action |
+| turbo, one spoken line, two ways | 352x608, 5.2 s each | 518, 534 | 0.32 each | mouth follows the sound (r 0.72 and 0.68) |
+| HyperFlow 6 steps | 352x608, 7.3 s | 460 | 0.28 | faster, bodies worse in the flip |
+| HyperFlow, our blockout as reference video | 352x608, 7.3 s | 1159 | 0.70 | exact motion and cuts, and it copies the blockout's plain look |
+
+Peak VRAM 13.3-14.6 GB. The session cost 5.69 units in all.
+
+- **Verdict: H3 beats our Blender-and-repaint reel** on faces, light, acting and the flip in its best clip. Ours keeps the story order exactly and moves more evenly (pulse 1.02 against 1.18).
+- **Fast action is a lottery.** One of three full-H3 flips was right. One grew a second pair of legs for 0.8 s.
+- **Saying where a shot ends helps, and is not enough.** She still ran into the pit in a clip whose prompt forbade it.
+- **Give it a hall picture with nobody in it.** Ours showed the girl in the pit, and a second girl stood in the pit for 1.7 s.
+- **An audio reference is not played back.** H3 speaks the line again, so an exact voice has to be put in afterwards.
+- **Look for near-repeated frames** (`repeats.sh`): every 4th frame in the first 2 s of the 480x832 clip. Cause unknown.
+- **Not tested:** 20 steps without turbo, 768p, the ControlNet, a depth blockout, the four-shot v2 prompt on full H3. An A100 and an L4 were both refused.
