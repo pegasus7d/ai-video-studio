@@ -1451,7 +1451,6 @@ Other GPU jobs were running, so the seconds are an upper bound. No frame was mad
 - **Not checked:** the fall's start was moved clear of the ledge after its last still, and that has not been looked at. No depth has been made for the soar or the fall since the bird's centre was corrected.
 - **For the repaint:** the bird is a clean silhouette in the depth, but with a 200 mm lens it is almost one grey (the lens makes everything near 14 m); its feathers and folds are not in it. The far ridges are black.
 - **Cycles:** one still at 96 samples was stopped unfinished after 4 min 10 s.
-||||||| fd42fed
 
 
 ## MapAnything: one drawn picture becomes a street the camera can move through (`tools3d`)
@@ -1492,7 +1491,45 @@ Both are the worst of five frames; the two fitted pans were also checked on all 
   `fitted()` in `blender.py` works out the widest lens with no hole. At 21 degrees the frame uses only part of the picture, so it is enlarged and softer.
 - The wide picture cost 179.9 s and 16.8 GB to draw with FLUX.2 klein, and 21.3 s and 8.31 GB for its depth. It is the first picture's seed with a prompt
   asking for a wide view, not an outpaint: same mood, other shops, and gibberish on the shop signs.
-||||||| e3abf6d
+
+## SHARP against MapAnything on the same street (`sharp`)
+
+**2026-12-26 · one fanless M4, 32 GB · `scripts/experiments/sharp/` · nothing in the studio uses it**
+
+Apple's SHARP (`apple/ml-sharp` at aed6527) turns one picture into 1.18 million 3D Gaussians: soft coloured blobs, in two layers, instead of MapAnything's one
+stretched mesh. **Its weights are for non-commercial research only** (`sidecars/NOTICE.md`), so this measures it; it cannot ship in a paid video.
+Same picture, camera paths, size and length as the section above. Files: `~/Lab/refs/evidence/sharp-2026-12-26/`, a contact sheet per move and side-by-side videos.
+
+| step | MapAnything | SHARP |
+|---|---|---|
+| picture to 3D, whole process, one run each | 30.1 s, 8.31 GB | 28.2 s, **15.95 GB** |
+| of which loading the model / running it | 23.5 s / 3.4 s | 8.3 s / 12.6 s; the rest is start-up and writing the file |
+| one 3 s clip | 14.9-20.9 s, 1.9 GB (Blender) | 11.2-11.7 s, 1.38 GB (`render.py`) |
+
+SHARP's own renderer needs CUDA. `render.py` draws the Gaussians with OpenGL on the Mac's GPU, at three times the size and averaged down, and blends in linear light as
+SHARP does. `render.py check` compares it with a slow reference written in numpy: worst difference 0.006 of full brightness.
+
+**The two disagree about size.** SHARP puts the street 1.7 times farther away (median ratio, nearer than 16 m), so the same metres are a smaller move in its scene.
+The last column stretches the path by 1.7, so both pictures change by about as much: that is the fair one. A pan has no distance in it, so it needs no stretching.
+A hole is magenta: no mesh, or Gaussians covering under half of the pixel. Each figure is the worst of five frames.
+
+| move | MapAnything hole / stretched % | SHARP hole % | SHARP hole %, path x1.7 |
+|---|---|---|---|
+| push 1.5 m | 0 / 1.9 | 0 | 0 |
+| push 3 m | 0 / 3.4 | 0 | 0.5 |
+| pan 5 | 14.1 / 1.0 | 1.5 | - |
+| pan 10 | 27.6 / 1.0 | 14.1 | - |
+| pan 20 | 53.2 / 1.1 | 39.7 | - |
+| truck 1 m | 34.1 / 2.4 | 6.6 | 20.7 |
+| orbit 10 | 12.1 / 3.5 | 0.2 | 4.4 |
+
+- **SHARP looks better on every move.** Window frames, doors and the far roofs stay straight where MapAnything's bend; the smears by the chimney and the right shopfront are gone.
+- **It paints a little past the picture's edge**, about 5 degrees each side: a blurred, dark, plausible wall. That hides a small pan; it is not detail, and it frays into blobs beyond that.
+- **It tears where MapAnything smears.** On the stretched push, orbit and truck a thin gap opens beside the near building and in the window frames. Over black it reads as a dark line.
+- **A pan of 10 or more still needs a wider picture or a tighter lens**, exactly as with MapAnything.
+- **A miss on the way:** the first stretched 3 m push went solid dark in its last frames while the hole count said 0%. Gaussians beside the lens were drawn screen-wide. They are now
+  skipped (nearer than 0.2 m, or 1.3 times outside the view), as the original 3DGS rasteriser does, and `check` covers it.
+- One picture only, judged by eye. SHARP assumed a 30 mm lens (38.9 degrees across; MapAnything estimated 38).
 
 ## The repaint as a provider (`repaint`, ADR 0039)
 

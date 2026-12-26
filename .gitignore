@@ -5,6 +5,7 @@ sidecars/.venv/
 sidecars/.venv-ace/
 sidecars/.venv-hy3d/
 sidecars/.venv-mapanything/
+sidecars/.venv-sharp/
 __pycache__/
 
 # generated output — per-video workspaces and run artifacts
