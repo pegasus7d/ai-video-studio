@@ -1600,3 +1600,42 @@ Files: `~/Lab/refs/evidence/sculta-2026-12-27/` (`blender-left-sculta-right.mp4`
 - **The token counts are not like for like.** Blender's bought the other five shots, clothed rigged bodies, flying foam, depth and masks; Sculta's a rougher version of one shot,
   written with Blender's numbers for the set, camera and timing to copy from.
 - **Not tried:** a Sculta set exported to GLB and loaded into the Blender scene, the first idea before the question became the whole shot.
+
+## Wan VACE through ComfyUI (`comfy`)
+
+**2026-12-27 · ComfyUI v0.50.0 (`908b255`), torch 2.16.0 on MPS · the same fanless M4 · `workflows/comfy/wan2.1-vace-repaint.json`**
+
+The jumper's run-up: its first 17 depth frames, one reference and prompt, 4 steps, no CFG, the same weight files. One run each, one at a time under the heavy lock.
+Files: `~/Lab/refs/evidence/comfy-2026-12-27/` (`compare-comfy-left-sdcpp-right.png`).
+
+| | ComfyUI | sd.cpp (`vace_window.dgl`) |
+|---|---|---|
+| 384x672 | 113 s, plus 33 s to start the server the first time | 127 s, program start included |
+| 480x832 | 257 s, plus 4 s to start it again | 255 s |
+| peak footprint, 384x672 / 480x832 | 16.4 / 19.4 GB | 8.9 / 9.1 GB |
+| unevenness of motion between frames (1.0 is steady) | 1.07 / 1.09 | 1.13 / 1.17 |
+| the set | cream wall, yellow posts and block colours as in the reference | wall turned orange, posts or trim turned blue |
+| the boy | hood up, or yellow curls: **wrong** | brown curls as in the reference |
+
+- **No reason to move the repaint.** The time is the same and the memory about double. ComfyUI is kept for models sd.cpp does not run.
+- **The looks are one seed each**, and a seed does not mean the same noise in the two programs, so they are not a verdict on quality.
+- **sd.cpp was faster here than the 332 s of `vace-proof`** at the same size and length. Another shot on another day; why was not looked into.
+- **Wan2.2 5B image-to-video needs its size.** The run-up still, 17 frames. At 288x512 the picture broke up with the stock settings (shift 8, uni_pc, 20 steps, 326 s) and with sd.cpp's
+  (shift 3, euler, 10 steps, 210 s), with the full decoder too (191 s); the clip check refused the first. At 480x832 with sd.cpp's settings (450 s) the children and the hall hold, with a woven texture and smeared arms by the last frames.
+  A calmer prompt at the same size (455 s) gave a clean clip whose colours drift, and **the clip check refused that too**. sd.cpp's guidance schedule (CFG 6 for 4 steps, then 1), made with two samplers, lost the first frame to noise (388 s).
+  So `comfy/workflow` runs from server start to verdict on the Mac, but **no real clip of it has passed the check yet**: `sdcpp/wan2.2-ti2v-5b` stays the provider for this model. The workflow ships with the one-sampler settings.
+- **Not run: a FLUX.2 klein still.** Our copy is in mflux's own format, which ComfyUI does not read, so it needs a new download over 1 GB, for which the owner's yes is needed.
+- **Not run: `h3-reference`, `h3-depth` and `ltx2.5-layout-to-render`.** On hold (owner, 2026-12-27) until H3 in sd.cpp fails to give one clean jump that holds across cuts. They need a Colab GPU, and LTX a Hugging Face account that accepted its licence.
+
+### The film look on an H3 take (`film-look`, ADR 0042)
+
+**2026-12-27 · the Mac's CPU, shared with three other builds (load about 60)** · b-h3's `flash-352x608.mp4`, 175 frames with sound. Files: `look/` in the same folder (`sheet.png`: before above, after below).
+
+| | before | after |
+|---|---|---|
+| frames, length | 175, 7.29 s | the same, and the sound is kept |
+| time | - | 51 s, plus 140 s to start ComfyUI (4 to 33 s on a quiet Mac) |
+| unevenness of motion between frames (1.0 is steady) | 1.14 | 1.13 |
+| change between frames, whole picture / top strip | 7.49 / 1.76 grey levels | 8.34 / 2.49: the grain |
+
+Kodak Gold colour at a third of its strength, weak halation, fine grain: a little warmer, with visible grain on flat walls; faces and outlines are unchanged. The upscale has not run yet: it waits for a Colab GPU.

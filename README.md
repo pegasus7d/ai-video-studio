@@ -120,7 +120,7 @@ script → beats → tts → stt → image → (lipsync) → compose → render
   In `hybrid-3d`, a shot of a film can instead be **built in 3D and repainted to look real**
   (off by default, `repaint: 1`; two so far, an eagle at its nest and one in flight): Blender gives the depth, a local Wan2.1 VACE paints
   over it in the look of the shot's still ([ADR 0039](docs/adr/0039-local-repaint-of-a-3d-shot.md)).
-  A single shot can also be painted on a free Colab T4, by hand ([`docs/08-running.md`](docs/08-running.md)).
+  A single shot can also be painted on a free Colab T4, by hand, or made by a ComfyUI workflow, here or on Colab ([`docs/08-running.md`](docs/08-running.md)).
 
 The prompts assume no genre: an explainer, a how-to, a demo or a story is narrated as
 asked, and `ollama/qwen`'s `genre` param names one when a profile wants it. A requested

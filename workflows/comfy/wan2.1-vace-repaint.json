@@ -1,0 +1,18 @@
+{
+  "model": { "class_type": "UNETLoader", "inputs": { "unet_name": "wan2.1_vace_1.3B_fp16.safetensors", "weight_dtype": "default" } },
+  "lora": { "class_type": "LoraLoaderModelOnly", "inputs": { "model": ["model", 0], "lora_name": "self_forcing_dmd_1_3B_r32.safetensors", "strength_model": 1 } },
+  "shift": { "class_type": "ModelSamplingSD3", "inputs": { "model": ["lora", 0], "shift": 5 } },
+  "clip": { "class_type": "CLIPLoaderGGUF", "inputs": { "clip_name": "umt5-xxl-encoder-Q4_K_M.gguf", "type": "wan" } },
+  "vae": { "class_type": "VAELoader", "inputs": { "vae_name": "taew2_1.safetensors" } },
+  "positive": { "class_type": "CLIPTextEncode", "inputs": { "clip": ["clip", 0], "text": "{{prompt}}" } },
+  "negative": { "class_type": "ConditioningZeroOut", "inputs": { "conditioning": ["positive", 0] } },
+  "control": { "class_type": "LoadVideo", "inputs": { "file": "{{control}}" } },
+  "control_frames": { "class_type": "GetVideoComponents", "inputs": { "video": ["control", 0] } },
+  "reference": { "class_type": "LoadImage", "inputs": { "image": "{{image}}" } },
+  "vace": { "class_type": "WanVaceToVideo", "inputs": { "positive": ["positive", 0], "negative": ["negative", 0], "vae": ["vae", 0], "width": "{{width}}", "height": "{{height}}", "length": "{{frames}}", "batch_size": 1, "strength": 1, "control_video": ["control_frames", 0], "reference_image": ["reference", 0] } },
+  "sample": { "class_type": "KSampler", "inputs": { "model": ["shift", 0], "positive": ["vace", 0], "negative": ["vace", 1], "latent_image": ["vace", 2], "seed": "{{seed}}", "steps": 4, "cfg": 1, "sampler_name": "euler", "scheduler": "simple", "denoise": 1 } },
+  "trim": { "class_type": "TrimVideoLatent", "inputs": { "samples": ["sample", 0], "trim_amount": ["vace", 3] } },
+  "decode": { "class_type": "VAEDecode", "inputs": { "samples": ["trim", 0], "vae": ["vae", 0] } },
+  "video": { "class_type": "CreateVideo", "inputs": { "images": ["decode", 0], "fps": 16 } },
+  "save": { "class_type": "SaveVideo", "inputs": { "video": ["video", 0], "filename_prefix": "avs/vace", "format": "mp4", "codec": "h264" } }
+}

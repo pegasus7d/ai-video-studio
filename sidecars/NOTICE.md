@@ -17,6 +17,17 @@ from Hugging Face into the local cache.
 | Wan2.1 VACE 1.3B, `Comfy-Org/Wan_2.1_ComfyUI_repackaged` at ddc3310 (`wan2.1_vace_1.3B_fp16.safetensors`) (not a sidecar: `src/providers/video/sdcpp-wan2.1-vace-1.3b-repaint.ts`) | the repaint, ADR 0039 | Apache-2.0 | Wan team, Alibaba |
 | Self-Forcing DMD LoRA for Wan2.1 1.3B, rank 32, `Kijai/WanVideo_comfy` at 8260d42 | the repaint's four steps | **None stated by the LoRA's repo.** It is extracted from Self-Forcing, Apache-2.0 on both its code (`guandeh17/Self-Forcing`) and its weights (`gdhe17/Self-Forcing`), read 2026-12-26 | Self-Forcing by Xun Huang et al.; LoRA extraction by Kijai |
 | `taew2_1`, `madebyollin/taehv` at 9055eee | the repaint's encoder and decoder | MIT | madebyollin |
+| ComfyUI v0.50.0, `comfyanonymous/ComfyUI` at 908b255 (not a sidecar: `scripts/comfy/install.sh`, ADR 0041) | `comfy/workflow`, as a separate program over HTTP | GPL-3.0; not redistributed | ComfyUI authors |
+| ComfyUI-GGUF, `city96/ComfyUI-GGUF` at 6ea2651, a ComfyUI node pack | the two Wan workflows | Apache-2.0 | city96 |
+| MiniMax-H3-Combined, `entropicnoise/MiniMax-H3-Combined-Image-And-Reference-to-Video` at 40c7496, a node pack | nothing yet; `install.sh h3-combined` | GPL-3.0 | entropicnoise |
+| ComfyUI-Mickmumpitz-Nodes, `mickmumpitz/ComfyUI-Mickmumpitz-Nodes` at 0440974: only its `nodes/looks` folder is loaded | `film-look` | MIT | Copyright (c) 2025 MickMumpitz |
+| Comfyui-MMH3-UltimateUpscale, `bbaudio-2025/Comfyui-MMH3-UltimateUpscale` at c10e114, a node pack | `h3-upscale` | MIT | Copyright (c) 2026 bbaudio-2025 |
+| `h3-upscale.json` and `film-look.json` are adapted from H3R-UPSCALE and H3R-POST, `mickmumpitz/mickmumpitz-studio` at 6868e4f | the workflow files | MIT | Copyright (c) 2026 Mickmumpitz |
+| MiniMax H3 turbo LoRA v4, `drbaph/MiniMax-H3-Turbo-Lora-ComfyUI` at bb2bc49 | `h3-upscale`, on Colab only | Apache-2.0 by its card; made from H3, so H3's licence applies too | drbaph |
+| ComfyUI-LTXVideo, `Lightricks/ComfyUI-LTXVideo` at ced6bad, a node pack | `ltx2.5-layout-to-render` | **LTX-2 Community License**; its `GemmaAPITextEncode` node sends the prompt to Lightricks and must not be used | Lightricks |
+| LTX-2.5 and Layout to Render, `Lightricks/LTX-2.5` at 69ecadd (gated) | the same, on Colab only | **LTX-2.x Community License**: free under $10M yearly revenue; a video must say it is machine-made; its watermark must stay | Lightricks |
+| `ltx2.5-layout-to-render.json` is adapted from `amirmushichge/blender-ltx-layout-to-render` at e661f6f | the workflow file | MIT | amirmushichge |
+| MiniMax H3, `Comfy-Org/MiniMax-H3` at 7361244, and its turbo LoRA, `lightx2v/Minimax-h3-Turbo` at ff0edf4 | `h3-reference`, `h3-depth` and `h3-upscale`, on Colab only | **MiniMax H3 community licence**: users in the EU, the UK, South Korea and the USA must apply first | MiniMax |
 
 A video made with these voices carries no licence obligation of its own; the CC-BY-4.0
 credit above is for the codec, and a channel that wants to be thorough can repeat it in a

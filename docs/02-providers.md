@@ -170,6 +170,19 @@ its `repaint` param is 1 or 2. It declines every other shot. Blender draws the s
 it in the look of the shot's still. When it cannot run or fails, Wan2.2 declines the shot too and the film keeps
 the still, which is a whole picture, with its camera move.
 
+## A ComfyUI workflow
+
+`comfy/workflow` (ADR 0041) is a `video` provider whose model is a file: `workflow` names an API-format JSON in `workflows/comfy/`,
+and `frames`, `fps` and `size` say what to ask it for. It animates a shot's still, as `sdcpp/wan2.2-ti2v-5b` does, makes the same seamless loop and
+applies the same check; it declines 3D shots. The workflow file's hash is part of a clip's identity, so editing the file remakes
+the clips. No profile names it, and its Wan2.2 clips have not yet passed the check (`docs/experiments.md`, `comfy`). `src/shared/comfy.ts` is the client; `docs/08-running.md` has the setup.
+
+## The finish of a chosen clip
+
+`comfy/finish` (ADR 0042) is the `finish` stage's provider. For each clip the film kept it runs two workflow files: `upscale` (default `h3-upscale.json`, to
+about `megapixels` million pixels, default 0.8) and `look` (default `film-look.json`). Either can be `false`. The upscale runs only where `AVS_COMFY_URL` names a GPU
+server; the look runs on a CPU. compose plays the finished clip, or the clip as it was. No profile routes it yet: add `finish: [comfy/finish, none]`.
+
 ## Generated text is checked against its sources
 
 `shared/grounding.ts` reports proper nouns and figures that appear in narration but
@@ -215,8 +228,10 @@ years".
 | `matte` | `sam2/tiny` | python | 4.5 GB | **yes** | 0.8 | 1.1.0 |
 | `motion` | `ollama/qwen-ambient` | ollama | 4.8 GB | **yes** | 0.6 | 1.1.0 |
 | `video` | `blender/subject-loop` | blender | 3 GB | **yes** | 0.6 | 1.0.0 |
+| `video` | `comfy/workflow` | comfy | 20 GB | **yes** | 0.6 | 1.0.0 |
 | `video` | `sdcpp/wan2.1-vace-1.3b-repaint` | sdcpp | 10 GB | **yes** | 0.8 | 1.1.0 |
 | `video` | `sdcpp/wan2.2-ti2v-5b-q4` | sdcpp | 6 GB | **yes** | 0.7 | 2.5.0 |
+| `finish` | `comfy/finish` | comfy | 6 GB | **yes** | 0.8 | 1.0.0 |
 | `compose` | *(pure stage — no provider)* | — | — | — | — | — |
 | `judge` | `ollama/qwen3-vl` | ollama | 7.5 GB | **yes** | 0.8 | 1.1.0 |
 | `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 2.13.0 |
@@ -225,7 +240,7 @@ years".
 | `shots` | `ffmpeg/scene` | ffmpeg | — | no | 0.5 | 1.0.0 |
 | `shots` | `pyscenedetect/content` | python | 0.3 GB | no | 0.7 | 1.0.0 |
 
-37 providers across 18 stages.
+39 providers across 19 stages.
 
 RAM is measured, not estimated — see `07-conventions.md`. `heavy` means at
 most one resident at a time, which the Governor enforces.
