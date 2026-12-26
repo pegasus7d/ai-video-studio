@@ -196,5 +196,6 @@ def main(job):
         bpy.ops.render.render(write_still=True)
 
 
-with open(sys.argv[sys.argv.index("--") + 1], encoding="utf-8") as f:
-    main(json.load(f))
+if __name__ == "__main__":
+    with open(sys.argv[sys.argv.index("--") + 1], encoding="utf-8") as f:
+        main(json.load(f))
