@@ -1,9 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { actFrames, heroShots, loadKit, windowsOf, worldJob } from "@shared/world-kit.ts";
+import { actFrames, heroShots, loadKit, windowsOf, worldJob, type WorldKit } from "@shared/world-kit.ts";
 
 /** Which shots of a film are repainted, how much of the act is drawn, and in what pieces (ADR 0039). */
-const kit = loadKit();
+const real = loadKit();
+/** With a second shot offered, so a budget has something to choose from. */
+const kit: WorldKit = { ...real, shots: { ...real.shots, soar: { ...real.shots["soar"]!, repaint: { asset: "eagle", words: ["soars"], picture: "An eagle in the sky", motion: "It glides" } } } };
 const eagle = { subject: { asset: "eagle", action: "fly", camera: "side", placement: "center", scale: 0.5, travel: "none" } as const, setting: "a cliff" };
 const lines = ["The eagle watches from its nest.", "Snow falls.", "It soars over the valley.", "It returns to the nest."];
 
@@ -54,7 +56,7 @@ test("the job keeps the act's own length, so half a shot is the first half of it
 });
 
 test("a kit shot offered to films casts an animal the library has", () => {
-  const offered = Object.values(kit.shots).flatMap((s) => (s.repaint === undefined ? [] : [s.repaint]));
+  const offered = Object.values(real.shots).flatMap((s) => (s.repaint === undefined ? [] : [s.repaint]));
   expect(offered.length).toBeGreaterThan(0);
   for (const r of offered) expect(kit.assets).toContain(r.asset);
   expect(existsSync("sidecars/vace_window.dgl")).toBe(true);

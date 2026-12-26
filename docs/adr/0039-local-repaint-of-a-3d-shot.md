@@ -17,7 +17,7 @@ A shot longer than 33 frames is painted in windows of 33. VACE can continue a cl
 
 ## Which shots
 
-A kit shot with a `repaint:` block in `world.yaml` names the animal it stands for, the words that call for it, the still's prompt and the motion's. With `ollama/qwen-beats: { repaint: 1 | 2 }`, a line already cast with that animal (ADR 0033) that has one of the words becomes the shot; each kit shot is used once. Words and not a model's choice, because the kit has a handful of shots; ADR 0038's enum is the step after.
+A kit shot with a `repaint:` block in `world.yaml` names the animal it stands for, the words that call for it, the still's prompt and the motion's. With `ollama/qwen-beats: { repaint: 1 | 2 }`, a line already cast with that animal (ADR 0033) that has one of the words becomes the shot; each kit shot is used once. Words and not a model's choice, because one shot is on offer; ADR 0038's enum is the step after.
 
 The beat then has no `subject`: its still is a whole picture with the animal in it, because it is the reference. So every failure is a good still with a camera move, and Wan2.2 is told to leave it alone, which keeps ADR 0037's one clip a film.
 
@@ -25,7 +25,8 @@ The clip plays once and holds its last frame to the end of the shot. Repeating i
 
 ## Limits
 
-- **Only an eagle.** Other animals need a kit shot of their own.
+- **One shot, an eagle at its nest.** Other animals and acts need a kit shot of their own, painted and looked at closely before it gets a `repaint:` block. `soar` was withdrawn that way: depth is a silhouette, a fanned tail reads as a head, and the bird flew backwards.
+- **Faces are the weak part.** Depth says nothing about where a beak or an eye is, so a turning head goes soft.
 - **The still does not know the shot's layout.** It is asked for in words and comes out close, not equal. Where they disagree the depth wins.
 - **16 fps** in a 30 fps film.
-- **Licences.** VACE is Apache-2.0. The LoRA's repo states no licence; what it was extracted from is Apache-2.0 (`sidecars/NOTICE.md`). The flying bird is CC-BY, and the run log prints its credit line.
+- **Licences.** VACE is Apache-2.0. The LoRA's repo states no licence; what it was extracted from is Apache-2.0 (`sidecars/NOTICE.md`). A shot on a CC-BY scan prints its credit line in the run log; the one offered now stands on CC0 scans only.
