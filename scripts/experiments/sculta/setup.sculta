@@ -1,0 +1,106 @@
+# The jumper's `setup` shot in Sculta alone. run.py puts `t = <seconds>` in front, once for each frame.
+# Metres, Z up, the camera looks along +Y; the platform's edge is x = 0 and its top z = 1.1, as in the Blender scene.
+TOP = 1.1
+smooth(180)
+def ease(a, b, t) = clamp((t - a) / (b - a), 0, 1) * clamp((t - a) / (b - a), 0, 1) * (3 - 2 * clamp((t - a) / (b - a), 0, 1))
+def egg(x, y, z, a, b, c) = sphere(1, segs=28, rings=16) | scale(a, b, c) | move(x, y, z)
+def pad(x, y, z, a, b, c, w) = box(a, b, c) | bevel(all, w, segs=4) | move(x, y, z)
+def rod(a, b, r) = tube([a, b], r=r)
+
+# ---- the set
+coral = pad(-1.6, 0.35, TOP - 0.12, 3.2, 2.1, 0.24, 0.09) | mat("coral", color=(0.937, 0.416, 0.329), roughness=0.5)
+cream1 = pad(-0.42, 0.35, 0.43, 0.78, 2.0, 0.85, 0.07) | mat("cream", color=(0.965, 0.918, 0.824), roughness=0.5)
+mint1 = pad(-1.22, 0.35, 0.43, 0.78, 2.0, 0.85, 0.07) | mat("mint", color=(0.498, 0.82, 0.682), roughness=0.5)
+cream2 = pad(-2.02, 0.35, 0.43, 0.78, 2.0, 0.85, 0.07) | mat("cream", color=(0.965, 0.918, 0.824), roughness=0.5)
+post1 = rod((-0.12, 1.3, 0), (-0.12, 1.3, 3.1), 0.075) | mat("sun", color=(1, 0.788, 0.302), roughness=0.45)
+post2 = rod((-1.35, 1.3, 0), (-1.35, 1.3, 3.1), 0.075) | mat("sun", color=(1, 0.788, 0.302), roughness=0.45)
+post3 = rod((-2.6, 1.3, 0), (-2.6, 1.3, 3.1), 0.075) | mat("sun", color=(1, 0.788, 0.302), roughness=0.45)
+rail1 = rod((-3.2, 1.3, TOP + 0.55), (-0.12, 1.3, TOP + 0.55), 0.055) | mat("sky", color=(0.353, 0.663, 0.902), roughness=0.45)
+rail2 = rod((-3.2, 1.3, TOP + 1.05), (-0.12, 1.3, TOP + 1.05), 0.055) | mat("sky", color=(0.353, 0.663, 0.902), roughness=0.45)
+pitfront = pad(2.0, -1.05, 0.22, 4.0, 0.3, 0.62, 0.1) | mat("mint", color=(0.498, 0.82, 0.682), roughness=0.5)
+pitback = pad(2.0, 2.3, 0.4, 4.2, 0.3, 0.9, 0.1) | mat("sky", color=(0.353, 0.663, 0.902), roughness=0.5)
+hall = box(16, 0.2, 7, at=(0, 5.2, 2.5)) | mat("wall", color=(0.984, 0.89, 0.753), roughness=0.9)
+ground = box(16, 9, 0.1, at=(0, 1.5, -0.08)) | mat("floor", color=(0.886, 0.78, 0.624), roughness=0.9)
+block1 = pad(1.0, 4.7, 1.0, 1.6, 0.7, 2.0, 0.2) | mat("coral", color=(0.937, 0.416, 0.329), roughness=0.5)
+block2 = pad(2.6, 4.6, 0.7, 1.4, 0.7, 1.4, 0.2) | mat("sun", color=(1, 0.788, 0.302), roughness=0.5)
+block3 = pad(-1.6, 4.7, 1.3, 1.5, 0.7, 2.6, 0.2) | mat("sky", color=(0.353, 0.663, 0.902), roughness=0.5)
+slide = rod((0.4, 4.2, 3.4), (2.4, 3.4, 1.0), 0.42) | mat("mint", color=(0.498, 0.82, 0.682), roughness=0.45)
+
+# ---- the foam: four colours, each a cube turned its own way, shared by its copies
+def cube(a, b, c) = box(0.2, 0.2, 0.2) | bevel(all, 0.025, segs=2) | rot(a, b, c)
+def spots(k) = [(0.2 + (4 * i + k) % 16 * 0.24 + 0.12 * rand(4 * i + k, 1) - 0.06, -0.75 + floor((4 * i + k) / 16) % 12 * 0.25 + 0.12 * rand(4 * i + k, 2) - 0.06, 0.3 + 0.12 * floor((4 * i + k) / 192) + 0.12 * rand(4 * i + k, 3) - 0.05) for i in range(96)]
+_f0 = cube(20, 50, 80) | mat("foam0", color=(0.427, 0.416, 0.878), roughness=0.5)
+_f1 = cube(70, 15, 130) | mat("foam1", color=(0.561, 0.549, 0.941), roughness=0.5)
+_f2 = cube(110, 65, 30) | mat("foam2", color=(0.306, 0.608, 0.878), roughness=0.5)
+_f3 = cube(40, 100, 160) | mat("foam3", color=(0.718, 0.651, 0.961), roughness=0.5)
+foam0 = inst(_f0, at=spots(0))
+foam1 = inst(_f1, at=spots(1))
+foam2 = inst(_f2, at=spots(2))
+foam3 = inst(_f3, at=spots(3))
+
+# ---- the acting: the same key times and sizes as `setup` in the Blender scene
+side = 0.04 - 0.09 * ease(0, 0.45, t) + 0.095 * ease(0.8, 1.2, t) - 0.09 * ease(1.8, 2.2, t)
+peek = ease(0.1, 0.55, t) - 1.45 * ease(0.95, 1.15, t) + 0.25 * ease(1.15, 1.45, t) + 1.05 * ease(2.05, 2.45, t)
+aside = ease(1.25, 1.5, t) - ease(1.95, 2.2, t)
+shrink = max(0, -peek)
+lively = 1 - 0.85 * ease(0.95, 1.2, t) + 0.85 * ease(1.75, 2.0, t)
+beat = sin(2 * pi * (t - 0.05) / 0.44)
+sway = 0.02 * sin(2 * pi * t / 0.88) * lively
+
+# ---- a body. Feet planted; hips at (s, 0, h); knees by two-bone reach; the trunk is made about the hips and turned.
+# Sculta reads no skeleton, so every joint is worked out here.
+def ball(r, x, y, z) = sphere(r, segs=24, rings=14) | move(x, y, z)
+def limb(ax, ay, az, bx, by, bz, r) = tube([(ax, ay, az), (bx, by, bz)], r=r) | add(ball(r, ax, ay, az)) | add(ball(r, bx, by, bz))
+def bend(h, f) = -sqrt(max(0.0001, 0.0506 - (h - f) * (h - f) / 4))
+def thigh(k, s, h, f) = limb(s + k * 0.07, 0, h, s / 2 + k * 0.085, bend(h, f) * 0.9, (h + f) / 2, 0.068)
+def shin(k, s, h, f, r) = limb(s / 2 + k * 0.085, bend(h, f) * 0.9, (h + f) / 2, k * 0.1, 0, f, r)
+def sock(k, s, h, f) = limb(k * 0.1, 0, f - 0.01, k * 0.1 + (s / 2 - k * 0.015) * 0.28, bend(h, f) * 0.25, f + (h - f) * 0.14, 0.039)
+def shoe(k, lift) = egg(k * 0.105, -0.045, 0.04, 0.05, 0.095, 0.04) | rot(-lift, 0, 0) | move(0, 0, lift * 0.0014)
+def eyes(k) = egg(k * 0.056, -0.117, 0.013, 0.037, 0.026, 0.045)
+def pupils(k) = egg(k * 0.053, -0.135, 0.012, 0.021, 0.0145, 0.028)
+def brows(k) = egg(k * 0.058, -0.132, 0.076, 0.033, 0.011, 0.008) | rot(0, k * 10, 0)
+def face() = egg(0, 0, 0, 0.149, 0.142, 0.155) | add(egg(0, -0.023, -0.06, 0.125, 0.112, 0.086)) | add(egg(0, -0.149, -0.03, 0.021, 0.02, 0.017)) | add(egg(0.149, 0.007, -0.026, 0.02, 0.03, 0.04)) | add(egg(-0.149, 0.007, -0.026, 0.02, 0.03, 0.04))
+def trunk() = egg(0, 0, 0.1, 0.115, 0.09, 0.13) | add(egg(0, 0, 0.18, 0.12, 0.085, 0.07))
+
+# ---- Pim, on the edge
+def pbody(m) = m | rot(5 + 12 * peek, 0, 0) | move(side, 0, 0.47 - 0.05 * shrink) | rot(0, 0, 42) | move(-0.42, 0.1, TOP)
+def phead(m) = m | rot(4 + 12 * max(peek, 0), 0, 8 * max(peek, 0) - 62 * aside) | move(0, -0.02, 0.41 - 0.02 * shrink) | pbody()
+def pfoot(m) = m | rot(0, 0, 42) | move(-0.42, 0.1, TOP)
+ph = 0.47 - 0.05 * shrink
+fist = 0.27 + 0.012 * sin(t * 13)
+fist2 = 0.27 + 0.012 * sin(t * 13 + 1.6)
+pim_skin = mat(face(), "pim", color=(0.663, 0.404, 0.247), roughness=0.55) | phead()
+pim_white = eyes(1) | add(eyes(-1)) | mat("white", color=(1, 1, 1), roughness=0.2) | phead()
+pim_pupil = pupils(1) | add(pupils(-1)) | mat("pimeye", color=(0.114, 0.071, 0.047), roughness=0.1) | phead()
+pim_brow = brows(1) | add(brows(-1)) | mat("pimhair", color=(0.18, 0.102, 0.071), roughness=0.7) | phead()
+pim_hair = egg(0, 0.023, 0.033, 0.158, 0.148, 0.148) | mat("pimhair", color=(0.18, 0.102, 0.071), roughness=0.7) | phead()
+def cz(i) = 1 - 2 * (i + 0.5) / 150
+def cr(i) = sqrt(1 - cz(i) * cz(i))
+pim_curls = sphere(0.034, segs=14, rings=8, at=[(cr(i) * cos(i * 2.39996) * 0.155, 0.02 + cr(i) * sin(i * 2.39996) * 0.148, 0.04 + cz(i) * 0.148) for i in range(100) if cz(i) > 0.62 or cr(i) * sin(i * 2.39996) > 0.1]) | mat("pimhair", color=(0.18, 0.102, 0.071), roughness=0.7) | phead()
+pim_top = trunk() | add(egg(0, 0.1, 0.245, 0.12, 0.07, 0.06)) | add(limb(0.115, 0, 0.2, 0.15, -0.09, 0.07, 0.046)) | add(limb(-0.115, 0, 0.2, -0.15, -0.09, 0.07, 0.046)) | add(limb(0.15, -0.09, 0.07, 0.07, -0.19, fist - 0.04, 0.04)) | add(limb(-0.15, -0.09, 0.07, -0.07, -0.19, fist2 - 0.04, 0.04)) | mat("yellow", color=(0.91, 0.663, 0.11), roughness=0.85) | pbody()
+pim_hands = ball(0.04, 0.058, -0.2, fist) | add(ball(0.04, -0.058, -0.2, fist2)) | mat("pim", color=(0.663, 0.404, 0.247), roughness=0.55) | pbody()
+pim_shorts = egg(side, 0, ph, 0.118, 0.09, 0.075) | add(thigh(1, side, ph, 0.07)) | add(thigh(-1, side, ph, 0.07)) | mat("teal", color=(0.09, 0.333, 0.361), roughness=0.85) | pfoot()
+pim_legs = shin(1, side, ph, 0.07, 0.036) | add(shin(-1, side, ph, 0.07, 0.036)) | mat("pim", color=(0.663, 0.404, 0.247), roughness=0.55) | pfoot()
+pim_socks = sock(1, side, ph, 0.07) | add(sock(-1, side, ph, 0.07)) | mat("sock", color=(0.957, 0.945, 0.918), roughness=0.85) | pfoot()
+pim_shoes = shoe(1, 0) | add(shoe(-1, 0)) | mat("red", color=(0.788, 0.184, 0.149), roughness=0.85) | pfoot()
+
+# ---- Juno, who cannot keep still
+up = 0.055 * max(0, beat) * lively
+jh = 0.47 - 0.04 * max(0, -beat) * lively + up
+jf = 0.07 + up
+pump = 0.05 * beat * lively
+def jbody(m) = m | rot(8 * (1 - lively), 10 * (1 - lively), 0) | move(sway, 0, jh) | rot(0, 0, 42) | move(-1.22, -0.05, TOP)
+def jhead(m) = m | rot(-4, 13 * (1 - lively) + 250 * sway, 34) | move(0, -0.02, 0.41) | jbody()
+def jfoot(m) = m | rot(0, 0, 42) | move(-1.22, -0.05, TOP)
+juno_skin = face() | mat("juno", color=(0.941, 0.706, 0.561), roughness=0.55) | jhead()
+juno_white = eyes(1) | add(eyes(-1)) | mat("white", color=(1, 1, 1), roughness=0.2) | jhead()
+juno_pupil = pupils(1) | add(pupils(-1)) | mat("junoeye", color=(0.184, 0.49, 0.31), roughness=0.1) | jhead()
+juno_brow = brows(1) | add(brows(-1)) | mat("junohair", color=(0.769, 0.282, 0.102), roughness=0.7) | jhead()
+juno_hair = egg(0, 0.023, 0.033, 0.158, 0.148, 0.148) | add(ball(0.062, 0.125, 0.026, 0.158)) | add(ball(0.062, -0.125, 0.026, 0.158)) | add(egg(0.066, -0.092, 0.112, 0.079, 0.053, 0.05)) | add(egg(-0.066, -0.092, 0.112, 0.079, 0.053, 0.05)) | mat("junohair", color=(0.769, 0.282, 0.102), roughness=0.7) | jhead()
+juno_top = trunk() | add(limb(0.115, 0, 0.2, 0.16, 0.01, 0.12, 0.05)) | add(limb(-0.115, 0, 0.2, -0.16, 0.01, 0.12, 0.05)) | mat("turquoise", color=(0.098, 0.71, 0.722), roughness=0.85) | jbody()
+juno_arms = limb(0.15, 0.01, 0.14, 0.18, 0.02, 0.06, 0.032) | add(limb(0.18, 0.02, 0.06, 0.15, -0.14, 0.13 + pump, 0.03)) | add(ball(0.042, 0.15, -0.16, 0.14 + pump)) | mat("juno", color=(0.941, 0.706, 0.561), roughness=0.55) | jbody()
+juno_arms2 = limb(-0.15, 0.01, 0.14, -0.18, 0.02, 0.06, 0.032) | add(limb(-0.18, 0.02, 0.06, -0.15, -0.14, 0.13 - pump, 0.03)) | add(ball(0.042, -0.15, -0.16, 0.14 - pump)) | mat("juno", color=(0.941, 0.706, 0.561), roughness=0.55) | jbody()
+juno_shorts = egg(sway, 0, jh, 0.118, 0.09, 0.075) | add(thigh(1, sway, jh, jf)) | add(thigh(-1, sway, jh, jf)) | mat("pink", color=(0.902, 0.231, 0.498), roughness=0.85) | jfoot()
+juno_legs = shin(1, sway, jh, jf, 0.036) | add(shin(-1, sway, jh, jf, 0.036)) | mat("juno", color=(0.941, 0.706, 0.561), roughness=0.55) | jfoot()
+juno_socks = sock(1, sway, jh, jf) | add(sock(-1, sway, jh, jf)) | mat("sock", color=(0.957, 0.945, 0.918), roughness=0.85) | jfoot()
+juno_shoes = shoe(1, up * 400) | add(shoe(-1, up * 400)) | mat("white shoe", color=(0.957, 0.945, 0.918), roughness=0.85) | jfoot()
