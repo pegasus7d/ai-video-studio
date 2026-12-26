@@ -106,9 +106,10 @@ def job():
     if not os.path.exists(done):
         out = f"{here}/out"
         os.makedirs(out)
-        if subprocess.run(["bash", "run.sh"], cwd=here, env={**os.environ, "OUT": out}).returncode != 0:
+        r = subprocess.run(["bash", "run.sh"], cwd=here, env={**os.environ, "OUT": out}, stderr=subprocess.PIPE, text=True, errors="replace")
+        if r.returncode != 0:
             log = f"{out}/out.log"
-            print("the job failed: " + (open(log, errors="replace").read()[-2000:] if os.path.exists(log) else "no log"), flush=True)
+            print("the job failed: " + (open(log, errors="replace").read()[-2000:] if os.path.exists(log) else f"exit {r.returncode}, no log: {r.stderr[-2000:]}"), flush=True)
             sys.exit(1)
         os.makedirs(os.path.dirname(done), exist_ok=True)
         subprocess.run(["tar", "czf", f"{done}.part", "-C", out, "."], check=True)

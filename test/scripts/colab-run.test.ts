@@ -83,7 +83,7 @@ describe("a job on Colab", () => {
   test("a job that fails there is the job's own failure: tried once, and no other backend is to pay for it", () => {
     const r = job({ JOB_SAYS: "the job failed: out of memory" });
     expect(r.code).toBe(1);
-    expect(r.out).toContain("out of memory");
+    expect(r.err).toContain("the job failed: out of memory"); // stderr is what the film's error quotes
     expect(calls().match(/STEP=job/g)).toHaveLength(1);
     expect(existsSync(at("got/out.mp4"))).toBe(false);
   });

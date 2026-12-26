@@ -27,7 +27,7 @@ beforeEach(() => {
   mkdirSync(at("shot"));
   for (const f of ["ref-1.png", "ref-2.png", "ref-10.png"]) writeFileSync(at(`shot/${f}`), f);
   writeFileSync(at("shot/prompt.txt"), "a girl jumps");
-  writeFileSync(at("shot/size"), "352 608 175\n");
+  writeFileSync(at("shot/size"), "352 608 175"); // no newline, as the studio writes it: `read` then says 1 (run_my4z1of7)
 });
 
 describe("a job takes the first backend with a GPU", () => {

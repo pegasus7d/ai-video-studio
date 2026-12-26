@@ -55,7 +55,7 @@ if [[ $NEED == *NEED_BINARY* ]]; then
   fi
 fi
 SETUP=$((SECONDS - T0)); T1=$SECONDS
-step job | tee "$TMP/said" || { if grep -q "^the job failed" "$TMP/said"; then echo "the job failed on Colab" >&2; exit 1; fi; die "the session was lost"; }
+step job | tee "$TMP/said" || { if grep -q "^the job failed" "$TMP/said"; then { sed -n '/^the job failed/,$p' "$TMP/said"; echo "the job failed on Colab"; } >&2; exit 1; fi; die "the session was lost"; }
 colab download -s $S /content/got.tgz "$TMP/got.tgz" || die "the result did not come back"
 [ -s "$TMP/got.tgz" ] || die "nothing came back"
 mkdir -p "$2"

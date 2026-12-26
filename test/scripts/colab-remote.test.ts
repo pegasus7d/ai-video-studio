@@ -66,4 +66,12 @@ describe("the VM's half of a job", () => {
     expect(made("an eagle").exitCode).toBe(0);
     expect(count("paints")).toBe(2);
   });
+
+  test("a job that ends before it writes a log says how it ended, and what it said", () => {
+    send("an eagle");
+    step("prepare");
+    writeFileSync(at("sent/run.sh"), "echo no such size >&2; exit 3");
+    Bun.spawnSync(["tar", "czf", at("job.tgz"), "-C", at("sent"), "."]);
+    expect(step("job").stdout.toString()).toMatch(/^the job failed: exit 3, no log: no such size/mu);
+  });
 });

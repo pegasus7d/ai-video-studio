@@ -3,7 +3,7 @@
 #   turbo   the full model with lightx2v's 8-step LoRA, at the schedule that LoRA was made for; the engine (ADR 0043)
 #   flash   HyperFlow's 14B cut, with its own 6 steps
 set -euo pipefail
-read -r W H N < in/size
+read -r W H N < in/size || [ -n "$N" ]   # read says 1 when the line has no newline at its end
 PROMPT=$(cat in/prompt.txt)
 case $(cat in/model 2>/dev/null || echo turbo) in
   turbo)
