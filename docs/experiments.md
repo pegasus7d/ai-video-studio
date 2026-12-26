@@ -1283,6 +1283,29 @@ or a person, which FLUX would then draw behind the model.
 | 2026-12-26 | cast | qwen2.5:7b-instruct | a shot whose own picture shows the animal is cast; a repeated place asked again | 22/23/23 | 24/25/25 | better | asked again, qwen returned the same place |
 | 2026-12-26 | cast | qwen2.5:7b-instruct | a repeated place gets another light and framing in code | 24/25/25 | 25/25/25 | better | judges who is cast and the words of the place, not camera or travel; says nothing about what FLUX draws. A time of day inside the repeated place ("at sunrise, at dusk") was dropped after this run, by unit test only |
 
+## How long does the eagle film take now? (`speed`, ADR 0037)
+
+The same fixture both times (`eagle-final`, 12 lines of Hindi, 33.8 s), `hybrid-3d`, `short`, `--animate hero`,
+nothing reused, under the heavy lock; one run each. Before is run_my3xqnbg, after is run_my4eerln.
+
+| stage | before, min | after, min | why |
+|---|---|---|---|
+| beats | 2.2 | 6.1 | not changed here; slower, cause not looked into |
+| tts, stt | 1.8 | 2.8 | not changed here |
+| image | 75.2 | 30.5 | FLUX.2 klein for Z-Image; 13 pictures drawn, not 25 |
+| music | 1.2 | 2.0 | not changed here |
+| video | 1.3 | 2.0 | 11 Blender shots, no Wan clip, both times |
+| judge (clips) | 14.8 | off | `judge: [none]` |
+| render | 0.8 | 1.1 | not changed here |
+| **total** | **97.2** | **44.5** | 2.2 times faster |
+
+| date | corpus | model | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| 2026-12-26 | run_my4eerln | FLUX.2 klein 4B q4, qwen3-vl:8b | plates judged as plates, klein stills, no clip judge | 97.2 min, 13 redraws, all of cast shots | 44.5 min, 1 redraw, of the uncast shot; all 11 plates passed first time | better | FLUX took about 102 s a still, not the 75 s of `image-ab`; the stills judge still costs about 8 min; the unchanged stages took about 7 min longer together |
+
+Looked at, on 12 frames: one eagle on empty settings, nobody and no other animal in them. The captions cover
+the eagle in some shots, and it is still an adult where the script says chick.
+
 ## Is Z-Image Turbo a better default than FLUX.2 klein? (`image-ab`, ADR 0036)
 
 `scripts/experiments/image-ab.ts <provider> <out dir>`: 10 fixed prompts, seeds 100-109, 720x1280,

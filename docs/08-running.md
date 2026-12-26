@@ -445,7 +445,7 @@ across a single generation. Use the `peakMemoryGB` the sidecar reports instead.
 |---|---|
 | Money | zero — everything is local |
 | Disk | ~7 GB of weights for the `base` profile |
-| Time | stills dominate: ~75 s a 720x1280 image with FLUX (`hybrid-fast`, `hybrid-3d`), ~180 s at the full 1080p of `hybrid` (ADR 0037), ~145 s with Z-Image at 5 steps (the other profiles); plus the judge's ~25 s a still and any redraw (ADR 0036) |
+| Time | stills dominate: ~75-100 s a 720x1280 image with FLUX (`hybrid-fast`, `hybrid-3d`), ~180 s at the full 1080p of `hybrid` (ADR 0037), ~145 s with Z-Image at 5 steps (the other profiles); plus the judge's ~25 s a still and any redraw (ADR 0036) |
 
 `demo:fast` and `demo:mock` exist because iterating on script and pacing should not cost
 image time — and `00-overview` ranks script, voice and pacing *above* images anyway.
