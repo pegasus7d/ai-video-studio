@@ -197,6 +197,51 @@ sha256. The session `avs` then stays up for the next shot, and gives itself back
 and finished shots are kept while it lives, so after a failure the same command goes on from there. Always `--stop`: an
 open T4 uses 1.32 compute units an hour.
 
+### On a Modal GPU (off)
+
+`scripts/gpu.sh` asks it only when `BACKENDS` names it, as it does Kaggle below.
+**Never run: there is no account or token**, so nothing here is measured, only tested offline. The Starter plan gives $30 of compute a month and bills by the second.
+Modal wants a payment card on file before it gives a GPU. **The pictures and the prompt go to that Modal account.**
+
+To turn it on:
+
+1. The owner runs `uvx modal@1.7.1 token new`, which opens a browser. Never print or commit `~/.modal.toml`.
+2. At modal.com/settings/usage, set the workspace budget to $25. That is the limit Modal itself keeps.
+3. `scripts/modal/run.sh <job-dir> <out-dir>`, or `BACKENDS=modal scripts/h3.sh ...`. `GPU=A100-40GB` takes a faster card than the L4.
+
+- **The spend guard** refuses a job (exit 75) whose worst case, its time limits at list price, would take the month past $25. Modal's guide gives billing
+  figures only to the Team plan, so the month is what this Mac wrote down in `~/.config/avs/modal-spend.jsonl`, or Modal's figure where it
+  gives one and that is higher. The list does not see jobs from another computer or the dashboard; the budget of step 2 does.
+- The first job builds the image and downloads the weights, on a machine without a GPU. They stay in the volume `avs-weights`.
+- `QUEUE=180` seconds without a machine is exit 75. `TIMEOUT=2400` seconds of painting ends the job. `timings.json` has the seconds and the cost.
+- The prebuilt `sd-cli` holds code for the T4 and a portable form (PTX) that the driver compiles for a newer card at first use. So it should run on
+  an L4 and an A100 without a build; that is read from the file, not yet seen.
+
+### On a free Kaggle T4 (off)
+
+**Not yet usable here: on 2026-12-27 the account was given neither a GPU nor the internet** (`docs/experiments.md`, `kaggle`),
+so nothing below has painted a shot. Kaggle has no SSH, so a job is sent, waited for and fetched. **The frames, pictures and prompt go to
+that Kaggle account**, as a private dataset and a private kernel.
+
+1. Make an account at kaggle.com and **verify its phone number** (Settings). Without that Kaggle accepts the job, gives
+   it no GPU and no internet, and says nothing.
+2. Settings, API, create a token, and save it as `~/.kaggle/access_token` (`chmod 600`). Never commit or paste it.
+3. `uv tool install kaggle`, then:
+
+```bash
+kaggle quota                       # GPU hours left this week, out of 30
+scripts/kaggle/run.sh --check      # a minute, sends no files: is a GPU given, and the internet?
+scripts/kaggle/run.sh <job-dir> <out-dir>          # any job: a folder with a run.sh, which writes to $OUT
+```
+
+- The first job runs that check by itself, then sends the prebuilt `sd-cli` (83 MB, `AVS_COLAB_TGZ`) as the dataset `avs-sdcpp`, once. To replace it, delete
+  that dataset on kaggle.com. The job's own files are the dataset `avs-job`, whose older versions are deleted.
+- The weights are downloaded again in every job: nothing on the machine outlives it.
+- Exit 75 means Kaggle has no GPU for us (no token, less than half an hour of quota, a refused push, no GPU in the kernel, or
+  `QUEUE=180` seconds in the queue, after which the run is deleted). Exit 1 is the job's own failure, with the end of its log.
+- `TIMEOUT=3600` seconds ends a job that hangs. Stopping `run.sh` does not stop the kernel: `kaggle kernels delete <user>/avs-run` is meant to.
+- One job at a time: the kernel and the job's dataset have one name each.
+
 ### The brain on a Colab GPU
 
 The brain is `qwen3.5-35b-a3b` (Qwen3.5-35B-A3B, Unsloth's UD-IQ4_XS, 17.5 GB, thinking off). Any call that names
