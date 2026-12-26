@@ -111,7 +111,8 @@ flowchart LR
   landmarks["<b>landmarks</b><br/>mediapipe/tasks<br/>mock/landmarks"]
   matte["<b>matte</b><br/>mediapipe/selfie<br/>mock/matte<br/>sam2/tiny (heavy 4.5GB)"]
   motion["<b>motion</b><br/>ollama/qwen-ambient (heavy 4.8GB)"]
-  video["<b>video</b><br/>blender/subject-loop (heavy 3GB)<br/>sdcpp/wan2.1-vace-1.3b-repaint (heavy 10GB)<br/>sdcpp/wan2.2-ti2v-5b-q4 (heavy 6GB)"]
+  video["<b>video</b><br/>blender/subject-loop (heavy 3GB)<br/>comfy/workflow (heavy 20GB)<br/>sdcpp/wan2.1-vace-1.3b-repaint (heavy 10GB)<br/>sdcpp/wan2.2-ti2v-5b-q4 (heavy 6GB)"]
+  finish["<b>finish</b><br/>comfy/finish (heavy 6GB)"]
   compose["<b>compose</b><br/>pure stage"]
   judge["<b>judge</b><br/>ollama/qwen3-vl (heavy 7.5GB)"]
   render["<b>render</b><br/>browser/hyperframes<br/>ffmpeg/kenburns<br/>mock/render"]
@@ -134,6 +135,9 @@ flowchart LR
   image --> video
   tts --> video
   motion --> video
+  beats --> finish
+  image --> finish
+  video --> finish
   beats --> compose
   tts --> compose
   stt --> compose
@@ -146,6 +150,7 @@ flowchart LR
   matte --> compose
   camera --> compose
   video --> compose
+  finish --> compose
   beats --> judge
   image --> judge
   video --> judge

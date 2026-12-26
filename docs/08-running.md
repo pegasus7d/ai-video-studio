@@ -259,6 +259,50 @@ render, not for speed. That is why `up` asks for an L4, whose 24 GB would hold a
   most of a 16 GB Mac, so do not let it answer during a render.
 - If the tunnel drops, `up` opens it again in seconds.
 
+### ComfyUI (ADR 0041)
+
+For models sd.cpp does not run. Nothing uses it by default.
+
+```bash
+scripts/comfy/install.sh        # about 2 GB into vendor/ComfyUI, with its own venv; reads the weights already in models/
+bun scripts/comfy/run.ts workflows/comfy/wan2.1-vace-repaint.json out \
+  control=@depth.mp4 image=@reference.png prompt=@prompt.txt width=480 height=832 frames=17 seed=42
+```
+
+`run.ts` starts the server, runs one workflow and stops the server. `name=@file` sends a file, or reads a `.txt` as text. In a film, put
+`comfy/workflow` in a profile's `video` route. A worktree needs `AVS_COMFY_DIR` pointed at the main checkout's `vendor/ComfyUI`.
+
+| Workflow | Makes | Weights | Runs on |
+|---|---|---|---|
+| `wan2.2-ti2v` | a clip from a still | those of `fetch-wan-gguf.sh` | the Mac |
+| `wan2.1-vace-repaint` | depth frames painted over | those of `fetch-vace.sh` | the Mac |
+| `h3-reference` | MiniMax H3: 3 pictures and a blockout video as references, with sound | `fetch h3`, 50 GB | Colab; **not run yet** |
+| `h3-depth` | the same pictures, with Blender's depth frames as a ControlNet instead of the blockout video | `fetch h3` | Colab; **not run yet** |
+| `h3-upscale` | a finished clip drawn again larger, with its own prompt and pictures (ADR 0042) | `fetch h3`; node pack `h3-upscale` | Colab |
+| `film-look` | colour, halation and grain over a clip (ADR 0042) | none; node pack `looks` | the Mac, on its CPU |
+| `ltx2.5-layout-to-render` | LTX-2.5: a 24 fps layout and one styled still, at twice the asked size | `fetch ltx`, 41 GB; node pack `ltx` | Colab; **not run yet** |
+
+To add one: in ComfyUI choose *Export (API)*, save it in `workflows/comfy/`, and write `{{image}}`, `{{prompt}}`, `{{seed}}` and so on where the values go.
+A node pack it needs is read, then pinned in `install.sh`.
+
+| Variable | Default | |
+|---|---|---|
+| `AVS_COMFY_DIR` | `vendor/ComfyUI` | the install |
+| `AVS_COMFY_URL` | none | a server elsewhere: used as it is, never started, stopped or locked for |
+| `AVS_COMFY_PORT` | 8188 | the local server's port |
+| `AVS_HEAVY_LOCK` | `~/Lab/avs-wt/.heavy-lock` | held while a server started here is up; `held` if the caller has it already |
+
+On a paid Colab GPU (**the pictures, clips and prompt go to that Google account's VM**):
+
+```bash
+scripts/colab/comfy.sh up L4 looks h3-upscale   # or T4, A100; refuses while another session holds the account's GPU
+scripts/colab/comfy.sh fetch h3          # or: HF_TOKEN=... scripts/colab/comfy.sh fetch ltx
+scripts/colab/comfy.sh tunnel &          # then AVS_COMFY_URL=http://127.0.0.1:8189 bun scripts/comfy/run.ts ...
+scripts/colab/comfy.sh stop              # always: an open session costs compute units
+```
+
+Lightricks' LTX repositories are gated: accept the licence on both pages first, with the account the token belongs to. These Colab steps are tested against a stand-in, not yet on a VM.
+
 A fixture directory may hold `topic.txt`, `script.txt` and `sources.md`. Source notes are
 hashed into the script unit, so editing them regenerates the script and nothing else.
 Photographs come from the run, not the profile: put them in `<dir>/images/` (or attach

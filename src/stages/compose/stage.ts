@@ -19,6 +19,7 @@ import { withEffects } from "@shared/effects.ts";
 import { analysisOf, effectFindings } from "@stages/compose/analysis.ts";
 import { checkDemo } from "@shared/film-check/demo.ts";
 import { checkNarrator } from "@shared/film-check/narrator.ts";
+import { FinishOut } from "@stages/finish/schema.ts";
 import { ImageOut } from "@stages/image/schema.ts";
 import { MusicOut } from "@stages/music/schema.ts";
 import { SttOut } from "@stages/stt/schema.ts";
@@ -35,7 +36,7 @@ export default defineStage<"compose">({
   // 1.3.0: an i2v clip plays once at speed, then the still makes its camera move (ADR 0029).
   // 1.2.0: every shot over 4 s is split, not only an overlong one. 1.1.0: an overlong shot is several moves over its picture (sub-shots.ts).
   version: "1.3.0",
-  upstream: ["beats", "tts", "stt", "image", "music", "ingest", "transcribe", "lipsync", "landmarks", "matte", "camera", "video"],
+  upstream: ["beats", "tts", "stt", "image", "music", "ingest", "transcribe", "lipsync", "landmarks", "matte", "camera", "video", "finish"],
   io: { in: ComposeIn, out: ComposeOut },
 
   async plan(upstream, ctx) {
@@ -73,6 +74,8 @@ export default defineStage<"compose">({
     const lipsync = byIndex("lipsync", (a) => outOf(a, LipsyncOut));
     // Present for the pictures the animate level picked and the model made (ADR 0027), one per picture (ADR 0030).
     const video = byIndex("video", (a) => outOf(a, VideoOut));
+    // The same clips finished (ADR 0042); one that was not plays as it was.
+    const finished = byIndex("finish", (a) => outOf(a, FinishOut).clipPath);
     const told = outOf(beatsArtifact, BeatsOut).beats;
     const owners = clipOwners(told.flatMap((b) => { const p = image.get(b.index); return p === undefined ? [] : [{ index: b.index, key: p.source ?? p.imagePath }]; }),
       [...animatedBeats(told.map((b) => b.index), ctx.request.animate, ctx.request.edits.shots), ...subjectBeats(told, image, ctx.request.edits.shots)]);
@@ -105,7 +108,7 @@ export default defineStage<"compose">({
       const owner = owners.get(beat.index);
       const moving = owner === undefined ? undefined : video.get(owner);
       const animAsset = `anim-${pad(owner ?? beat.index)}`;
-      if (moving !== undefined) assets[animAsset] = relative(ctx.artifactsDir, moving.clipPath);
+      if (moving !== undefined) assets[animAsset] = relative(ctx.artifactsDir, finished.get(owner!) ?? moving.clipPath);
       return {
         index: beat.index, text: beat.text,
         audioAsset, audioDurationMs: audio.durationMs, imageAsset,

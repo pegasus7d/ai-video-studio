@@ -26,6 +26,7 @@ import landmarksStage from "@stages/landmarks/stage.ts";
 import matteStage from "@stages/matte/stage.ts";
 import motionStage from "@stages/motion/stage.ts";
 import videoStage from "@stages/video/stage.ts";
+import finishStage from "@stages/finish/stage.ts";
 import composeStage from "@stages/compose/stage.ts";
 import judgeStage from "@stages/judge/stage.ts";
 import renderStage from "@stages/render/stage.ts";
@@ -60,8 +61,10 @@ import matteMockMatte from "@providers/matte/mock-matte.ts";
 import matteSam2Tiny from "@providers/matte/sam2-tiny.ts";
 import motionOllamaQwenAmbient from "@providers/motion/ollama-qwen-ambient.ts";
 import videoBlenderSubjectLoop from "@providers/video/blender-subject-loop.ts";
+import videoComfyWorkflow from "@providers/video/comfy-workflow.ts";
 import videoSdcppWan21Vace13bRepaint from "@providers/video/sdcpp-wan2.1-vace-1.3b-repaint.ts";
 import videoSdcppWan22Ti2v5bQ4 from "@providers/video/sdcpp-wan2.2-ti2v-5b-q4.ts";
+import finishComfyFinish from "@providers/finish/comfy-finish.ts";
 import judgeOllamaQwen3Vl from "@providers/judge/ollama-qwen3-vl.ts";
 import renderBrowserHyperframes from "@providers/render/browser-hyperframes.ts";
 import renderFfmpegKenburns from "@providers/render/ffmpeg-kenburns.ts";
@@ -84,6 +87,7 @@ export const STAGES: ReadonlyArray<Stage<StageKind>> = [
   matteStage,
   motionStage,
   videoStage,
+  finishStage,
   composeStage,
   judgeStage,
   renderStage,
@@ -120,8 +124,10 @@ export const PROVIDERS = [
   matteSam2Tiny,
   motionOllamaQwenAmbient,
   videoBlenderSubjectLoop,
+  videoComfyWorkflow,
   videoSdcppWan21Vace13bRepaint,
   videoSdcppWan22Ti2v5bQ4,
+  finishComfyFinish,
   judgeOllamaQwen3Vl,
   renderBrowserHyperframes,
   renderFfmpegKenburns,
