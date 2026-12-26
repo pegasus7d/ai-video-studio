@@ -1,5 +1,5 @@
 import type { JsonSchema } from "@core/json-schema.ts";
-import { BRAIN_MODEL, brainFailed, colabBrain } from "@shared/brain.ts";
+import { BRAIN_MODEL, brainFailed, colabBrain, sameModel } from "@shared/brain.ts";
 export type { JsonSchema };
 
 
@@ -163,7 +163,7 @@ export async function isUp(): Promise<boolean> {
 export async function hasModel(model: string): Promise<boolean> {
   try {
     const json = (await (await fetch(`${host()}/api/tags`)).json()) as { models?: Array<{ name: string }> };
-    return (json.models ?? []).some((m) => m.name === model || m.name === `${model}:latest`);
+    return (json.models ?? []).some((m) => sameModel(m.name, model));
   } catch {
     return false;
   }
