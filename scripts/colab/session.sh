@@ -1,10 +1,10 @@
-# What run.sh and brain.sh share: a Colab session, named $S with a $GPU, and how to run a step of remote.py on it.
+# What run.sh and brain.sh share: a Colab session, named $S with a $GPU (and $MEM), and how to run a step of remote.py on it.
 # Sourced, not run.
 KEY=none
 die() { echo "$*" >&2; exit 1; }
 alive() { grep -q "^\[${1:-$S}\]" <<<"$(colab sessions)"; }
 start() {
-  alive || colab new -s "$S" --gpu "$GPU" || true
+  alive || colab new -s "$S" --gpu "$GPU" ${MEM:-} || true
   alive
 }
 stop() { if alive; then colab stop -s $S; else echo "no session $S"; fi; }
