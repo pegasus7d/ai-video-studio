@@ -127,12 +127,6 @@ still carries the subject, the beat's shot description carries the treatment.
 It reads every image it makes back with OCR, and regenerates once with the next seed
 any that reads two or more words: FLUX cannot spell (`src/shared/no-text.ts`).
 
-`mlx/z-image-turbo` draws the stills in every generating profile (ADR 0036) but `hybrid`,
-`hybrid-fast` and `hybrid-3d`, which use FLUX for its speed (ADR 0037). It shares FLUX's sidecar and
-draw path (`src/shared/image-sidecar.ts`): the same `referenceDir`, the same OCR check. It
-draws at the model's own sizes (`size: "1024"` is 720x1280, `"1280"` is 864x1536) and takes
-no negative prompt, so "no X" and "without X" are cut from the prompt it is given.
-
 ## Policy providers
 
 `hybrid/photo-or-generate` chooses per beat and delegates. It resolves its siblings
@@ -207,7 +201,6 @@ years".
 | `image` | `hybrid/photo-or-generate` | mock | — | no | 0.9 | 1.5.0 |
 | `image` | `local/folder` | fixture | — | no | 0.9 | 1.1.0 |
 | `image` | `mlx/flux2-klein` | mlx | 6.5 GB | **yes** | 0.85 | 1.4.0 |
-| `image` | `mlx/z-image-turbo` | mlx | 7.5 GB | **yes** | 0.9 | 1.0.0 |
 | `image` | `mock/image` | mock | — | no | 0.1 | 1.0.0 |
 | `music` | `ffmpeg/bed` | ffmpeg | — | no | 0.4 | 1.1.0 |
 | `music` | `mlx/ace-step-1.5` | mlx | 13 GB | **yes** | 0.8 | 1.0.0 |
@@ -222,10 +215,8 @@ years".
 | `matte` | `sam2/tiny` | python | 4.5 GB | **yes** | 0.8 | 1.1.0 |
 | `motion` | `ollama/qwen-ambient` | ollama | 4.8 GB | **yes** | 0.6 | 1.1.0 |
 | `video` | `blender/subject-loop` | blender | 3 GB | **yes** | 0.6 | 1.0.0 |
-| `video` | `mlx/wan2.2-ti2v-5b` | mlx | 11 GB | **yes** | 0.7 | 1.2.0 |
 | `video` | `sdcpp/wan2.1-vace-1.3b-repaint` | sdcpp | 10 GB | **yes** | 0.8 | 1.1.0 |
 | `video` | `sdcpp/wan2.2-ti2v-5b-q4` | sdcpp | 6 GB | **yes** | 0.7 | 2.5.0 |
-| `depth` | `python/depth-anything-v2-small` | python | 2.2 GB | **yes** | 0.5 | 1.1.0 |
 | `compose` | *(pure stage — no provider)* | — | — | — | — | — |
 | `judge` | `ollama/qwen3-vl` | ollama | 7.5 GB | **yes** | 0.8 | 1.1.0 |
 | `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 2.12.0 |
@@ -234,7 +225,7 @@ years".
 | `shots` | `ffmpeg/scene` | ffmpeg | — | no | 0.5 | 1.0.0 |
 | `shots` | `pyscenedetect/content` | python | 0.3 GB | no | 0.7 | 1.0.0 |
 
-40 providers across 19 stages.
+37 providers across 18 stages.
 
 RAM is measured, not estimated — see `07-conventions.md`. `heavy` means at
 most one resident at a time, which the Governor enforces.

@@ -18,7 +18,6 @@ import { characterFields } from "@core/timeline-character.ts";
  */
 const ms = z.number().int().nonnegative(), positiveMs = z.number().int().positive();
 const unit = z.number().min(0).max(1);
-const offset = z.number().min(-0.05).max(0.05);
 
 /** Placement on the canvas, normalised. Full frame is {0,0,1,1}. */
 export const ElementFrame = z
@@ -49,8 +48,6 @@ const fit = z.enum(["cover", "contain", "blur"]).default("cover");
 const kenBurns = z.strictObject({ from: KenBurnsRect, to: KenBurnsRect }).optional();
 export const ImageElement = z.strictObject({
   ...base, kind: z.literal("image"), assetId: z.string().min(1), fit, kenBurns,
-  /** 2.5D (motion B): a near layer over an inpainted far one; the near one's x offset (of the frame) goes `from` -> `to`, the far one's ¼ of it. */
-  parallax: z.strictObject({ foreground: z.string().min(1), background: z.string().min(1), from: offset, to: offset }).optional(),
 });
 
 // ponytail: no `style` name yet — compositions/styles/ does not exist; S5 adds it with the blocks.

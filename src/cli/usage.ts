@@ -7,8 +7,7 @@
 export const USAGE = `avs run <fixtureDir> [options]   (--profile footage: the clips in <fixtureDir>/video/, end to end,
            transcribed; then edit them in words through the cutter: trim, split, move, cut_words…;
            --profile track: the same, each clip measured — cuts, hands, matte;
-           --profile mock-track: made-up measurements, for the effect op in seconds;
-           --profile parallax: fast-animated, supplied photos in 2.5D by depth layers)
+           --profile mock-track: made-up measurements, for the effect op in seconds)
 avs doctor [--profile <id>] [--fetch]
 avs trace  [--run <id>] [--project <id>] [--stage <kind>] [--unit <id>] [--failed] [--json]
            [--llm [--full]]   every LLM prompt and response, in order

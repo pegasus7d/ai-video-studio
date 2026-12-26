@@ -14,4 +14,4 @@ For each:
    and a `"source"` (`url: "owner"`, the licence you choose, `author`, `changes: "none"`).
 3. Label it with `../label.html`: wrist + index fingertip on 20 frames, a mask on 5,
    cuts if any. Paste the JSON as the case's `"labels"`.
-4. `bun run scripts/experiments/track.ts` and record the row in `docs/experiments.md`.
+4. `track.ts` (script removed 2026-12-26, see git history) and record the row in `docs/experiments.md`.

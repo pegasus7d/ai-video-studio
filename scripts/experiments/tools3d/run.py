@@ -44,7 +44,7 @@ def blender(*args):
     return [*BLENDER, *args]
 
 
-# The street's own prompt and seed (image-ab-prompts.json, row 9), drawn 16:9.
+# The street's own prompt and seed (row 9 of the ADR 0036 A/B), drawn 16:9.
 WIDE = {
     "unitId": "wide", "outPath": str(PICTURES["wide"]), "width": 1536, "height": 864, "seed": 109, "steps": 4,
     "prompt": "An old harbour street at night in the rain, small shops with lit windows. Wide-angle view down the middle of the "

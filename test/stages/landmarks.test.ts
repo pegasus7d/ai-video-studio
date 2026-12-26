@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import camera from "@stages/camera/stage.ts";
-import depth from "@stages/depth/stage.ts";
 import landmarks from "@stages/landmarks/stage.ts";
 import matte from "@stages/matte/stage.ts";
 import shots from "@stages/shots/stage.ts";
@@ -15,10 +14,9 @@ const ctx = (seed: number, fps: number) => ({ seed, request: { canvas: { width: 
 
 /** Analysis is the expensive half of (g): it must be paid once per clip, not per look. */
 describe("analysis stages", () => {
-  for (const stage of [landmarks, shots, matte, camera, depth]) {
+  for (const stage of [landmarks, shots, matte, camera]) {
     test(`${stage.kind}: one unit per clip, in clip order`, async () => {
-      // depth also reads `image`: it layers supplied stills for parallax (depth-still.test.ts).
-      expect(stage.upstream).toEqual(stage.kind === "depth" ? ["ingest", "image"] : ["ingest"]);
+      expect(stage.upstream).toEqual(["ingest"]);
       const units = await stage.plan(upstream, ctx(1, 30));
       expect(units.map((u) => u.unitId)).toEqual([`${stage.kind}-0000`, `${stage.kind}-0001`]);
       expect(units[0]!.input.clipPath).toBe("/store/ingest/a.mov");

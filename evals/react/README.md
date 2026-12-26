@@ -7,8 +7,7 @@ five here are the track corpus's clips with hands in them, and the owner's clips
 (plan 07 §10 Q2) are the ones meant to be labelled; until then the run reports what it
 can without a label.
 
-Scored by `scripts/experiments/react-score.ts` (tested without a model in
-`test/scripts/react-score.test.ts`): `star-particles` with its defaults is placed where
+Scored by `react-score.ts` (script removed 2026-12-26, see git history): `star-particles` with its defaults is placed where
 `read_tracks` finds a reach, baked from the clip's own `mediapipe/tasks` tracks exactly
 as the page bakes it, and
 
@@ -21,7 +20,4 @@ The third gate — a re-style is a cache hit on every analysis artifact — is a
 the stage keys, not of a clip: `test/stages/compose-effects-run.test.ts` checks it on a
 real pipeline run with the `mock-track` analysis providers.
 
-    bun run scripts/experiments/react.ts [--reuse]
-
-`--reuse` reads the tracks `scripts/experiments/track.ts` left in `evals/track/out/`
-instead of running MediaPipe again. Writes `evals/react/latest.json`.
+`react.ts` (script removed 2026-12-26, see git history) ran it and wrote `evals/react/latest.json`.

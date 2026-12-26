@@ -87,18 +87,6 @@ export const CameraPath = z.strictObject({
 export type CameraPath = z.infer<typeof CameraPath>;
 export const CameraOut = z.strictObject({ cameraPath: z.string().min(1), ...Measured });
 
-/**
- * Relative depth (plan 07 S14, off by default): a 16-bit grey FFV1 video, one frame per
- * sample, nearer brighter, each frame stretched to its own range — so it orders points
- * within a frame and says nothing absolute or across frames.
- */
-export const DepthOut = z.strictObject({
-  depthPath: z.string().min(1), ...Measured,
-  /** A still only (motion B): its near layer (RGBA) and inpainted far layer, and the ms it took. */
-  layers: z.strictObject({ foreground: z.string().min(1), background: z.string().min(1) }).optional(),
-  ms: z.number().int().nonnegative().optional(),
-});
-
 /** Cut list. `resumes` names an earlier shot the camera came back to, when one did. */
 export const ShotsOut = z.strictObject({
   shots: z.array(z.strictObject({

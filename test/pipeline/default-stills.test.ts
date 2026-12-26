@@ -10,7 +10,6 @@ describe("the default stills model, and who looks at what", () => {
   for (const file of readdirSync("profiles").filter((f) => f.endsWith(".yaml"))) {
     test(file, async () => {
       const p = await loadProfile(`profiles/${file}`);
-      expect(p.route["image"] ?? []).not.toContain("mlx/z-image-turbo");
       if (!(p.route["image"] ?? []).includes("hybrid/photo-or-generate")) return;
       const fast = FAST.includes(file);
       // The stills judge stays on everywhere.
@@ -25,9 +24,7 @@ describe("the default stills model, and who looks at what", () => {
     expect(await flux("hybrid-3d")).toEqual({ steps: 4, genScale: 0.67 });
     expect(await flux("hybrid")).toEqual({ steps: 4 });
   });
-  test("both stills models stay registered", () => {
-    const ids = providersFor("image").map((p) => p.meta.id);
-    expect(ids).toContain("mlx/flux2-klein");
-    expect(ids).toContain("mlx/z-image-turbo");
+  test("FLUX is the only model that draws stills", () => {
+    expect(providersFor("image").filter((p) => p.meta.backend === "mlx").map((p) => p.meta.id)).toEqual(["mlx/flux2-klein"]);
   });
 });

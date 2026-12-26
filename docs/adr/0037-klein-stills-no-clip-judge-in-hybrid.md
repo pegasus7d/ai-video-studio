@@ -15,3 +15,10 @@ Consequence:
 - The budget is the default, not a lock. `--animate all`, or `animate shot 3` on a finished film, is a person asking for more clips and gets them.
 - Depth parallax is not used for uncast shots: the `depth` stage layers supplied pictures only, and its batch eval is still pending (`docs/experiments.md`, `motion` B). Ken Burns is the fallback until that passes.
 - A plate that misses its place (asked for a nest, shows a bare cliff) now ships. Redrawing did not fix it: 5 of the 8 flagged plates were still flagged after three tries.
+
+## Note, 2026-12-26: one stills model, and no depth parallax
+
+Owner-approved.
+
+- **Z-Image Turbo is removed.** Every profile draws with FLUX.2 klein, so `generateProvider: mlx/z-image-turbo` no longer switches back.
+- **The parallax style is removed**: the profile, the `depth` stage, `python/depth-anything-v2-small`, its sidecar, and `ImageElement.parallax` in the Timeline. Its batch eval never ran and no film used it. MapAnything (`scripts/experiments/tools3d/`) replaces it: it makes a scene the camera can move through, where parallax slid two layers. It is still an experiment, so Ken Burns is the move on a still.

@@ -104,15 +104,14 @@ flowchart LR
   camera["<b>camera</b><br/>mock/camera<br/>opencv/planar"]
   tts["<b>tts</b><br/>mlx/kokoro<br/>mlx/maya2 (heavy 7.5GB)<br/>mock/tts"]
   stt["<b>stt</b><br/>mlx/whisper-small<br/>mock/stt"]
-  image["<b>image</b><br/>hybrid/photo-or-generate<br/>local/folder<br/>mlx/flux2-klein (heavy 6.5GB)<br/>mlx/z-image-turbo (heavy 7.5GB)<br/>mock/image"]
+  image["<b>image</b><br/>hybrid/photo-or-generate<br/>local/folder<br/>mlx/flux2-klein (heavy 6.5GB)<br/>mock/image"]
   music["<b>music</b><br/>ffmpeg/bed<br/>mlx/ace-step-1.5 (heavy 13GB)"]
   transcribe["<b>transcribe</b><br/>mlx/whisper-asr<br/>mock/transcribe"]
   lipsync["<b>lipsync</b><br/>envelope/rms<br/>mlx/liveportrait (heavy 2.5GB)"]
   landmarks["<b>landmarks</b><br/>mediapipe/tasks<br/>mock/landmarks"]
   matte["<b>matte</b><br/>mediapipe/selfie<br/>mock/matte<br/>sam2/tiny (heavy 4.5GB)"]
   motion["<b>motion</b><br/>ollama/qwen-ambient (heavy 4.8GB)"]
-  video["<b>video</b><br/>blender/subject-loop (heavy 3GB)<br/>mlx/wan2.2-ti2v-5b (heavy 11GB)<br/>sdcpp/wan2.1-vace-1.3b-repaint (heavy 10GB)<br/>sdcpp/wan2.2-ti2v-5b-q4 (heavy 6GB)"]
-  depth["<b>depth</b><br/>python/depth-anything-v2-small (heavy 2.2GB)"]
+  video["<b>video</b><br/>blender/subject-loop (heavy 3GB)<br/>sdcpp/wan2.1-vace-1.3b-repaint (heavy 10GB)<br/>sdcpp/wan2.2-ti2v-5b-q4 (heavy 6GB)"]
   compose["<b>compose</b><br/>pure stage"]
   judge["<b>judge</b><br/>ollama/qwen3-vl (heavy 7.5GB)"]
   render["<b>render</b><br/>browser/hyperframes<br/>ffmpeg/kenburns<br/>mock/render"]
@@ -135,8 +134,6 @@ flowchart LR
   image --> video
   tts --> video
   motion --> video
-  ingest --> depth
-  image --> depth
   beats --> compose
   tts --> compose
   stt --> compose
@@ -149,7 +146,6 @@ flowchart LR
   matte --> compose
   camera --> compose
   video --> compose
-  depth --> compose
   beats --> judge
   image --> judge
   video --> judge
@@ -198,7 +194,7 @@ What the two renderers are for:
 | Motion | one Ken Burns push per shot (over 4 s: push, pan, pull, `sub-shots.ts`), hard cuts | blur-swap transitions, eased moves, captions that rise |
 | Captions | burned by libass as a subtitle track | elements on the timeline, word by word |
 | Chosen by | the default | saying "animated" (`shared/intent.ts`) |
-| IR v2 | draws a v2 only when `requirements()` is empty; otherwise refuses, naming `browser/hyperframes` | draws elements, overlays, transitions, caption styles, trimmed audio, video from extracted frames (ADR 0023), blocks (ADR 0022), a video drawn through a matte with baked particles either side of it (ADR 0025), and a still as two parallax layers (motion B) |
+| IR v2 | draws a v2 only when `requirements()` is empty; otherwise refuses, naming `browser/hyperframes` | draws elements, overlays, transitions, caption styles, trimmed audio, video from extracted frames (ADR 0023), blocks (ADR 0022), and a video drawn through a matte with baked particles either side of it (ADR 0025) |
 
 The browser path adopts the HyperFrames **composition contract** — every timed element is
 `class="clip"` with `data-start`/`data-duration`, one paused timeline per composition on

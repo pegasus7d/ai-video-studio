@@ -297,7 +297,7 @@ immediately.
 
 ## Does a long prompt reach the model whole?
 
-**2026-12-11 · qwen2.5:7b-instruct · Ollama 0.40.17 · `scripts/experiments/context-window.ts`**
+**2026-12-11 · qwen2.5:7b-instruct · Ollama 0.40.17 · `context-window.ts` (script removed 2026-12-26, see git history)**
 
 A passphrase at the very top of the prompt, filler, then "what was the passphrase?" at
 the bottom. A model that can see the word always wins, so this measures the window and
@@ -341,7 +341,7 @@ For an agent or a corpus (`bun run bench` was never built):
 ## Can a local 7B turn a vague instruction into a correct edit?
 
 **2026-12-07 · qwen2.5:7b-instruct · 20 vague utterances against a real 11-shot timeline ·
-`scripts/experiments/agent-ops-eval.ts`**
+`agent-ops-eval.ts` (script removed 2026-12-26, see git history)**
 
 The question the whole agent plan rests on. Not "can a model emit JSON" — it can, the
 output was enum-constrained — but "does what it emits mean the right edit".
@@ -437,7 +437,7 @@ result is only meaningful against the one before it.
 
 ## Does a rendered file match the film that was asked for? (plan 07 S2, `render-verify`)
 
-`bun run scripts/experiments/render-verify.ts` — 8 seeded broken renders (2 s and 1 s
+`render-verify.ts` (script removed 2026-12-26, see git history) — 8 seeded broken renders (2 s and 1 s
 short, 25 and 24 fps for 30, a silent track, no audio stream, the last 30 % of the bytes
 cut off, 640×360 for 320×180) and 4 good ones, all built from lavfi sources in ~6 s.
 Exact (no model), so it also runs as a test inside `bun run check`.
@@ -452,7 +452,7 @@ end to end (6 errors) and seeking past the cut (no frame at 3.0 s) shows the los
 
 ## Can the harness see what the page draws? (plan 07 S3, `pixels`)
 
-`bun run scripts/experiments/pixels.ts` — 20 compositions with one seeded fault (four
+`pixels.ts` (script removed 2026-12-26, see git history) — 20 compositions with one seeded fault (four
 each: clipped caption, text off frame, text over text, low contrast, blank shot) and 10
 clean, 640×360, two shots, built and audited in Chrome in ~85 s. A fault is caught when
 its rule is reported above `info` (held across ≥ 2 samples); a false alarm is anything
@@ -500,12 +500,12 @@ drawn from ffmpeg-extracted frames (`browser/hyperframes` 2.0.0, ADR 0023) · be
 Chrome's own `<video>` seek · after: **780/780 identical, 780/780 right frame, audio 0.00
 frames** · verdict: **gate met** · remaining: below.
 
-Corpus: five **synthetic** clips made by `scripts/experiments/footage-clips.ts`, not phone
+Corpus: five **synthetic** clips made by `footage-clips.ts` (script removed 2026-12-26, see git history), not phone
 footage — 30 fps, 60 fps, variable rate (every third frame 10 ms late), rotated 90°
 (display matrix), and one keyframe in 10 s. Each frame paints its own index as a colour
 (three base-16 digits), and a 1 kHz tone starts at 1.000 s. A film at 30 fps.
 
-**Baseline first** (`scripts/experiments/footage-native.ts`): a `<video>` in the same
+**Baseline first** (`footage-native.ts` (script removed 2026-12-26, see git history)): a `<video>` in the same
 headless Chrome, `currentTime = n/30`, awaited on `seeked`, two page loads.
 
 | clip | identical across loads | right frame at `n/fps` | worst | right at `n/fps + 1 ms` | ms/seek |
@@ -516,7 +516,7 @@ headless Chrome, `currentTime = n/30`, awaited on `seeked`, two page loads.
 | rotated | 117/117 | 79/117 | 1 | 117/117 | 33–35 |
 | sparse | 297/297 | 195/297 | 1 | 297/297 | 52–82 |
 
-**Extracted frames** (`scripts/experiments/footage.ts`): each clip a footage project
+**Extracted frames** (`footage.ts` (script removed 2026-12-26, see git history)): each clip a footage project
 (`--profile footage`) rendered twice from empty artifact stores at 640×360, scored by
 `avs diff`, by reading each output frame's colour back to its source frame, and by the
 tone's onset in the output against its onset in the source (`silencedetect`).
@@ -577,7 +577,7 @@ refused 8. Ten of run 1's fifteen misses name a clip by what is in it — "the d
 preserve-set gate refuses it in the product only when the instruction names clips by
 number or id.
 
-**Does Whisper keep fillers?** (`scripts/experiments/whisper-fillers.ts`) Kokoro speaks ten
+**Does Whisper keep fillers?** (`whisper-fillers.ts` (script removed 2026-12-26, see git history)) Kokoro speaks ten
 sentences carrying eleven fillers; `mlx_stt.py` (whisper-small) transcribes each twice.
 
 | prompt | fillers kept | words |
@@ -614,7 +614,7 @@ Remaining: one three-clip film; instructions written by the builder, not by peop
 
 ## Does a drawn narrator's mouth keep time with the voice? (`character`, plan 07 S11)
 
-`bun run scripts/experiments/character.ts [--rhubarb <bin>] [--browser]` — 20 real
+`character.ts [--rhubarb <bin>] [--browser]` (script removed 2026-12-26, see git history) — 20 real
 Kokoro sentences with the Whisper timings the pipeline had for them (`evals/character/`).
 A sentence passes when the mouth's best alignment with the audio's loudness is within 2
 frames AND the median distance from each voiced onset to a mouth opening is ≤ 2 frames
@@ -629,13 +629,13 @@ part leaves its rest, and one frame rendered twice by different seek paths. No m
 | 2026-12-12 | character (20) | none | `rhubarb` 1.14.0 macOS release (MIT), PocketSphinx, with the dialog text | 20/20 | **0/20 ran**: the release is x86_64 only, and under Rosetta 2 on this M4 it segfaults (exit 139) in recognition on 20/20; 6.7 MB RSS before the crash | **not shipped** | needs an arm64 build from source (CMake + Boost), not attempted; the mapping (X/A→0, B/F/G→1, C/E/H→2, D→3) is in the script, ready |
 | 2026-12-12 | character, gestures (7) | none | SVG rig `pip`, keys eased by GSAP with per-part lag | — | **7/7 start at +1 frame** of their cue (gate ±3); **7/7 frame identical twice** · 60 s | **gate met** | onset is the first frame a part moves (frame 30 is progress 0); "reads as the gesture" is not measured, only looked at |
 
-Also in `bun run check`: `test/scripts/character-corpus.test.ts` (envelope ≥ 18/20),
+Also in `bun run check`: `character-corpus.test.ts` (removed with its script 2026-12-26; envelope ≥ 18/20),
 `test/shared/composition-character.test.ts` (rig and Lottie frame n byte-identical
 however reached; mouth shape and gesture by time), `test/shared/mouth-track.test.ts`.
 
 ## Does a named block reach the screen, the same twice, without a fault? (`motion`, plan 07 S5)
 
-`bun run scripts/experiments/motion.ts` — ten briefs (opening title, chapter title, a
+`motion.ts` (script removed 2026-12-26, see git history) — ten briefs (opening title, chapter title, a
 person, a place, one figure, a figure with decimals, a quotation, reasons, steps, a
 comparison) over one three-shot film at 640×360 with captions. Each brief is answered by
 a **hand-written op** (the oracle, plan 07 E9) that must pass `checkOp`, then folded and
@@ -693,7 +693,7 @@ its point at the click at 5 % of the frame, the frame identical on a repeat seek
 icons on the apps' first screens. Pass: a text target's point inside its captured box;
 an icon answered with a question.
 
-OCR first, which bounds everything after it (`scripts/experiments/ocr-variants.ts`; a
+OCR first, which bounds everything after it (`ocr-variants.ts` (script removed 2026-12-26, see git history); a
 target counts when a word read at confidence ≥ 50 has its centre in the target's box):
 
 | preparation | text targets read |
@@ -833,7 +833,7 @@ retry a dropped connection (it says so in the chat). The embedded run card is co
 tests only. A real chat turn rendering a run card was not seen in a browser.
 ## Can we measure a person in real footage? (`track`, plan 07 S12)
 
-`bun run scripts/experiments/track.ts [--only <provider>] [--fps 15]` — every analysis
+`track.ts [--only <provider>] [--fps 15]` (script removed 2026-12-26, see git history) — every analysis
 provider over `evals/track/` (seven clips: six CC BY-SA / public domain, one generated;
 ten slots awaiting the owner's clips, §10 Q2; see `evals/track/README.md`). No language
 model. Gates (§S12): fingertip ≤ 2 % of width, matte IoU ≥ 0.90, ≤ 2× real time; the
@@ -850,8 +850,8 @@ they are upper bounds; `wave` carries the model load in its figure.
 | 2026-12-12 | track (7) | `mediapipe/selfie` 1.0.0, 15 fps | person matte, per frame | — | person on 100 % of frames of the six with one (juggling 88 %), **0 % on no-person**; stability 0.94–0.98, **0.56 juggling**; 0.48–1.22 s/s; load 1.1 s; 0.30 GB | speed gate **met**; IoU **not measured** | IoU needs mask labels |
 | 2026-12-12 | track (7) | `sam2/tiny` **1.0.0**, 15 fps, MPS | person matte, prompted once from the pose, propagated | selfie above | stability 0.94–0.98 (juggling 0.95); **31–39 s/s**; load 5.6 s; **4.37 GB** peak; and **a person on 100 % of no-person's frames** (4 % of each): the pose model fired on one test-pattern frame of 60 (visibility 0.9) and SAM spread it | speed gate **missed ×15–20**; **guessed a person** | fixed in 1.1.0 (a pose must hold 3 sampled frames to prompt; `test/providers/matte-sam2-tiny.test.ts`); so `track` routes `mediapipe/selfie` first, `sam2/tiny` second (`profiles/track.yaml`) |
 | 2026-12-12 | track (7) | `pyscenedetect/content` 1.0.0 vs `ffmpeg/scene` 1.0.0 | cuts | — | held-camera's one cut (2500 ms, checked by eye): **found** by PySceneDetect, **missed** by ffmpeg (threshold 0.3); no false cut on 6 one-shot clips by either; 0.04–0.50 s/s | `pyscenedetect/content` is the default, ffmpeg the fallback | one labelled cut is n = 1; the owner's pan and walk clips are the real test |
-| — | track (7) | `sam2/tiny` 1.1.0 | the steady prompt | 1.0.0 row above | **pending — batch eval** | — | `until mkdir ~/Lab/avs-wt/.heavy-lock 2>/dev/null; do sleep 30; done; trap "rmdir ~/Lab/avs-wt/.heavy-lock" EXIT; bun run scripts/experiments/track.ts --only sam2/tiny` — expect no-person 0 %, others unchanged |
-| — | track (7) | `mediapipe/tasks`, `mediapipe/selfie`, `pyscenedetect/content`, `ffmpeg/scene` | speed on a quiet machine, and selfie∩sam2 agreement | rows above (load 35–43) | **pending — batch eval** | — | the same lock line, once per provider: `bun run scripts/experiments/track.ts --only mediapipe/tasks`, `--only mediapipe/selfie`, `--only pyscenedetect/content`, `--only ffmpeg/scene` (each keeps the others' rows in `evals/track/latest.json`; agreement is read from the saved masks once both mattes have run) |
+| — | track (7) | `sam2/tiny` 1.1.0 | the steady prompt | 1.0.0 row above | **pending — batch eval** | — | `until mkdir ~/Lab/avs-wt/.heavy-lock 2>/dev/null; do sleep 30; done; trap "rmdir ~/Lab/avs-wt/.heavy-lock" EXIT; track.ts --only sam2/tiny` (script removed 2026-12-26, see git history) — expect no-person 0 %, others unchanged |
+| — | track (7) | `mediapipe/tasks`, `mediapipe/selfie`, `pyscenedetect/content`, `ffmpeg/scene` | speed on a quiet machine, and selfie∩sam2 agreement | rows above (load 35–43) | **pending — batch eval** | — | the same lock line, once per provider: `track.ts --only mediapipe/tasks` (script removed 2026-12-26, see git history), `--only mediapipe/selfie`, `--only pyscenedetect/content`, `--only ffmpeg/scene` (each keeps the others' rows in `evals/track/latest.json`; agreement is read from the saved masks once both mattes have run) |
 | — | track (7 + 10 owner) | all | fingertip ≤ 2 %, IoU ≥ 0.90 | not measured | **pending — labels** (owner's clips, §10 Q2; `evals/track/label.html`) | — | after labelling, the five commands above; the scorer is tested without a model (`test/scripts/track-score.test.ts`) |
 
 ## Do effects react to the person, and does a re-style re-measure nothing? (`react`, plan 07 S13)
@@ -860,7 +860,7 @@ they are upper bounds; `wave` carries the model load in its figure.
 (`src/shared/bake/particles.ts`) and drawn either side of the person's matte (ADR 0025).
 Gates (§S13): fires within ±3 frames of a labelled reach on 5/5; the stars inside the
 reach radius have left it 10 frames later; a re-style is a cache hit on every analysis
-artifact. No language model. Measured by `bun run scripts/experiments/react.ts` over
+artifact. No language model. Measured by `react.ts` (script removed 2026-12-26, see git history) over
 `evals/react/` (five of the `track` clips; **no reach labels yet**, see its README).
 
 What is verified in `bun run check` (exact, no model): the bake is the same twice from a
@@ -872,7 +872,7 @@ with the `mock-track` analysis providers — the keys are the stages', not the p
 
 | date | corpus | model | change | before | after | verdict | remaining |
 |---|---|---|---|---|---|---|---|
-| — | react (5) | `mediapipe/tasks` 1.0.0 → bake | `star-particles` defaults, placed at each reach `read_tracks` finds | none (nothing reacted) | **pending — batch eval** | — | `until mkdir ~/Lab/avs-wt/.heavy-lock 2>/dev/null; do sleep 30; done; trap "rmdir ~/Lab/avs-wt/.heavy-lock" EXIT; bun run scripts/experiments/react.ts` (or `--reuse` after the `track` rows above have run, to read their tracks and load no model). Without labels it reports reaches found, fire time and the share that left; the ±3-frame gate needs `reachMs` in `evals/react/cases.json` |
+| — | react (5) | `mediapipe/tasks` 1.0.0 → bake | `star-particles` defaults, placed at each reach `read_tracks` finds | none (nothing reacted) | **pending — batch eval** | — | `until mkdir ~/Lab/avs-wt/.heavy-lock 2>/dev/null; do sleep 30; done; trap "rmdir ~/Lab/avs-wt/.heavy-lock" EXIT; react.ts` (script removed 2026-12-26, see git history) (or `--reuse` after the `track` rows above have run, to read their tracks and load no model). Without labels it reports reaches found, fire time and the share that left; the ±3-frame gate needs `reachMs` in `evals/react/cases.json` |
 | — | react (5) | — | a full render of one effect on a real clip, looked at | — | **pending — batch eval** | — | the same lock line, then `bun run src/cli/index.ts run <dir-with-video/> --profile track`, stage `{"op":"effect","block":"star-particles","clip":"clip-0000","fromMs":<a reach from read_tracks>,"seconds":3}` through `avs tool propose_edit`, render, and `avs diff` against the plain run: the stars must scatter at the reach and pass behind the person |
 
 
@@ -911,7 +911,7 @@ on main, in this order:
 Images are 85 % of a run: run_mxk9x4jd (`hybrid-fast`, 9:16, FLUX.2-klein-4B q4, 4 steps,
 genScale 0.67 → 720x1280) spent **850 s of 985 s** on 8 images — ~24 s/step, 93–104 s an
 image, **5.33 GB** MLX peak (all from its `run.log`). The bench is
-`scripts/experiments/img_speed.py`: six fixed prompts (three rocket, three aqueduct beats
+`img_speed.py` (script removed 2026-12-26, see git history): six fixed prompts (three rocket, three aqueduct beats
 from real runs, the Spider-Man style removed), seeds 100–105, the real sidecar unchanged,
 one arm per hold of the heavy lock; it writes `artifacts/img-speed/<arm>/stats.json`
 (s/step from tqdm, steady s/image without the first, peak GB, thermal) and `sheet` draws
@@ -923,7 +923,7 @@ Gate for every speed arm: steady s/image ≤ half of `base` (the ≥2x per film)
 visible loss in the crop row of its sheet, judged by the owner. Only an arm passing both
 changes a default. `L` = `until mkdir ~/Lab/avs-wt/.heavy-lock 2>/dev/null; do sleep 30;
 done; trap 'rmdir ~/Lab/avs-wt/.heavy-lock' EXIT;`, `B` = `sidecars/.venv/bin/python -I
-scripts/experiments/img_speed.py`, `O` = `artifacts/img-speed`. One line per hold, in order.
+img_speed.py` (script removed 2026-12-26, see git history), `O` = `artifacts/img-speed`. One line per hold, in order.
 
 | # | arm | command | decides |
 |---|---|---|---|
@@ -974,14 +974,14 @@ pack says labels belong in motion-graphics blocks.
 | date | change | before | after | verdict | remaining |
 |---|---|---|---|---|---|
 | 2026-12-12 | OCR rule calibration: ≥ 2 words of ≥ 3 letters at conf ≥ 80 | — | 33 real generations (21 from five runs, 12 below): **9/9 lettered caught, 0/24 false** with `PHOTO`; the UI preparation missed one (grey on dark) | kept | ~2 s an image against ~100 s to generate |
-| 2026-12-12 | scrub + tail, 6 sky prompts, seeds 0–5, 720x1280, 4 steps (`bun scripts/experiments/no-text.ts before\|after`) | **5/6** read text (0–2 reproduce the owner's shots word for word; 4 and 5 asked for none and drew it anyway) | **0/6 by OCR, 1/6 by eye** (two grey lines under the sunset, `artifacts/no-text/after-v1/5.png`) — run before `PHOTO` existed, so no retry fired | scrub kept; the miss is what `PHOTO` fixes | row below |
-| — | the same, with `PHOTO` and the retry | 5/6 | **pending — batch eval**: `L bun scripts/experiments/no-text.ts after` | — | gate 0/6 by OCR AND by eye; decides nothing switchable (the fix is always on) — a miss means the threshold or `PHOTO` is wrong |
-| — | shot-designer pack: "labels belong in motion-graphics blocks" (`ollama/qwen-beats` 1.4.0) | recorded run: 3/6 prompts ask for text | **pending — batch eval**: old pack `mkdir -p /tmp/oldpack/agents/shot-designer && git show b8299b3:agents/shot-designer/AGENT.md > /tmp/oldpack/agents/shot-designer/AGENT.md && cd /tmp/oldpack && L bun ~/Lab/ai-video-studio/scripts/experiments/no-text-beats.ts` (the pack loads from the cwd's `agents/`), new pack, from the repo, `L bun scripts/experiments/no-text-beats.ts` (3 runs each, `no-screen-text` count) | — | gate: new < old summed over 3 runs, else revert the pack line |
+| 2026-12-12 | scrub + tail, 6 sky prompts, seeds 0–5, 720x1280, 4 steps (`no-text.ts before\|after` (script removed 2026-12-26, see git history)) | **5/6** read text (0–2 reproduce the owner's shots word for word; 4 and 5 asked for none and drew it anyway) | **0/6 by OCR, 1/6 by eye** (two grey lines under the sunset, `artifacts/no-text/after-v1/5.png`) — run before `PHOTO` existed, so no retry fired | scrub kept; the miss is what `PHOTO` fixes | row below |
+| — | the same, with `PHOTO` and the retry | 5/6 | **pending — batch eval**: `L no-text.ts after` (script removed 2026-12-26, see git history) | — | gate 0/6 by OCR AND by eye; decides nothing switchable (the fix is always on) — a miss means the threshold or `PHOTO` is wrong |
+| — | shot-designer pack: "labels belong in motion-graphics blocks" (`ollama/qwen-beats` 1.4.0) | recorded run: 3/6 prompts ask for text | **pending — batch eval**: old pack `mkdir -p /tmp/oldpack/agents/shot-designer && git show b8299b3:agents/shot-designer/AGENT.md > /tmp/oldpack/agents/shot-designer/AGENT.md && cd /tmp/oldpack && L bun ~/Lab/ai-video-studio/no-text-beats.ts` (script removed 2026-12-26, see git history) (the pack loads from the cwd's `agents/`), new pack, from the repo, `L no-text-beats.ts` (script removed 2026-12-26, see git history) (3 runs each, `no-screen-text` count) | — | gate: new < old summed over 3 runs, else revert the pack line |
 | — | `bun run eval shot-designer` over a manifest with recorded beats calls | 2/2 (100 %), old pack and old rule | **pending — batch eval**: `L bun run eval shot-designer` on main (its `artifacts/manifest.db` has them) | — | clears `agents:check` ("instruction changed since it was last measured"); the widened `no-screen-text` rule will now count the old 'sky' call as a breach — that is the rule working, not a regression |
 ## Can an effect stay locked to the scene as the camera moves? (`camera` spike, plan 07 S14)
 
 Spike before any stage (plan 07 §8: "Homography world lock fails on ordinary phone
-footage"). Run by `sidecars/.venv/bin/python -I scripts/experiments/camera_spike.py`
+footage"). Run by `sidecars/.venv/bin/python -I camera_spike.py` (script removed 2026-12-26, see git history)
 (CPU OpenCV only) and `… camera_depth_spike.py` (one depth model, five frames), each
 under the shared heavy lock. No language model.
 
@@ -1010,10 +1010,10 @@ slice reads it that the matte does not already give.
 | date | corpus | model | change | before | after | verdict | remaining |
 |---|---|---|---|---|---|---|---|
 | 2026-12-12 | depth spike (5 frames of `wave`, 0–2 s) | `depth-anything/Depth-Anything-V2-Small-hf` (Apache-2.0) via transformers, MPS | relative depth, the four criteria above | — (nothing measured depth) | (1) background drift after per-frame scale+shift **0.010–0.022** (gate < 0.05: **met**); (2) the person's moving pixels read nearer than the background median **0.49–0.52** (gate ≥ 0.9: **missed**); (3) **0.15–0.23 s a frame** after the first (1.15 s), so **1.0 s/s at 5 fps** (met), load 84 s (first download), peak **2.11 GB** (gate < 2: **missed**, by 0.11); (4) nothing in this slice reads depth that the matte does not give | **depth not built into any profile.** The stage and provider exist as code behind a switch (`depth: [python/depth-anything-v2-small]` in a profile), off. By eye the map does separate the three people from the wall (`evals/camera/wave-depth.png`), so (2) is partly the metric: the dilated motion mask takes in wall round a waving hand, and a thin blurred hand reads near the wall's depth. The decisive miss is (4) | a per-particle-per-frame `behind`/`front` from depth (ADR 0025's consequence) is the reader that would justify it; re-run with a person matte instead of the motion mask then |
-| — | camera spike (synthetic pan, shake, parallax over `wave`; `held-camera`, `juggling`) | `opencv/planar` 1.0.0 (`sidecars/track_camera.py`; ORB 3000, ratio 0.75, RANSAC 3 px; unresolved under 12 inliers or < 0.5 on one plane; keyframe at < 0.5 of its inliers) | world lock by a homography per frame | none (effects drawn in screen space) | **pending — batch eval** (stopped by the owner before it ran, 2026-12-12) | — | `until mkdir ~/Lab/avs-wt/.heavy-lock 2>/dev/null; do sleep 30; done; trap "rmdir ~/Lab/avs-wt/.heavy-lock" EXIT; sidecars/.venv/bin/python -I scripts/experiments/camera_spike.py --json evals/camera/spike.json` (CPU only, about a minute). **Gate:** `maxDriftOfWidth` ≤ 0.01 with every frame measured on `pan` and `shake` (both arms); on `parallax`, `firstUnresolvedS` not null and `maxDriftOfWidth` ≤ 0.01 over the frames it did call measured (no silent drift). **Decides:** uncomment `camera: [opencv/planar]` in `profiles/track.yaml` (pass), or leave it off and tune `MIN_RATIO`/`REFRESH` in a new row (fail). Also says whether the person-masked arm beats all-features — if it does, `camera` should take `matte` upstream |
-| — | camera on the owner's clips (`owner-07` pan, `owner-08` shake, `owner-09` parallax walk) | `opencv/planar` 1.0.0 | the same, on real phone footage | the spike row above | **pending — clips** (plan 07 §10 Q2) | — | once the three slots hold clips (`evals/track/owner/README.md`): the same lock line, then `sidecars/.venv/bin/python -I scripts/experiments/camera_spike.py --real owner-07,owner-08,owner-09 --json evals/camera/owner.json`. **Gate:** `owner-09` reports `unresolved` (`firstUnresolvedS` not null); 07 and 08 locked ≥ 95 % of frames. Drift ≤ 1 % of width on 07/08 needs four background points labelled on 10 frames each, which `label.html` does not take yet. **Decides:** whether the line above stays on for phone footage |
+| — | camera spike (synthetic pan, shake, parallax over `wave`; `held-camera`, `juggling`) | `opencv/planar` 1.0.0 (`sidecars/track_camera.py`; ORB 3000, ratio 0.75, RANSAC 3 px; unresolved under 12 inliers or < 0.5 on one plane; keyframe at < 0.5 of its inliers) | world lock by a homography per frame | none (effects drawn in screen space) | **pending — batch eval** (stopped by the owner before it ran, 2026-12-12) | — | `until mkdir ~/Lab/avs-wt/.heavy-lock 2>/dev/null; do sleep 30; done; trap "rmdir ~/Lab/avs-wt/.heavy-lock" EXIT; sidecars/.venv/bin/python -I camera_spike.py --json evals/camera/spike.json` (script removed 2026-12-26, see git history) (CPU only, about a minute). **Gate:** `maxDriftOfWidth` ≤ 0.01 with every frame measured on `pan` and `shake` (both arms); on `parallax`, `firstUnresolvedS` not null and `maxDriftOfWidth` ≤ 0.01 over the frames it did call measured (no silent drift). **Decides:** uncomment `camera: [opencv/planar]` in `profiles/track.yaml` (pass), or leave it off and tune `MIN_RATIO`/`REFRESH` in a new row (fail). Also says whether the person-masked arm beats all-features — if it does, `camera` should take `matte` upstream |
+| — | camera on the owner's clips (`owner-07` pan, `owner-08` shake, `owner-09` parallax walk) | `opencv/planar` 1.0.0 | the same, on real phone footage | the spike row above | **pending — clips** (plan 07 §10 Q2) | — | once the three slots hold clips (`evals/track/owner/README.md`): the same lock line, then `sidecars/.venv/bin/python -I camera_spike.py --real owner-07,owner-08,owner-09 --json evals/camera/owner.json` (script removed 2026-12-26, see git history). **Gate:** `owner-09` reports `unresolved` (`firstUnresolvedS` not null); 07 and 08 locked ≥ 95 % of frames. Drift ≤ 1 % of width on 07/08 needs four background points labelled on 10 frames each, which `label.html` does not take yet. **Decides:** whether the line above stays on for phone footage |
 | — | a world-locked effect on a real clip, rendered and looked at | `opencv/planar` → bake → `browser/hyperframes` 2.2.0 | stars stay in the scene through a pan | S13's screen-space render (pending row in `react`) | **pending — batch eval** | — | after the spike row passes and the `track` line is on: the same lock line, then `bun run src/cli/index.ts run <dir-with-video/> --profile track` on a panning clip, `avs tool read_tracks '{}'` (camera `locked`, `lost`), stage `{"op":"effect","block":"star-particles","clip":"clip-0000","fromMs":<a reach>,"seconds":3}` through `avs tool propose_edit`, render, and `avs diff` against the same film under a profile without `camera`: the stars must keep their place on the wall behind the person. **Decides:** nothing switches; it is the look the gate numbers stand for |
-| — | depth, re-measured | `python/depth-anything-v2-small` 1.0.0 | criterion (2) with a real person matte | the depth row above | **pending — only when a reader exists** | — | the same lock line, then `sidecars/.venv/bin/python -I scripts/experiments/camera_depth_spike.py` (writes `evals/camera/depth-spike.json`). **Gate:** the four criteria above. **Decides:** routing `depth` in `profiles/track.yaml` |
+| — | depth, re-measured | `python/depth-anything-v2-small` 1.0.0 | criterion (2) with a real person matte | the depth row above | **pending — only when a reader exists** | — | the same lock line, then `sidecars/.venv/bin/python -I camera_depth_spike.py` (script removed 2026-12-26, see git history) (writes `evals/camera/depth-spike.json`). **Gate:** the four criteria above. **Decides:** routing `depth` in `profiles/track.yaml` |
 | — | the owner's first VFX film, re-rendered (V1–V3) | `mediapipe/tasks` + `mediapipe/selfie` (frozen) → bake → `browser/hyperframes` 2.2.0 | the effect on the clip's own rectangle; every hand pushes; footage `fit: blur` | `run_mxkcbh7q` (`render-0000-c63864a121bc.mp4`): stars over the whole 9:16 canvas, bars included; the scatter at canvas y ≈ 0.15 — in the top bar — because the hands (clip y ≈ 0.15) were drawn in canvas fractions; one hand of three pushing; black bars | **pending — batch eval** | — | on main, in `~/Lab/ai-video-studio`: the lock line, then `bun run src/cli/index.ts redo compose --from-run run_mxkcbh7q` (re-composes against the frozen analysis, renders after), and look at 1.2 s and 2.5 s: stars only on the footage band, holes round each waving hand, a blurred fill where the bars were. Exact, no model: the positions are tested in `test/stages/compose-effects-fit.test.ts`, the fill in Chrome in `test/providers/browser-footage.test.ts`. **Decides:** nothing switches; it is the look the tests stand for |
 | — | the same clip with no format named (V4) | — | a footage film takes its first clip's shape | `run_mxkb5yue`: 16:9 clip on a 9:16 short | **pending — batch eval** | — | the lock line, then `bun run src/cli/index.ts run fixtures/vfx-wave --profile track --project samples` (no `--format`): the run line must say `format=long` and the film be 1920×1080. Exact, tested in `test/shared/footage-format.test.ts`. **Decides:** nothing switches |
 
@@ -1079,7 +1079,7 @@ on 1920×1080 and 1080×1920, `caption_over_narrator` clean).
 |---|---|---|---|---|---|---|---|
 | — | 1. install + weights | `mlx-liveportrait` e789d64, `vanch007/LivePortrait-MLX` 5bf3b818 | add the package to the sidecar venv, download the four weight files | not installed | **pending — batch eval** | — | the lock line, then `uv pip install --python sidecars/.venv --no-deps "mlx-liveportrait @ git+https://github.com/vanch007/mlx-liveportrait@e789d64e414a203032ff218677ef15cb3fd455ea"` (no `[v2v]`, no `[convert]`), `sidecars/.venv/bin/python -I -c "from huggingface_hub import snapshot_download as s; print(s('vanch007/LivePortrait-MLX', revision='5bf3b818aef30ba62b2a22e7da7a18f288e93573'))"`, `ls` that directory, `bun run src/cli/index.ts doctor --profile presenter`. **Gate:** `doctor` lists `mlx/liveportrait` available; the snapshot holds exactly `feature_extractor`, `motion_extractor`, `warping_module`, `spade_generator` `.safetensors` (+ `config.json`, `LICENSE`, `README.md`) and no `.onnx`; `pip list` shows no `insightface`, `onnxruntime` or `ultralytics`. The venv is shared with the main checkout: note it in the row. **Decides:** whether rows 2–4 can run |
 | — | 2. the character sheet | FLUX.2-klein-4B q4 (mflux 0.24.0), seed 7, 1024² | `avs character sheet presenter`: front by text-to-image, 5 poses by edit mode | no presenter | **pending — batch eval** | — | the lock line, then `bun run src/cli/index.ts character sheet presenter` (writes `characters/presenter/sheet/*.png` and `sheet.json` with seconds per image). **Gate:** each image ≤ 180 s (`sheet.json`); `front.png` is one face, centred, head and shoulders, eyes open, mouth closed, no text, no logo, no brand colour; the owner judges ≥ 4 of 5 poses "the same person" (face, hair, sweater). Under 4: re-run the misses with `--force` after adding the front view twice as reference, then the LoRA route (report §2a). **Decides:** commit `sheet/` as the channel's presenter, or change `seed`/`prompt` in `rig.yaml` and re-run |
-| — | 3. a 10 s talking clip, timed per frame | `mlx/liveportrait` 1.0.0 (`sidecars/talk_liveportrait.py`), 512², 30 fps, `lipOpen` 100, `blink` 30, `swayDeg` 2 | `front.png` + 10 s of Kokoro (`evals/character` s01+s02) | — | **pending — batch eval** | — | the lock line, then `bun run scripts/experiments/presenter.ts` (writes `evals/presenter/{clip,talking}.mp4`, `sheet.png`, `result.json` with `msEach` for all 300 frames). **Gate (speed):** `framesPerSecond` ≥ 3, i.e. a 60 s Short's 1,800 frames in ≤ 10 min; report `msPerFrame`, `p95MsPerFrame`, `loadMs`, and thermal drift (first 30 vs last 30 of `msEach`). **Gate (memory):** `peakMemoryGB` < 4 — then set `meta.ramGB` from it (and bump `version`). **Decides:** whether the profile is affordable on this M4 |
+| — | 3. a 10 s talking clip, timed per frame | `mlx/liveportrait` 1.0.0 (`sidecars/talk_liveportrait.py`), 512², 30 fps, `lipOpen` 100, `blink` 30, `swayDeg` 2 | `front.png` + 10 s of Kokoro (`evals/character` s01+s02) | — | **pending — batch eval** | — | the lock line, then `presenter.ts` (script removed 2026-12-26, see git history) (writes `evals/presenter/{clip,talking}.mp4`, `sheet.png`, `result.json` with `msEach` for all 300 frames). **Gate (speed):** `framesPerSecond` ≥ 3, i.e. a 60 s Short's 1,800 frames in ≤ 10 min; report `msPerFrame`, `p95MsPerFrame`, `loadMs`, and thermal drift (first 30 vs last 30 of `msEach`). **Gate (memory):** `peakMemoryGB` < 4 — then set `meta.ramGB` from it (and bump `version`). **Decides:** whether the profile is affordable on this M4 |
 | — | 4. look and lip-sync against `ref-style-character.png` | as row 3 | the owner watches `evals/presenter/talking.mp4` once at full speed beside `~/Lab/refs/reports/ref-style-character.png` | — | **pending — batch eval** | — | no extra command. **Gate (look):** fail on any of hair tearing at its edge, the face swimming or changing identity, the mouth interior or teeth smearing, the eyes not reopening after a blink, a visible jump at 0 s or 10 s against `still.png`. **Gate (lips):** with the sound off, the pause at ~8.2 s (s01→s02) and the closed mouth before "The" are visible; lips open on speech, not on silence. Mouth too shut or gaping, blinks too strong: change `lipOpen`/`blink` in a new row, not this one. **Decides:** with rows 1–3, turning `presenter` on (the row that routes it in `character.yaml`) |
 | — | 5. a whole film, both shapes | `presenter` profile end to end | `--profile presenter` on 16:9 and on 9:16 | `character` (drawn `pip`) | **pending — batch eval** | — | after rows 1–4 pass: the lock line, then `bun run src/cli/index.ts run fixtures/demo --profile presenter --format long` and the same with `--format short`; `avs timeline --run <id>` for each (every `lipsync` unit by `mlx/liveportrait`, none fallen back); `avs check-film --run <id>`. **Gate:** no `caption_over_narrator` on either; at a frame mid-beat the presenter is square, low right, and the caption column ends left of it (exact, tested in `compose-presenter.test.ts`; this row is the look); lipsync wall clock per film second recorded. **Decides:** nothing more switches |
 
@@ -1109,6 +1109,8 @@ Tests: `test/stages/compose-overlong.test.ts`, `test/shared/saliency.test.ts`.
 | 2026-12-12 | the same, at 4 s (compose 1.2.0) | split every shot over 4 s | 10 shots, longest move 12.2 s, P0 `shot_overlong`, every move 42 px/s | **no P0/P1**; 19 moves, longest 3.65 s, 42–144 px/s (floor 20, lurch 160) | kept | the render row below |
 | — | the same five images, end to end | sub-shots | as above | **pending — batch eval**: the lock line (`until mkdir ~/Lab/avs-wt/.heavy-lock 2>/dev/null; do sleep 30; done; trap 'rmdir ~/Lab/avs-wt/.heavy-lock' EXIT`), then `mkdir -p /tmp/rocket5/images && cp ~/Lab/ai-video-studio/runs/run_mxkeuevl/fixture/images/* /tmp/rocket5/images/ && printf 'how a rocket reaches orbit' > /tmp/rocket5/topic.txt && bun run src/cli/index.ts run /tmp/rocket5 --profile fast-animated --format long --minutes 1`, then `avs timeline <id>` and `avs check-film --run <id>` | — | gate: no `shot_overlong`, no `move_lurch`/`move_imperceptible`; by eye: every image visibly moves, the 12 s picture pushes, pans and pulls, captions on the words |
 
+**Removed 2026-12-26, never evaluated (ADR 0037, note): the pending rows below will not run.**
+
 **(B) 2.5D parallax, built as code + tests, switch off** (`python/depth-anything-v2-small`
 1.1.0 layers a still; compose's `parallax.ts`; `ImageElement.parallax`, requirement
 `parallax`; `browser/hyperframes` 2.6.0 draws it). Depth Anything V2 **Small** only
@@ -1132,6 +1134,8 @@ weights (~8.5 GB) through stable-diffusion.cpp, instead of a 34 GB download plus
 so rows 1–4 below are superseded by rows 5–8 (`test/providers/video-sdcpp-wan2.2-ti2v-5b-q4.test.ts`:
 a fake `sd-cli`, argv, the fill to the shot measured by ffprobe, unavailable without binary or
 weights; `test/core/profile-video-route.test.ts`; `test/cli/doctor.test.ts` `checkAvailable`).
+
+**The MLX path below was removed 2026-12-26 (ADR 0027, note).**
 
 Motion inside the picture: Wan2.2-TI2V-5B on MLX (`mlx/wan2.2-ti2v-5b`, `sidecars/i2v_wan.py`)
 animates a beat's still, controllable `off | hero | all` plus per-shot marks. Built
@@ -1206,7 +1210,7 @@ picture in 9:16 are drawn whole over a blur, a 1920×1088 one fills as before
 | — | 1. render speed, anime.js against GSAP | `browser/hyperframes` 2.5.0 | the same frozen timeline drawn by both | the render stage's seconds on `main` | **pending — batch eval** | — | the lock line; pick a finished `fast-animated` run made on `main` (GSAP, ≤ 2.3.0) and run `bun run src/cli/index.ts redo render --from-run <id>` here; `avs timeline --run <new id> --json` for the render stage's wall clock. **Gate:** within 10 % of the `main` run's render seconds (frames are screenshots; the timeline library should not show). Slower: profile `seek` before suspecting the faces |
 | — | 2. a whole film in both shapes, neutral kit | `fast-animated`, `browser/hyperframes` 2.5.0, `brand: neutral` | pill captions, safe areas | GSAP plate captions | **pending — batch eval** | — | the lock line, then `bun run src/cli/index.ts run fixtures/demo --profile fast-animated --format long` and the same with `--format short`; `avs check-film --run <id>` for each. **Gate (numbers):** no `low_contrast`, `text_clipped` or `caption_over_narrator` above `info`. **Gate (look):** frames at 25/50/75 % beside `~/Lab/refs/reports/ref-style-cards.png` — 2–4 words a line, one word on the pill at a time and on the word being heard, in the Short nothing in the bottom quarter or under the right-hand buttons. **Decides:** whether `neutral` stays `pill` or goes back to `plain` |
 | — | 2b. the same on the ffmpeg path, the run_mxkf2akz request | `vertical`, `ffmpeg/kenburns` 1.4.0 (pill from the kit, libass, vendored Poppins) | pills burned by libass | one bare word at a time, ~64 px (run_mxkf2akz) | **pending — batch eval** | — | the lock line, then `bun run src/cli/index.ts run fixtures/demo --profile vertical --format short`; `avs check-film --run <id>`; frames at 25/50/75 %. **Gate:** as row 2, plus the face is Poppins, not a fallback sans (if not, libass could not read the woff2: vendor the `.ttf` beside it); the highlight box sits on the word being heard. **Decides:** nothing more switches |
-| — | 3. the new blocks chosen by the director | `motion` corpus, `scripts/experiments/motion.ts` | `table-card` / `pill-tag` / `brand-plate` in the motion reference and `find_block` | the corpus's pass rate before this branch | **pending — batch eval** | — | the lock line, then `bun run scripts/experiments/motion.ts` (~10 min). **Gate:** pass rate not below the last row of the `motion` section; a brief that lists steps or a plan picks `table-card` or `list-reveal`, never `brand-plate` for content; any `brand-plate` sits in a top corner with an empty label. **Decides:** the reference's wording for the three |
+| — | 3. the new blocks chosen by the director | `motion` corpus, `motion.ts` (script removed 2026-12-26, see git history) | `table-card` / `pill-tag` / `brand-plate` in the motion reference and `find_block` | the corpus's pass rate before this branch | **pending — batch eval** | — | the lock line, then `motion.ts` (script removed 2026-12-26, see git history) (~10 min). **Gate:** pass rate not below the last row of the `motion` section; a brief that lists steps or a plan picks `table-card` or `list-reveal`, never `brand-plate` for content; any `brand-plate` sits in a top corner with an empty label. **Decides:** the reference's wording for the three |
 | — | 4. a supplied 4:3 photo in a Short | `fast-animated`, the supplied-images flow | blurred fill | centre crop | **pending — batch eval** | — | the lock line, then `mkdir -p /tmp/fill/images && cp <two 4:3 photos you own> /tmp/fill/images/ && printf 'a walk by the river' > /tmp/fill/topic.txt && bun run src/cli/index.ts run /tmp/fill --profile fast-animated --format short --minutes 0.5`. **Gate (look):** each photo whole, centred, over a darker blur of itself; the Ken Burns move on the sharp picture only; the seam blur-swap unchanged; no hard edge where the blur meets the frame. **Decides:** nothing more switches; `ffmpeg/kenburns` keeps its own `fit` |
 
 ## Caption presets the owner can pick from (`captions`, owner feedback on run_mxkhpf9a / run_mxkhw9gg)
@@ -1308,7 +1312,7 @@ the eagle in some shots, and it is still an adult where the script says chick.
 
 ## Is Z-Image Turbo a better default than FLUX.2 klein? (`image-ab`, ADR 0036)
 
-`scripts/experiments/image-ab.ts <provider> <out dir>`: 10 fixed prompts, seeds 100-109, 720x1280,
+`image-ab.ts <provider> <out dir>` (script removed 2026-12-26, see git history): 10 fixed prompts, seeds 100-109, 720x1280,
 one model at a time on an M4 32 GB, other builders' tests running beside it, so the times are rough. Time includes the lettering
 check; the first still also loads the model. `image-ab-judge.ts` is the picture judge over the results.
 
@@ -1319,7 +1323,7 @@ check; the first still also loads the model. `image-ab-judge.ts` is the picture 
 | 2026-12-26 | prompts 0, 1, 7, 8 | Z-Image Turbo q4 | 5 steps | 145.3 | 6.64 | 1 of 4 (the same prompt) | four pictures |
 
 Verdict: not worse to the eye, 2-3 times slower. Default on the owner's "not worse" rule; 9 steps in
-`hybrid`, 5 elsewhere.
+`hybrid`, 5 elsewhere. FLUX became the default again in ADR 0037, and Z-Image was removed 2026-12-26.
 
 ## Can a local model tell a wrong still? (`judge`, ADR 0036)
 
@@ -1337,7 +1341,7 @@ The wording was tuned on these same pictures, so these are optimistic.
 ## A music bed from a model (`music`, ADR 0035)
 
 run_mxluh8u1 (a 35.66 s Hindi reel), mixed by the renderer's own graph with
-`bun run scripts/experiments/music-beds.ts`. Files: `~/Lab/refs/evidence/music-2026-12-26/`. Nobody has
+`music-beds.ts` (script removed 2026-12-26, see git history). Files: `~/Lab/refs/evidence/music-2026-12-26/`. Nobody has
 listened yet: the numbers say nothing about whether the music is good.
 
 | date | corpus | model | change | before | after | verdict | remaining |
