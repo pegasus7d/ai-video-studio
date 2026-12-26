@@ -48,7 +48,7 @@ export default defineProvider<"image", {
   params: z.strictObject({
     dir: z.string().default(""),
     photoProvider: z.string().default("local/folder"),
-    generateProvider: z.string().default("mlx/z-image-turbo"),
+    generateProvider: z.string().default("mlx/flux2-klein"),
     /**
      * lexical matches filenames against the beat text — free, deterministic, and the
      * documented fallback tier. embedding compares meanings, so "a lonely figure on a

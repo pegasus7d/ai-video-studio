@@ -110,7 +110,7 @@ script, `avs` invokes the CLI directly.
 ## Iterating
 
 ```bash
-avs redo image --from-run run_017 --set providers.mlx/z-image-turbo.steps=9
+avs redo image --from-run run_017 --set providers.mlx/flux2-klein.steps=6
 avs compare run_017 run_018 --stage image
 bun run eval edit --repeat 5     # an agent's score, with its spread (docs/08-running.md)
 ```

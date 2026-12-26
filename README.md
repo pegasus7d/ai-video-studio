@@ -35,17 +35,13 @@ script → beats → tts → stt → image → (lipsync) → compose → render
   captions land on the syllable.
 - **image** — images you attach are the film: every one is used, in story order, and
   nothing is generated unless you ask for more images than you gave. With none
-  attached, a local model draws each beat: FLUX.2 klein in the hybrid profiles, Z-Image
-  Turbo in the others ([ADR 0037](docs/adr/0037-klein-stills-no-clip-judge-in-hybrid.md)).
+  attached, a local model draws each beat: FLUX.2 klein
+  ([ADR 0037](docs/adr/0037-klein-stills-no-clip-judge-in-hybrid.md)).
 - **compose** — a pure stage emitting a `Timeline`: canvas, shots, Ken Burns rects,
   caption cues, audio tracks. No picture holds one move for longer than ~4 s: any longer
   shot becomes several continuous moves over the same image —
   push to its busiest region (edge saliency, no model), pan across, pull back to wide —
-  with the voice and captions untouched (`src/shared/sub-shots.ts`). With `depth` routed
-  (off by default until its batch gate passes), each supplied photo is also split by
-  Depth Anything V2 Small into a near layer over an inpainted far one, and the browser
-  renderer slides the near layer four times as far as the far one — 2.5D parallax on top
-  of the Ken Burns move (`src/stages/compose/parallax.ts`).
+  with the voice and captions untouched (`src/shared/sub-shots.ts`).
 - **ingest** — for a footage project (`--profile footage`): the clips in the run's
   `video/` folder, probed (fps, variable rate, rotation, sound) and kept untranscoded;
   compose lays them end to end, each with its own sound
@@ -309,7 +305,7 @@ src/providers/   one directory per stage; generated, never hand-written
 src/pipeline/    topological run loop
 src/api/         Hono server, SSE, run supervisor
 ui/              Vite + React + Tailwind + shadcn
-sidecars/        Python MLX: Kokoro, Whisper, Z-Image, FLUX
+sidecars/        Python MLX: Kokoro, Whisper, FLUX
 profiles/        routing, as data
 characters/      narrators: rig.svg + rig.yaml (or a Lottie), checked on load; a portrait rig's sheet/
 docs/adr/        decisions already argued through

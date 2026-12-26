@@ -64,7 +64,7 @@ avs run <dir> --profile <id> --format <id> [--topic "..."] [--minutes n] [--seed
 | `scripted` | **LLM** | mock | mock — fast loop for prompt work |
 | `supplied` | LLM | **your photographs** | real |
 | `vertical` | LLM | **photo or generated, per beat** | real, 9:16 with blurred fill |
-| `base` | LLM | Z-Image | real |
+| `base` | LLM | FLUX | real |
 | `footage` | — | **your clips**, end to end, with their sound | browser, from extracted frames (ADR 0023) |
 | `track` | — | `footage`, plus each clip **measured**: cuts, hands + pose, a person matte (the camera's path is off until its spike runs, plan 07 S14) | browser, as `footage` |
 | `mock-track` | — | `footage`, with **made-up** hands (one reach), a still ellipse for a matte and a slow pan for the camera — the `effect` path in seconds, no model | browser, as `footage` |
@@ -76,8 +76,7 @@ A character film is any profile that routes `lipsync`; the rig is named on its p
 (`envelope/rms: { character: pip }`) and the shot designer is told to pick gestures by
 `ollama/qwen-beats: { gestures: true }`. Rigs live in `characters/<id>/` (format and
 rules: `characters/pip/rig.yaml`); `loadRig` refuses a rig whose drawing lacks a part
-it names. `bun run scripts/experiments/character.ts [--browser]` measures the mouth on
-the 20-sentence `character` corpus and each gesture's onset in Chrome.
+it names.
 
 The `presenter` profile's narrator is a `portrait` rig (`characters/presenter/rig.yaml`:
 a generic prompt, a seed, pose edits). Make its sheet once per channel, under the shared
@@ -93,7 +92,6 @@ avs character sheet presenter --force     # remake images already there
 pinned in `sidecars/requirements.txt`) and its weights (`avs doctor --profile presenter --fetch`).
 Without either, or without the sheet, each beat falls back to `envelope/rms` and the drawn `pip`.
 Its knobs: `lipOpen` (mouth at level 3, default 100 of LivePortrait's 120), `blink`, `swayDeg`.
-`bun run scripts/experiments/presenter.ts` makes the 10 s test clip and times every frame.
 
 ### Image-to-video (ADR 0027)
 
@@ -150,9 +148,7 @@ animated beat keeps its still and camera move (`avs timeline` shows `video` "shi
 without"). Knobs on `sdcpp/wan2.2-ti2v-5b-q4`, defaults as above: `frames` (4n+1), `fps`,
 `steps`, `cfgScale`, `flowShift`, `guidanceSchedule`, `cacheMode`, `flashAttn` and
 `extraArgs` (appended to `sd-cli`). Do not use docs' `--flash-attn off,diffusion=on`: 4x
-slower here. The earlier MLX path,
-`mlx/wan2.2-ti2v-5b` (34 GB download, then a 4-bit convert; `modelDir`, `frames`, `steps`,
-`guideScale`), is still registered and routed by no profile. An animated film needs the
+slower here. An animated film needs the
 browser renderer, so those profiles
 route `render: [ffmpeg/kenburns, browser/hyperframes]` — a still film still renders in ffmpeg.
 
@@ -237,21 +233,18 @@ frames were extracted and how long that took; extraction writes about 120 KB a f
 `--profile track` runs the same film and adds the analysis stages: `shots`
 (`pyscenedetect/content`, else `ffmpeg/scene`), `landmarks` (`mediapipe/tasks`) and
 `matte` (`mediapipe/selfie`; `sam2/tiny` is routed second, as it measured 31–39 s a
-second of footage here, see `docs/experiments.md`). Two more stages exist and no
-profile routes them yet: `camera` (`opencv/planar`: ORB +
+second of footage here, see `docs/experiments.md`). One more stage exists and no
+profile routes it yet: `camera` (`opencv/planar`: ORB +
 RANSAC homography per sampled frame against the shot's anchor, through keyframes, CPU
 only; a frame that does not fit one plane is `unresolved` with the reason, and the
-next steady stretch starts a new anchor; on once the `camera` spike row passes) and
-`depth` (`python/depth-anything-v2-small`, relative depth, 2.1 GB — its spike did not
-convince). Add `camera: [opencv/planar]` or `depth: [python/depth-anything-v2-small]`
-to a profile's `route` to run one; the spikes are `scripts/experiments/camera_spike.py`
-and `camera_depth_spike.py` (commands in `docs/experiments.md`). Each is one unit per clip, cached on the
+next steady stretch starts a new anchor; on once the `camera` spike row passes). Add `camera: [opencv/planar]`
+to a profile's `route` to run it (results in `docs/experiments.md`). Each is one unit per clip, cached on the
 clip, so only the first run pays; `--set providers.mediapipe/tasks.fps=30` samples
 denser (the default is 15 a second, at 720p long edge). The `analyze` tool does the same
 for an existing footage run (`avs tool read_tracks '{}'` summarises the result). The
 sidecars need `bun run sidecar:install` (MediaPipe, SAM 2, PySceneDetect); weights come
 from Hugging Face on first use (`avs doctor --fetch`). Their accuracy and speed per
-provider: `bun run scripts/experiments/track.ts` over `evals/track/` (see its README).
+provider are in `docs/experiments.md` (`track`).
 
 On a measured footage film, an `effect` op (docs/10-editing.md) puts a reactive block on
 a clip: `star-particles` scatters from the hand and is drawn either side of the person
@@ -266,17 +259,6 @@ camera moves; where the path is lost they hold their last place, and
 `track_unresolved` says for how much of the effect. A re-style (other
 params, another seed) re-runs compose and render only; every analysis is a cache hit.
 `--profile mock-track` exercises the whole path without a model.
-
-**Supplied photos in 2.5D (motion B), off by default.** `--profile parallax` is
-`fast-animated` plus `depth: [python/depth-anything-v2-small]` in `route`. The `depth` stage then also takes each
-*supplied* picture (never a generated one; a picture held across beats once) and
-`sidecars/track_depth.py` writes `<unit>.fg.png` (the near part by Otsu's split of depth,
-feathered) and `<unit>.bg.png` (the rest, the near part inpainted by OpenCV Telea), both
-edge-stretched 5% each side. Compose marks those images `parallax`, and the browser slides
-the near layer up to ±4% of the frame, the far one a quarter of that, on top of the Ken
-Burns move; across a long shot's moves the slide is one sweep. `ffmpeg/kenburns`
-refuses such a film by name. On by default only once the `motion` batch row in
-`docs/experiments.md` passes.
 
 Output lands in `artifacts/<project>/render/<provider>/`, not in `runs/`. `runs/` is
 scratch and disposable; `artifacts/` and the manifest survive deleting it.
@@ -392,7 +374,7 @@ bun run eval locate [--caller oracle]    # locate through qwen (sampled, 3 runs)
 
 A render refused a film it cannot draw rather than flattening it (ADR 0017). The
 Timeline is v2 and asks for something the renderer lacks — `elements`, `transitions`,
-`captionMotion`, `audioTrim`, `video`, `blocks` or `parallax`. Route `render:` to
+`captionMotion`, `audioTrim`, `video` or `blocks`. Route `render:` to
 `browser/hyperframes` (it draws every v2 requirement: elements, transitions, video, blocks, a character). A reader of
 a recorded film (`avs check-film`, the editor) says the same thing, because it reads v1
 and will not read a richer film with its layers lost — except blocks laid over a film,
@@ -404,7 +386,6 @@ draw the whole film, blocks included.
 ```bash
 avs tool find_block --json '{"query":"name a person"}'     # ≤ 5 blocks, each variable with its role, range, default
 bun run blocks:check                                     # the gate; ~6 s a block in Chrome (`--static` skips Chrome)
-bun run scripts/experiments/motion.ts                    # the `motion` corpus: 10 briefs, ~10 min
 ```
 
 A block is `compositions/blocks/<id>/block.yaml` + `block.html` (ADR 0022). Editing
@@ -464,7 +445,7 @@ across a single generation. Use the `peakMemoryGB` the sidecar reports instead.
 |---|---|
 | Money | zero — everything is local |
 | Disk | ~7 GB of weights for the `base` profile |
-| Time | stills dominate: ~75 s a 720x1280 image with FLUX (`hybrid-fast`, `hybrid-3d`), ~180 s at the full 1080p of `hybrid` (ADR 0037), ~145 s with Z-Image at 5 steps (the other profiles); plus the judge's ~25 s a still and any redraw (ADR 0036) |
+| Time | stills dominate: ~75 s a 720x1280 image with FLUX (`hybrid-fast`, `hybrid-3d`), ~180 s at the full 1080p of `hybrid` (ADR 0037); plus the judge's ~25 s a still and any redraw (ADR 0036) |
 
 `demo:fast` and `demo:mock` exist because iterating on script and pacing should not cost
 image time — and `00-overview` ranks script, voice and pacing *above* images anyway.

@@ -69,5 +69,4 @@ export interface ComposeInput {
   readonly tailMs?: number;
   /** The rig the narrator is drawn as; absent, the film has no character and stays v1. */
   readonly character?: string | undefined;
-  /** Per image asset, its parallax layers, drawn after the fold (`parallax.ts`). */ readonly parallax?: Readonly<Record<string, { foreground: string; background: string }>> | undefined;
 }

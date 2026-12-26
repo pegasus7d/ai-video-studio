@@ -32,7 +32,7 @@ describe("hybrid/photo-or-generate with no photos", () => {
     const notes: string[] = [];
     const generated: string[] = [];
     const generator = {
-      meta: { id: "mlx/z-image-turbo" },
+      meta: { id: "mlx/flux2-klein" },
       params: { parse: (p: unknown) => p },
       async *run(units: Array<{ unitId: string }>) {
         for (const u of units) { generated.push(u.unitId); yield { unitId: u.unitId, ok: true, paths: [] }; }
@@ -84,7 +84,7 @@ describe("hybrid/photo-or-generate with attached images (useAll)", async () => {
       },
     });
     const ctx = {
-      providersFor: () => [fake("local/folder"), fake("mlx/z-image-turbo", generated)],
+      providersFor: () => [fake("local/folder"), fake("mlx/flux2-klein", generated)],
       paramsFor: () => ({}),
       report: (_unit: string, message: string) => notes.push(message),
       signal: new AbortController().signal,

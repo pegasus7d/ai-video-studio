@@ -12,7 +12,7 @@ import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
  * `@tesseract.js-data/eng` (MIT), so nothing is fetched at run time.
  *
  * The image is prepared first, and each step was measured on the `demo` corpus's 25
- * text targets (`scripts/experiments/ocr-variants.ts`, `docs/experiments.md`):
+ * text targets (`docs/experiments.md`):
  * doubled (at 1x, 15 px UI text was not read at all); thresholded to black and white;
  * and flipped wherever the neighbourhood is dark, so white-on-blue button text
  * becomes dark-on-white like everything else — a filled button beside a plain one

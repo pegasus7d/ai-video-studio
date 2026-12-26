@@ -1,13 +1,9 @@
 # `track` corpus
 
 Accuracy and cost of the footage analysis (plan 07 §3.2, §4.8, slice S12): `shots`,
-`landmarks` and `matte`, **per provider**, through one runner:
-
-    bun run scripts/experiments/track.ts [--only <provider id>] [--fps 15]
-
-It runs every provider over every clip in `cases.json`, one provider at a time (one
-heavy model resident), and writes `latest.json`. Check nothing else is running first
-(`pgrep -fl 'scripts/eval.ts|avs run|sidecar'`): the times are wall clock.
+`landmarks` and `matte`, **per provider**. The runner was
+`track.ts` (script removed 2026-12-26, see git history). It ran every provider over every clip in
+`cases.json`, one at a time; the results are in `docs/experiments.md` (`track`).
 
 ## What is in it, and what is not yet
 
@@ -43,8 +39,7 @@ noisy says little. So today:
 | matte stability (median IoU of each frame with the next) and the two mattes' agreement — **neither is accuracy** | |
 | cuts found against the cuts checked by eye (`held-camera`: one, at 2500 ms; `no-person`: none) | |
 
-The scorer itself is exact and tested without a model in `bun run check`
-(`test/scripts/track-score.test.ts`): a label on the prediction scores 0, an error is a
+The scorer was exact, and went with the runner: a label on the prediction scores 0, an error is a
 fraction of the frame **width** in both axes, an `unresolved` frame is a miss and never
 an error of 0, a polygon covering a mask is IoU 1.
 

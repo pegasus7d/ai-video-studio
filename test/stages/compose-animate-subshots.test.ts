@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { buildTimeline } from "@stages/compose/build.ts";
 import { withAnimation } from "@stages/compose/animate.ts";
-import { withParallax } from "@stages/compose/parallax.ts";
 
 /**
  * An animated beat that is also overlong (motion A splits it into moves): its moves fold
@@ -36,13 +35,5 @@ describe("an i2v clip on an overlong beat", () => {
   test("narration and the film's length are untouched", () => {
     expect(film.segments[0]!.durationMs).toBe(24_400);
     expect(film.audio.map((a) => a.startMs)).toEqual([0, 12_200]);
-  });
-
-  test("parallax leaves an animated beat alone (its still is under the clip) and layers the rest", () => {
-    const layered = withParallax(film, { "img-0": { foreground: "img-0", background: "img-0" }, "img-1": { foreground: "img-1", background: "img-1" } });
-    const els = layered.version === 2 ? layered.segments[0]!.shots.flatMap((s) => s.elements) : [];
-    const image = (id: string) => els.filter((e) => e.kind === "image" && e.assetId === id).map((e) => e.kind === "image" && e.parallax !== undefined);
-    expect(image("img-0").some(Boolean)).toBe(false);
-    expect(image("img-1").every(Boolean)).toBe(true);
   });
 });

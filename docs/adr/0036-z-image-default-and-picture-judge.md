@@ -8,7 +8,7 @@ Decision: `mlx/z-image-turbo` is the default for generated stills in every profi
 
 - **Licence:** Apache-2.0, on both the original card (`Tongyi-MAI/Z-Image-Turbo`) and the 4-bit weights used (`mflux-community/z-image-turbo-mflux-q4`, 5.9 GB).
 - **Settings are the card's:** 9 steps, guidance 0. No negative prompt exists at guidance 0, so "no X" and "without X" are cut from the prompt. Sizes are the authors' own (720x1280, 864x1536 and their landscape twins).
-- **A/B, 10 prompts, same seeds, 720x1280, M4 32 GB** (`scripts/experiments/image-ab.ts`; numbers in `docs/experiments.md`, contact sheets in `~/Lab/refs/evidence/image-ab-2026-12-26/`):
+- **A/B, 10 prompts, same seeds, 720x1280, M4 32 GB** (`image-ab.ts` (script removed 2026-12-26, see git history); numbers in `docs/experiments.md`, contact sheets in `~/Lab/refs/evidence/image-ab-2026-12-26/`):
 
 | | FLUX.2 klein, 4 steps | Z-Image, 9 steps | Z-Image, 5 steps (4 prompts) |
 |---|---|---|---|
@@ -37,3 +37,7 @@ Decision: `mlx/z-image-turbo` is the default for generated stills in every profi
 
 - `src/shared/character/sheet.ts` still draws presenter sheets with FLUX. Deleting its weights breaks `avs character sheet` until that is moved.
 - Clip verdicts are records only: loops end where they begin (ADR 0030), so the first and last frame are nearly the same picture.
+
+## Note, 2026-12-26: Z-Image Turbo is removed
+
+Owner-approved, after ADR 0037 made FLUX.2 klein the default. The provider `mlx/z-image-turbo` and its weights are gone and every profile draws with `mlx/flux2-klein`. The picture judge stands. `sidecars/mlx_image.py` can still load Z-Image, because `scripts/experiments/shot-ab/` and `vace-proof/` ask it to; they would download the weights again.

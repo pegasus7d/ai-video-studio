@@ -8,7 +8,7 @@ from Hugging Face into the local cache.
 | Maya 2 Native, `maya-research/maya2-native` | `mlx_maya.py` (Hindi voice, ADR 0032) | Apache-2.0 | Maya Research |
 | Mimi audio codec, `kyutai/moshiko-pytorch-bf16` (`tokenizer-e351c8d8-checkpoint125.safetensors`) | Maya 2's codec, loaded by mlx-audio | **CC-BY-4.0** | "Mimi" by Kyutai (https://huggingface.co/kyutai/mimi), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Used unmodified. |
 | whisper-large-v3-turbo, `mlx-community/whisper-large-v3-turbo` | `mlx_maya.py` (checks each group was spoken whole) | MIT | OpenAI |
-| Z-Image Turbo, `mflux-community/z-image-turbo-mflux-q4` (4-bit of `Tongyi-MAI/Z-Image-Turbo`) | `mlx_image.py` (generated stills, ADR 0036) | Apache-2.0, both cards | Tongyi-MAI |
+| Z-Image Turbo, `mflux-community/z-image-turbo-mflux-q4` (4-bit of `Tongyi-MAI/Z-Image-Turbo`) | `mlx_image.py`, asked for only by `scripts/experiments/{shot-ab,vace-proof}/` (the studio's provider was removed 2026-12-26) | Apache-2.0, both cards | Tongyi-MAI |
 | Qwen3-VL 8B Instruct, Ollama `qwen3-vl:8b` (not a sidecar: `src/providers/judge/ollama-qwen3-vl.ts`) | the picture judge, ADR 0036 | Apache-2.0 | Qwen team, Alibaba |
 
 | ACE-Step 1.5 turbo, `ACE-Music/Ace-Step1.5` (DiT, VAE and Qwen3-Embedding-0.6B; not the 1.7B language model) and its code, `ACE-Music/ACE-Step-1.5` at 2e59c9d | `mlx_ace.py` (music beds, ADR 0035) | MIT (weights and code) | Copyright (c) 2026 ACEStep. The text encoder is Qwen's, Apache-2.0. |

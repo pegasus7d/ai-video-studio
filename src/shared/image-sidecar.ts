@@ -6,9 +6,9 @@ import { PHOTO, textIn, verifyNoText } from "@shared/no-text.ts";
 import { ocrWords } from "@shared/ocr.ts";
 
 /**
- * What the MLX image providers share: `sidecars/mlx_image.py`, one spawn a batch (ADR 0002),
- * each image read back and one that reads words drawn once more. A provider keeps what is
- * its model's own: sizes, steps, prompt rules.
+ * Drawing stills through `sidecars/mlx_image.py`: one spawn a batch (ADR 0002), each image
+ * read back and one that reads words drawn once more. The provider keeps what is its
+ * model's own: sizes, steps, prompt rules.
  */
 /** Read per call, so a test can point it at a fake sidecar whatever imported this first. */
 const python = (): string => process.env["AVS_PYTHON"] ?? resolve("sidecars/.venv/bin/python");

@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,21 +8,26 @@ import { runPipeline } from "@pipeline/run.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
 
 /**
- * ADR 0014: `none` is a legal terminal — `[mlx/wan2.2-ti2v-5b, none]` means "try the
+ * ADR 0014: `none` is a legal terminal — `[sdcpp/wan2.2-ti2v-5b-q4, none]` means "try the
  * model, otherwise ship without". A model that is missing, or fails a unit, must cost
  * that unit's clip and nothing else: the film still composes, the beat keeps its still.
  */
 const dir = mkdtempSync(join(tmpdir(), "none-terminal-"));
-afterAll(() => rmSync(dir, { recursive: true, force: true }));
+// Never a real model in a test: both paths are missing, whatever this machine has installed.
+const KEYS = ["AVS_SDCPP_BIN", "AVS_WAN_GGUF_DIR"] as const;
+const before = KEYS.map((k) => process.env[k]);
+beforeAll(() => { for (const k of KEYS) process.env[k] = join(dir, "no-model-here"); });
+afterAll(() => {
+  KEYS.forEach((k, i) => { if (before[i] === undefined) delete process.env[k]; else process.env[k] = before[i]; });
+  rmSync(dir, { recursive: true, force: true });
+});
 
 describe("a chain that ends in none", () => {
   test("units no provider made are dropped, not failures, and the film still renders", async () => {
     const mock = await loadProfile("profiles/mock.yaml");
     const profile = {
       ...mock, animate: "all" as const,
-      route: { ...mock.route, video: ["mlx/wan2.2-ti2v-5b", "none"] },
-      // Never a real model in a test: missing (unimportable) or this path, which does not exist.
-      providers: { ...mock.providers, "mlx/wan2.2-ti2v-5b": { modelDir: join(dir, "no-model-here") } },
+      route: { ...mock.route, video: ["sdcpp/wan2.2-ti2v-5b-q4", "none"] },
     };
     const notes: string[] = [];
     const result = await runPipeline({
@@ -39,8 +44,7 @@ describe("a chain that ends in none", () => {
 
   test("a chain with no none still fails what it could not make", async () => {
     const mock = await loadProfile("profiles/mock.yaml");
-    const profile = { ...mock, animate: "all" as const, route: { ...mock.route, video: ["mlx/wan2.2-ti2v-5b"] },
-      providers: { ...mock.providers, "mlx/wan2.2-ti2v-5b": { modelDir: join(dir, "no-model-here") } } };
+    const profile = { ...mock, animate: "all" as const, route: { ...mock.route, video: ["sdcpp/wan2.2-ti2v-5b-q4"] } };
     const result = await runPipeline({
       db: createDb(join(dir, "n.db")), profile, format: await loadFormat("formats/demo.yaml"),
       projectId: "p", runId: "run_strict", workDir: join(dir, "w2"), artifactsDir: join(dir, "art2"),
