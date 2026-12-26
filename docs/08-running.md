@@ -65,7 +65,7 @@ avs run <dir> --profile <id> --format <id> [--topic "..."] [--minutes n] [--seed
 | `supplied` | LLM | **your photographs** | real |
 | `vertical` | LLM | **photo or generated, per beat** | real, 9:16 with blurred fill |
 | `base` | LLM | FLUX | real |
-| `footage` | — | **your clips**, end to end, with their sound | browser, from extracted frames (ADR 0023) |
+| `footage` | — | **your clips**, end to end, with their sound | browser, from extracted frames (ADR 0023), stepped evenly: a clip whose fps or speed is not a whole step is interpolated, which is slow (ADR 0040) |
 | `track` | — | `footage`, plus each clip **measured**: cuts, hands + pose, a person matte (the camera's path is off until its spike runs, plan 07 S14) | browser, as `footage` |
 | `mock-track` | — | `footage`, with **made-up** hands (one reach), a still ellipse for a matte and a slow pan for the camera — the `effect` path in seconds, no model | browser, as `footage` |
 | `mock-character` | fixture | mock | browser, with a drawn narrator — silent mock voice, so the mouth stays shut |

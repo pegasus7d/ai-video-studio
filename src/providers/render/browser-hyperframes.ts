@@ -55,7 +55,8 @@ export default defineProvider<"render", {
     // 2.10.0: every stack falls back to the vendored Noto Sans Devanagari for Devanagari (ADR 0032).
     // 2.11.0, on two branches: BT.709 converted and tagged, 320k stereo, index at the front, the mix levelled by one
     // measured gain (ADR 0034); the bed ducked under the voice (ADR 0035). 2.12.0: both.
-    version: "2.12.0",
+    // 2.13.0: a clip's speed and frame rate are mapped by even frame steps, interpolated where not whole (ADR 0040).
+    version: "2.13.0",
   },
   params: z.strictObject({
     crf: z.number().int().min(0).max(51).default(23),
