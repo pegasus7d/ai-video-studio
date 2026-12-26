@@ -7,6 +7,7 @@ import { buildAss, DEFAULT_ASS_STYLE, type CaptionMode } from "@shared/ass.ts";
 import { presetAss } from "@shared/ass-presets.ts";
 import { isPreset } from "@shared/composition/caption-presets.ts";
 import { FONTS_DIR, loadBrand } from "@shared/brand.ts";
+import { mixGain } from "@shared/audio-graph.ts";
 import { buildRenderArgs } from "@shared/ffmpeg.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
 import { downgrade, requirements } from "@core/timeline-upgrade.ts";
@@ -33,7 +34,8 @@ export default defineProvider<"render", {
     // v1, anything else is refused by name. Same output for v1 — but its logic changed.
     // 1.7.0: the mix at -14 LUFS (quality plan 2); a short caption line holds into the silence after it.
     // 1.8.0: a Devanagari word is drawn in the vendored Noto Sans Devanagari, by its own cell (ADR 0032).
-    ramGB: 0.5, heavy: false, costPerUnit: 0, quality: 0.7, version: "1.8.0",
+    // 1.9.0: BT.709 converted and tagged, 320k stereo, the mix levelled by one measured gain (inference audit).
+    ramGB: 0.5, heavy: false, costPerUnit: 0, quality: 0.7, version: "1.9.0",
   },
   params: z.strictObject({
     crf: z.number().int().min(0).max(51).default(18),
@@ -100,7 +102,9 @@ export default defineProvider<"render", {
           }, mode));
         }
 
+        const gainDb = await mixGain(bin.path, timeline.audio, timeline.audio.map((t) => assetPaths.get(t.assetId) ?? t.assetId), ctx.signal);
         const args = buildRenderArgs({
+          gainDb,
           timeline, assetPaths, assPath, outPath,
           crf: params.crf, preset: params.preset, fit: params.fit, fontsDir: resolve(FONTS_DIR),
         });

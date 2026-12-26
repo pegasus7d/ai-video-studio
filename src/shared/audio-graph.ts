@@ -1,3 +1,4 @@
+import { runOrThrow } from "@core/sidecar.ts";
 import type { AudioTrack } from "@core/timeline.ts";
 import type { AudioTrackV2 } from "@core/timeline-elements.ts";
 
@@ -17,27 +18,55 @@ import type { AudioTrackV2 } from "@core/timeline-elements.ts";
  * Returns undefined when there is nothing to mix: an empty filtergraph is a
  * syntax error, not a no-op.
  */
-/**
- * The final mix at -14 LUFS integrated, true peak -1.5 dBTP (quality plan 2, F3). The
- * volcano film measured -25.8 LUFS; a platform turns loud uploads down to about -14 but
- * does not turn quiet ones up. loudnorm works at 192 kHz, so the mix goes back to 48 kHz.
- * On digital silence it emits NaN and aac refuses the frame, so NaN becomes 0
- * (measured: +0.7 s on a 20-minute film).
- */
-export const LOUDNESS = "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,aeval='if(isnan(val(ch)),0,val(ch))':c=same";
+type Tracks = ReadonlyArray<AudioTrack | AudioTrackV2>;
 
-export function audioFilter(tracks: ReadonlyArray<AudioTrack | AudioTrackV2>): string | undefined {
-  if (tracks.length === 0) return undefined;
-
+/** The tracks placed and summed, unlevelled. Stereo here, so what is measured is what is heard. */
+function mixGraph(tracks: Tracks, firstInput: number): string {
   const chains = tracks.map((t, i) => {
     const ms = Math.max(0, Math.round(t.startMs));
-    // Input 0 is the frame pipe, so audio inputs start at 1.
     const gain = t.gainDb === 0 ? "" : `,volume=${t.gainDb}dB`;
-    return `[${i + 1}:a]${clipWindow(t)}adelay=${ms}|${ms}${gain}[d${i}]`;
+    return `[${firstInput + i}:a]${clipWindow(t)}adelay=${ms}|${ms}${gain}[d${i}]`;
   });
-
   const labels = tracks.map((_, i) => `[d${i}]`).join("");
-  return `${chains.join(";")};${labels}amix=inputs=${tracks.length}:normalize=0,${LOUDNESS}[a]`;
+  return `${chains.join(";")};${labels}amix=inputs=${tracks.length}:normalize=0,aformat=channel_layouts=stereo`;
+}
+
+/** Input 0 is the frame pipe, so audio inputs start at 1 unless the renderer says otherwise. */
+export function audioFilter(tracks: Tracks, opts: { firstInput?: number; gainDb?: number } = {}): string | undefined {
+  if (tracks.length === 0) return undefined;
+  return `${mixGraph(tracks, opts.firstInput ?? 1)},${level(opts.gainDb ?? 0)}[a]`;
+}
+
+/**
+ * The final mix at -14 LUFS integrated, true peak -1.5 dBTP (quality plan 2, F3): a platform
+ * turns loud uploads down to about -14 but does not turn quiet ones up.
+ *
+ * Two passes: `mixGain` measures the whole mix, then ONE constant gain and a peak limiter.
+ * Not loudnorm's `linear=true`: speech peaks 13-20 dB over its loudness, so a plain gain to
+ * -14 would pass -1.5 dBTP, and there loudnorm silently goes back to riding the gain
+ * (measured on three films, docs/experiments.md). Limited at 192 kHz, where the peaks
+ * between samples show.
+ */
+export const TARGET_LUFS = -14;
+const level = (gainDb: number): string =>
+  `volume=${gainDb.toFixed(2)}dB,aresample=192000,alimiter=limit=-1.5dB:level=disabled:attack=5:release=50,aresample=48000`;
+
+/** The gain that brings the mix to the target: one pass over the audio alone. */
+export async function mixGain(ffmpeg: string, tracks: Tracks, paths: ReadonlyArray<string>, signal?: AbortSignal): Promise<number> {
+  if (tracks.length === 0) return 0;
+  const res = await runOrThrow(ffmpeg, [
+    "-hide_banner", "-nostdin", "-nostats", ...paths.flatMap((p) => ["-i", p]),
+    "-filter_complex", `${mixGraph(tracks, 0)},ebur128=framelog=quiet[a]`, "-map", "[a]", "-f", "null", "-",
+  ], signal === undefined ? {} : { signal });
+  return readLoudness(res.stderr);
+}
+
+/** ebur128's summary as the gain to the target. Its floor is -70: silence stays silence. */
+export function readLoudness(log: string): number {
+  const said = /Integrated loudness:\s+I:\s+(\S+) LUFS/u.exec(log)?.[1];
+  if (said === undefined) throw new Error(`ffmpeg reported no loudness for the mix: ${log.slice(-300)}`);
+  const lufs = Number(said);
+  return Number.isFinite(lufs) && lufs > -70 ? TARGET_LUFS - lufs : 0;
 }
 
 const s = (ms: number): string => String(ms / 1000);

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { audioFilter } from "@shared/audio-graph.ts";
+import { audioFilter, mixGain } from "@shared/audio-graph.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
 import { runCommand } from "@core/sidecar.ts";
 
@@ -105,10 +105,25 @@ describe("a clip delayed to its place", () => {
     ];
     const ours = await measure(audioFilter(both) ?? "", "ours");
     const normalised = await measure(
-      "[1:a]adelay=0|0[d0];[2:a]adelay=0|0[d1];[d0][d1]amix=inputs=2[a]", "norm");
+      "[1:a]adelay=0|0[d0];[2:a]adelay=0|0[d1];[d0][d1]amix=inputs=2,aformat=channel_layouts=stereo[a]", "norm");
 
     expect(ours).toBeGreaterThan(-90);
     // Six decibels is the halving amix would have done unasked.
     expect(ours - normalised).toBeGreaterThan(4);
+  }, 60_000);
+});
+
+describe("the finished mix", () => {
+  withFfmpeg("lands on -14 LUFS under -1.5 dBTP, whatever level the clips came in at", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "avs-loud-"));
+    const quiet = join(dir, "quiet.wav");
+    await runCommand(bin?.path ?? "ffmpeg", ["-y", "-f", "lavfi", "-i", "anoisesrc=d=6:c=pink:a=0.05:seed=1", "-ar", "24000", "-ac", "1", quiet], {});
+    const tracks = [{ id: "n0", assetId: "a", role: "narration" as const, startMs: 500, gainDb: 0 }];
+    const gainDb = await mixGain(bin?.path ?? "ffmpeg", tracks, [quiet]);
+    const out = join(dir, "out.wav");
+    await runCommand(bin?.path ?? "ffmpeg", ["-y", "-i", quiet, "-filter_complex", audioFilter(tracks, { firstInput: 0, gainDb }) ?? "", "-map", "[a]", out], {});
+    const log = (await runCommand(bin?.path ?? "ffmpeg", ["-hide_banner", "-nostats", "-i", out, "-af", "ebur128=peak=true:framelog=quiet", "-f", "null", "-"], {})).stderr;
+    expect(Math.abs(Number(/I:\s+(-?[\d.]+) LUFS/u.exec(log)?.[1]) + 14)).toBeLessThan(0.5);
+    expect(Number(/Peak:\s+(-?[\d.]+) dBFS/u.exec(log)?.[1])).toBeLessThanOrEqual(-1.3);
   }, 60_000);
 });

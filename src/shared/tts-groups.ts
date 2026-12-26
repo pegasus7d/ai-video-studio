@@ -11,12 +11,20 @@ const wordsIn = (line: string): number => line.split(/\s+/u).filter((w) => w !==
 /** Letters and vowel signs only: punctuation and spacing are not what whisper is judged on. */
 const letters = (text: string): number => (text.match(/[\p{L}\p{M}\p{N}]/gu) ?? []).length;
 
-/** Up to `size` lines a call, in order; a last group under `minWords` words joins the one before. */
-export function groupLines(lines: ReadonlyArray<string>, size = 3, minWords = 6): number[][] {
+/**
+ * Up to `size` lines and `maxWords` words a call, in order; a last group under `minWords` words
+ * joins the one before. 40 words are about 15 s of Ritvik: whisper's check hears one 30 s window.
+ */
+export function groupLines(lines: ReadonlyArray<string>, size = 3, minWords = 6, maxWords = 40): number[][] {
   const groups: number[][] = [];
-  for (let i = 0; i < lines.length; i += size) groups.push(lines.slice(i, i + size).map((_, k) => i + k));
+  const words = (group: ReadonlyArray<number>): number => group.reduce((n, i) => n + wordsIn(lines[i] ?? ""), 0);
+  for (const i of lines.keys()) {
+    const open = groups.at(-1);
+    if (open !== undefined && open.length < size && words([...open, i]) <= maxWords) open.push(i);
+    else groups.push([i]);
+  }
   const last = groups.at(-1);
-  if (groups.length > 1 && last !== undefined && last.reduce((n, i) => n + wordsIn(lines[i] ?? ""), 0) < minWords) {
+  if (groups.length > 1 && last !== undefined && words(last) < minWords && words([...groups.at(-2)!, ...last]) <= maxWords) {
     groups.pop();
     groups.at(-1)!.push(...last);
   }

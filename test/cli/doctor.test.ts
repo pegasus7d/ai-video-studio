@@ -11,6 +11,7 @@ describe("requiredWeights", () => {
       tts: ["mlx/kokoro"], stt: ["mlx/whisper-small"], image: ["mlx/flux2-klein"],
     }))).toEqual([
       "mflux-community/flux2-klein-4b-mflux-q4",
+      "mlx-community/whisper-large-v3-turbo", // times Hindi captions
       "mlx-community/whisper-small-mlx",
       "prince-canuma/Kokoro-82M",
     ]);

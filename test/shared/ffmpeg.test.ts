@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { TimelineV1, type TimelineV1 as Timeline } from "@core/timeline.ts";
@@ -98,6 +98,28 @@ describe("a real render", () => {
     expect(probe(outPath, "stream=width,height").split("\n").slice(0, 2)).toEqual([String(W), String(H)]);
     expect(probe(outPath, "stream=pix_fmt").split("\n")[0]).toBe("yuv420p");
   });
+
+  test("it is an upload: tagged BT.709 limited range, 48 kHz stereo, the index at the front", () => {
+    const outPath = join(dir, "out.mp4");
+    expect(probe(outPath, "stream=color_space,color_transfer,color_primaries,color_range").split("\n").slice(0, 4).sort()).toEqual(["bt709", "bt709", "bt709", "tv"]);
+    expect(probe(outPath, "stream=channels,sample_rate").split("\n").filter((v) => v !== "N/A").slice(-2)).toEqual(["48000", "2"]);
+    const bytes = readFileSync(outPath);
+    expect(bytes.indexOf("moov")).toBeLessThan(bytes.indexOf("mdat"));
+  });
+
+  test("the picture's colours are converted to the matrix the tags name", async () => {
+    // Untagged BT.601 read as BT.709 turned (224,32,32) into (240,50,30).
+    const { timeline, assetPaths } = fixture();
+    const red = join(dir, "red.png");
+    writeFileSync(red, solidPng(W, H, { r: 224, g: 32, b: 32 }));
+    const out = join(dir, "red.mp4");
+    await runOrThrow(FFMPEG.path, buildRenderArgs({
+      timeline, assetPaths: new Map(assetPaths).set("img-1", red), assPath: undefined, outPath: out, crf: 5, preset: "ultrafast",
+    }), { timeoutMs: 120_000 });
+    const px = Bun.spawnSync([FFMPEG.path, "-v", "error", "-i", out, "-frames:v", "1", "-vf",
+      "scale=in_color_matrix=bt709:in_range=tv,format=rgb24,crop=1:1:100:100", "-f", "rawvideo", "-"]).stdout;
+    for (const [i, want] of [224, 32, 32].entries()) expect(Math.abs(px[i]! - want)).toBeLessThan(6);
+  }, 180_000);
 
   test("its duration is the sum of the shots", () => {
     const seconds = Number(probe(join(dir, "out.mp4"), "format=duration"));

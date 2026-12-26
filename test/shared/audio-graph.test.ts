@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { audioFilter, LOUDNESS } from "@shared/audio-graph.ts";
+import { audioFilter, readLoudness, TARGET_LUFS } from "@shared/audio-graph.ts";
 
 /**
  * Narration clips are laid along a timeline, not stacked at zero.
@@ -16,6 +16,8 @@ import { audioFilter, LOUDNESS } from "@shared/audio-graph.ts";
 const track = (over: Record<string, unknown> = {}) => ({
   id: "nar-0", assetId: "a", role: "narration" as const, startMs: 0, gainDb: 0, ...over,
 });
+
+const LEVEL = "aformat=channel_layouts=stereo,volume=0.00dB,aresample=192000,alimiter=limit=-1.5dB:level=disabled:attack=5:release=50,aresample=48000";
 
 describe("audioFilter", () => {
   test("no audio is no filter, not an empty graph ffmpeg will reject", () => {
@@ -38,7 +40,7 @@ describe("audioFilter", () => {
   });
 
   test("leaves gain out when it is zero, because volume=0dB is noise in the graph", () => {
-    expect(audioFilter([track()]) ?? "").not.toContain("volume=");
+    expect(audioFilter([track()]) ?? "").toStartWith("[1:a]adelay=0|0[d0];");
   });
 
   test("mixes without normalising, so two clips do not halve each other", () => {
@@ -66,20 +68,41 @@ describe("audioFilter", () => {
   /** ADR 0017's audio out-point: a v2 track plays a window of its asset, with edges. */
   test("a track with an in- and out-point is cut to that window and faded before it is placed", () => {
     const f = audioFilter([track({ startMs: 1000, inMs: 500, outMs: 2500, fadeInMs: 100, fadeOutMs: 200 })]) ?? "";
-    expect(f).toBe(`[1:a]atrim=start=0.5:end=2.5,asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.1,afade=t=out:st=1.8:d=0.2,adelay=1000|1000[d0];[d0]amix=inputs=1:normalize=0,${LOUDNESS}[a]`);
+    expect(f).toBe(`[1:a]atrim=start=0.5:end=2.5,asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.1,afade=t=out:st=1.8:d=0.2,adelay=1000|1000[d0];[d0]amix=inputs=1:normalize=0,${LEVEL}[a]`);
   });
 
   test("a v1 track's graph is exactly what it was", () => {
-    expect(audioFilter([track({ startMs: 300, gainDb: -3 })])).toBe(`[1:a]adelay=300|300,volume=-3dB[d0];[d0]amix=inputs=1:normalize=0,${LOUDNESS}[a]`);
+    expect(audioFilter([track({ startMs: 300, gainDb: -3 })])).toBe(`[1:a]adelay=300|300,volume=-3dB[d0];[d0]amix=inputs=1:normalize=0,${LEVEL}[a]`);
   });
 
-  test("the final mix is brought to -14 LUFS, once (quality plan 2, F3: the film measured -25.8)", () => {
-    const f = audioFilter([track(), track({ id: "bed", role: "music", gainDb: -17 })]) ?? "";
-    expect(f.match(/loudnorm/gu)).toHaveLength(1);
-    expect(LOUDNESS).toContain("loudnorm=I=-14:TP=-1.5:LRA=11");
-    // loudnorm resamples to 192 kHz; the mix goes back to 48 kHz. Silence gives NaN, which aac refuses.
-    expect(f.endsWith(`amix=inputs=2:normalize=0,${LOUDNESS}[a]`)).toBe(true);
-    expect(LOUDNESS).toContain("aresample=48000");
-    expect(LOUDNESS).toContain("isnan");
+  /** The inference audit, fix 10: single-pass loudnorm rides the gain through the whole film. */
+  test("the mix gets one constant gain and a true-peak limit, never a gain rider", () => {
+    const f = audioFilter([track(), track({ id: "bed", role: "music", gainDb: -17 })], { gainDb: 10.24 }) ?? "";
+    expect(f).not.toContain("loudnorm");
+    expect(f).toContain("volume=10.24dB");
+    // Limited at 192 kHz, so peaks between samples count; back to 48 kHz for aac.
+    expect(f).toMatch(/aresample=192000,alimiter=limit=-1\.5dB[^,]*,aresample=48000\[a\]$/u);
+  });
+
+  test("the mix is stereo before it is levelled, so what is measured is what is heard", () => {
+    expect(audioFilter([track()]) ?? "").toContain("normalize=0,aformat=channel_layouts=stereo,volume=");
+  });
+
+  test("a renderer with one input per shot says where its audio inputs start", () => {
+    expect(audioFilter([track()], { firstInput: 7 }) ?? "").toMatch(/^\[7:a\]/u);
+  });
+});
+
+describe("readLoudness", () => {
+  const log = (i: string): string => `[Parsed_ebur128_0 @ 0x1] Summary:\n\n  Integrated loudness:\n    I:         ${i} LUFS\n    Threshold: -34.2 LUFS\n`;
+  test("the gain is the distance to the target", () => {
+    expect(readLoudness(log("-24.2"))).toBeCloseTo(TARGET_LUFS + 24.2, 5);
+  });
+  test("silence is left alone: there is nothing to raise", () => {
+    expect(readLoudness(log("-70.0"))).toBe(0);
+    expect(readLoudness(log("-inf"))).toBe(0);
+  });
+  test("a log with no summary is an error, not a quiet film", () => {
+    expect(() => readLoudness("nothing here")).toThrow(/loudness/u);
   });
 });

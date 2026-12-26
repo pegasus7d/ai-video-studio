@@ -69,7 +69,7 @@ describe("the motion prompt", () => {
   test("describes the picture, then asks for a locked camera and nothing new", () => {
     const p = motionPrompt("a lighthouse on a cliff at dusk.");
     expect(p).toBe("a lighthouse on a cliff at dusk. The main subject stays in place. " +
-      "Static camera, locked-off tripod shot. Same scene throughout, no new objects.");
+      "Static camera, locked-off tripod shot. Same scene throughout.");
   });
   test("locks the camera: no push-in, no pan (the shot's own move is drawn on the clip, i2v #8)", () => {
     expect(motionPrompt("x")).not.toMatch(/push-in|pan|zoom/u);
@@ -78,7 +78,7 @@ describe("the motion prompt", () => {
     const style = "cinematic still, muted colour grade, shallow depth of field, natural light";
     const p = motionPrompt(`A close-up of a rocket on a launchpad with flames and smoke erupting from the base as it lifts off violently.. ${style}`, style);
     expect(p).toBe("A close-up of a rocket on a launchpad with flames and smoke erupting from the base. The main subject stays in place. " +
-      "Static camera, locked-off tripod shot. Same scene throughout, no new objects.");
+      "Static camera, locked-off tripod shot. Same scene throughout.");
   });
   test("event verbs are cut where they start, leaving the subject and its ambient motion", () => {
     const cases: Array<[string, string]> = [

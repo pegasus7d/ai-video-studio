@@ -21,6 +21,18 @@ describe("groupLines", () => {
     expect(groupLines(["one two three four five six.", "seven eight nine.", "ten eleven twelve.", "tail."])).toEqual([[0, 1, 2, 3]]);
   });
 
+  test("a group stops before 40 words, so the check hears one whisper window (30 s) of it", () => {
+    const line = (n: number): string => Array.from({ length: n }, () => "शब्द").join(" ");
+    expect(groupLines([line(20), line(20), line(5), line(30)])).toEqual([[0, 1], [2, 3]]);
+    // A short tail is not worth going over for: it is spoken alone.
+    expect(groupLines([line(38), line(4)])).toEqual([[0], [1]]);
+  });
+
+  test("a line over the limit is still spoken, alone", () => {
+    const long = Array.from({ length: 55 }, () => "शब्द").join(" ");
+    expect(groupLines([long, "दो शब्द और यहाँ छह हैं।"])).toEqual([[0], [1]]);
+  });
+
   test("a single short line still goes alone when it is all there is", () => {
     expect(groupLines(["अकेली।"])).toEqual([[0]]);
   });

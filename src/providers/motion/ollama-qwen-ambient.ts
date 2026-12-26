@@ -2,7 +2,7 @@ import { z } from "zod";
 import { loadPack } from "@core/agent-pack.ts";
 import { compose } from "@core/prompt.ts";
 import { defineProvider } from "@core/provider.ts";
-import { chat, evict, isUp, type JsonSchema } from "@shared/ollama.ts";
+import { chat, evict, isUp, tuned, type JsonSchema } from "@shared/ollama.ts";
 import { MotionOut } from "@stages/motion/schema.ts";
 
 /**
@@ -24,7 +24,7 @@ export default defineProvider<"motion", { model: string }>({
   meta: {
     id: "ollama/qwen-ambient", stage: "motion", backend: "ollama",
     // qwen2.5:7b-instruct as /api/ps reports it, the same model as the other ollama providers.
-    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.6, version: "1.0.0",
+    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.6, version: "1.1.0",
   },
   params: z.strictObject({ model: z.string().default(AMBIENT.model.id) }),
   /** The pack's hash: editing agents/ambient/ must invalidate its answers. */
@@ -39,10 +39,10 @@ export default defineProvider<"motion", { model: string }>({
     for (const u of units) {
       try {
         const { system, user } = compose(AMBIENT.template, { run: {}, turn: { description: u.input.description } });
-        const raw = await chat({
+        const raw = await chat(tuned({
           model: params.model, temperature: AMBIENT.model.temperature ?? 0, signal: ctx.signal, schema: SCHEMA,
           purpose: "ambient", onCall: (call) => ctx.recordLlm({ unitId: u.unitId, ...call }), system, prompt: user,
-        });
+        }));
         const said = JSON.parse(raw) as { moves?: unknown; what?: unknown };
         const what = typeof said.what === "string" ? said.what.trim() : "";
         const out = MotionOut.parse({ moves: said.moves === true, what: said.moves === true ? what : "" });

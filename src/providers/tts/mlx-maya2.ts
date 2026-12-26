@@ -14,7 +14,7 @@ import "@stages/tts/schema.ts";
  * other language is passed on, unspoken, to the next voice in the chain — Kokoro — so an
  * English film is byte-identical.
  *
- * Lines go three to a call (`groupLines`); the sidecar returns what whisper-large-v3-turbo
+ * Lines go three to a call, 40 words at most (`groupLines`); the sidecar returns what whisper-large-v3-turbo
  * heard, a group that came back short (a dropped line, as the Ishwari arm did) is asked once
  * more with another seed, and the group's audio is cut into one clip per shot at the pauses
  * between lines (`cutPoints`).
@@ -31,7 +31,7 @@ export default defineProvider<"tts", { voice: string; languages: string[]; model
   meta: {
     id: "mlx/maya2", stage: "tts", backend: "mlx",
     // 2.5 B params in bf16 (5.06 GB) plus whisper-large-v3-turbo (1.6 GB) resident beside it.
-    ramGB: 7.5, heavy: true, costPerUnit: 0, quality: 0.9, version: "1.0.0",
+    ramGB: 7.5, heavy: true, costPerUnit: 0, quality: 0.9, version: "1.1.0",
   },
   params: z.strictObject({
     /** A Maya 2 voice; the Hindi-trained ones are Ishwari, Vrinda, Nivedita, Tanushree, Ritvik, Abhay, Shaunak, Akshat. */

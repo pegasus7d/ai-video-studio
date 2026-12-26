@@ -78,8 +78,8 @@ describe("sdcpp/wan2.2-ti2v-5b-q4", () => {
     expect(provider.weights).toBeUndefined();
   });
 
-  test("is version 2.4 (the clip check sees gentle motion and colour) and leases 6 GB: the measured 5.0 GB peak at 480p with the tiny decoder, plus headroom", () => {
-    expect(provider.meta.version).toBe("2.4.0");
+  test("is version 2.5 (new objects are refused in the negative prompt) and leases 6 GB: the measured 5.0 GB peak at 480p with the tiny decoder, plus headroom", () => {
+    expect(provider.meta.version).toBe("2.5.0");
     expect(provider.meta.ramGB).toBe(6);
   });
 
@@ -124,6 +124,8 @@ describe("sdcpp/wan2.2-ti2v-5b-q4", () => {
     expect(wide!.get("--t5xxl")).toBe(join(weights, FILES[2]!));
     expect(wide!.get("-i")).toBe(still);
     expect(wide!.get("-p")).toBe("a harbour, slow pan");
+    // What must NOT appear goes here, never in -p (inference audit, B3).
+    expect(wide!.get("-n")).toContain("画面中出现新物体");
     expect(wide!.get("--seed")).toBe("11");
     expect([wide!.get("-W"), wide!.get("-H"), wide!.get("--video-frames"), wide!.get("--fps")]).toEqual(["832", "480", "49", "24"]);
     expect([tall!.get("-W"), tall!.get("-H")]).toEqual(["480", "832"]);

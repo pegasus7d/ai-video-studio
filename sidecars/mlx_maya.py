@@ -52,7 +52,12 @@ def handle(model: Any, job: dict[str, Any]) -> dict[str, Any]:
     audio = np.concatenate(chunks)
     sf.write(out_path, audio, sample_rate)
 
-    heard = mlx_whisper.transcribe(out_path, path_or_hf_repo=CHECK, word_timestamps=True, language="hi")
+    # Never conditioned on the window before: that is whisper's documented way into a repetition
+    # loop. Words "heard" in over 2 s of silence are invented, and would hide a dropped line.
+    heard = mlx_whisper.transcribe(
+        out_path, path_or_hf_repo=CHECK, word_timestamps=True, language="hi",
+        condition_on_previous_text=False, hallucination_silence_threshold=2.0,
+    )
     words = []
     for seg in heard.get("segments", []):
         for w in seg.get("words", []):

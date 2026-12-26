@@ -34,7 +34,32 @@ export interface ChatOptions {
    * Governor's budget, and the provider's `ramGB` does not know you did.
    */
   readonly numCtx?: number;
+  /** The most tokens the answer may take; `NUM_PREDICT` unless a long answer is expected. */
+  readonly numPredict?: number;
+  /** Set by `tuned`; absent leaves the daemon's defaults. */
+  readonly sampling?: typeof QWEN_SAMPLING;
 }
+
+/** qwen2.5's own generation_config.json. Ollama's defaults are 0.9, 40 and no penalty. */
+const QWEN_SAMPLING = { top_p: 0.8, top_k: 20, repeat_penalty: 1.05 } as const;
+
+/**
+ * A pipeline call asked the way qwen's makers and Ollama recommend: qwen's sampling, and a
+ * structured answer near-greedy with its schema in the prompt as well as in `format`.
+ *
+ * The editor, cutter and locator are NOT tuned: their evals were measured on the daemon's
+ * defaults, and moving them is its own measured change.
+ */
+export const tuned = (opts: ChatOptions): ChatOptions => ({
+  ...opts, sampling: QWEN_SAMPLING,
+  ...(opts.schema === undefined ? {} : {
+    temperature: Math.min(opts.temperature ?? 0, 0.3),
+    prompt: `${opts.prompt}\n\nAnswer with JSON that matches this schema:\n${JSON.stringify(opts.schema)}`,
+  }),
+});
+
+/** A runaway answer ends here instead of holding the stage: about 3000 English words. */
+export const NUM_PREDICT = 4096;
 
 /**
  * How long Ollama keeps a model resident after a request.
@@ -75,7 +100,7 @@ export async function chat(opts: ChatOptions): Promise<string> {
       ...(opts.system === undefined ? [] : [{ role: "system", content: opts.system }]),
       { role: "user", content: opts.prompt },
     ],
-    options: { temperature: opts.temperature ?? 0.8, num_ctx: opts.numCtx ?? NUM_CTX },
+    options: { temperature: opts.temperature ?? 0.8, num_ctx: opts.numCtx ?? NUM_CTX, num_predict: opts.numPredict ?? NUM_PREDICT, ...opts.sampling },
     keep_alive: opts.keepAlive ?? KEEP_ALIVE,
   };
   if (opts.schema !== undefined) body["format"] = opts.schema;
@@ -88,7 +113,8 @@ export async function chat(opts: ChatOptions): Promise<string> {
   });
   if (!res.ok) throw new Error(`ollama ${res.status}: ${(await res.text()).slice(0, 300)}`);
 
-  const json = (await res.json()) as { message?: { content?: string } };
+  const json = (await res.json()) as { message?: { content?: string }; done_reason?: string };
+  if (json.done_reason === "length") throw new Error(`ollama stopped at num_predict: the answer ran past ${opts.numPredict ?? NUM_PREDICT} tokens`);
   const content = json.message?.content;
   if (content === undefined || content.trim() === "") throw new Error("ollama returned no content");
 

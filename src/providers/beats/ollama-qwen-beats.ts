@@ -4,7 +4,7 @@ import { loadPack } from "@core/agent-pack.ts";
 import { compose } from "@core/prompt.ts";
 import { defineProvider } from "@core/provider.ts";
 import { GESTURES, Gesture } from "@core/timeline-character.ts";
-import { chat, evict, isUp, type JsonSchema } from "@shared/ollama.ts";
+import { chat, evict, isUp, NUM_PREDICT, tuned, type JsonSchema } from "@shared/ollama.ts";
 import { splitIntoBeats } from "@stages/beats/split.ts";
 import { withoutNarrator } from "@shared/narrator-text.ts";
 import { alignPrompts, animalStory } from "@shared/image-prompt-check.ts";
@@ -15,6 +15,8 @@ import "@stages/beats/schema.ts";
  * picture, and a diffusion model given raw narration draws something arbitrary.
  */
 const SHOT_DESIGNER = loadPack("agents", "shot-designer");
+const ANIMALS_ONLY = ", framed like a wildlife documentary"; // said positively: FLUX draws what a prompt names
+const TOKENS_A_BEAT = 250; // a line echoed back plus its description; Devanagari costs qwen several tokens a word
 
 /**
  * The pack's system half, with or without the no-faces clause.
@@ -85,7 +87,7 @@ export default defineProvider<"beats", {
 }>({
   meta: {
     id: "ollama/qwen-beats", stage: "beats", backend: "ollama",
-    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.10.0", // 1.10.0: a non-English run is told to write every picture prompt in English (Hindi lines drew Chinese prompts, run_mxls02zu). 1.9.0: an animal story gets no people — the rule, ", no people" on every prompt, a person in a reply asked again. 1.8.0: an image prompt not in English is asked again; the danda ends a line (ADR 0032). 1.7.0: count check + per-line repair, one-photograph check, never the narration as a picture. 1.6.0: records the appended style. 1.5.0: never ask a picture for labels. 1.4.0: generic wording, period rule only with an era, no narrator in imagePrompt; long beats split. 1.3.0: gestures
+    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.11.0", // 1.11.0: the pack's temperature, qwen's own sampling, the schema in the prompt; an animal story's pictures say what is there, not "no people". 1.10.0: a non-English run is told to write every picture prompt in English (Hindi lines drew Chinese prompts, run_mxls02zu). 1.9.0: an animal story gets no people — the rule, ", no people" on every prompt, a person in a reply asked again. 1.8.0: an image prompt not in English is asked again; the danda ends a line (ADR 0032). 1.7.0: count check + per-line repair, one-photograph check, never the narration as a picture. 1.6.0: records the appended style. 1.5.0: never ask a picture for labels. 1.4.0: generic wording, period rule only with an era, no narrator in imagePrompt; long beats split. 1.3.0: gestures
   },
   params: z.strictObject({
     model: z.string().default("qwen2.5:7b-instruct"),
@@ -97,14 +99,12 @@ export default defineProvider<"beats", {
      * start disagreeing about what a film looks like.
      */
     style: z.string().default(directionPrompt(Direction.parse({}))),
-    temperature: z.number().min(0).max(2).default(0.6),
+    temperature: z.number().min(0).max(2).default(SHOT_DESIGNER.model.temperature),
     /**
      * How many beats to end up with; 0 means one a sentence.
      *
      * A beat is one image, so this is how many images the video has — and how
-     * long a render takes. Three images is four minutes of FLUX where fourteen
-     * is nineteen, which is the difference between testing a change and waiting
-     * for one.
+     * long a render takes: three images is four minutes of FLUX, fourteen is nineteen.
      */
     beats: z.number().int().min(0).default(0),
     /**
@@ -112,7 +112,7 @@ export default defineProvider<"beats", {
      *
      * FLUX cannot be asked for a specific person, so fourteen shots of "a young man"
      * are fourteen different men — a continuity error in a film about one person.
-     * On by default; turn it off for a run that supplies a portrait for every beat.
+     * On by default; off for a run that supplies a portrait for every beat.
      */
     avoidFaces: z.boolean().default(true),
     /** A gesture name per line, for a film with a drawn narrator (plan 07 §4.3). Off: the call is byte-identical. */
@@ -140,9 +140,8 @@ export default defineProvider<"beats", {
     loaded = params.model;
     for (const unit of units) {
       try {
-        // Split deterministically first. Letting the model choose sentence boundaries
-        // too would make the unit count wobble between runs, and resume matches units
-        // by id — a wobbling split silently re-runs every downstream stage.
+        // Split deterministically: resume matches units by id, and a model's own split
+        // wobbles between runs, silently re-running every downstream stage.
         const sentences = splitIntoBeats(unit.input.body, { beats: params.beats });
         if (sentences.length === 0) {
           yield { unitId: unit.unitId, ok: false, error: "no sentences in body" };
@@ -153,24 +152,24 @@ export default defineProvider<"beats", {
         const system = shotDesignerSystem(params.avoidFaces, ctx.request.topic, params.gestures, params.era, animals, ctx.request.language);
         ctx.report(unit.unitId, `writing image prompts for ${sentences.length} beats${animals ? " (an animal story: no people)" : ""}`);
         const numbered = sentences.map((b, i) => `${i + 1}. ${b.text}`).join("\n");
-        const raw = await chat({
+        const raw = await chat(tuned({
           model: params.model, temperature: params.temperature, signal: ctx.signal,
+          numPredict: Math.max(NUM_PREDICT, sentences.length * TOKENS_A_BEAT),
           schema: beatsSchema(params.gestures), purpose: "beats",
           onCall: (call) => ctx.recordLlm({ unitId: unit.unitId, ...call }),
-          // The instruction lives in agents/shot-designer/AGENT.md; `facesRule` is the
-          // already-decided clause, because a template with logic is code nothing tests.
+          // The instruction lives in agents/shot-designer/AGENT.md.
           system,
           prompt:
             `For each numbered line below, describe the single image shown while it is ` +
             `spoken. Return the line unchanged as "text" and the shot as "imagePrompt".\n\n${numbered}`,
-        });
+        }));
 
         const parsed = JSON.parse(raw) as { beats?: unknown[] };
         const reply = (Array.isArray(parsed.beats) ? parsed.beats : []).map(itemOf);
 
         // Never paired by position on a count mismatch, and never the narration as a
         // picture (quality plan 2, section 0): a line is asked again on its own.
-        const aligned = await alignPrompts(sentences.map((b) => b.text), reply, async (i, reason) => parseItem(await chat({
+        const aligned = await alignPrompts(sentences.map((b) => b.text), reply, async (i, reason) => parseItem(await chat(tuned({
           model: params.model, temperature: params.temperature, signal: ctx.signal,
           schema: lineSchema(params.gestures, false), purpose: "beats:repair",
           onCall: (call) => ctx.recordLlm({ unitId: unit.unitId, ...call }),
@@ -178,7 +177,7 @@ export default defineProvider<"beats", {
           prompt: `The whole narration, for context:\n${numbered}\n\n` +
             (reason === undefined ? "" : `The last description was rejected: ${reason}.\n`) +
             `Describe the picture for line ${i + 1}: "${sentences[i]?.text ?? ""}"`,
-        })), { animals });
+        }))), { animals });
 
         const beats = sentences.map((b, i) => {
           const { item, repaired } = aligned[i] ?? { item: undefined };
@@ -186,7 +185,7 @@ export default defineProvider<"beats", {
           const visual = item?.imagePrompt ?? `a single photograph of ${ctx.request.topic}`;
           const gesture = params.gestures ? gestureOf(item?.gesture) : undefined;
           return {
-            index: b.index, text: b.text, imagePrompt: `${visual}${animals ? ", no people" : ""}. ${params.style}`, style: params.style,
+            index: b.index, text: b.text, imagePrompt: `${visual}${animals ? ANIMALS_ONLY : ""}. ${params.style}`, style: params.style,
             ...(gesture === undefined ? {} : { gesture }), ...(item === undefined ? { fallback: true as const } : {}),
           };
         });

@@ -2,7 +2,7 @@
 id: shot-designer
 kind: shot-designer
 description: Turns narration sentences into shot descriptions a diffusion model can draw.
-model: { id: "qwen2.5:7b-instruct", ramGB: 4.8, heavy: true, temperature: 0.2 }
+model: { id: "qwen2.5:7b-instruct", ramGB: 4.8, heavy: true, temperature: 0.3 }
 snippets:
   # In or out depending on whether the run supplies its own portraits. It carries
   # its own leading space so the instruction reads identically either way.

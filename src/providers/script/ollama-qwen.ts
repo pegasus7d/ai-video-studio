@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
-import { chat, evict, isUp, type JsonSchema } from "@shared/ollama.ts";
+import { chat, evict, isUp, tuned, type JsonSchema } from "@shared/ollama.ts";
 import { outlinePrompt, outlineWithRetry, sectionCount } from "@shared/script-prompts.ts";
 import { writeSections } from "@shared/write-sections.ts";
 import { loadPack } from "@core/agent-pack.ts";
@@ -54,6 +54,7 @@ export default defineProvider<"script", {
     // The accuracy argument for 14b still stands (docs/experiments.md), so this is a
     // headroom decision, not a quality one. Raise `model` in a profile when the machine
     // is otherwise idle and the take matters.
+    // 1.8.0: the pack's temperature and qwen's own sampling; the outline near-greedy with its schema in the prompt.
     // 1.7.0: a section that comes out short is expanded once (write-sections atLeast).
     // 1.6.0: no prompt assumes a documentary — the video's kind (length, `genre`)
     // is a parameter — and the words are a TARGET with a band, at kokoro's
@@ -62,11 +63,11 @@ export default defineProvider<"script", {
     // budget binds — the script is trimmed at sentence boundaries, because a 7B
     // writes one length whatever the prompt asks, and a ten-second request
     // produced a thirty-eight second film.
-    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.7.0",
+    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.8.0",
   },
   params: z.strictObject({
     model: z.string().default("qwen2.5:7b-instruct"),
-    temperature: z.number().min(0).max(2).default(0.8),
+    temperature: z.number().min(0).max(2).default(NARRATOR.model.temperature),
     /** Kokoro measured ~2.3 words a second on three real runs (docs/experiments.md). */
     wordsPerMinute: z.number().positive().default(140),
     /**
@@ -134,12 +135,12 @@ export default defineProvider<"script", {
         // prompt produced which sentence.
         const ask = (prompt: string, purpose: string, schema?: JsonSchema) => {
           const composed = compose(NARRATOR.template, { run: {}, turn: { task: prompt } });
-          return chat({
+          return chat(tuned({
             model: params.model, prompt: composed.user, system: composed.system, purpose,
             temperature: params.temperature, signal: ctx.signal,
             onCall: (call) => ctx.recordLlm({ unitId: unit.unitId, ...call }),
             ...(schema === undefined ? {} : { schema }),
-          });
+          }));
         };
 
         ctx.report(unit.unitId, `outlining "${unit.input.topic}" (~${words} words)`);

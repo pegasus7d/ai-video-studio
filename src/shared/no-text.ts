@@ -10,6 +10,9 @@ import type { OcrWord } from "@shared/ocr.ts";
  * before the image model sees it (`noText`), then read what came back and regenerate
  * once if it reads words (`verifyNoText`). Labels belong in a motion-graphics block,
  * which sets real type; a picture should never be asked for them.
+ *
+ * The tail stays negative although FLUX has no negative prompt: two positive tails drew
+ * more captions, not fewer (docs/experiments.md, "Inference audit fixes").
  */
 export const NO_TEXT_TAIL = ", no text, no letters";
 

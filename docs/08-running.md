@@ -112,7 +112,7 @@ about 3.7 min per second of clip, so `hero` adds ~8 min):
 
 ```bash
 sd-cli -M vid_gen --diffusion-model <Wan Q4> --tae <taew2_2> --t5xxl <umt5> -i <still> \
-  -p "<picture description>. The main subject stays in place. Static camera, locked-off tripod shot. Same scene throughout, no new objects." \
+  -p "<picture description>. The main subject stays in place. Static camera, locked-off tripod shot. Same scene throughout." \
   -n "<Wan's own negative>" --sampling-method euler --steps 10 --flow-shift 3 --cfg-scale 6 \
   --extra-sample-args "guidance_schedule=6x4+1x6" --cache-mode easycache --flash-attn auto \
   -W 480 -H 832 --video-frames 49 --fps 24 --seed <run seed + beat>   # 832x480 for 16:9

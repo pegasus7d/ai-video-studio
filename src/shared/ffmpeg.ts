@@ -1,5 +1,6 @@
 import type { TimelineV1 as Timeline } from "@core/timeline.ts";
-import { LOUDNESS } from "@shared/audio-graph.ts";
+import { audioFilter } from "@shared/audio-graph.ts";
+import { AUDIO_ARGS, TO_BT709, videoArgs } from "@shared/encode.ts";
 
 /**
  * Builds the ffmpeg invocation for a Timeline: Ken Burns over stills, concatenated,
@@ -16,6 +17,8 @@ export interface RenderArgsOptions {
   readonly outPath: string;
   readonly crf?: number;
   readonly preset?: string;
+  /** What `mixGain` measured: the constant gain that brings the mix to -14 LUFS. */
+  readonly gainDb?: number;
   /**
    * How a source image meets a canvas of a different shape.
    *
@@ -62,27 +65,17 @@ export function buildRenderArgs(opts: RenderArgsOptions): string[] {
   const vLabels = shots.map((_, i) => `[v${i}]`).join("");
   filters.push(`${vLabels}concat=n=${shots.length}:v=1:a=0[vcat]`);
 
-  const lastVideo = opts.assPath === undefined ? "vcat" : "vout";
-  if (opts.assPath !== undefined) {
-    const fonts = opts.fontsDir === undefined ? "" : `:fontsdir=${quoteFilterArg(opts.fontsDir)}`;
-    filters.push(`[vcat]subtitles=filename=${quoteFilterArg(opts.assPath)}${fonts}[vout]`);
-  }
+  const fonts = opts.fontsDir === undefined ? "" : `:fontsdir=${quoteFilterArg(opts.fontsDir)}`;
+  const subtitles = opts.assPath === undefined ? "" : `subtitles=filename=${quoteFilterArg(opts.assPath)}${fonts},`;
+  filters.push(`[vcat]${subtitles}scale=${TO_BT709}[vout]`);
 
-  const audioLabel = buildAudioFilters(timeline, shots.length, filters);
+  const mix = audioFilter(timeline.audio, { firstInput: shots.length, gainDb: opts.gainDb ?? 0 });
+  if (mix !== undefined) filters.push(mix);
 
   args.push("-filter_complex", filters.join(";"));
-  args.push("-map", `[${lastVideo}]`);
-  if (audioLabel !== undefined) args.push("-map", `[${audioLabel}]`, "-c:a", "aac", "-b:a", "160k");
-
-  args.push(
-    "-c:v", "libx264",
-    "-preset", opts.preset ?? "medium",
-    "-crf", String(opts.crf ?? 18),
-    "-pix_fmt", "yuv420p",
-    "-movflags", "+faststart",
-    "-r", String(fps),
-    outPath,
-  );
+  args.push("-map", "[vout]");
+  if (mix !== undefined) args.push("-map", "[a]", ...AUDIO_ARGS);
+  args.push(...videoArgs({ crf: opts.crf ?? 18, preset: opts.preset ?? "medium", fps }), outPath);
   return args;
 }
 
@@ -125,21 +118,6 @@ function zoompanChain(
     `[fg${i}]scale=${sw}:${sh}:force_original_aspect_ratio=decrease,setsar=1[fgs${i}];` +
     `[bgb${i}][fgs${i}]overlay=(W-w)/2:(H-h)/2,${pan}[v${i}]`
   );
-}
-
-function buildAudioFilters(timeline: Timeline, inputOffset: number, filters: string[]): string | undefined {
-  if (timeline.audio.length === 0) return undefined;
-
-  const labels = timeline.audio.map((track, i) => {
-    const idx = inputOffset + i;
-    const gain = track.gainDb === 0 ? "" : `,volume=${num(track.gainDb)}dB`;
-    const delay = track.startMs === 0 ? "" : `,adelay=${track.startMs}:all=1`;
-    filters.push(`[${idx}:a]aresample=48000${delay}${gain}[a${i}]`);
-    return `[a${i}]`;
-  });
-
-  filters.push(`${labels.join("")}amix=inputs=${labels.length}:normalize=0,${LOUDNESS}[amix]`);
-  return "amix";
 }
 
 function resolve(paths: ReadonlyMap<string, string>, assetId: string): string {

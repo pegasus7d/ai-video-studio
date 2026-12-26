@@ -71,10 +71,13 @@ describe("ollama/qwen-beats on an animal story", () => {
     for await (const r of provider.run([unit] as never, provider.params.parse({}), ctx)) out.push(r);
     const beats = (out[0] as { out: { beats: Array<{ imagePrompt: string }> } }).out.beats;
     expect(asked[0]).toContain("no people");
-    expect(beats[0]!.imagePrompt).toMatch(/^A tiny ant struggling .*no people/u);
+    expect(beats[0]!.imagePrompt).toMatch(/^A tiny ant struggling .*wildlife documentary/u);
     expect(beats[1]!.imagePrompt.startsWith("a line of ants hauling a pebble for line 2")).toBe(true);
     expect(beats[2]!.imagePrompt.startsWith("a line of ants hauling a pebble for line 3")).toBe(true);
-    for (const b of beats) expect(b.imagePrompt).toContain("no people");
+    for (const b of beats) {
+      expect(b.imagePrompt).toContain("wildlife documentary");
+      expect(b.imagePrompt).not.toMatch(/no people/u); // FLUX has no negative prompt: naming people draws them
+    }
     expect(asked.some((p) => p.includes("The last description was rejected: a person in an animal story"))).toBe(true);
   });
 });

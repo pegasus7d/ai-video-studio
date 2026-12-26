@@ -1,18 +1,17 @@
 {
-  "packHash": "76a487d14153ea39bd88bfdce55d4fb4ba2e8ba3e8e91d53555f95bb4ac7d4d5",
-  "score": "2/2 (100%)",
-  "ran": "2026-12-12",
+  "packHash": "942d866dda64e483a7724d545eb140430b10d7f5ef3dfeeb44c0e9859bdc2a6c",
+  "score": "30/30 (100%)",
+  "ran": "2026-12-26",
   "note": "its own pack's prohibitions, over every recorded call; not a judgement of prose",
-  "passed": 2,
-  "total": 2,
+  "passed": 30,
+  "total": 30,
   "runs": 1,
-  "min": 2,
-  "median": 2,
-  "max": 2,
+  "min": 30,
+  "median": 30,
+  "max": 30,
   "model": "qwen2.5:7b-instruct",
-  "wallMs": 30,
+  "wallMs": 35,
   "remaining": [
-    "not a judgement of prose",
-    "2 section calls from one stopped run (run_flowfix_sky, worktree manifest) under the generic wording; the full corpus re-measure is a pending batch row in docs/experiments.md"
+    "not a judgement of prose"
   ]
 }

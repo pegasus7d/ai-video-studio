@@ -67,7 +67,7 @@ export const SLOW_AFTER_MS = 3000;
  * it; a camera move in the clip fights the loop and the shot's own move, which compose
  * draws on the clip instead (i2v #8: 0 px camera shift). Generic on purpose: no topic words.
  */
-const KEEP_IT = "The main subject stays in place. Static camera, locked-off tripod shot. Same scene throughout, no new objects.";
+const KEEP_IT = "The main subject stays in place. Static camera, locked-off tripod shot. Same scene throughout.";
 
 /**
  * Event wording an image prompt may carry ("as it lifts off violently"): the clip must never

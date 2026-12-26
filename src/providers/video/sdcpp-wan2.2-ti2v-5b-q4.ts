@@ -40,8 +40,11 @@ const files = () => {
  */
 const modelSize = (w: number, h: number) => (w > h ? [832, 480] : w < h ? [480, 832] : [640, 640]) as [number, number];
 
-/** Wan's own negative prompt (the model card's and sd.cpp's docs/models/wan.md example). */
-const WAN_NEGATIVE = "色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走";
+/**
+ * Wan's own negative prompt (the model card's and sd.cpp's docs/models/wan.md example), plus
+ * "new objects appear in the frame": said in the positive prompt, it names what it forbids.
+ */
+const WAN_NEGATIVE = "色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走，画面中出现新物体";
 
 const exists = (p: string) => access(p).then(() => true, () => false);
 
@@ -87,7 +90,7 @@ export default defineProvider<"video", z.infer<typeof Params>>({
     // 2.3.0: loop from frame 5, colour matched to the kept frames; a clip that barely moved
     // or turned into another picture is passed on (quality plan 2). 2.2.0: a seamless loop
     // and a locked-camera prompt, not forward-and-back (ADR 0030).
-    ramGB: 6, heavy: true, costPerUnit: 0, quality: 0.7, version: "2.4.0",
+    ramGB: 6, heavy: true, costPerUnit: 0, quality: 0.7, version: "2.5.0",
   },
   params: Params,
   // Every missing piece at once, so `avs doctor` lists them all.

@@ -8,7 +8,8 @@ import { stageComposition } from "@shared/composition/stage.ts";
 import { loadBrand } from "@shared/brand.ts";
 import { contractProblems } from "@shared/composition/contract.ts";
 import { renderFrames } from "@shared/frame-loop.ts";
-import { audioFilter } from "@shared/audio-graph.ts";
+import { audioFilter, mixGain } from "@shared/audio-graph.ts";
+import { encodeArgs } from "@shared/encode.ts";
 import { openComposition } from "@shared/browser-page.ts";
 import { extractFootage, withFootage, type Footage } from "@shared/footage.ts";
 import "@stages/render/schema.ts";
@@ -52,7 +53,8 @@ export default defineProvider<"render", {
     // instead of cutting. 1.1.0: the composition's transform order, caption
     // timing and visibility were all wrong — the HTML had never been rendered.
     // 2.10.0: every stack falls back to the vendored Noto Sans Devanagari for Devanagari (ADR 0032).
-    version: "2.10.0",
+    // 2.11.0: BT.709 converted and tagged, 320k stereo, index at the front, the mix levelled by one measured gain (ADR 0034).
+    version: "2.11.0",
   },
   params: z.strictObject({
     crf: z.number().int().min(0).max(51).default(23),
@@ -102,34 +104,15 @@ export default defineProvider<"render", {
           throw new Error(`composition breaks its contract:\n  ${problems.join("\n  ")}`);
         }
 
-        // One filtergraph, not -vf alongside -filter_complex: ffmpeg refuses to
-        // take both for the same stream, and says so in a sentence the provider
-        // was throwing away. The last stderr lines are reported now, because a
-        // render that fails at frame 1124 must say why.
-        const scale = `[0:v]scale=${timeline.canvas.width}:${timeline.canvas.height}:flags=lanczos[v]`;
-        // Each clip delayed to where it belongs, then mixed — see audio-graph.ts.
-        const mix = audioFilter(timeline.audio);
+        // Each clip delayed to where it belongs, mixed, and levelled by one measured gain — see audio-graph.ts.
+        const audioPaths = timeline.audio.map((t) => assetPath(ctx.artifactsDir, timeline.assets[t.assetId] ?? t.assetId));
+        const mix = audioFilter(timeline.audio, { gainDb: await mixGain(bin.path, timeline.audio, audioPaths, ctx.signal) });
 
-        const sink = spawnStdinPipe(bin.path, [
-          "-y", "-hide_banner", "-nostdin",
-          // `-c:v mjpeg` is not optional: the screenshots are JPEG, and a pipe
-          // gives ffmpeg nothing to probe, so without it the input has no decoder
-          // and the filtergraph has nothing to bind to. Its complaint said exactly
-          // that, once the provider stopped discarding stderr.
-          "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", String(fps), "-i", "-",
-          ...timeline.audio.flatMap((t) => [
-            "-i", assetPath(ctx.artifactsDir, timeline.assets[t.assetId] ?? t.assetId),
-          ]),
-          "-filter_complex", mix === undefined ? scale : `${scale};${mix}`,
-          "-map", "[v]",
-          // No -shortest. The video is as long as the timeline; the narration is
-          // a set of clips scattered along it, and the shortest of those is not
-          // the length of the film. That flag cut the first working render from
-          // thirty-seven seconds to seven.
-          ...(mix === undefined ? [] : ["-map", "[a]", "-c:a", "aac"]),
-          "-c:v", "libx264", "-preset", params.preset, "-crf", String(params.crf),
-          "-pix_fmt", "yuv420p", outPath,
-        ], (line) => {
+        // The last stderr lines are reported: a render that fails at frame 1124 must say why.
+        const sink = spawnStdinPipe(bin.path, encodeArgs({
+          fps, width: timeline.canvas.width, height: timeline.canvas.height, audioPaths, mix,
+          crf: params.crf, preset: params.preset, outPath,
+        }), (line) => {
           lastComplaints.push(line);
           if (lastComplaints.length > 12) lastComplaints.shift();
         });
