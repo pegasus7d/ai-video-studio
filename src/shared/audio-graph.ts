@@ -1,6 +1,7 @@
 import { runOrThrow } from "@core/sidecar.ts";
 import type { AudioTrack } from "@core/timeline.ts";
 import type { AudioTrackV2 } from "@core/timeline-elements.ts";
+import { mixdown } from "@shared/duck.ts";
 
 /**
  * The timeline's audio tracks as one ffmpeg filtergraph.
@@ -20,15 +21,14 @@ import type { AudioTrackV2 } from "@core/timeline-elements.ts";
  */
 type Tracks = ReadonlyArray<AudioTrack | AudioTrackV2>;
 
-/** The tracks placed and summed, unlevelled. Stereo here, so what is measured is what is heard. */
-function mixGraph(tracks: Tracks, firstInput: number): string {
+/** The tracks placed and summed, the bed ducked, unlevelled. Stereo here, so what is measured is what is heard. */
+export function mixGraph(tracks: Tracks, firstInput: number): string {
   const chains = tracks.map((t, i) => {
     const ms = Math.max(0, Math.round(t.startMs));
     const gain = t.gainDb === 0 ? "" : `,volume=${t.gainDb}dB`;
     return `[${firstInput + i}:a]${clipWindow(t)}adelay=${ms}|${ms}${gain}[d${i}]`;
   });
-  const labels = tracks.map((_, i) => `[d${i}]`).join("");
-  return `${chains.join(";")};${labels}amix=inputs=${tracks.length}:normalize=0,aformat=channel_layouts=stereo`;
+  return `${chains.join(";")};${mixdown(tracks, tracks.map((_, i) => `[d${i}]`))},aformat=channel_layouts=stereo`;
 }
 
 /** Input 0 is the frame pipe, so audio inputs start at 1 unless the renderer says otherwise. */

@@ -12,6 +12,7 @@ route:
   stt:    [mlx/whisper-small, mock/stt]
   image:  [hybrid/photo-or-generate]
   video:  [none]
+  judge:  [ollama/qwen3-vl, none]   # ADR 0036: the clips' first and last frames, recorded
   music: [ffmpeg/bed, none]
   depth:  [python/depth-anything-v2-small]
   render: [browser/hyperframes]
@@ -21,11 +22,12 @@ providers:
     # No dir: the photos are the ones attached to this run (fixture images/), never a
     # fixed folder. With none, every image is generated and the log says so.
     photoProvider: local/folder
-    generateProvider: mlx/flux2-klein
+    generateProvider: mlx/z-image-turbo
+    judgeProvider: ollama/qwen3-vl   # ADR 0036: looks at each still; a wrong one is drawn again
     match: embedding
     embedModel: nomic-embed-text
     threshold: 0.62
-  mlx/flux2-klein: { steps: 4, genScale: 0.67 }
+  mlx/z-image-turbo: { steps: 5 }
   browser/hyperframes: { crf: 23, preset: veryfast, scale: 1 }
 
 # The agent that turns a vague instruction into edits. Conversation only:

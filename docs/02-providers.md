@@ -127,6 +127,11 @@ still carries the subject, the beat's shot description carries the treatment.
 It reads every image it makes back with OCR, and regenerates once with the next seed
 any that reads two or more words: FLUX cannot spell (`src/shared/no-text.ts`).
 
+`mlx/z-image-turbo` is the default stills model (ADR 0036) and shares FLUX's sidecar and
+draw path (`src/shared/image-sidecar.ts`): the same `referenceDir`, the same OCR check. It
+draws at the model's own sizes (`size: "1024"` is 720x1280, `"1280"` is 864x1536) and takes
+no negative prompt, so "no X" and "without X" are cut from the prompt it is given.
+
 ## Policy providers
 
 `hybrid/photo-or-generate` chooses per beat and delegates. It resolves its siblings
@@ -152,6 +157,16 @@ Embedding is the primary tier in the retrieval literature (Clips2Story, VideoRAG
 lexical is the documented fallback. Measured on a real fixture: character beats score
 0.72–0.78 and route to photographs, a scene beat scores 0.52 and is generated.
 
+## A subject drawn over the picture
+
+`blender/subject-loop` (ADR 0033) is the `video` provider for a shot that carries a `subject`,
+which `ollama/qwen-beats` picks when its `subjects` param is on. It declines every other shot,
+so the chain goes on to Wan or to the still. It needs Blender 5.2
+(`AVS_BLENDER_BIN`, else `Blender.app` in either Applications folder) and every file in
+`models/blender/assets.yaml`; `isAvailable()` lists all that is missing. Without them the
+beats step casts nothing and the film is a `hybrid-fast` one. Rendered loops are kept in
+`.cache/blender/` by content; deleting that folder only costs the renders.
+
 ## Generated text is checked against its sources
 
 `shared/grounding.ts` reports proper nouns and figures that appear in narration but
@@ -171,7 +186,7 @@ years".
 | `script` | `fixture` | fixture | — | no | 0.5 | 1.1.0 |
 | `script` | `ollama/qwen` | ollama | 4.8 GB | **yes** | 0.7 | 1.8.0 |
 | `beats` | `naive` | fixture | — | no | 0.4 | 1.1.0 |
-| `beats` | `ollama/qwen-beats` | ollama | 4.8 GB | **yes** | 0.7 | 1.11.0 |
+| `beats` | `ollama/qwen-beats` | ollama | 4.8 GB | **yes** | 0.7 | 1.12.0 |
 | `ingest` | `ffmpeg/probe` | ffmpeg | — | no | 1 | 1.1.0 |
 | `camera` | `mock/camera` | mock | — | no | 0.1 | 1.0.0 |
 | `camera` | `opencv/planar` | python | 0.3 GB | no | 0.5 | 1.0.0 |
@@ -180,11 +195,13 @@ years".
 | `tts` | `mock/tts` | mock | — | no | 0.1 | 1.0.0 |
 | `stt` | `mlx/whisper-small` | mlx | 2 GB | no | 0.8 | 1.2.0 |
 | `stt` | `mock/stt` | mock | — | no | 0.1 | 1.0.0 |
-| `image` | `hybrid/photo-or-generate` | mock | — | no | 0.9 | 1.3.0 |
+| `image` | `hybrid/photo-or-generate` | mock | — | no | 0.9 | 1.4.0 |
 | `image` | `local/folder` | fixture | — | no | 0.9 | 1.1.0 |
 | `image` | `mlx/flux2-klein` | mlx | 6.5 GB | **yes** | 0.85 | 1.4.0 |
+| `image` | `mlx/z-image-turbo` | mlx | 7.5 GB | **yes** | 0.9 | 1.0.0 |
 | `image` | `mock/image` | mock | — | no | 0.1 | 1.0.0 |
-| `music` | `ffmpeg/bed` | ffmpeg | — | no | 0.4 | 1.0.0 |
+| `music` | `ffmpeg/bed` | ffmpeg | — | no | 0.4 | 1.1.0 |
+| `music` | `mlx/ace-step-1.5` | mlx | 13 GB | **yes** | 0.8 | 1.0.0 |
 | `transcribe` | `mlx/whisper-asr` | mlx | 1.2 GB | no | 0.8 | 1.0.0 |
 | `transcribe` | `mock/transcribe` | mock | — | no | 0.1 | 1.0.0 |
 | `lipsync` | `envelope/rms` | ffmpeg | — | no | 0.5 | 1.0.0 |
@@ -195,17 +212,19 @@ years".
 | `matte` | `mock/matte` | mock | — | no | 0.1 | 1.0.0 |
 | `matte` | `sam2/tiny` | python | 4.5 GB | **yes** | 0.8 | 1.1.0 |
 | `motion` | `ollama/qwen-ambient` | ollama | 4.8 GB | **yes** | 0.6 | 1.1.0 |
+| `video` | `blender/subject-loop` | blender | 3 GB | **yes** | 0.6 | 1.0.0 |
 | `video` | `mlx/wan2.2-ti2v-5b` | mlx | 11 GB | **yes** | 0.7 | 1.2.0 |
 | `video` | `sdcpp/wan2.2-ti2v-5b-q4` | sdcpp | 6 GB | **yes** | 0.7 | 2.5.0 |
 | `depth` | `python/depth-anything-v2-small` | python | 2.2 GB | **yes** | 0.5 | 1.1.0 |
 | `compose` | *(pure stage — no provider)* | — | — | — | — | — |
-| `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 2.11.0 |
-| `render` | `ffmpeg/kenburns` | ffmpeg | 0.5 GB | no | 0.7 | 1.9.0 |
+| `judge` | `ollama/qwen3-vl` | ollama | 7.5 GB | **yes** | 0.8 | 1.0.0 |
+| `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 2.12.0 |
+| `render` | `ffmpeg/kenburns` | ffmpeg | 0.5 GB | no | 0.7 | 1.11.0 |
 | `render` | `mock/render` | mock | — | no | 0.1 | 1.1.0 |
 | `shots` | `ffmpeg/scene` | ffmpeg | — | no | 0.5 | 1.0.0 |
 | `shots` | `pyscenedetect/content` | python | 0.3 GB | no | 0.7 | 1.0.0 |
 
-35 providers across 18 stages.
+39 providers across 19 stages.
 
 RAM is measured, not estimated — see `07-conventions.md`. `heavy` means at
 most one resident at a time, which the Governor enforces.

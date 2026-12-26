@@ -1251,6 +1251,80 @@ lines and 9 English image prompts in one qwen call (48 s), Kokoro `hf_alpha` wit
 |---|---|---|---|---|---|---|---|
 | 2026-12-13 | run_mxloujc0, 31.1 s, 835 s wall (FLUX 755 s) | whisper-large-v3-turbo, `language=hi`, on the final mp4's audio | narration verbatim, langCode, script words on captions, Noto Devanagari | (qwen Hindi: invented words; voice read Devanagari by English rules) | 8 of 9 lines word for word bar spelling variants (पहार/पहाड़, जिंदगी/ज़िंदगी, मांगना/माँगना); the full-file pass stopped at "कहो मु झाल", but the last 8 s alone transcribe as the whole last line — whisper's long-form tail, not the voice | pass | -14.5 LUFS integrated, -1.4 dBFS true peak; 2 of 9 images drew a person ("face partially hidden" meant the ant's); Hindi word gaps a little wide (advances summed, no shaping) |
 
+## The film's animal in 3D (`subject3d`, ADR 0033)
+
+run_my3nxdil, `hybrid-3d`, `short` (1080x1920), the narration of run_mxm1tbi5 (12 lines of Hindi,
+33.9 s) with the topic "a young eagle chick on a high cliff nest learning to fly". Blender 5.2.6,
+EEVEE, 864x864, transparent, 36 frames at 30 fps; one fanless M4.
+
+| loop | camera, light | s/frame | peak GB | used by |
+|---|---|---|---|---|
+| eagle fly | low, dusk-neutral | 0.27 | 1.6 | 8 shots |
+| eagle fly | side, day-neutral | 0.24 | 2.3 | 1 shot |
+| eagle fly | low, day-neutral | 0.24 | 1.7 | 2 shots |
+| eagle fly | low, day-cool | 0.24 | 1.6 | 1 shot |
+
+Peaks are the Blender process's own (`time -l`). A shot costs 10-11 s when its loop is new and
+1-2 s when it is reused (the ffmpeg composite); the whole `video` stage took 53 s of a 1354 s
+run (images 918 s, beats 250 s, render 50 s). The beats stage took 51 s in run_mxm1tbi5: casting is
+1 call of 82 s and 9 repairs of ~8 s, every one because the setting named the eagle.
+
+Looked at, on 20 frames: one eagle, the same in all 12 shots, against a chick, an eagle, a dove and
+a man with wings before. Not good yet: it is an adult where the script says chick; it flaps in
+front of the nest instead of sitting in it; 11 of 12 shots use the low camera.
+
+Casting (`bun run eval cast`, 25 shots over five films, picture prompts frozen, 3 runs each).
+"Before" is the film's own picture prompts: 8 to 11 of the cast shots' prompts named the animal
+or a person, which FLUX would then draw behind the model.
+
+| date | corpus | model | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| 2026-12-26 | cast | qwen2.5:7b-instruct | caster pack, setting-only rule | - | 22/23/23 | first baseline | shots 2 and 8 of the eagle film left uncast |
+| 2026-12-26 | cast | qwen2.5:7b-instruct | a shot whose own picture shows the animal is cast; a repeated place asked again | 22/23/23 | 24/25/25 | better | asked again, qwen returned the same place |
+| 2026-12-26 | cast | qwen2.5:7b-instruct | a repeated place gets another light and framing in code | 24/25/25 | 25/25/25 | better | judges who is cast and the words of the place, not camera or travel; says nothing about what FLUX draws. A time of day inside the repeated place ("at sunrise, at dusk") was dropped after this run, by unit test only |
+
+## Is Z-Image Turbo a better default than FLUX.2 klein? (`image-ab`, ADR 0036)
+
+`scripts/experiments/image-ab.ts <provider> <out dir>`: 10 fixed prompts, seeds 100-109, 720x1280,
+one model at a time on an M4 32 GB, other builders' tests running beside it, so the times are rough. Time includes the lettering
+check; the first still also loads the model. `image-ab-judge.ts` is the picture judge over the results.
+
+| date | corpus | model | change | seconds a still (mean) | peak GB (MLX) | judge: flagged | remaining |
+|---|---|---|---|---|---|---|---|
+| 2026-12-26 | 10 prompts | FLUX.2 klein 4B q4 | 4 steps | 75.4 | 5.33 | 0 of 10 | one seed a prompt |
+| 2026-12-26 | the same | Z-Image Turbo q4 | 9 steps (the card's) | 241.0 | 6.66 | 1 of 10 (an eagle older than the chick asked for) | read side by side by the builder, not blind |
+| 2026-12-26 | prompts 0, 1, 7, 8 | Z-Image Turbo q4 | 5 steps | 145.3 | 6.64 | 1 of 4 (the same prompt) | four pictures |
+
+Verdict: not worse to the eye, 2-3 times slower. Default on the owner's "not worse" rule; 9 steps in
+`hybrid`, 5 elsewhere.
+
+## Can a local model tell a wrong still? (`judge`, ADR 0036)
+
+57 labelled stills from nine films, 21 bad. "Caught" is bad stills flagged; "false" is good stills flagged.
+
+| date | corpus | model | change | passed | caught | false | s a picture | remaining |
+|---|---|---|---|---|---|---|---|---|
+| 2026-12-26 | 57 stills | qwen3-vl:8b | first wording | 45/57 | 14/21 | 3/36 | 16.4 | the reference confused it (below) |
+| 2026-12-26 | the same | qwen3-vl:8b | names features and species | 40/57 | 18/21 | 7/36 | 23.2 | described the reference, not the picture, when one was attached |
+| 2026-12-26 | the same | qwen3-vl:8b | reference gets a look of its own | 43/57 | 17/21 | 7/36 | 24.8 | four of the false ones are "same subject" alone |
+| 2026-12-26 | the same | qwen3-vl:8b | "same subject" counts only beside a wrong subject; the accepted baseline | 47/57 | 17/21 | 3/36 | 24.6 | a yellow farm chick and a white bird pass as a young eagle |
+
+The wording was tuned on these same pictures, so these are optimistic.
+
+## A music bed from a model (`music`, ADR 0035)
+
+run_mxluh8u1 (a 35.66 s Hindi reel), mixed by the renderer's own graph with
+`bun run scripts/experiments/music-beds.ts`. Files: `~/Lab/refs/evidence/music-2026-12-26/`. Nobody has
+listened yet: the numbers say nothing about whether the music is good.
+
+| date | corpus | model | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| 2026-12-26 | the reel three ways, seed 0, calm | `mlx/ace-step-1.5` 1.0.0, `ffmpeg/bed` 1.1.0 | no bed / drone / ACE-Step | no bed: -14.6 LUFS | both beds: -13.9 LUFS, ducked 6.2 dB in speech and 1.4 dB in pauses; voice over bed 17.6 dB (drone), 21 dB (ACE); made in 0.06 s and 51 s with the load | adopted, drone as fallback | owner to listen |
+| 2026-12-26 | the same take | ACE-Step 1.5 turbo | torch on the CPU, 256-frame VAE tiles, 1 GB MLX cache | 29 GB peak footprint | 13 GB, the same at 36 s and 150 s | adopted | a 16 GB machine still gets the drone |
+| 2026-12-26 | six moods at 36 s, one bed at 150 s | same | steadier prompts, 6 s spare with the dead tail cut, `acompressor` | silent for the last 2 s; 7-12 dB swing (p10-p90 of 1 s levels) with the new prompts alone | music to the fade; 3-5 dB | adopted | the sad bed keeps one 12 dB dip at 15 s |
+| 2026-12-26 | the same seven beds, drone as control | whisper-large-v3-turbo | listening for vocals | control: "Thank you." at logprob -0.19 | no bed scored above -0.6, nothing coherent | no clear words | it can miss wordless voices |
+| 2026-12-26 | 14 topics, 2 of them the prompt's own examples | qwen2.5:7b-instruct | mood from a list of six | — | 14 of 14 on the list, 0.7-2.7 s each | adopted | "epic" for volcanoes is debatable; the ant topic is calm in English, playful in Hindi |
+
 ## Inference audit fixes (`infer`, ADR 0034)
 
 The six fixes of the 2026-12 inference audit (`~/Lab/refs/research/inference-audit.md` §8), each measured on the code before and after.

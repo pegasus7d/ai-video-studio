@@ -1,6 +1,6 @@
 import { outOf } from "@core/manifest.ts";
 import { defineStage, unit } from "@core/stage.ts";
-import { animateCount, motionPrompt, picturesToAnimate } from "@shared/animate.ts";
+import { animateCount, motionPrompt, picturesToAnimate, subjectBeats } from "@shared/animate.ts";
 import { BeatsOut } from "@stages/beats/schema.ts";
 import { ImageOut } from "@stages/image/schema.ts";
 import { MotionOut } from "@stages/motion/schema.ts";
@@ -37,13 +37,16 @@ export default defineStage<"video">({
     const ready = beats.filter((b) => image.has(b.index) && tts.has(b.index));
     // A picture the ambient check found nothing moving in keeps its still, unless a shot marks it (ADR 0030 addendum).
     const still = byIndex("motion", (a) => outOf(a, MotionOut).moves === false);
+    // A shot with a 3D subject always gets its clip (ADR 0033), and is not one of the model's to animate or to count.
+    const drawn = new Set(subjectBeats(ready, image, ctx.request.edits.shots));
     const all = picturesToAnimate(ready.map((b) => ({ index: b.index, key: image.get(b.index)!.source ?? image.get(b.index)!.imagePath })),
-      ctx.request.animate, ctx.request.edits.shots);
+      ctx.request.animate, ctx.request.edits.shots).filter((g) => !drawn.has(g.owner));
     // A fallback beat (no description of its own, quality plan 2) has nothing to animate either.
     const fallback = new Set(beats.filter((b) => b.fallback === true).map((b) => b.index));
     const groups = all.filter((g) => g.forced || (still.get(g.owner) !== true && !fallback.has(g.owner)));
     if (upstream.some((a) => a.stage === "motion")) ctx.report("-", animateCount(groups.length, all.length));
-    const longest = new Map(groups.map((g) => [g.owner, Math.max(...g.beats.map((i) => tts.get(i)!.durationMs + BREATH_MS))]));
+    const longest = new Map([...groups, ...[...drawn].map((i) => ({ owner: i, beats: [i] }))]
+      .map((g) => [g.owner, Math.max(...g.beats.map((i) => tts.get(i)!.durationMs + BREATH_MS))]));
     return ready.filter((b) => longest.has(b.index)).map((b) => unit(`video-${pad(b.index)}`, {
       imagePath: image.get(b.index)!.imagePath,
       // TODO(vision-caption): a supplied still has no imagePrompt, so the narration stands in
@@ -52,6 +55,7 @@ export default defineStage<"video">({
       // The longest shot the clip plays in: past ~3 s the provider slows the loop.
       durationMs: longest.get(b.index)!,
       width, height,
+      ...(drawn.has(b.index) ? { subject: b.subject } : {}),
     }, ctx.seed + b.index));
   },
 });

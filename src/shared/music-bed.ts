@@ -1,3 +1,5 @@
+import { runOrThrow } from "@core/sidecar.ts";
+
 /**
  * A music bed, as ffmpeg arguments.
  *
@@ -18,7 +20,6 @@
 export interface BedOptions {
   readonly durationMs: number;
   readonly mood: string;
-  readonly gainDb: number;
   readonly fadeMs: number;
   readonly outPath: string;
 }
@@ -50,10 +51,18 @@ const SAMPLE_RATE = 24_000;
  * at -34 and it is inaudible under a voice: the first one built this way
  * measured -33.7 and the number in the code said -17.
  *
- * So the oscillators are scaled to put the mix near full scale, and the final
- * `volume` then means what it says.
+ * So the oscillators are scaled to put the mix near full scale (-7.6 LUFS), and
+ * `SYNTH_TRIM_DB` brings that down to the loudness every bed's file has.
  */
 const SINE_HEADROOM = 8;
+
+/**
+ * The loudness of every bed's FILE. The timeline's `gainDb` (-17) is applied once, in the
+ * mix: -37 LUFS beside a voice that measures -24, before ducking. The file used to carry the
+ * -17 as well, so the number on the timeline was only half of what was done.
+ */
+export const BED_LUFS = -20;
+const SYNTH_TRIM_DB = -12.4;
 
 export function bedArgs(opts: BedOptions): string[] {
   const seconds = Math.max(1, opts.durationMs / 1000);
@@ -76,7 +85,7 @@ export function bedArgs(opts: BedOptions): string[] {
     `[mix]lowpass=f=${mood.cutoff},highpass=f=60[toned]`,
     `[toned]afade=t=in:st=0:d=${fade.toFixed(2)},` +
       `afade=t=out:st=${(seconds - fade).toFixed(2)}:d=${fade.toFixed(2)}[faded]`,
-    `[faded]volume=${opts.gainDb}dB[out]`,
+    `[faded]volume=${SYNTH_TRIM_DB}dB[out]`,
   ].join(";");
 
   return [
@@ -85,5 +94,42 @@ export function bedArgs(opts: BedOptions): string[] {
     "-filter_complex", graph,
     "-map", "[out]", "-ac", "1", "-ar", String(SAMPLE_RATE),
     opts.outPath,
+  ];
+}
+
+/**
+ * What evens out a model's take. ACE-Step's swung 7-12 dB from second to second (p10-p90, six
+ * moods), so parts vanished under the voice; this leaves 3-5 dB. `dynaudnorm` left 4-10.
+ */
+export const EVEN = "acompressor=threshold=0.03:ratio=4:attack=50:release=800";
+
+/** Integrated loudness in LUFS, measured, after `through` when given. ebur128's floor is -70: silence. */
+export async function loudnessOf(ffmpeg: string, path: string, opts: { through?: string; signal?: AbortSignal } = {}): Promise<number> {
+  const { through, signal } = opts;
+  const { stderr } = await runOrThrow(ffmpeg, ["-hide_banner", "-nostdin", "-nostats", "-i", path, "-af", `${through === undefined ? "" : `${through},`}ebur128=framelog=quiet`, "-f", "null", "-"],
+    signal === undefined ? {} : { signal });
+  const said = Number(/Integrated loudness:\s+I:\s+(\S+) LUFS/u.exec(stderr)?.[1]);
+  return Number.isFinite(said) ? said : -70;
+}
+
+/** How long a take overlaps itself where it repeats. */
+const LOOP_MS = 4000;
+
+/**
+ * A model's take made into the film's bed: repeated if it is short, cut to length, evened out,
+ * faded, at the bed loudness. `takeLufs` is measured through `EVEN`.
+ */
+export function fitArgs(opts: { takePath: string; takeMs: number; takeLufs: number; durationMs: number; fadeMs: number; outPath: string }): string[] {
+  const { takePath, takeMs, durationMs } = opts;
+  const copies = takeMs >= durationMs ? 1 : Math.ceil((durationMs - LOOP_MS) / (takeMs - LOOP_MS));
+  const loops = Array.from({ length: copies - 1 }, (_, i) =>
+    `[${i === 0 ? "0" : `x${i}`}][${i + 1}]acrossfade=d=${LOOP_MS / 1000}[x${i + 1}];`).join("");
+  const seconds = durationMs / 1000;
+  const fade = Math.min(opts.fadeMs / 1000, seconds / 3);
+  return [
+    "-y", "-hide_banner", "-nostdin", ...Array.from({ length: copies }, () => ["-i", takePath]).flat(),
+    "-filter_complex", `${loops}[${copies === 1 ? "0" : `x${copies - 1}`}]atrim=0:${seconds},${EVEN},` +
+      `volume=${(BED_LUFS - opts.takeLufs).toFixed(2)}dB,afade=t=in:d=${fade.toFixed(2)},afade=t=out:st=${(seconds - fade).toFixed(2)}:d=${fade.toFixed(2)}[out]`,
+    "-map", "[out]", "-ar", "48000", opts.outPath,
   ];
 }

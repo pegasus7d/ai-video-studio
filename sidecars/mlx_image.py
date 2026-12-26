@@ -1,4 +1,4 @@
-"""FLUX.2-klein on MLX via mflux. Jobs: {unitId, prompt, outPath, width, height, seed, steps}.
+"""FLUX.2-klein or Z-Image Turbo on MLX via mflux (AVS_IMAGE_VARIANT). Jobs: {unitId, prompt, outPath, width, height, seed, steps}.
 
 The heavy model of the pipeline: one spawn per batch matters most here. Reloading FLUX
 per image would add 6-10s each and brutal thermal churn on a fanless machine (ADR 0002).
@@ -35,6 +35,14 @@ def load() -> Any:
 
     _t0 = _t.monotonic()
     from mflux.models.common.config.model_config import ModelConfig
+
+    if VARIANT == "z_image_turbo":
+        from mflux.models.z_image.variants.z_image import ZImage
+
+        log(f"imports done in {_t.monotonic() - _t0:.1f}s; loading {VARIANT} from {MODEL_PATH}")
+        # Guidance is not passed anywhere: mflux pins it to 0 for the turbo model, as its card does.
+        return ZImage(model_config=ModelConfig.z_image_turbo(), quantize=None, model_path=MODEL_PATH)
+
     from mflux.models.flux2.variants.txt2img.flux2_klein import Flux2Klein
 
     log(f"imports done in {_t.monotonic() - _t0:.1f}s")
@@ -81,7 +89,7 @@ def handle(model: Any, job: dict[str, Any]) -> dict[str, Any]:
     )
     image.save(path=out_path, overwrite=True)
 
-    # Report what was PRODUCED, not what was asked for. FLUX rounds both dimensions down
+    # Report what was PRODUCED, not what was asked for. mflux rounds both dimensions down
     # to a multiple of 16 — a 960x540 request yields 960x528 — and echoing the request
     # would put a measurement in the manifest that is simply untrue (ADR 0010).
     with Image.open(out_path) as img:
@@ -90,7 +98,7 @@ def handle(model: Any, job: dict[str, Any]) -> dict[str, Any]:
     requested = (int(job.get("width", 1024)), int(job.get("height", 1024)))
     if (width, height) != requested:
         log(f"requested {requested[0]}x{requested[1]}, model produced {width}x{height} "
-            f"(FLUX rounds to multiples of 16)")
+            f"(mflux rounds to multiples of 16)")
 
     # MLX allocates through unified memory, which RSS reports inconsistently — sampling
     # `ps` during a generation showed anything from 0.06 to 3.18 GB. MLX's own counter is

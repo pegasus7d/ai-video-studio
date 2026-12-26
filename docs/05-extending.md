@@ -20,6 +20,13 @@ registered but unreachable — which is correct, not a bug.
 
 Measure `ramGB` rather than guessing; it is the Governor's only input.
 
+## A new 3D animal
+
+An entry in `models/blender/assets.yaml` and its `.fbx` or `.glb` beside it (ADR 0033). No
+code: qwen is offered it on the next run. Check three things by eye on one render: it faces
+right (`yaw`), it has its colours (`colours`), and the clip's last frame is its first
+(`loopable`). An action name that is not in the file fails with the names that are.
+
 ## A new pipeline step
 
 ```bash

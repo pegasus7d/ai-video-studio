@@ -1,0 +1,218 @@
+[
+ {
+  "id": "eagle",
+  "topic": "a young eagle chick on a high cliff nest learning to fly",
+  "animals": true,
+  "shots": [
+   {
+    "line": "ऊँची चट्टान पर, एक छोटा सा बाज़ का बच्चा अपने घोंसले में बैठा था।",
+    "picture": "A small eagle chick perched in its nest on a high cliff, looking cautious.",
+    "asset": [
+     "eagle"
+    ]
+   },
+   {
+    "line": "नीचे गहरी खाई थी, और उसे उड़ने से डर लगता था।",
+    "picture": "Below the cliff nest, a deep valley, the chick looks down with fear in its eyes.",
+    "asset": [
+     "eagle"
+    ]
+   },
+   {
+    "line": "हर दिन वो पंख फैलाता, और फिर डरकर सिमट जाता।",
+    "picture": "A young eagle chick stretches its wings in the nest before hesitantly folding them back.",
+    "asset": [
+     "eagle"
+    ]
+   },
+   {
+    "line": "एक दिन तेज़ हवा चली, और घोंसला हिल गया।",
+    "picture": "A strong wind blows and the nest sways violently.",
+    "asset": [
+     "eagle",
+     "none"
+    ]
+   },
+   {
+    "line": "वो नीचे गिरने लगा।",
+    "picture": "The chick begins to fall off the nest due to the wind.",
+    "asset": [
+     "eagle"
+    ]
+   },
+   {
+    "line": "डर के मारे उसने पंख फड़फड़ाए, ज़ोर से, और ज़ोर से।",
+    "picture": "Terrified, the chick flaps its wings vigorously in an attempt to stay afloat.",
+    "asset": [
+     "eagle"
+    ]
+   },
+   {
+    "line": "और फिर, वो गिरा नहीं, वो उड़ने लगा।",
+    "picture": "Miraculously, the chick doesn't fall and starts to fly.",
+    "asset": [
+     "eagle"
+    ]
+   },
+   {
+    "line": "जिस डर से वो भाग रहा था, उसी ने उसे आसमान दिखाया।",
+    "picture": "The fear that drove the chick to escape has now shown it the sky.",
+    "asset": [
+     "eagle"
+    ]
+   },
+   {
+    "line": "हम सबके पास पंख हैं।",
+    "picture": "All of us have wings.",
+    "asset": [
+     "eagle",
+     "none"
+    ]
+   },
+   {
+    "line": "बस गिरने का डर उन्हें खुलने नहीं देता।",
+    "picture": "But the fear of falling does not stop them from spreading their wings.",
+    "asset": [
+     "eagle",
+     "none"
+    ]
+   },
+   {
+    "line": "आज पंख फैलाओ।",
+    "picture": "Today, spread your wings.",
+    "asset": [
+     "eagle",
+     "none"
+    ]
+   },
+   {
+    "line": "आसमान इंतज़ार कर रहा है।",
+    "picture": "The sky is waiting for you to fly.",
+    "asset": [
+     "eagle",
+     "none"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "wolf",
+  "topic": "a lone wolf crossing the mountains in winter",
+  "animals": true,
+  "shots": [
+   {
+    "line": "The wolf left its pack at first snow.",
+    "picture": "A grey wolf walking away from a dark pine forest in falling snow, wide shot",
+    "asset": [
+     "wolf"
+    ]
+   },
+   {
+    "line": "The river had frozen hard.",
+    "picture": "A frozen river under a pale sun, wide shot",
+    "asset": [
+     "wolf",
+     "none"
+    ]
+   },
+   {
+    "line": "It walked for nine days without food.",
+    "picture": "A thin wolf trudging along a ridge at dusk",
+    "asset": [
+     "wolf"
+    ]
+   },
+   {
+    "line": "At last it heard another howl.",
+    "picture": "A wolf with its head raised under a full moon",
+    "asset": [
+     "wolf"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "farm",
+  "topic": "a farmer and his old horse",
+  "animals": false,
+  "shots": [
+   {
+    "line": "The farmer woke before the sun.",
+    "picture": "A farmer in silhouette at a barn door at dawn",
+    "asset": [
+     "none"
+    ]
+   },
+   {
+    "line": "His horse was already waiting at the gate.",
+    "picture": "An old brown horse standing at a wooden gate in mist",
+    "asset": [
+     "horse"
+    ]
+   },
+   {
+    "line": "They worked the field until noon.",
+    "picture": "A horse pulling a plough across a dry field at noon",
+    "asset": [
+     "horse"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "octopus",
+  "topic": "how an octopus hides on a reef",
+  "animals": true,
+  "shots": [
+   {
+    "line": "The octopus changes colour in a blink.",
+    "picture": "An octopus on a coral reef, its skin turning red, close-up",
+    "asset": [
+     "none"
+    ]
+   },
+   {
+    "line": "Its skin holds millions of tiny sacs.",
+    "picture": "Macro of an octopus's spotted skin under blue light",
+    "asset": [
+     "none"
+    ]
+   },
+   {
+    "line": "A shark passes and sees only rock.",
+    "picture": "A shark gliding over a coral reef, seen from below",
+    "asset": [
+     "none"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "rocket",
+  "topic": "how a rocket reaches orbit",
+  "animals": false,
+  "shots": [
+   {
+    "line": "The engines light and the tower falls away.",
+    "picture": "A rocket rising past its launch tower in orange smoke at dawn",
+    "asset": [
+     "none"
+    ]
+   },
+   {
+    "line": "Two minutes later the first stage is empty.",
+    "picture": "A rocket stage tumbling above a curved blue horizon",
+    "asset": [
+     "none"
+    ]
+   },
+   {
+    "line": "Then everything is quiet.",
+    "picture": "A small spacecraft over a dark ocean of clouds",
+    "asset": [
+     "none"
+    ]
+   }
+  ]
+ }
+]

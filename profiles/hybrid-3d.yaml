@@ -1,0 +1,43 @@
+# hybrid-fast, with the film's animal in 3D (ADR 0033).
+#
+# A shot about an animal in models/blender/assets.yaml gets that one model, moving, over a
+# picture of the place alone, so it is the same animal in every shot. Every other shot
+# is made as in hybrid-fast, and so is the whole film when Blender or a model file is missing
+# (`avs doctor --profile hybrid-3d` says which). A test keeps the two profiles in step.
+id: hybrid-3d
+
+route:
+  script: [ollama/qwen, fixture]
+  beats:  [ollama/qwen-beats, naive]
+  tts:    [mlx/maya2, mlx/kokoro, mock/tts]
+  stt:    [mlx/whisper-small, mock/stt]
+  image:  [hybrid/photo-or-generate]
+  motion: [ollama/qwen-ambient, none]   # ADR 0030: only a picture where something moves on its own gets a clip
+  video:  [blender/subject-loop, sdcpp/wan2.2-ti2v-5b-q4, none]   # ADR 0033: a cast animal is Blender's; the rest as in hybrid-fast
+  judge:  [ollama/qwen3-vl, none]   # ADR 0036: the clips' first and last frames, recorded
+  music: [mlx/ace-step-1.5, ffmpeg/bed, none]   # ADR 0035: generated instrumental bed; the drone when it cannot run
+  render: [ffmpeg/kenburns, browser/hyperframes]   # an animated film needs the browser
+
+providers:
+  hybrid/photo-or-generate:
+    # No dir: the photos are the ones attached to this run (fixture images/), never a
+    # fixed folder. With none, every image is generated and the log says so.
+    photoProvider: local/folder
+    generateProvider: mlx/z-image-turbo
+    judgeProvider: ollama/qwen3-vl   # ADR 0036: looks at each still; a wrong one is drawn again
+    match: embedding
+    embedModel: nomic-embed-text
+    threshold: 0.62
+  ollama/qwen-beats:
+    subjects: true   # cast the 3D animals in models/blender/assets.yaml
+    # The default look (Direction): the era from the brief leads it. A fixed look here
+    # (it was the Spider-Man rain-slick NYC) drew every topic as New York at night.
+    style: cinematic still, muted colour grade, shallow depth of field, natural light
+  mlx/z-image-turbo: { steps: 5 }
+  # Upload quality: near-lossless x264 (CRF 28 veryfast gave 0.7 Mbps reels, soft after YouTube re-encodes).
+  ffmpeg/kenburns: { crf: 18, preset: medium, captions: true, fit: blur }
+  browser/hyperframes: { crf: 18, preset: medium, scale: 1, brand: neutral }
+
+# The agent that turns a vague instruction into edits. Conversation only:
+# it never runs inside a render, and a render stays a pure function of its inputs.
+director: editor

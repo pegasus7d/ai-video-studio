@@ -11,7 +11,7 @@ import { TranscribeOut } from "@stages/transcribe/schema.ts";
 import { withCharacter } from "@stages/compose/character.ts";
 import { LipsyncOut } from "@stages/lipsync/schema.ts";
 import { VideoOut } from "@stages/video/schema.ts";
-import { animatedBeats, clipOwners } from "@shared/animate.ts";
+import { animatedBeats, clipOwners, subjectBeats } from "@shared/animate.ts";
 import { withAnimation } from "@stages/compose/animate.ts";
 import { checkTimeline } from "@shared/film-check/timeline.ts";
 import { withBlocks } from "@shared/overlays.ts";
@@ -76,7 +76,7 @@ export default defineStage<"compose">({
     const video = byIndex("video", (a) => outOf(a, VideoOut));
     const told = outOf(beatsArtifact, BeatsOut).beats;
     const owners = clipOwners(told.flatMap((b) => { const p = image.get(b.index); return p === undefined ? [] : [{ index: b.index, key: p.source ?? p.imagePath }]; }),
-      animatedBeats(told.map((b) => b.index), ctx.request.animate, ctx.request.edits.shots));
+      [...animatedBeats(told.map((b) => b.index), ctx.request.animate, ctx.request.edits.shots), ...subjectBeats(told, image, ctx.request.edits.shots)]);
 
     const assets: Record<string, string> = {};
     const beats = told.map((beat) => {

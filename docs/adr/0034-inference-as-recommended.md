@@ -5,6 +5,7 @@ Status: accepted (inference audit 2026-12, `~/Lab/refs/research/inference-audit.
 Decision:
 - **An animal story's pictures say what is there**: ", framed like a wildlife documentary", replacing ADR 0032's ", no people". FLUX.2 has no
   negative prompt. Wan does: "new objects" moved there.
+  The empty place behind a 3D subject (ADR 0033) keeps ", no people": "wildlife" there would ask for a second animal.
 - **The image tail stays ", no text, no letters"**, the one exception, with the OCR retry.
 - **The mix gets one constant gain and a true-peak limiter**, measured first (`mixGain`), replacing ADR 0031's single-pass loudnorm. The target
   is unchanged: -14 LUFS, -1.5 dBTP.

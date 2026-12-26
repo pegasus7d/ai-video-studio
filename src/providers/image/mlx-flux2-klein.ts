@@ -1,21 +1,14 @@
-import { access, readdir } from "node:fs/promises";
-import { join, resolve } from "node:path";
 import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
-import { streamJsonl } from "@core/sidecar.ts";
-import type { ImageOut } from "@stages/image/schema.ts";
-import { ocrWords } from "@shared/ocr.ts";
-import { noText, PHOTO, textIn, verifyNoText } from "@shared/no-text.ts";
+import { drawStills, referencesIn, sidecarReady } from "@shared/image-sidecar.ts";
+import { noText } from "@shared/no-text.ts";
+import "@stages/image/schema.ts";
 
 /**
  * FLUX.2-klein via mflux. THE heavy model of the pipeline — at ~9s an image, a 15-minute
  * video is ~180 images and ~27 minutes of wall clock. One spawn per batch is doing the
  * most work here: a reload per image would add 6-10s each plus thermal churn (ADR 0002).
  */
-/** Read per call, so a test can point it at a fake sidecar whatever imported this first. */
-const python = (): string => process.env["AVS_PYTHON"] ?? resolve("sidecars/.venv/bin/python");
-const SCRIPT = resolve("sidecars/mlx_image.py");
-
 export default defineProvider<"image", {
   variant: string; modelPath: string; steps: number; smallTextEncoder: boolean;
   referenceDir: string; imageStrength: number; genScale: number;
@@ -45,7 +38,7 @@ export default defineProvider<"image", {
      * treatment. Without it, plain text-to-image.
      */
     referenceDir: z.string().default(""),
-    /** 0 keeps the reference almost unchanged; 1 ignores it. */
+    /** How much of the reference is kept: 0 ignores it, 1 returns it nearly unchanged. */
     imageStrength: z.number().min(0).max(1).default(0.55),
     /**
      * Generate at a FRACTION of the canvas, then let the renderer scale up.
@@ -67,28 +60,11 @@ export default defineProvider<"image", {
     genScale: z.number().min(0.1).max(1).default(1),
   }),
   weights: (params) => [params.modelPath],
-  async isAvailable() {
-    try {
-      await access(python());
-      await access(SCRIPT);
-      return { ok: true };
-    } catch {
-      return { ok: false, reason: "sidecar venv missing — run `bun run sidecar:install`" };
-    }
-  },
+  isAvailable: sidecarReady,
   async *run(units, params, ctx) {
     if (units.length === 0) return;
 
-    const references = params.referenceDir === ""
-      ? []
-      : (await readdir(resolve(params.referenceDir)).catch(() => []))
-          .filter((f) => /\.(png|jpe?g|webp|avif)$/iu.test(f))
-          .sort()
-          .map((f) => join(resolve(params.referenceDir), f));
-    if (params.referenceDir !== "" && references.length === 0) {
-      ctx.report("-", `no reference images in ${params.referenceDir}; falling back to text-to-image`);
-    }
-
+    const references = await referencesIn(params.referenceDir, (m) => ctx.report("-", m));
     const jobs = units.map((unit, i) => ({
       unitId: unit.unitId,
       ...(references.length === 0
@@ -113,29 +89,11 @@ export default defineProvider<"image", {
       }
     }
 
-    // Each image is read back; one that reads words is regenerated once (`verifyNoText`).
-    const generate = async function* (batch: ReadonlyArray<(typeof jobs)[number]>) {
-      const events = streamJsonl(python(), ["-I", SCRIPT], batch, {
-        env: {
-          AVS_IMAGE_VARIANT: params.variant,
-          AVS_IMAGE_MODEL_PATH: params.modelPath,
-          AVS_IMAGE_SMALL_TEXT_ENCODER: params.smallTextEncoder ? "1" : "0",
-        },
-        signal: ctx.signal,
-        onLog: (line) => ctx.report("image", line),
-      });
-      for await (const event of events) {
-        if (event.type === "fatal") throw new Error(`mlx/flux2-klein failed to load: ${event.error}`);
-        if (event.type !== "result") continue;
-        if (!event.ok) {
-          yield { unitId: event.unitId, ok: false as const, error: event.error };
-          continue;
-        }
-        const out = outOfResult(event);
-        yield { unitId: event.unitId, ok: true as const, paths: [String(out.imagePath)], out: out as never };
-      }
-    };
-    yield* verifyNoText(jobs, generate, async (path) => textIn(await ocrWords(path, undefined, PHOTO)), ctx.report);
+    yield* drawStills("mlx/flux2-klein", jobs, {
+      AVS_IMAGE_VARIANT: params.variant,
+      AVS_IMAGE_MODEL_PATH: params.modelPath,
+      AVS_IMAGE_SMALL_TEXT_ENCODER: params.smallTextEncoder ? "1" : "0",
+    }, ctx);
   },
 });
 
@@ -149,35 +107,4 @@ export default defineProvider<"image", {
 function scaled(width: number, height: number, scale: number): { width: number; height: number } {
   const floor16 = (n: number): number => Math.max(256, Math.floor((n * scale) / 16) * 16);
   return { width: floor16(width), height: floor16(height) };
-}
-
-/**
- * What a sidecar's `result` event becomes on the artifact's row.
- *
- * A measurement is a column. `peakMemoryGB` is the only honest figure for what a
- * generation cost on this machine — `ps` RSS lies about MLX, which allocates through
- * Metal's unified memory, so a working FLUX shows ~100 MB and a dead one shows the
- * same. The sidecar has always reported it and `ImageOut` has always declared it;
- * the provider dropped it, so the number existed, the column existed, and nothing
- * joined them.
- *
- * Exported from the provider rather than put in a module beside it: a provider may
- * not import a sibling (`no-sibling-providers`), and the rule is right — two
- * providers sharing a private helper is how one starts depending on the other's
- * shape. `shotDesignerSystem` is exported from its own provider for the same reason.
- */
-export function outOfResult(
-  event: Record<string, unknown>,
-): Partial<z.infer<typeof ImageOut>> {
-  const peak = event["peakMemoryGB"];
-  return {
-    imagePath: String(event["imagePath"]),
-    width: Number(event["width"]),
-    height: Number(event["height"]),
-    // Optional, never zero: "this run did not measure it" and "it used no memory"
-    // are different claims and only one of them is ever true.
-    ...(typeof peak === "number" && Number.isFinite(peak) && peak > 0
-      ? { peakMemoryGB: peak }
-      : {}),
-  };
 }

@@ -6,6 +6,7 @@ import { runCommand } from "@core/sidecar.ts";
 import { CLIP_FPS, CLIP_FRAMES, CLIP_MAX_FRAMES, SLOW_AFTER_MS } from "@shared/animate.ts";
 import { clipVerdict, makeLoop } from "@shared/cinemagraph.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
+import { lastWords, peakGB } from "@shared/time-l.ts";
 import { VideoOut } from "@stages/video/schema.ts";
 
 /**
@@ -47,22 +48,6 @@ const modelSize = (w: number, h: number) => (w > h ? [832, 480] : w < h ? [480, 
 const WAN_NEGATIVE = "色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走，画面中出现新物体";
 
 const exists = (p: string) => access(p).then(() => true, () => false);
-
-/**
- * sd-cli's own last words, without the `/usr/bin/time -l` block appended after them.
- * ponytail: /usr/bin/time -l is macOS's; this repo runs on one M4.
- */
-function lastWords(stderr: string): string {
-  const lines = stderr.split("\n").map((l) => l.trim()).filter(Boolean);
-  const end = lines.findIndex((l) => /^[\d.]+ real\b/u.test(l));
-  return lines.slice(0, end < 0 ? undefined : end).slice(-3).join(" | ") || "(no output)";
-}
-
-/** macOS `time -l`: "<bytes>  peak memory footprint" — counts Metal's unified memory, which RSS does not. */
-const peakGB = (stderr: string) => {
-  const m = /(\d+)\s+peak memory footprint/u.exec(stderr);
-  return m === null ? undefined : Math.round((Number(m[1]) / 1e9) * 1000) / 1000;
-};
 
 /** The owner-approved settings (ADR 0029), measured faithful on this M4: 442 s a clip, 5.0 GB. */
 const Params = z.strictObject({
@@ -109,6 +94,8 @@ export default defineProvider<"video", z.infer<typeof Params>>({
     const { path: ffmpeg } = await resolveFfmpeg();
     const { model, tae, t5 } = files();
     for (const u of units) {
+      // Its 3D subject could not be drawn (ADR 0033): an empty place is not worth ~7 min of motion.
+      if (u.input.subject !== undefined) { yield { unitId: u.unitId, ok: false, declined: true, error: "its 3D subject was not drawn — still + camera move" }; continue; }
       const [width, height] = modelSize(u.input.width, u.input.height);
       const rawPath = ctx.artifactPath("video", u.unitId, u.inputHash, "raw.avi");
       const outPath = ctx.artifactPath("video", u.unitId, u.inputHash, "mp4");

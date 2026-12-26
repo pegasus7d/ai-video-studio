@@ -80,6 +80,14 @@ describe("buildRenderArgs", () => {
   });
 });
 
+describe("a bed under the narration", () => {
+  test("is ducked by the voice in this renderer too", () => {
+    const { timeline, assetPaths } = fixture();
+    const withBed = { ...timeline, audio: [...timeline.audio, { id: "bed", assetId: "nar-1", role: "music" as const, startMs: 0, gainDb: -17 }] };
+    expect(buildRenderArgs({ timeline: withBed, assetPaths, assPath: undefined, outPath: "x.mp4" }).join(" ")).toContain("sidechaincompress");
+  });
+});
+
 describe("a real render", () => {
   test("ffmpeg accepts the filter graph and writes a playable mp4", async () => {
     const { timeline, assetPaths, assPath: ass } = fixture();

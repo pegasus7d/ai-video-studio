@@ -32,7 +32,7 @@ describe("hybrid/photo-or-generate with no photos", () => {
     const notes: string[] = [];
     const generated: string[] = [];
     const generator = {
-      meta: { id: "mlx/flux2-klein" },
+      meta: { id: "mlx/z-image-turbo" },
       params: { parse: (p: unknown) => p },
       async *run(units: Array<{ unitId: string }>) {
         for (const u of units) { generated.push(u.unitId); yield { unitId: u.unitId, ok: true, paths: [] }; }
@@ -84,7 +84,7 @@ describe("hybrid/photo-or-generate with attached images (useAll)", async () => {
       },
     });
     const ctx = {
-      providersFor: () => [fake("local/folder"), fake("mlx/flux2-klein", generated)],
+      providersFor: () => [fake("local/folder"), fake("mlx/z-image-turbo", generated)],
       paramsFor: () => ({}),
       report: (_unit: string, message: string) => notes.push(message),
       signal: new AbortController().signal,
@@ -119,5 +119,53 @@ describe("hybrid/photo-or-generate with attached images (useAll)", async () => {
     const { notes, generated } = await runWith(8, { generate: 3 });
     expect(generated).toHaveLength(3);
     expect(notes).toContain("using your 5 images, generating 3");
+  });
+});
+
+/** ADR 0036: what the router generates is judged by the provider the profile names; photos are not. */
+describe("hybrid/photo-or-generate with a judge", () => {
+  const runWith = async (judge: { ok: boolean; reason?: string } | undefined) => {
+    const notes: string[] = [];
+    const judged: string[] = [];
+    let released = 0;
+    const image = {
+      meta: { id: "mlx/flux2-klein" }, params: { parse: (p: unknown) => p },
+      async *run(units: Array<{ unitId: string }>) {
+        for (const u of units) yield { unitId: u.unitId, ok: true, paths: ["/p.png"], out: { imagePath: "/p.png", width: 1, height: 1 } };
+      },
+    };
+    const vlm = {
+      meta: { id: "ollama/qwen3-vl" }, params: { parse: (p: unknown) => p }, isAvailable: async () => judge, unload: async () => { released++; },
+      async *run(units: Array<{ unitId: string }>) {
+        for (const u of units) { judged.push(u.unitId); yield { unitId: u.unitId, ok: true, paths: [], out: { seen: "x", asked: "x", subject: true, people: false, text: false, problems: [] } }; }
+      },
+    };
+    const ctx = {
+      providersFor: (stage: string) => (stage === "judge" ? (judge === undefined ? [] : [vlm]) : [image]),
+      paramsFor: () => ({}), report: (_u: string, m: string) => notes.push(m), signal: new AbortController().signal,
+      request: { topic: "an eagle learning to fly" },
+    };
+    const units = [{ unitId: "image-0000", seed: 1, inputHash: "h", input: { prompt: "an eagle", width: 1, height: 1 } }];
+    const out = [];
+    for await (const r of hybrid.run(units as never, hybrid.params.parse({ generateProvider: "mlx/flux2-klein", judgeProvider: judge === undefined ? "" : "ollama/qwen3-vl" }), ctx as never)) out.push(r);
+    return { out, notes, judged, released };
+  };
+
+  test("a generated still is judged, and the judge let go", async () => {
+    const { out, judged, released } = await runWith({ ok: true });
+    expect(judged).toEqual(["image-0000"]);
+    expect(released).toBe(1);
+    expect(out[0]).toMatchObject({ ok: true, out: { judged: { attempts: 1, problems: [] } } });
+  });
+
+  test("a judge that is not installed is said once, and the film goes on without it", async () => {
+    const { out, notes, judged } = await runWith({ ok: false, reason: "not pulled" });
+    expect(judged).toEqual([]);
+    expect(out[0]).toMatchObject({ ok: true });
+    expect(notes.filter((n) => n.includes("not pulled"))).toHaveLength(1);
+  });
+
+  test("no judge named: as before", async () => {
+    expect((await runWith(undefined)).out[0]).toMatchObject({ ok: true, out: { imagePath: "/p.png" } });
   });
 });

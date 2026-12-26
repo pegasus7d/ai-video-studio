@@ -6,7 +6,9 @@ import { defineProvider } from "@core/provider.ts";
 import { GESTURES, Gesture } from "@core/timeline-character.ts";
 import { chat, evict, isUp, NUM_PREDICT, tuned, type JsonSchema } from "@shared/ollama.ts";
 import { splitIntoBeats } from "@stages/beats/split.ts";
-import { withoutNarrator } from "@shared/narrator-text.ts";
+import { itemOf, parseItem } from "@shared/image-prompt-reply.ts";
+import { casterHash, castFilm, plateOf } from "@shared/cast-subjects.ts";
+import { subjectsReady } from "@shared/subject-library.ts";
 import { alignPrompts, animalStory } from "@shared/image-prompt-check.ts";
 import "@stages/beats/schema.ts";
 
@@ -60,18 +62,6 @@ export const beatsSchema = (gestures: boolean): JsonSchema => ({
   required: ["beats"],
 });
 
-/** A reply item as the aligner sees it: a description string, the rest untouched. */
-type Item = { imagePrompt: string; gesture?: unknown };
-/** A repair reply that is not JSON costs its line the description, not the film. */
-const parseItem = (raw: string): Item | undefined => {
-  try { return itemOf(JSON.parse(raw)); } catch { return undefined; }
-};
-const itemOf = (value: unknown): Item | undefined => {
-  const v = value as { imagePrompt?: unknown; gesture?: unknown } | undefined;
-  // The narrator is drawn over the picture, never in it.
-  return typeof v?.imagePrompt === "string" ? { imagePrompt: withoutNarrator(v.imagePrompt.trim()), gesture: v.gesture } : undefined;
-};
-
 /** A model's gesture, if it is one the rig knows; "none", a typo or a number is no gesture. */
 export const gestureOf = (value: unknown): Gesture | undefined => {
   const g = Gesture.safeParse(value);
@@ -83,11 +73,11 @@ let loaded: string | undefined;
 
 export default defineProvider<"beats", {
   beats: number;
-  model: string; style: string; temperature: number; avoidFaces: boolean; gestures: boolean; era: string;
+  model: string; style: string; temperature: number; avoidFaces: boolean; gestures: boolean; era: string; subjects?: boolean | undefined;
 }>({
   meta: {
     id: "ollama/qwen-beats", stage: "beats", backend: "ollama",
-    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.11.0", // 1.11.0: the pack's temperature, qwen's own sampling, the schema in the prompt; an animal story's pictures say what is there, not "no people". 1.10.0: a non-English run is told to write every picture prompt in English (Hindi lines drew Chinese prompts, run_mxls02zu). 1.9.0: an animal story gets no people — the rule, ", no people" on every prompt, a person in a reply asked again. 1.8.0: an image prompt not in English is asked again; the danda ends a line (ADR 0032). 1.7.0: count check + per-line repair, one-photograph check, never the narration as a picture. 1.6.0: records the appended style. 1.5.0: never ask a picture for labels. 1.4.0: generic wording, period rule only with an era, no narrator in imagePrompt; long beats split. 1.3.0: gestures
+    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.12.0", // 1.12.0: an empty place behind a 3D subject says ", no people"; its casting answer may grow with the film. 1.11.0: the pack's temperature, qwen's own sampling, the schema in the prompt; an animal story's pictures say what is there, not "no people". 1.10.0: a non-English run is told to write every picture prompt in English (Hindi lines drew Chinese prompts, run_mxls02zu). 1.9.0: an animal story gets no people — the rule, ", no people" on every prompt, a person in a reply asked again. 1.8.0: an image prompt not in English is asked again; the danda ends a line (ADR 0032). 1.7.0: count check + per-line repair, one-photograph check, never the narration as a picture. 1.6.0: records the appended style. 1.5.0: never ask a picture for labels. 1.4.0: generic wording, period rule only with an era, no narrator in imagePrompt; long beats split. 1.3.0: gestures
   },
   params: z.strictObject({
     model: z.string().default("qwen2.5:7b-instruct"),
@@ -107,22 +97,20 @@ export default defineProvider<"beats", {
      * long a render takes: three images is four minutes of FLUX, fourteen is nineteen.
      */
     beats: z.number().int().min(0).default(0),
-    /**
-     * Keep invented faces out of generated shots.
-     *
-     * FLUX cannot be asked for a specific person, so fourteen shots of "a young man"
-     * are fourteen different men — a continuity error in a film about one person.
-     * On by default; off for a run that supplies a portrait for every beat.
-     */
+    /** Keep invented faces out: fourteen shots of "a young man" are fourteen men. Off for a run with a portrait per beat. */
     avoidFaces: z.boolean().default(true),
     /** A gesture name per line, for a film with a drawn narrator (plan 07 §4.3). Off: the call is byte-identical. */
     gestures: z.boolean().default(false),
     /** The brief's period (`applyEra`); empty sends no period rule at all. */
     era: z.string().default(""),
+    /** Cast the library's 3D animals (ADR 0033): only for a profile whose `video` routes blender/subject-loop. */
+    subjects: z.boolean().optional(),
   }),
   /** The pack's hash: editing agents/shot-designer/ must invalidate its beats. */
-  identity() {
-    return { pack: SHOT_DESIGNER.hash };
+  identity(params) {
+    if (params.subjects !== true) return { pack: SHOT_DESIGNER.hash };
+    const r = subjectsReady();
+    return { pack: SHOT_DESIGNER.hash, caster: casterHash, library: r.ok ? r.hash : "none" };
   },
 
   async isAvailable() {
@@ -179,14 +167,25 @@ export default defineProvider<"beats", {
             `Describe the picture for line ${i + 1}: "${sentences[i]?.text ?? ""}"`,
         }))), { animals });
 
+        const ready = params.subjects === true ? subjectsReady() : undefined;
+        if (ready?.ok === false) ctx.report(unit.unitId, `no 3D subjects: ${ready.reason}`);
+        const pictures = aligned.map((a) => a.item?.imagePrompt ?? ctx.request.topic);
+        const shots = ready?.ok !== true ? [] : await castFilm({ topic: ctx.request.topic, lines: sentences.map((b) => b.text), pictures, assets: ready.assets, animals },
+          (call) => chat({ model: params.model, signal: ctx.signal, numPredict: Math.max(NUM_PREDICT, sentences.length * TOKENS_A_BEAT), ...call, onCall: (c) => ctx.recordLlm({ unitId: unit.unitId, ...c }) }));
+
         const beats = sentences.map((b, i) => {
           const { item, repaired } = aligned[i] ?? { item: undefined };
           if (repaired !== undefined) ctx.report(unit.unitId, `line ${i + 1}: asked again (${repaired})${item === undefined ? " — no usable description, a photograph of the topic instead" : ""}`);
-          const visual = item?.imagePrompt ?? `a single photograph of ${ctx.request.topic}`;
+          const { subject, setting } = shots[i] ?? {};
+          if (subject !== undefined) ctx.report(unit.unitId, `line ${i + 1}: ${subject.asset} in 3D, ${subject.action}`);
+          // An empty place keeps the words it was measured with (ADR 0033): "wildlife" would draw a second animal behind the 3D one.
+          const who = !animals ? "" : setting !== undefined ? ", no people" : ANIMALS_ONLY;
+          const visual = setting !== undefined ? plateOf(setting) : item?.imagePrompt ?? `a single photograph of ${ctx.request.topic}`;
           const gesture = params.gestures ? gestureOf(item?.gesture) : undefined;
           return {
-            index: b.index, text: b.text, imagePrompt: `${visual}${animals ? ANIMALS_ONLY : ""}. ${params.style}`, style: params.style,
+            index: b.index, text: b.text, imagePrompt: `${visual}${who}. ${params.style}`, style: params.style,
             ...(gesture === undefined ? {} : { gesture }), ...(item === undefined ? { fallback: true as const } : {}),
+            ...(subject === undefined ? {} : { subject }),
           };
         });
 

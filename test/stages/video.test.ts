@@ -83,4 +83,31 @@ describe("video stage", () => {
     expect(notes.at(-1)).toBe("animating 1 of 3 pictures — about +8 min (estimate)");
     expect((await stage.plan(still, ctx("all", { "shot-0002": { animate: true } }))).map((u) => u.unitId)).toEqual(["video-0000", "video-0002"]);
   });
+
+  describe("a shot with a 3D subject (ADR 0033)", () => {
+    const subject = { asset: "bird", action: "fly", camera: "side", placement: "center", scale: 0.5, travel: "none" };
+    const cast = (over: object = {}) => [
+      { stage: "beats", unitId: "beats-0000", out: { beats: beats.map((b) => (b.index === 2 ? { ...b, subject } : b)) } },
+      ...(upstream as unknown as Array<{ stage: string; unitId: string; out: object }>).slice(1).map((a) => (a.unitId === "image-0002" ? { ...a, out: { ...a.out, ...over } } : a)),
+    ] as never;
+
+    test("is made whatever the animate level: its picture is an empty place without it", async () => {
+      for (const level of ["off", "hero", "all"]) {
+        const units = await stage.plan(cast(), ctx(level));
+        expect(units.find((u) => u.unitId === "video-0002")?.input.subject).toEqual(subject as never);
+      }
+      expect((await stage.plan(cast(), ctx("off"))).map((u) => u.unitId)).toEqual(["video-0002"]);
+    });
+    test("the other shots' input is what it was: no subject key, so their clips are reused", async () => {
+      const [hero] = await stage.plan(cast(), ctx("hero"));
+      expect(hero!.input).toEqual((await stage.plan(upstream, ctx("hero")))[0]!.input);
+      expect("subject" in hero!.input).toBe(false);
+    });
+    test("a supplied photograph never gets one drawn over it", async () => {
+      expect(await stage.plan(cast({ source: "mine.jpg" }), ctx("off"))).toEqual([]);
+    });
+    test("a cut shot makes none", async () => {
+      expect(await stage.plan(cast(), ctx("off", { "shot-0002": { cut: true } }))).toEqual([]);
+    });
+  });
 });

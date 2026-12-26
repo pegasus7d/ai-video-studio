@@ -28,10 +28,8 @@ export interface ChatOptions {
   /** Override how long the model stays resident after this call. */
   readonly keepAlive?: string;
   /**
-   * Override the context window for this call.
-   *
-   * Raise it only for a prompt measured to need it: KV cache is charged against the
-   * Governor's budget, and the provider's `ramGB` does not know you did.
+   * Override the context window for this call. Only for a prompt measured to need it: KV cache is
+   * charged against the Governor's budget, and the provider's `ramGB` does not know you did.
    */
   readonly numCtx?: number;
   /** The most tokens the answer may take; `NUM_PREDICT` unless a long answer is expected. */
@@ -47,8 +45,8 @@ const QWEN_SAMPLING = { top_p: 0.8, top_k: 20, repeat_penalty: 1.05 } as const;
  * A pipeline call asked the way qwen's makers and Ollama recommend: qwen's sampling, and a
  * structured answer near-greedy with its schema in the prompt as well as in `format`.
  *
- * The editor, cutter and locator are NOT tuned: their evals were measured on the daemon's
- * defaults, and moving them is its own measured change.
+ * The editor, cutter, locator and caster are NOT tuned: their evals were measured on the
+ * daemon's defaults, and moving them is its own measured change.
  */
 export const tuned = (opts: ChatOptions): ChatOptions => ({
   ...opts, sampling: QWEN_SAMPLING,
@@ -64,14 +62,10 @@ export const NUM_PREDICT = 4096;
 /**
  * How long Ollama keeps a model resident after a request.
  *
- * Stated on EVERY call rather than left to the daemon's default, because the Governor's
- * evict runs in a finally block and a killed process never reaches it. An evening of
- * interrupted renders left 9.5 GB resident with nothing running and the machine at
- * ~1 GB free. With a bounded TTL the weights go on their own and there is no cleanup
- * path left to miss.
- *
- * Two minutes: long enough that consecutive calls inside one stage do not pay to
- * reload several GB, short enough that an abandoned model is gone soon.
+ * Stated on EVERY call: the Governor's evict runs in a finally block, which a killed process
+ * never reaches. An evening of interrupted renders left 9.5 GB resident with nothing running.
+ * Two minutes: consecutive calls inside one stage do not reload several GB, and an abandoned
+ * model is gone soon.
  */
 export const KEEP_ALIVE = "2m";
 
@@ -84,10 +78,8 @@ export const KEEP_ALIVE = "2m";
  * every instruction we write sits at the top of the prompt, the first thing a long
  * prompt lost was the rules it is judged by.
  *
- * 16384 and not 32768 because KV cache is real memory: qwen2.5-7B holds roughly 56 KB
- * per token, so 32k would add ~1.8 GB on top of the 4.8 GB the provider declares, and
- * the Governor believes that number. 16k costs ~0.9 GB and clears every prompt this
- * repo sends today by a wide margin.
+ * Not 32768: at roughly 56 KB of KV cache a token that adds ~1.8 GB to the 4.8 GB the provider
+ * declares to the Governor. 16k costs ~0.9 GB and clears every prompt sent today by a wide margin.
  */
 export const NUM_CTX = 16_384;
 
@@ -150,6 +142,16 @@ export async function evict(model: string): Promise<void> {
 export async function isUp(): Promise<boolean> {
   try {
     return (await fetch(`${host()}/api/version`)).ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Whether a model was pulled: a daemon that is up may still not have it. */
+export async function hasModel(model: string): Promise<boolean> {
+  try {
+    const json = (await (await fetch(`${host()}/api/tags`)).json()) as { models?: Array<{ name: string }> };
+    return (json.models ?? []).some((m) => m.name === model);
   } catch {
     return false;
   }

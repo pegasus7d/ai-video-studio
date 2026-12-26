@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ImageOut } from "@stages/image/schema.ts";
-import { outOfResult } from "@providers/image/mlx-flux2-klein.ts";
+import { outOfResult } from "@shared/image-sidecar.ts";
 
 /**
  * A measurement is a column on its row.
