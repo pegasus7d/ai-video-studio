@@ -17,6 +17,8 @@ export const VideoIn = z.strictObject({
   height: z.number().int().positive(),
   /** A 3D animal to draw over the still, which shows only the place (ADR 0033). Absent: animate the still. */
   subject: SubjectPick.optional(),
+  /** A shot of `models/blender/world.yaml` to repaint in the still's look (ADR 0039); `prompt` is then its motion. */
+  world: z.string().min(1).optional(),
 });
 
 export const VideoOut = z.strictObject({

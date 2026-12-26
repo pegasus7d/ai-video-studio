@@ -22,6 +22,8 @@ export const BeatsOut = z.strictObject({
     fallback: z.literal(true).optional(),
     /** The 3D animal drawn over this shot (ADR 0033); `imagePrompt` is then the place without it. */
     subject: SubjectPick.optional(),
+    /** The kit shot this one is repainted from, and what moves in it (ADR 0039); `imagePrompt` is then its whole picture. */
+    world: z.strictObject({ shot: z.string().min(1), motion: z.string().min(1) }).optional(),
   })).min(1),
 });
 

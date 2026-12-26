@@ -60,7 +60,7 @@ describe("opencv/planar", () => {
 out = {"status": [r["status"] for r in res], "tx": [r["anchorToFrame"][0][2] for r in res]}`);
     expect((out["status"] as string[]).every((s) => s === "measured")).toBe(true);
     expect(Math.abs((out["tx"] as number[]).at(-1)! - -1000)).toBeLessThanOrEqual(2);
-  });
+  }, 30_000); // 4.4 s on a quiet machine: bun's 5 s fails whenever another job runs
 
   // Through the sidecar protocol on a real clip: a 640x360 window sliding 200 px/s over a
   // still noise texture. (Over ffmpeg's testsrc2 — repeated bars, a moving square, a

@@ -63,6 +63,7 @@ import matteSam2Tiny from "@providers/matte/sam2-tiny.ts";
 import motionOllamaQwenAmbient from "@providers/motion/ollama-qwen-ambient.ts";
 import videoBlenderSubjectLoop from "@providers/video/blender-subject-loop.ts";
 import videoMlxWan22Ti2v5b from "@providers/video/mlx-wan2.2-ti2v-5b.ts";
+import videoSdcppWan21Vace13bRepaint from "@providers/video/sdcpp-wan2.1-vace-1.3b-repaint.ts";
 import videoSdcppWan22Ti2v5bQ4 from "@providers/video/sdcpp-wan2.2-ti2v-5b-q4.ts";
 import depthPythonDepthAnythingV2Small from "@providers/depth/python-depth-anything-v2-small.ts";
 import judgeOllamaQwen3Vl from "@providers/judge/ollama-qwen3-vl.ts";
@@ -126,6 +127,7 @@ export const PROVIDERS = [
   motionOllamaQwenAmbient,
   videoBlenderSubjectLoop,
   videoMlxWan22Ti2v5b,
+  videoSdcppWan21Vace13bRepaint,
   videoSdcppWan22Ti2v5bQ4,
   depthPythonDepthAnythingV2Small,
   judgeOllamaQwen3Vl,

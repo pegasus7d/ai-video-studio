@@ -85,6 +85,16 @@ describe("video stage", () => {
     expect((await stage.plan(still, ctx("all", { "shot-0002": { animate: true } }))).map((u) => u.unitId)).toEqual(["video-0000", "video-0002"]);
   });
 
+  test("a repainted shot (ADR 0039) is made at any level, asked in the kit's words, and Wan does not get the opening too", async () => {
+    const world = { shot: "rest", motion: "An eagle turns its head" };
+    const u = [{ stage: "beats", unitId: "beats-0000", out: { beats: beats.map((b) => (b.index === 0 ? { ...b, world } : b)) } }, ...(upstream as unknown as unknown[]).slice(1)] as never;
+    for (const level of ["off", "hero"]) {
+      const units = await stage.plan(u, ctx(level));
+      expect(units.map((x) => [x.unitId, x.input.world, x.input.prompt])).toEqual([["video-0000", "rest", "An eagle turns its head"]]);
+      expect("subject" in units[0]!.input).toBe(false);
+    }
+  });
+
   describe("a shot with a 3D subject (ADR 0033)", () => {
     const subject = { asset: "bird", action: "fly", camera: "side", placement: "center", scale: 0.5, travel: "none" };
     const cast = (over: object = {}) => [

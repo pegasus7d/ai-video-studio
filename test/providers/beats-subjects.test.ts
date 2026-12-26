@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import provider from "@providers/beats/ollama-qwen-beats.ts";
@@ -68,6 +68,24 @@ describe("ollama/qwen-beats with subjects", () => {
     const [picture] = await run({});
     expect(plate!.imagePrompt).not.toContain("wildlife");
     expect(picture!.imagePrompt).toContain("wildlife documentary");
+  });
+  test("repaint: a cast line a kit shot is about gets that shot's whole picture and no low-poly animal; off, or without the scans, nothing changes", async () => {
+    const mine = join(dir, "kit"); mkdirSync(mine, { recursive: true });
+    const scan = { file: "s.glb", licence: "CC0-1.0", source: "https://x.org" };
+    writeFileSync(join(mine, "assets.yaml"), JSON.stringify({ assets: [{ id: "wolf", file: "wolf.glb", licence: "CC0-1.0", source: "https://x.org", tags: ["wolf"],
+      clips: { run: { action: "Run", frames: 24, loopable: true } } }], scans: { s: scan, sky: { ...scan, file: "sky.hdr" } } }));
+    writeFileSync(join(mine, "world.yaml"), JSON.stringify({ subjects: { w: { scan: "s" } }, moods: { m: { sky: "sky" } }, settings: { p: { pieces: [{ scan: "s" }] } },
+      shots: { dash: { act: "perched", subject: "w", setting: "p", mood: "m", seconds: 2, repaint: { asset: "wolf", words: ["ran"], picture: "A wolf in snow", motion: "A wolf runs" } } } }));
+    writeFileSync(join(mine, "wolf.glb"), "x");
+    process.env["AVS_BLENDER_DIR"] = mine;
+    expect((await run({ subjects: true, repaint: 1 }))[0]!.subject?.asset).toBe("wolf");
+    expect(notes.join(" ")).toContain("s.glb");
+    for (const f of ["s.glb", "sky.hdr"]) writeFileSync(join(mine, f), "x");
+    expect((await run({ subjects: true }))[0]).not.toHaveProperty("world");
+    const [a] = await run({ subjects: true, repaint: 1, style: "film look" });
+    expect(a).toMatchObject({ world: { shot: "dash", motion: "A wolf runs" }, imagePrompt: expect.stringMatching(/^A wolf in snow, framed like a wildlife documentary\. film look$/u) });
+    expect(a).not.toHaveProperty("subject");
+    expect(provider.params.safeParse({ repaint: 3 }).success).toBe(false);
   });
   test("without the param nothing is asked and nothing changes", async () => {
     const [a] = await run({});

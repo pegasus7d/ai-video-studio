@@ -23,11 +23,11 @@ export function animatedBeats(indices: ReadonlyArray<number>, level: AnimateLeve
 }
 
 /**
- * The shots with a 3D subject (ADR 0033), whatever the animate level: their picture is an
- * empty place, so without the clip the animal is missing. Never over a supplied photograph.
+ * The shots made in 3D, whatever the animate level: a 3D subject over an empty place (ADR 0033),
+ * or a kit shot to repaint (ADR 0039). Never over a supplied photograph.
  */
-export function subjectBeats(beats: ReadonlyArray<{ index: number; subject?: unknown }>, image: ReadonlyMap<number, { source?: string | undefined }>, shots: Edits["shots"]): number[] {
-  return beats.filter((b) => b.subject !== undefined && image.has(b.index) && image.get(b.index)?.source === undefined && shots[shotId(b.index)]?.cut !== true).map((b) => b.index);
+export function subjectBeats(beats: ReadonlyArray<{ index: number; subject?: unknown; world?: unknown }>, image: ReadonlyMap<number, { source?: string | undefined }>, shots: Edits["shots"]): number[] {
+  return beats.filter((b) => (b.subject !== undefined || b.world !== undefined) && image.has(b.index) && image.get(b.index)?.source === undefined && shots[shotId(b.index)]?.cut !== true).map((b) => b.index);
 }
 
 /**
