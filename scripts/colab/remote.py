@@ -8,7 +8,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, wait
 
-ROOT = "/content"
+ROOT = os.environ.get("AVS_COLAB_ROOT", "/content")  # the test points it at a folder
 BIN = f"{ROOT}/bin/sd-cli"
 HF = "https://huggingface.co"
 # The files of scripts/fetch-vace.sh and scripts/fetch-wan-gguf.sh, at the same revisions.
@@ -39,9 +39,14 @@ def fetch(name):
         return f"{name}: already here"
     os.makedirs(os.path.dirname(path), exist_ok=True)
     t0 = time.time()
-    subprocess.run(["curl", "-sSfL", "--retry", "3", "-o", f"{path}.part", url], check=True)
+    curl = subprocess.run(["curl", "-sSfL", "--retry", "3", "-C", "-", "-o", f"{path}.part", url])  # goes on from the .part
+    if curl.returncode != 0:
+        if curl.returncode == 22 and os.path.exists(f"{path}.part"):  # refused: perhaps nothing is left to fetch from there
+            os.remove(f"{path}.part")
+        raise RuntimeError(f"curl exited {curl.returncode}: {url}")
     with open(f"{path}.part", "rb") as f:
         if hashlib.file_digest(f, "sha256").hexdigest() != sha:
+            os.remove(f"{path}.part")
             raise RuntimeError(f"sha256 mismatch: {url}")
     os.rename(f"{path}.part", path)
     return f"{name}: {os.path.getsize(path) / 1e9:.2f} GB in {time.time() - t0:.0f} s"
@@ -84,6 +89,16 @@ def binary():
     print("REBUILT", flush=True)
 
 
+def key_of(cmd, job):
+    """A shot is its command and the bytes it was given."""
+    h = hashlib.sha256(repr(cmd).encode())
+    for path in sorted(glob.glob(f"{job}/**", recursive=True)):
+        if os.path.isfile(path):
+            with open(path, "rb") as f:
+                h.update(path.encode() + hashlib.sha256(f.read()).digest())
+    return h.hexdigest()[:16]
+
+
 def render():
     job = f"{ROOT}/job"
     shutil.rmtree(job, ignore_errors=True)
@@ -96,15 +111,22 @@ def render():
     # and that flashes dark at each tile (docs/experiments.md, `repaint`): so above what fits, tile in space, in
     # the sizes of sidecars/vace_window.dgl.
     tiling = ["--vae-tiling", "--vae-tile-size", "384x384", "--vae-tile-overlap", "0.25"] if int(w) * int(h) * int(n) > 480 * 832 * 33 else []
+    cmd = [
+        BIN, "-M", "vid_gen", "--diffusion-model", f"{m}/vace.safetensors", "--tae", f"{m}/taew2_1.safetensors",
+        "--t5xxl", f"{m}/umt5.gguf", "-p", prompt, "--lora-model-dir", f"{m}/loras", "-n", NEGATIVE,
+        "-i", f"{job}/reference.png", "--control-video", f"{job}/control", "--vace-strength", "1.0",
+        "--cfg-scale", "1.0", "--sampling-method", "euler", "--steps", "4", "-W", w, "-H", h,
+        "--video-frames", n, "--fps", "16", "--seed", "7", "-o", f"{job}/out.avi", *tiling,
+    ]
+    # The connection can drop while the VM paints on: the same shot asked for again is then only fetched.
+    done = f"{ROOT}/done/{key_of(cmd, job)}.mp4"
+    if os.path.exists(done):
+        shutil.copy(done, f"{job}/out.mp4")
+        print("already painted", flush=True)
+        return
     t0 = time.time()
     with open(f"{job}/sd.log", "w") as log:
-        code = subprocess.run([
-            BIN, "-M", "vid_gen", "--diffusion-model", f"{m}/vace.safetensors", "--tae", f"{m}/taew2_1.safetensors",
-            "--t5xxl", f"{m}/umt5.gguf", "-p", prompt, "--lora-model-dir", f"{m}/loras", "-n", NEGATIVE,
-            "-i", f"{job}/reference.png", "--control-video", f"{job}/control", "--vace-strength", "1.0",
-            "--cfg-scale", "1.0", "--sampling-method", "euler", "--steps", "4", "-W", w, "-H", h,
-            "--video-frames", n, "--fps", "16", "--seed", "7", "-o", f"{job}/out.avi", *tiling,
-        ], stdout=log, stderr=subprocess.STDOUT).returncode
+        code = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT).returncode
     if code != 0:
         sys.exit(f"sd-cli exited {code}:\n" + open(f"{job}/sd.log").read()[-2000:])
     if "retrying with temporal tiling" in open(f"{job}/sd.log").read():
@@ -112,6 +134,9 @@ def render():
     print(f"sd-cli: {time.time() - t0:.0f} s", flush=True)
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", f"{job}/out.avi", "-c:v", "libx264", "-crf", "12",
                     "-pix_fmt", "yuv420p", f"{job}/out.mp4"], check=True)
+    os.makedirs(os.path.dirname(done), exist_ok=True)
+    shutil.copy(f"{job}/out.mp4", f"{done}.part")
+    os.rename(f"{done}.part", done)
 
 
 def need():

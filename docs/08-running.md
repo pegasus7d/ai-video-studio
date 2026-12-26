@@ -213,8 +213,11 @@ starts in 13 to 28 s. If that `sd-cli` does not run on the VM, or there is none,
 tried) and saved as `sdcpp-cuda-t4.tgz.new` beside the old one.
 
 The free tier promises nothing: Google may give no T4, ends an idle session and caps the hours, and everything on
-the VM goes with it; the next run sets it up again. A slow uplink or a lost connection is retried, and a run that still
-fails goes on where it stopped when you run it again. Run one shot at a time, and always `--stop`: an open session
+the VM goes with it; the next run sets it up again. A slow uplink or a lost connection is retried.
+
+If a run still fails, give the same command again and it goes on from where it ended: uploaded parts, weights (a
+half-downloaded one too) and any shot the VM finished are kept while the session lives. A shot cut off in the middle
+is painted again from its start. Run one shot at a time, and always `--stop`: an open session
 uses up the allowance. No paid plan is needed.
 
 A fixture directory may hold `topic.txt`, `script.txt` and `sources.md`. Source notes are
