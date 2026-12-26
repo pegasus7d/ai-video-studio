@@ -200,6 +200,7 @@ shot from files; the film pipeline does not call it.
 uv tool install google-colab-cli      # once
 colab sessions                        # once: opens the browser to sign in. `colab logout` to change account
 scripts/colab/repaint.sh <control-dir> <reference.png> <prompt-file> 480x832 out.mp4
+STEPS=8 scripts/colab/repaint.sh ...  # a trial: also CFG=5, and LORA=0 to leave the Self-Forcing LoRA out
 scripts/colab/repaint.sh --stop       # when the last shot is done
 ```
 

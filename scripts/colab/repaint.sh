@@ -5,7 +5,8 @@
 #   scripts/colab/repaint.sh --stop
 #
 # The session `avs` stays up for the next shot; --stop ends it. FRAMES=17 paints only the first 17
-# control frames (default: all of them; 4n+1). AVS_COLAB_TGZ is the prebuilt CUDA sd-cli. The work
+# control frames (default: all of them; 4n+1). STEPS=4 CFG=1 LORA=1 are the settings
+# (LORA=0 paints without the Self-Forcing LoRA). AVS_COLAB_TGZ is the prebuilt CUDA sd-cli. The work
 # on the VM is remote.py, beside this file. ponytail: one shot at a time, no lock around the session.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -32,6 +33,9 @@ HAVE=$(find "$CONTROL" -maxdepth 1 -name '[0-9]*.png' | wc -l | tr -d ' ')
 N=${FRAMES:-$HAVE}
 [[ $N =~ ^[0-9]+$ ]] && (( N % 4 == 1 )) || die "frames must be 4n+1, not $N"
 (( N <= HAVE )) || die "$CONTROL holds $HAVE frames, not $N"
+
+STEPS=${STEPS:-4} CFG=${CFG:-1} LORA=${LORA:-1}
+[[ "$STEPS $CFG $LORA" =~ ^[1-9][0-9]*\ [0-9.]+\ [01]$ ]] || die "STEPS is a count, CFG a number, LORA 0 or 1: not $STEPS $CFG $LORA"
 
 T0=$SECONDS
 if ! start; then
@@ -68,6 +72,7 @@ find "$CONTROL" -maxdepth 1 -name '[0-9]*.png' | sort | head -n "$N" | while IFS
 cp "$REF" "$TMP/job/reference.png"
 cp "$PROMPT" "$TMP/job/prompt.txt"
 echo "$W $H $N" > "$TMP/job/size"
+echo "$STEPS $CFG $LORA" > "$TMP/job/settings"
 COPYFILE_DISABLE=1 tar czf "$TMP/job.tgz" -C "$TMP/job" .   # no ._ files: sd-cli would read them as frames
 send "$TMP/job.tgz"
 SETUP=$((SECONDS - T0)); T1=$SECONDS

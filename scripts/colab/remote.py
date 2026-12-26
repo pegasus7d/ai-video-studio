@@ -107,7 +107,10 @@ def render():
     os.makedirs(job)
     subprocess.run(["tar", "xzf", f"{ROOT}/job.tgz", "-C", job], check=True)
     w, h, n = open(f"{job}/size").read().split()
-    prompt = open(f"{job}/prompt.txt").read().strip() + " <lora:self_forcing_dmd_1_3B_r32:1>"
+    prompt = open(f"{job}/prompt.txt").read().strip()
+    steps, cfg, lora = open(f"{job}/settings").read().split() if os.path.exists(f"{job}/settings") else ("4", "1", "1")
+    if lora == "1":
+        prompt += " <lora:self_forcing_dmd_1_3B_r32:1>"
     m = f"{ROOT}/m"
     # 33 frames at 480x832 decode whole on a T4; 65 want 18 GB. Out of memory, sd-cli tiles in time by itself,
     # and that flashes dark at each tile (docs/experiments.md, `repaint`): so above what fits, tile in space, in
@@ -117,7 +120,7 @@ def render():
         BIN, "-M", "vid_gen", "--diffusion-model", f"{m}/vace.safetensors", "--tae", f"{m}/taew2_1.safetensors",
         "--t5xxl", f"{m}/umt5.gguf", "-p", prompt, "--lora-model-dir", f"{m}/loras", "-n", NEGATIVE,
         "-i", f"{job}/reference.png", "--control-video", f"{job}/control", "--vace-strength", "1.0",
-        "--cfg-scale", "1.0", "--sampling-method", "euler", "--steps", "4", "-W", w, "-H", h,
+        "--cfg-scale", cfg, "--sampling-method", "euler", "--steps", steps, "-W", w, "-H", h,
         "--video-frames", n, "--fps", "16", "--seed", "7", "-o", f"{job}/out.avi", *tiling,
     ]
     # The connection can drop while the VM paints on: the same shot asked for again is then only fetched.

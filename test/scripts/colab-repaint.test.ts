@@ -112,6 +112,15 @@ describe("repaint on Colab", () => {
     expect(calls().match(/STEP=render/g)).toHaveLength(1);
   });
 
+  test("steps, cfg and the LoRA can be set for a trial, and are the measured ones otherwise", () => {
+    const settings = () => Bun.spawnSync(["tar", "xzOf", at("job.tgz"), "./settings"]).stdout.toString();
+    run(shot());
+    expect(settings()).toBe("4 1 1\n");
+    run(shot(), { STEPS: "20", CFG: "5", LORA: "0" });
+    expect(settings()).toBe("20 5 0\n");
+    expect(run(shot(), { STEPS: "many" }).err).toContain("STEPS");
+  });
+
   test("bad input is refused before a session is started", () => {
     expect(run(shot("480x830")).err).toContain("multiples of 16");
     expect(run(shot("big")).code).not.toBe(0);
