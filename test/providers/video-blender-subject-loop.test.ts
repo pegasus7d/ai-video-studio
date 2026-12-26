@@ -65,7 +65,7 @@ const pixel = async (path: string, x: number, y: number) => {
 
 describe("blender/subject-loop", () => {
   test("is a heavy video provider on its own backend", () => {
-    expect(provider.meta).toMatchObject({ stage: "video", id: "blender/subject-loop", backend: "blender", heavy: true, ramGB: 2 });
+    expect(provider.meta).toMatchObject({ stage: "video", id: "blender/subject-loop", backend: "blender", heavy: true, ramGB: 3 });
   });
 
   test("says what is missing", async () => {

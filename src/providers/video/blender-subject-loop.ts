@@ -52,7 +52,7 @@ async function render(blender: string, asset: SubjectAsset, l: { action: string;
 export default defineProvider<"video", { fps: number; size: number }>({
   meta: {
     id: "blender/subject-loop", stage: "video", backend: "blender",
-    ramGB: 2, heavy: true, costPerUnit: 0, quality: 0.6, version: "1.0.0",
+    ramGB: 3, heavy: true, costPerUnit: 0, quality: 0.6, version: "1.0.0",
   },
   params: z.strictObject({
     fps: z.number().int().min(12).max(60).default(30),

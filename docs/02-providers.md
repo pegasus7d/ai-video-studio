@@ -205,7 +205,7 @@ years".
 | `matte` | `mock/matte` | mock | — | no | 0.1 | 1.0.0 |
 | `matte` | `sam2/tiny` | python | 4.5 GB | **yes** | 0.8 | 1.1.0 |
 | `motion` | `ollama/qwen-ambient` | ollama | 4.8 GB | **yes** | 0.6 | 1.0.0 |
-| `video` | `blender/subject-loop` | blender | 2 GB | **yes** | 0.6 | 1.0.0 |
+| `video` | `blender/subject-loop` | blender | 3 GB | **yes** | 0.6 | 1.0.0 |
 | `video` | `mlx/wan2.2-ti2v-5b` | mlx | 11 GB | **yes** | 0.7 | 1.2.0 |
 | `video` | `sdcpp/wan2.2-ti2v-5b-q4` | sdcpp | 6 GB | **yes** | 0.7 | 2.4.0 |
 | `depth` | `python/depth-anything-v2-small` | python | 2.2 GB | **yes** | 0.5 | 1.1.0 |

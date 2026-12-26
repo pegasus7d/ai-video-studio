@@ -19,3 +19,6 @@ video description.
 **GPL-3.0-or-later** too. It imports nothing from the studio, and the studio runs Blender as a
 separate program through files and a command line (ADR 0033). What it renders is not covered
 by the GPL. Each 3D model's licence and credit line are in `models/blender/assets.yaml`.
+Both packs in use (Quaternius, Animal Pack Vol. 2 and Farm Animals) are CC0; a saved copy of
+each one's OpenGameArt page is the proof, beside the downloads and like them not committed:
+`models/blender/downloads/{animal-pack-vol2,farm-animals}/LICENSE-PROOF-opengameart-CC0.html`.
