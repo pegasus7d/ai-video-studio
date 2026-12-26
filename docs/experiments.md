@@ -1551,3 +1551,23 @@ The second `rest` shared the machine with a full `bun run check` for part of its
 - **The join holds.** In the fixed clip the change across it is 10.0 grey levels, against 8.2 to 9.4 just before and the clip's highest of 10.3: the carried frame keeps pose, light and background.
 - **The face softens** while the head turns towards the camera: the depth of a head at 200 mm is one flat grey, so nothing tells the model where the beak is.
 - **`soar` put the head on the tail.** In depth the bird is a small flat silhouette whose fanned tail looks more like a head than its head does (`soar-head-on-the-tail.png`). Seen small it passes; only a zoom beside Blender's colour frames shows it. Fixed by marking the depth, head white and tail faded, and by naming the direction in the prompt; same still, same seed (`soar-marked/zoom-control-new-old.png`). Both changed at once, so which of them did it is not known. Still soft: the wing in front of the crag as it comes out.
+
+## The repaint on a free Colab T4 (`colab`)
+
+**2026-12-26 · Tesla T4 15 GB, driver 580.82, sd.cpp `bebb0a4` with CUDA · `scripts/colab/repaint.sh`**
+
+`vace-proof`'s `rest` depth and reference, 480x832, 4 steps with the Self-Forcing LoRA. Files: `~/Lab/refs/evidence/colab-2026-12-26/`.
+The 65 frames are the 33 forwards and then back, to find the memory limit. "Render" is the whole step, with the weights loaded again.
+
+| run | setup | render | of which sd-cli | result |
+|---|---|---|---|---|
+| fresh VM, 17 frames | 154 s | 65 s | 60 s | byte-identical to the one-off test before it (62 s; the Mac 332 s) |
+| same session, 33 frames | 17 s | 94 s | 88 s | clean: the head turns and bows with the depth |
+| same session, 65 frames, decoded whole | 28 s | 190 s | 182 s | **fail**: decoding wants 18 GB, so sd-cli tiled in time by itself and exited 0; it flashes dark (20.7 grey levels at frame 24) |
+| same session, 65 frames, decoded in 384 px tiles | 13 s | 190 s | 180 s | **pass**: no flash (7.6 grey levels between frames on average, 9.0 at most), no seam seen in five frames |
+
+- **Above 33 frames at 480x832 the script tiles the decoder in space**, as the Mac does, and a film that sd-cli tiled in time is refused.
+- **Setup is the uplink.** The 8 GB of weights reach the VM in about 80 s; the 83 MB `sd-cli` took 141 s from the Mac, while the line swung between 26 KB/s and 1.1 MB/s.
+- **The prebuilt `sd-cli` ran on every VM it reached**, so the build on the VM was never needed and is untested.
+- **The `colab` CLI (0.8.1) was the weak part.** Before the 154 s run, three fresh ones failed: a socket closed as a step began, 16 MB uploads stalled, and four uploads at once starved each other. Later two calls
+  hung for minutes on an idle VM, one of them where the CLI's own `--timeout` does not reach. So the script sends 4 MB parts two at a time, keeps those that arrived, and takes a minute of silence for a lost connection.
