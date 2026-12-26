@@ -190,9 +190,4 @@ describe("sdcpp/wan2.2-ti2v-5b-q4", () => {
     expect(good?.ok).toBe(true);
   });
 
-  test("a plate whose 3D subject failed is not animated: an empty place is not worth ~7 min (ADR 0033)", async () => {
-    const u = unitOf("video-0009", 1080, 1920);
-    const [r] = await run([{ ...u, input: { ...u.input, subject: { asset: "bird" } } }]);
-    expect(r).toMatchObject({ ok: false, declined: true });
-  });
 });

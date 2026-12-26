@@ -30,12 +30,11 @@ export const PictureVerdict = PictureAnswer.extend({ problems: z.array(Problem) 
 export type PictureAnswer = z.infer<typeof PictureAnswer>;
 export type PictureVerdict = z.infer<typeof PictureVerdict>;
 
-/** `plate`: the empty place behind a 3D subject (ADR 0033). It is meant to lack the film's animal, so no answer about a subject counts (ADR 0037). */
-export function problemsOf(a: PictureAnswer, film: { noPeople: boolean; plate?: boolean | undefined }): Problem[] {
+export function problemsOf(a: PictureAnswer, film: { noPeople: boolean }): Problem[] {
   const wrong: Record<Problem, boolean> = {
-    subject: !a.subject && film.plate !== true, people: a.people && film.noPeople, text: a.text,
+    subject: !a.subject, people: a.people && film.noPeople, text: a.text,
     // Counts only beside a wrong subject. Alone it flagged four good stills of 57 and no bad one (ADR 0036).
-    sameSubject: a.sameSubject === false && !a.subject && film.plate !== true, duplicate: a.duplicate === true,
+    sameSubject: a.sameSubject === false && !a.subject, duplicate: a.duplicate === true,
   };
   return Problem.options.filter((p) => wrong[p]);
 }
@@ -53,12 +52,12 @@ export function sayProblems(v: PictureVerdict): string {
  * The prompt for the last retry: the subject first, then what a good picture HAS. Never
  * what it must not have — a model without a negative prompt draws what it is told of.
  */
-export function reworded(prompt: string, v: Pick<PictureVerdict, "asked" | "problems">, plate = false): string {
+export function reworded(prompt: string, v: Pick<PictureVerdict, "asked" | "problems">): string {
   const has = (...p: Problem[]) => p.some((x) => v.problems.includes(x));
   return [
-    !plate && has("subject", "sameSubject", "people") ? `${v.asked}, clearly visible as the main subject. ` : "",
+    has("subject", "sameSubject", "people") ? `${v.asked}, clearly visible as the main subject. ` : "",
     prompt,
-    has("people") ? (plate ? ", only the empty landscape in frame" : ", only animals and their natural world in frame") : "",
+    has("people") ? ", only animals and their natural world in frame" : "",
     has("text") ? ", plain unmarked surfaces" : "",
     has("duplicate") ? ", seen from a new angle and a new distance" : "",
   ].join("");

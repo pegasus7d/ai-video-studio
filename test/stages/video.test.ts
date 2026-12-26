@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { loadProfile } from "@core/config/load.ts";
 import { motionPrompt } from "@shared/animate.ts";
 import stage from "@stages/video/stage.ts";
 
@@ -85,32 +84,16 @@ describe("video stage", () => {
     expect((await stage.plan(still, ctx("all", { "shot-0002": { animate: true } }))).map((u) => u.unitId)).toEqual(["video-0000", "video-0002"]);
   });
 
-  describe("a shot with a 3D subject (ADR 0033)", () => {
-    const subject = { asset: "bird", action: "fly", camera: "side", placement: "center", scale: 0.5, travel: "none" };
+  describe("a painted shot (ADR 0043)", () => {
+    const shot = { prompt: "p", about: "a", refs: ["/r/park.jpg"] };
     const cast = (over: object = {}) => [
-      { stage: "beats", unitId: "beats-0000", out: { beats: beats.map((b) => (b.index === 2 ? { ...b, subject } : b)) } },
+      { stage: "beats", unitId: "beats-0000", out: { beats: beats.map((b) => (b.index === 2 ? { ...b, shot } : b)) } },
       ...(upstream as unknown as Array<{ stage: string; unitId: string; out: object }>).slice(1).map((a) => (a.unitId === "image-0002" ? { ...a, out: { ...a.out, ...over } } : a)),
     ] as never;
 
-    test("is made whatever the animate level: its picture is an empty place without it", async () => {
-      for (const level of ["off", "hero", "all"]) {
-        const units = await stage.plan(cast(), ctx(level));
-        expect(units.find((u) => u.unitId === "video-0002")?.input.subject).toEqual(subject as never);
-      }
-      expect((await stage.plan(cast(), ctx("off"))).map((u) => u.unitId)).toEqual(["video-0002"]);
-    });
-    test("the other shots' input is what it was: no subject key, so their clips are reused", async () => {
+    test("the other shots' input is what it was, so their clips are reused", async () => {
       const [hero] = await stage.plan(cast(), ctx("hero"));
       expect(hero!.input).toEqual((await stage.plan(upstream, ctx("hero")))[0]!.input);
-      expect("subject" in hero!.input).toBe(false);
-    });
-    test("hybrid-3d's motion budget (ADR 0037): one Wan clip at most, and none when the opening is cast", async () => {
-      const level = (await loadProfile("profiles/hybrid-3d.yaml")).animate;
-      const wan = async (u: never) => (await stage.plan(u, ctx(level))).filter((x) => x.input.subject === undefined).map((x) => x.unitId);
-      expect(await wan(cast())).toEqual(["video-0000"]);
-      const opening = [{ stage: "beats", unitId: "beats-0000", out: { beats: beats.map((b) => (b.index === 0 ? { ...b, subject } : b)) } },
-        ...(upstream as unknown as unknown[]).slice(1)] as never;
-      expect(await wan(opening)).toEqual([]);
     });
     test("a supplied photograph never gets one drawn over it", async () => {
       expect(await stage.plan(cast({ source: "mine.jpg" }), ctx("off"))).toEqual([]);

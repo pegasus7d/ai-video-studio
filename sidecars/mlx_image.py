@@ -1,4 +1,4 @@
-"""FLUX.2-klein or Z-Image Turbo on MLX via mflux (AVS_IMAGE_VARIANT). Jobs: {unitId, prompt, outPath, width, height, seed, steps}.
+"""FLUX.2-klein on MLX via mflux (AVS_IMAGE_VARIANT). Jobs: {unitId, prompt, outPath, width, height, seed, steps}.
 
 The heavy model of the pipeline: one spawn per batch matters most here. Reloading FLUX
 per image would add 6-10s each and brutal thermal churn on a fanless machine (ADR 0002).
@@ -35,13 +35,6 @@ def load() -> Any:
 
     _t0 = _t.monotonic()
     from mflux.models.common.config.model_config import ModelConfig
-
-    if VARIANT == "z_image_turbo":
-        from mflux.models.z_image.variants.z_image import ZImage
-
-        log(f"imports done in {_t.monotonic() - _t0:.1f}s; loading {VARIANT} from {MODEL_PATH}")
-        # Guidance is not passed anywhere: mflux pins it to 0 for the turbo model, as its card does.
-        return ZImage(model_config=ModelConfig.z_image_turbo(), quantize=None, model_path=MODEL_PATH)
 
     from mflux.models.flux2.variants.txt2img.flux2_klein import Flux2Klein
 

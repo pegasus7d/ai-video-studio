@@ -94,8 +94,6 @@ export default defineProvider<"video", z.infer<typeof Params>>({
     const { path: ffmpeg } = await resolveFfmpeg();
     const { model, tae, t5 } = files();
     for (const u of units) {
-      // Its 3D subject could not be drawn (ADR 0033): an empty place is not worth ~7 min of motion.
-      if (u.input.subject !== undefined) { yield { unitId: u.unitId, ok: false, declined: true, error: "its 3D subject was not drawn — still + camera move" }; continue; }
       const [width, height] = modelSize(u.input.width, u.input.height);
       const rawPath = ctx.artifactPath("video", u.unitId, u.inputHash, "raw.avi");
       const outPath = ctx.artifactPath("video", u.unitId, u.inputHash, "mp4");

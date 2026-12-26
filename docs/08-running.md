@@ -152,25 +152,6 @@ slower here. An animated film needs the
 browser renderer, so those profiles
 route `render: [ffmpeg/kenburns, browser/hyperframes]` — a still film still renders in ffmpeg.
 
-### A 3D animal over the picture (ADR 0033)
-
-`--profile hybrid-3d` is `hybrid-fast` with the film's animal in 3D, the same model in every
-shot. `avs doctor --profile hybrid-3d` names what is missing. The log says who was cast
-(`line 3: eagle in 3D, fly`) and what each loop cost or that it was `reused`; `avs trace --llm`
-shows the `cast` calls. `bun run eval cast` scores the casting.
-
-Who moves how (ADR 0037): a cast shot is always Blender's and never Wan's. With `--animate hero`
-(the default) Wan makes at most one clip, the opening shot, and none when the opening is cast.
-Every other shot is a still with a camera move. `--animate all` lifts that budget.
-
-| Variable | Default | |
-|---|---|---|
-| `AVS_BLENDER_BIN` | `Blender.app` in `~/Applications` or `/Applications` | the binary, `.../Contents/MacOS/Blender` |
-| `AVS_BLENDER_ASSETS` | `models/blender` | the folder holding `downloads/`; a worktree points it at the main checkout's |
-| `AVS_BLENDER_DIR` | `models/blender` | the folder holding `assets.yaml` |
-| `AVS_BLENDER_CACHE` | `.cache/blender` | rendered loops |
-| `AVS_H3_CACHE` | `.cache/h3` | shots MiniMax H3 painted, by content |
-
 ### An animated series, painted by MiniMax H3 (ADR 0043)
 
 ```bash
@@ -195,7 +176,7 @@ The first shot sets the VM up: it sends the prebuilt `sd-cli` (`models/colab/sdc
 `AVS_COLAB_TGZ` points; a worktree points it at the main checkout's) while the VM downloads the weights, each checked by
 sha256. The session `avs` then stays up for the next shot, and gives itself back when it has been idle. Uploads, weights
 and finished shots are kept while it lives, so after a failure the same command goes on from there. Always `--stop`: an
-open T4 uses 1.32 compute units an hour.
+open T4 uses 1.32 compute units an hour. What was painted is kept by content in `.cache/h3` (`AVS_H3_CACHE`).
 
 ### On a Modal GPU (off)
 
@@ -347,13 +328,12 @@ ollama/qwen3-vl`, `ollama pull qwen3-vl:8b`, ADR 0036): is the shot's subject th
 person in a film without people, lettering, the same subject as the first accepted still,
 the previous picture again. A still that fails is drawn again with a new seed, then with a
 reworded prompt (`retries: 2`), and the best try is kept; a problem that is left is a
-`warning: kept after` line in the run log. Supplied photographs are never judged. The empty
-place behind a 3D animal is looked at only for people, lettering and a repeat (ADR 0037).
+`warning: kept after` line in the run log. Supplied photographs are never judged.
 `avs timeline` and `avs trace` show every look. To turn it off, set
 `providers.hybrid/photo-or-generate.judgeProvider=`.
 
 The `judge` stage records the same verdict for each clip's first and last frame, which changes
-nothing in the film. It is off in `hybrid`, `hybrid-fast` and `hybrid-3d` (`judge: [none]`,
+nothing in the film. It is off in `hybrid` and `hybrid-fast` (`judge: [none]`,
 ADR 0037: it cost 15 min on one reel); route `judge: [ollama/qwen3-vl, none]` to turn it on.
 
 For `--profile footage`, put clips (`.mp4 .mov .m4v .webm`) in `<dir>/video/`; they play
@@ -580,7 +560,7 @@ across a single generation. Use the `peakMemoryGB` the sidecar reports instead.
 |---|---|
 | Money | zero — everything is local |
 | Disk | ~7 GB of weights for the `base` profile |
-| Time | stills dominate: ~75-100 s a 720x1280 image with FLUX (`hybrid-fast`, `hybrid-3d`), ~180 s at the full 1080p of `hybrid` (ADR 0037); plus the judge's ~25 s a still and any redraw (ADR 0036) |
+| Time | stills dominate: ~75-100 s a 720x1280 image with FLUX (`hybrid-fast`), ~180 s at the full 1080p of `hybrid` (ADR 0037); plus the judge's ~25 s a still and any redraw (ADR 0036) |
 
 `demo:fast` and `demo:mock` exist because iterating on script and pacing should not cost
 image time — and `00-overview` ranks script, voice and pacing *above* images anyway.

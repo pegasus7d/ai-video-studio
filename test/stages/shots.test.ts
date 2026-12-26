@@ -19,6 +19,8 @@ const ctx = (shots: object = {}) => ({ seed: 0, report: () => {}, artifactsDir: 
 
 test("image: the still under a painted shot is its place, not a picture to draw", async () => {
   expect((await image.plan([at] as never, ctx()))[0]!.input.still).toBe("/art/refs/park.jpg");
+  const plain = { stage: "beats", unitId: "beats-0000", out: { beats: [{ index: 0, text: "a", imagePrompt: "a cliff" }] } };
+  expect((await image.plan([plain] as never, ctx()))[0]!.input).toEqual({ prompt: "a cliff", width: 1080, height: 1920 }); // no new key: old stills are reused
 });
 
 describe("video: a painted shot is made at any animate level", () => {

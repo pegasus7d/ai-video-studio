@@ -62,7 +62,6 @@ import matteMediapipeSelfie from "@providers/matte/mediapipe-selfie.ts";
 import matteMockMatte from "@providers/matte/mock-matte.ts";
 import matteSam2Tiny from "@providers/matte/sam2-tiny.ts";
 import motionOllamaQwenAmbient from "@providers/motion/ollama-qwen-ambient.ts";
-import videoBlenderSubjectLoop from "@providers/video/blender-subject-loop.ts";
 import videoComfyWorkflow from "@providers/video/comfy-workflow.ts";
 import videoSdcppMinimaxH3 from "@providers/video/sdcpp-minimax-h3.ts";
 import videoSdcppWan22Ti2v5bQ4 from "@providers/video/sdcpp-wan2.2-ti2v-5b-q4.ts";
@@ -127,7 +126,6 @@ export const PROVIDERS = [
   matteMockMatte,
   matteSam2Tiny,
   motionOllamaQwenAmbient,
-  videoBlenderSubjectLoop,
   videoComfyWorkflow,
   videoSdcppMinimaxH3,
   videoSdcppWan22Ti2v5bQ4,

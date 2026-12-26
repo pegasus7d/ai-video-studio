@@ -1,7 +1,5 @@
-# The 3D subjects Blender may draw (ADR 0033). qwen picks an id and a clip from here and
-# nothing else. The files are downloads, not committed: put them under this folder, or point
-# AVS_BLENDER_ASSETS at the folder that holds downloads/. `avs doctor --profile hybrid-3d`
-# names each one missing.
+# Whose the 3D models in downloads/ are, and their licences. Nothing reads this since Blender was removed (ADR 0043);
+# it stays for as long as the files do.
 #
 #   yaw       degrees that turn the animal to face the right of the frame
 #   frames    the clip's length in the file, at 24 fps

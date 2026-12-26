@@ -152,16 +152,6 @@ Embedding is the primary tier in the retrieval literature (Clips2Story, VideoRAG
 lexical is the documented fallback. Measured on a real fixture: character beats score
 0.72–0.78 and route to photographs, a scene beat scores 0.52 and is generated.
 
-## A subject drawn over the picture
-
-`blender/subject-loop` (ADR 0033) is the `video` provider for a shot that carries a `subject`,
-which `ollama/qwen-beats` picks when its `subjects` param is on. It declines every other shot,
-so the chain goes on to Wan or to the still. It needs Blender 5.2
-(`AVS_BLENDER_BIN`, else `Blender.app` in either Applications folder) and every file in
-`models/blender/assets.yaml`; `isAvailable()` lists all that is missing. Without them the
-beats step casts nothing and the film is a `hybrid-fast` one. Rendered loops are kept in
-`.cache/blender/` by content; deleting that folder only costs the renders.
-
 ## A shot painted whole
 
 `sdcpp/minimax-h3` (ADR 0043) is the `video` provider for a shot that carries `refs`: the prompt and pictures that
@@ -229,7 +219,6 @@ years".
 | `matte` | `mock/matte` | mock | — | no | 0.1 | 1.0.0 |
 | `matte` | `sam2/tiny` | python | 4.5 GB | **yes** | 0.8 | 1.1.0 |
 | `motion` | `ollama/qwen-ambient` | ollama | 4.8 GB | **yes** | 0.6 | 1.1.0 |
-| `video` | `blender/subject-loop` | blender | 3 GB | **yes** | 0.6 | 1.0.0 |
 | `video` | `comfy/workflow` | comfy | 20 GB | **yes** | 0.6 | 1.0.0 |
 | `video` | `sdcpp/minimax-h3` | sdcpp | 11 GB | **yes** | 0.95 | 1.0.0 |
 | `video` | `sdcpp/wan2.2-ti2v-5b-q4` | sdcpp | 6 GB | **yes** | 0.7 | 2.5.0 |
@@ -242,7 +231,7 @@ years".
 | `shots` | `ffmpeg/scene` | ffmpeg | — | no | 0.5 | 1.0.0 |
 | `shots` | `pyscenedetect/content` | python | 0.3 GB | no | 0.7 | 1.0.0 |
 
-41 providers across 19 stages.
+40 providers across 19 stages.
 
 RAM is measured, not estimated — see `07-conventions.md`. `heavy` means at
 most one resident at a time, which the Governor enforces.

@@ -1,6 +1,6 @@
 import { outOf } from "@core/manifest.ts";
 import { defineStage, unit } from "@core/stage.ts";
-import { animateCount, motionPrompt, picturesToAnimate, subjectBeats } from "@shared/animate.ts";
+import { animateCount, motionPrompt, picturesToAnimate, paintedBeats } from "@shared/animate.ts";
 import { BeatsOut } from "@stages/beats/schema.ts";
 import { ImageOut } from "@stages/image/schema.ts";
 import { MotionOut } from "@stages/motion/schema.ts";
@@ -37,8 +37,8 @@ export default defineStage<"video">({
     const ready = beats.filter((b) => image.has(b.index) && tts.has(b.index));
     // A picture the ambient check found nothing moving in keeps its still, unless a shot marks it (ADR 0030 addendum).
     const still = byIndex("motion", (a) => outOf(a, MotionOut).moves === false);
-    // A shot with a 3D subject always gets its clip (ADR 0033), and is not one of the model's to animate or to count.
-    const drawn = new Set(subjectBeats(ready, image, ctx.request.edits.shots));
+    // A painted shot always gets its clip (ADR 0043), and is not one of the stills to animate or to count.
+    const drawn = new Set(paintedBeats(ready, image, ctx.request.edits.shots));
     const all = picturesToAnimate(ready.map((b) => ({ index: b.index, key: image.get(b.index)!.source ?? image.get(b.index)!.imagePath })),
       ctx.request.animate, ctx.request.edits.shots).filter((g) => !drawn.has(g.owner));
     // A fallback beat (no description of its own, quality plan 2) has nothing to animate either.
@@ -58,7 +58,6 @@ export default defineStage<"video">({
       // The longest shot the clip plays in: past ~3 s the provider slows the loop.
       durationMs: b.shot === undefined ? longest.get(b.index)! : Math.round(painted(b)),
       width, height,
-      ...(b.subject !== undefined && drawn.has(b.index) ? { subject: b.subject } : {}),
       ...(b.shot === undefined ? {} : { refs: b.shot.refs, about: b.shot.about }),
     }, ctx.seed + b.index));
   },

@@ -3,8 +3,6 @@ import { PictureVerdict } from "@shared/picture-check.ts";
 
 export const ImageIn = z.strictObject({
   prompt: z.string().min(1), width: z.number().int().positive(), height: z.number().int().positive(),
-  /** The empty place behind a 3D subject (ADR 0033): the judge must not look for the animal in it. Absent otherwise. */
-  plate: z.literal(true).optional(),
   /** The picture to use as it is, for a painted shot: its place (ADR 0043). */
   still: z.string().min(1).optional(),
 });

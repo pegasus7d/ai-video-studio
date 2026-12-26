@@ -11,7 +11,6 @@ import { CORPUS_FILES as CLIP_FILES } from "../evals/clip-edit/cases.ts";
 import { CORPUS_FILES as ORCHESTRATE_FILES } from "../evals/orchestrate/cases.ts";
 import { runJudge } from "@scripts/eval-judge.ts";
 import { runOrchestrate } from "@scripts/eval-orchestrate.ts";
-import { runCast } from "@scripts/eval-cast.ts";
 import { runStream } from "@scripts/eval-stream.ts";
 
 export interface RunOptions {
@@ -112,13 +111,6 @@ export const CORPORA: ReadonlyArray<Corpus> = [
     ],
     note: "six edit turns watched over the SSE route, then replayed from rows (plan 07 S10)",
     run: async ({ caller, model, log }) => runStream({ caller, log, ...(model === undefined ? {} : { model }) }),
-  },
-  {
-    id: "cast", agent: "caster", capability: "casting 3D animals and the empty place behind them", kind: "sampled",
-    files: ["evals/cast/cases.json"],
-    remaining: ["25 shots over five films, pictures frozen", "judges who is cast and the words of the place, not taste in camera or travel", "says nothing about what FLUX then draws"],
-    note: "25 shots, one film in Hindi: the right animal or none, and a picture prompt that names nobody (ADR 0033)",
-    run: ({ caller, model, log }) => runCast({ caller, log, ...(model === undefined ? {} : { model }) }),
   },
   {
     id: "judge", agent: "picture-judge", capability: "is this still wrong, and how", kind: "exact",
