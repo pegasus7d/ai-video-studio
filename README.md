@@ -122,7 +122,7 @@ script → beats → tts → stt → image → (lipsync) → compose → render
   `fast-animated`, `vertical`, `supplied`, `character`, `presenter`); an animated film renders
   in the browser. Measured runs: [`docs/experiments.md`](docs/experiments.md).
   In `hybrid-3d`, a shot of a film can instead be **built in 3D and repainted to look real**
-  (off by default, `repaint: 1`; one so far, an eagle at its nest): Blender gives the depth, a local Wan2.1 VACE paints
+  (off by default, `repaint: 1`; two so far, an eagle at its nest and one in flight): Blender gives the depth, a local Wan2.1 VACE paints
   over it in the look of the shot's still ([ADR 0039](docs/adr/0039-local-repaint-of-a-3d-shot.md)).
 
 The prompts assume no genre: an explainer, a how-to, a demo or a story is narrated as

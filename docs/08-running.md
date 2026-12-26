@@ -178,7 +178,7 @@ Every other shot is a still with a camera move. `--animate all` lifts that budge
 
 Off by default. In `profiles/hybrid-3d.yaml` set `ollama/qwen-beats: { repaint: 1 }` (at most 2), or on a finished
 film `avs redo beats --from-run <id> --set providers.ollama/qwen-beats.repaint=1`. A cast shot whose narration names what
-a kit shot is about (`words` in `models/blender/world.yaml`: today one: an eagle at its nest, about 10 minutes) is then built
+a kit shot is about (`words` in `models/blender/world.yaml`: today an eagle at its nest, about 10 minutes, or in flight, about 5) is then built
 whole in Blender and painted over by Wan2.1 VACE. The log says `line 3: the kit's "rest", repainted`, then each
 window's seconds, and **the credit line to put in the video's description** when a CC-BY scan is in the shot.
 

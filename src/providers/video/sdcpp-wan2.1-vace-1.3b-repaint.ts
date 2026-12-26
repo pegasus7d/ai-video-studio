@@ -40,7 +40,7 @@ const scriptsHash = () => hashJson(SCRIPTS.map((s) => (existsSync(s) ? hashBytes
 export default defineProvider<"video", { maxFrames: number; steps: number }>({
   meta: {
     id: "sdcpp/wan2.1-vace-1.3b-repaint", stage: "video", backend: "sdcpp",
-    ramGB: 10, heavy: true, costPerUnit: 0, quality: 0.8, version: "1.0.0",
+    ramGB: 10, heavy: true, costPerUnit: 0, quality: 0.8, version: "1.1.0",
   },
   params: z.strictObject({
     /** The most of an act that is painted, at 16 fps: 65 is two windows. */

@@ -79,10 +79,30 @@ class Bird:
         self.neck, self.head, self.tail = r["neck"], r["head"], r["tail"]
         at = {b.name: (fit @ world @ b.bone.head_local, fit @ world @ b.bone.tail_local) for b in self.bones}
         self.span = {side: (at[bones[-1]][1] - at[bones[0]][0]).normalized() for side, bones in ((1, self.left), (-1, self.right))}
+        self.mark()
         sub = self.mesh.modifiers.new("smooth", "SUBSURF")
         sub.levels = sub.render_levels = 1
         for p in self.mesh.data.polygons:
             p.use_smooth = True
+
+    def mark(self):
+        """Which end is the head, for the depth picture: there a fanned tail over drawn-up legs is a better head than the
+        head is, and a repaint flew the bird backwards. The head goes white, the tail and legs fade into the sky."""
+        groups = {g.name: g.index for g in self.mesh.vertex_groups}
+        verts = self.mesh.data.vertices
+        def of(v, *bones):
+            return sum(g.weight for g in v.groups if g.group in {groups[b] for b in bones if b in groups})
+        def middle(bone):
+            mine = [v.co for v in verts if of(v, bone) > 0.5]
+            return sum(mine, Vector()) / len(mine)
+        back = middle(self.tail) - middle(self.head)
+        along = [v.co.dot(back) for v in verts if of(v, self.tail) > 0.5]
+        lo, hi = min(along), max(along)
+        legs = [b for leg in self.legs for b in leg]
+        mark = self.mesh.data.attributes.new("mark", "FLOAT", "POINT").data
+        for v in verts:
+            tail = of(v, self.tail) * ease((v.co.dot(back) - lo) / (hi - lo), 0.3, 0.8)
+            mark[v.index].value = 0.8 * of(v, self.head, self.neck) - 0.8 * min(1, tail + of(v, *legs))
 
     def flap(self, seconds, speed=1.0, amount=1.0):
         """The flight clip at that time, as pose turns."""
@@ -507,15 +527,19 @@ ACTS = {"perched": perched, "fall": falling, "soar": soaring}
 
 def depth(scene, near):
     """From here on every frame is its depth, near / z: white at `near` metres, black at the sky. What a repaint follows.
+    A rigged bird's `mark` (head up, tail down) is on top; anything without one reads 0.
     ponytail: a leaf is its whole card, since one material stands in for all."""
     mat = bpy.data.materials.new("depth")
     mat.use_nodes = True
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
     nodes.clear()
-    seen, share, glow, out = (nodes.new(f"ShaderNode{k}") for k in ("CameraData", "Math", "Emission", "OutputMaterial"))
+    seen, share, mark, lift, glow, out = (nodes.new(f"ShaderNode{k}") for k in ("CameraData", "Math", "Attribute", "Math", "Emission", "OutputMaterial"))
     share.operation, share.use_clamp, share.inputs[0].default_value = "DIVIDE", True, near
     links.new(seen.outputs["View Z Depth"], share.inputs[1])
-    links.new(share.outputs[0], glow.inputs["Color"])
+    mark.attribute_name, lift.operation, lift.use_clamp = "mark", "MULTIPLY_ADD", True   # share * mark + share
+    for to, source in enumerate((share.outputs[0], mark.outputs["Fac"], share.outputs[0])):
+        links.new(source, lift.inputs[to])
+    links.new(lift.outputs[0], glow.inputs["Color"])
     links.new(glow.outputs[0], out.inputs["Surface"])
     scene.view_layers[0].material_override, scene.world = mat, None
     scene.view_settings.view_transform, scene.view_settings.look, scene.view_settings.exposure = "Raw", "None", 0

@@ -30,7 +30,7 @@ providers:
     threshold: 0.62
   ollama/qwen-beats:
     subjects: true   # cast the 3D animals in models/blender/assets.yaml
-    repaint: 0   # ADR 0039: at most this many (0-2) cast shots a film become a photo-real kit shot (models/blender/world.yaml has one, ~10 min); 0 is off
+    repaint: 0   # ADR 0039: at most this many (0-2) cast shots a film become a photo-real kit shot (models/blender/world.yaml has two, 5-10 min each); 0 is off
     # The default look (Direction): the era from the brief leads it. A fixed look here
     # (it was the Spider-Man rain-slick NYC) drew every topic as New York at night.
     style: cinematic still, muted colour grade, shallow depth of field, natural light

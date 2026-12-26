@@ -1437,10 +1437,11 @@ The kit's `rest` shot whole, through `sdcpp/wan2.1-vace-1.3b-repaint`: FLUX stil
 | rest, decoder tiled in time | 86 s | 291 s | 554 s, 571 s with Blender's depth | 9.28 | looks like a photograph in the still's look, pose and head turn follow Blender; **contrast flashes darker at frames 12 and 24 of each window** |
 | rest, decoder tiled in space | kept | 374 s | 756 s, 804 s with Blender's depth | 9.31 | **pass**: no flash (change between frames 7.6 grey levels on average, 10.3 at most, against 20) |
 | soar | 87 s | 274 s, 323 s with Blender's depth | - | 9.16 | **fail**: a convincing sunrise, crag and wingbeat, and the bird flies backwards |
+| soar, head and tail marked, direction in the prompt | kept | 373 s, 451 s with Blender's depth | - | 9.18 | **pass**: head in front, tail fanned behind, in all six frames zoomed into; no flash (5.4 grey levels on average, 7.9 at most) |
 
 The second `rest` shared the machine with a full `bun run check` for part of its time; 274-291 s a window is the quieter figure.
 
 - **The flash was the decoder's tiling, not the model.** The mean change between frames jumps from about 8 grey levels to 20 at exactly the frames where a new time tile starts; the untiled 17-frame clip of `vace-proof` has none. It is now tiled in space.
 - **The join holds.** In the fixed clip the change across it is 10.0 grey levels, against 8.2 to 9.4 just before and the clip's highest of 10.3: the carried frame keeps pose, light and background.
 - **The face softens** while the head turns towards the camera: the depth of a head at 200 mm is one flat grey, so nothing tells the model where the beak is.
-- **`soar` put the head on the tail.** In depth the bird is a small flat silhouette whose fanned tail looks more like a head than its head does (`soar-head-on-the-tail.png`). Seen small it passes; only a zoom beside Blender's colour frames shows it. Its `repaint:` block is out of `world.yaml` (it is in commit edc142b). To try next, not run: say which way it flies in the prompt, or a bigger bird.
+- **`soar` put the head on the tail.** In depth the bird is a small flat silhouette whose fanned tail looks more like a head than its head does (`soar-head-on-the-tail.png`). Seen small it passes; only a zoom beside Blender's colour frames shows it. Fixed by marking the depth, head white and tail faded, and by naming the direction in the prompt; same still, same seed (`soar-marked/zoom-control-new-old.png`). Both changed at once, so which of them did it is not known. Still soft: the wing in front of the crag as it comes out.

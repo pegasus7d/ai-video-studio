@@ -74,4 +74,7 @@ shots:   # camera: eye and target at the start, then at the end; eye: where it s
     { act: fall, subject: flying, setting: cliff-edge, mood: golden, seconds: 1.4, lens: 32, fstop: 2, path: [-0.3, 0.3, -0.45, 0.5], drop: 4.6, near: 4.5, eye: [0.5, -6, 0.9] }
   soar:
     { act: soar, subject: flying, setting: crag, mood: golden, seconds: 2.16, lens: 35, fstop: 2, path: [[-2.2, 4, -1.4], [0.4, 3.4, -0.3], [0.1, 0.2, 1.5]],
-      heading: [15, -40], near: 4.5, eye: [[0, -6, -0.3], [0.1, -6.6, 0.5]] }   # no `repaint`: painted, it flew backwards, its head on its tail (experiments, `repaint`)
+      heading: [15, -40], near: 4.5, eye: [[0, -6, -0.3], [0.1, -6.6, 0.5]],
+      repaint: { asset: eagle, words: [soar, soars, soaring, glide, glides, gliding, flies, flying, rises],
+        picture: "Wildlife photograph, telephoto lens, a golden eagle gliding with both wings spread wide in a large golden sunrise sky, seen from slightly below and the side, banking to the right, dark brown feathers with fine detail, golden nape, hooked beak. A dark weathered rock crag rises at the lower left edge. Far below, rows of hazy mountain peaks. Warm low sun, natural light, sharp focus on the eagle, vertical composition",
+        motion: "Realistic wildlife documentary footage, telephoto lens. A golden eagle with dark brown feathers flies up from behind a rock crag, from left to right, its pale head and hooked beak leading on the right, its dark tail trailing behind on the left. It beats its wings, then glides with its wings held wide. Large golden sunrise sky and rows of hazy mountain peaks far below. Natural light, real feathers, the camera rises with the bird" } }
