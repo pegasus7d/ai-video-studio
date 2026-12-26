@@ -1571,3 +1571,32 @@ The 65 frames are the 33 forwards and then back, to find the memory limit. "Rend
 - **The prebuilt `sd-cli` ran on every VM it reached**, so the build on the VM was never needed and is untested.
 - **The `colab` CLI (0.8.1) was the weak part.** Before the 154 s run, three fresh ones failed: a socket closed as a step began, 16 MB uploads stalled, and four uploads at once starved each other. Later two calls
   hung for minutes on an idle VM, one of them where the CLI's own `--timeout` does not reach. So the script sends 4 MB parts two at a time, keeps those that arrived, and takes a minute of silence for a lost connection.
+
+## Sculta instead of Blender for a whole shot (`sculta`)
+
+**2026-12-27 · Sculta 0.5.1 (GPL-3.0-or-later, commit `6b63c235f32a2a57ebeb0b914f04cd6b4e669208`) · one fanless M4 · `scripts/experiments/sculta/` · not adopted: Blender stays**
+
+The jumper's `setup` shot, 48 frames at 24 a second, 480x832, made in Sculta alone: set, foam, both children, acting, camera and render.
+Files: `~/Lab/refs/evidence/sculta-2026-12-27/` (`blender-left-sculta-right.mp4` and the still of frame 24).
+
+| | Blender 5.2, EEVEE | Sculta |
+|---|---|---|
+| 48 colour frames, program start included | 29.5 s | 11.3 s, drawn at 960x1664 and scaled down; three processes at once |
+| largest resident size | 859 MB | 221 MB (the largest single process) |
+| Claude output tokens in the calls that wrote the scene | 78,300, for all six shots | 12,100, for this one and its runner |
+| rigged character | plays on its 65 bones | **bones and weights dropped without a warning**: a T-posed statue |
+| the 43-clip animation library | plays | **dropped without a warning** |
+| depth and mask for VACE | yes | **none**: only shaded, section, wire and scale pictures |
+| lights and cast shadows | any | **one fixed studio rig, no cast shadows with a free camera** |
+
+- **It cannot replace Blender here.** The repaint is steered by a depth picture, and Sculta has none. That alone decides it.
+- **Animation is a script run again for each frame**, with `t` put in front. There are no keyframes, bones or skinning, so every joint is worked out by hand and
+  the children are jointed puppets of tubes and balls. Their timing follows the Blender scene; their bodies and weight do not match it.
+- **The picture is a CAD preview**: the coral and mint wash out where they face up, nothing throws a shadow, so the children do not sit on the platform, and thin
+  dark lines run along the seams. `smooth(180)` did not remove them. `--aa` is refused together with `--camera`.
+- **What was good**: the set came out right the first time, the camera matches Blender's by eye, and one test frame took 0.2-0.3 s.
+- **Safety.** The build script only compiles the C files in the repo, and only with the `jpeg` feature, which is off. All dependencies come from crates.io. A search of
+  the CLI's code found no network use; it can start a local Blender, for `.blend` and `.fbx` files, and `node` and `npm` to ask their versions (`doctor`). Neither its installers nor its agent set-up were run.
+- **The token counts are not like for like.** Blender's bought the other five shots, clothed rigged bodies, flying foam, depth and masks; Sculta's a rougher version of one shot,
+  written with Blender's numbers for the set, camera and timing to copy from.
+- **Not tried:** a Sculta set exported to GLB and loaded into the Blender scene, the first idea before the question became the whole shot.
