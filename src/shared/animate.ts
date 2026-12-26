@@ -23,6 +23,14 @@ export function animatedBeats(indices: ReadonlyArray<number>, level: AnimateLeve
 }
 
 /**
+ * The shots with a 3D subject (ADR 0033), whatever the animate level: their picture is an
+ * empty place, so without the clip the animal is missing. Never over a supplied photograph.
+ */
+export function subjectBeats(beats: ReadonlyArray<{ index: number; subject?: unknown }>, image: ReadonlyMap<number, { source?: string | undefined }>, shots: Edits["shots"]): number[] {
+  return beats.filter((b) => b.subject !== undefined && image.has(b.index) && image.get(b.index)?.source === undefined && shots[shotId(b.index)]?.cut !== true).map((b) => b.index);
+}
+
+/**
  * One clip per picture (i2v #8): per animated beat, the beat whose clip it plays — the first
  * animated beat showing the same picture (`key`: its source, else its path). A chosen beat
  * brings the beats right after it that hold its picture, which compose merges into one shot.

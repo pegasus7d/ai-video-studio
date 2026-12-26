@@ -1250,3 +1250,35 @@ lines and 9 English image prompts in one qwen call (48 s), Kokoro `hf_alpha` wit
 | date | corpus | model | change | before | after | verdict | remaining |
 |---|---|---|---|---|---|---|---|
 | 2026-12-13 | run_mxloujc0, 31.1 s, 835 s wall (FLUX 755 s) | whisper-large-v3-turbo, `language=hi`, on the final mp4's audio | narration verbatim, langCode, script words on captions, Noto Devanagari | (qwen Hindi: invented words; voice read Devanagari by English rules) | 8 of 9 lines word for word bar spelling variants (पहार/पहाड़, जिंदगी/ज़िंदगी, मांगना/माँगना); the full-file pass stopped at "कहो मु झाल", but the last 8 s alone transcribe as the whole last line — whisper's long-form tail, not the voice | pass | -14.5 LUFS integrated, -1.4 dBFS true peak; 2 of 9 images drew a person ("face partially hidden" meant the ant's); Hindi word gaps a little wide (advances summed, no shaping) |
+
+## The film's animal in 3D (`subject3d`, ADR 0033)
+
+run_my3nxdil, `hybrid-3d`, `short` (1080x1920), the narration of run_mxm1tbi5 (12 lines of Hindi,
+33.9 s) with the topic "a young eagle chick on a high cliff nest learning to fly". Blender 5.2.6,
+EEVEE, 864x864, transparent, 36 frames at 30 fps; one fanless M4.
+
+| loop | camera, light | s/frame | peak GB | used by |
+|---|---|---|---|---|
+| eagle fly | low, dusk-neutral | 0.27 | 1.6 | 8 shots |
+| eagle fly | side, day-neutral | 0.24 | 2.3 | 1 shot |
+| eagle fly | low, day-neutral | 0.24 | 1.7 | 2 shots |
+| eagle fly | low, day-cool | 0.24 | 1.6 | 1 shot |
+
+Peaks are the Blender process's own (`time -l`). A shot costs 10-11 s when its loop is new and
+1-2 s when it is reused (the ffmpeg composite); the whole `video` stage took 53 s of a 1354 s
+run (images 918 s, beats 250 s, render 50 s). The beats stage took 51 s in run_mxm1tbi5: casting is
+1 call of 82 s and 9 repairs of ~8 s, every one because the setting named the eagle.
+
+Looked at, on 20 frames: one eagle, the same in all 12 shots, against a chick, an eagle, a dove and
+a man with wings before. Not good yet: it is an adult where the script says chick; it flaps in
+front of the nest instead of sitting in it; 11 of 12 shots use the low camera.
+
+Casting (`bun run eval cast`, 25 shots over five films, picture prompts frozen, 3 runs each).
+"Before" is the film's own picture prompts: 8 to 11 of the cast shots' prompts named the animal
+or a person, which FLUX would then draw behind the model.
+
+| date | corpus | model | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| 2026-12-26 | cast | qwen2.5:7b-instruct | caster pack, setting-only rule | - | 22/23/23 | first baseline | shots 2 and 8 of the eagle film left uncast |
+| 2026-12-26 | cast | qwen2.5:7b-instruct | a shot whose own picture shows the animal is cast; a repeated place asked again | 22/23/23 | 24/25/25 | better | asked again, qwen returned the same place |
+| 2026-12-26 | cast | qwen2.5:7b-instruct | a repeated place gets another light and framing in code | 24/25/25 | 25/25/25 | better | judges who is cast and the words of the place, not camera or travel; says nothing about what FLUX draws. A time of day inside the repeated place ("at sunrise, at dusk") was dropped after this run, by unit test only |

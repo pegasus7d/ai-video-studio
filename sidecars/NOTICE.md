@@ -12,3 +12,10 @@ from Hugging Face into the local cache.
 A video made with these voices carries no licence obligation of its own; the CC-BY-4.0
 credit above is for the codec, and a channel that wants to be thorough can repeat it in a
 video description.
+
+# The Blender script
+
+`blender_scene.py` calls `bpy` and runs inside Blender (GPL-3.0-or-later), so that one file is
+**GPL-3.0-or-later** too. It imports nothing from the studio, and the studio runs Blender as a
+separate program through files and a command line (ADR 0033). What it renders is not covered
+by the GPL. Each 3D model's licence and credit line are in `models/blender/assets.yaml`.

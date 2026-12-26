@@ -1,0 +1,19 @@
+{
+  "packHash": "53cc911bd2aaa212ecf03d91d0ff03479387f2bd7a2f452119dd43da1fc69b96",
+  "score": "25/25 (100%)",
+  "ran": "2026-12-26",
+  "note": "25 shots, one film in Hindi: the right animal or none, and a picture prompt that names nobody (ADR 0033)",
+  "passed": 25,
+  "total": 25,
+  "runs": 3,
+  "min": 25,
+  "median": 25,
+  "max": 25,
+  "model": "qwen2.5:7b-instruct",
+  "wallMs": 627319,
+  "remaining": [
+    "25 shots over five films, pictures frozen",
+    "judges who is cast and the words of the place, not taste in camera or travel",
+    "says nothing about what FLUX then draws"
+  ]
+}

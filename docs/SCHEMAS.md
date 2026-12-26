@@ -319,6 +319,11 @@ here so the next person finds the owner instead of writing a second one.
 | `Profile` | zod + type | `src/core/config/profile.schema.ts` | — | reserved |
 | `AnimateLevel` | zod + type | `src/core/config/profile.schema.ts` | `off` \| `hero` \| `all`: how much of a film is image-to-video (ADR 0027) | defined |
 | `PictureToAnimate` | interface | `src/shared/animate.ts` | a picture the animate level would animate: its clip's owner beat, number, beats, and whether a mark forces it (ADR 0030) | defined |
+| `SubjectAsset`, `SubjectPick` | zod + type | `src/shared/subject-library.ts` | one 3D animal in `models/blender/assets.yaml`; what one shot asks of it, enums and a clamped scale (ADR 0033) | defined |
+| `SubjectsReady` | type | `src/shared/subject-library.ts` | Blender's path and the assets, or every missing piece (ADR 0033) | defined |
+| `SubjectLoop` | interface | `src/shared/subject-composite.ts` | what decides a rendered loop's pixels; the job and the cache key both extend it (ADR 0033) | defined |
+| `CastItem`, `CastShot` | interface | `src/shared/cast-subjects.ts` | a row of the caster's reply; the place and `SubjectPick` a shot ends up with (ADR 0033) | defined |
+| `PromptItem` | type | `src/shared/image-prompt-reply.ts` | one line's picture description in the shot designer's reply | defined |
 | `Format` | zod + type | `src/core/config/format.schema.ts` | — | reserved |
 
 Routing shape is `route:` (stage → ordered provider chain) plus `providers:` (per-id params
@@ -379,7 +384,7 @@ IO but no provider.
 | `music` | `src/stages/music/schema.ts` | defined |
 | `lipsync` (`LipsyncIn`, `LipsyncOut`) | `src/stages/lipsync/schema.ts` — one beat's mouth track and the rig it is for (plan 07 S11) | defined |
 | `render` | `src/stages/render/schema.ts` | reserved |
-| `video` (`VideoIn`, `VideoOut`) | `src/stages/video/schema.ts` — one animated picture's still, locked-camera prompt and longest shot in; a silent seamless loop, ms/frame and peak GB out (ADR 0027, 0030) | defined |
+| `video` (`VideoIn`, `VideoOut`) | `src/stages/video/schema.ts` — one animated picture's still, locked-camera prompt and longest shot in, or a 3D `SubjectPick` to draw over it; a silent seamless loop, ms/frame and peak GB out (ADR 0027, 0030, 0033) | defined |
 | `motion` (`MotionIn`, `MotionOut`) | `src/stages/motion/schema.ts` — one picture's number and description in; whether something in it moves on its own, and what, out (ADR 0030 addendum) | defined |
 | `upscale` | `src/stages/upscale/schema.ts` | reserved |
 | `ingest` | `src/stages/ingest/schema.ts` — a supplied clip's name + sha256 in; ffprobe's reading and the clip's copy out (ADR 0023) | defined |

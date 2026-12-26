@@ -139,6 +139,20 @@ slower here. The earlier MLX path,
 browser renderer, so those profiles
 route `render: [ffmpeg/kenburns, browser/hyperframes]` — a still film still renders in ffmpeg.
 
+### A 3D animal over the picture (ADR 0033)
+
+`--profile hybrid-3d` is `hybrid-fast` with the film's animal in 3D, the same model in every
+shot. `avs doctor --profile hybrid-3d` names what is missing. The log says who was cast
+(`line 3: eagle in 3D, fly`) and what each loop cost or that it was `reused`; `avs trace --llm`
+shows the `cast` calls. `bun run eval cast` scores the casting.
+
+| Variable | Default | |
+|---|---|---|
+| `AVS_BLENDER_BIN` | `Blender.app` in `~/Applications` or `/Applications` | the binary, `.../Contents/MacOS/Blender` |
+| `AVS_BLENDER_ASSETS` | `models/blender` | the folder holding `downloads/`; a worktree points it at the main checkout's |
+| `AVS_BLENDER_DIR` | `models/blender` | the folder holding `assets.yaml` |
+| `AVS_BLENDER_CACHE` | `.cache/blender` | rendered loops |
+
 A fixture directory may hold `topic.txt`, `script.txt` and `sources.md`. Source notes are
 hashed into the script unit, so editing them regenerates the script and nothing else.
 Photographs come from the run, not the profile: put them in `<dir>/images/` (or attach

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SubjectPick } from "@shared/subject-library.ts";
 
 /**
  * One beat's image-to-video (ADR 0027, superseding 0014 for motion inside a still).
@@ -14,6 +15,8 @@ export const VideoIn = z.strictObject({
   /** The canvas; the model generates at its own size in the same orientation. */
   width: z.number().int().positive(),
   height: z.number().int().positive(),
+  /** A 3D animal to draw over the still, which shows only the place (ADR 0033). Absent: animate the still. */
+  subject: SubjectPick.optional(),
 });
 
 export const VideoOut = z.strictObject({

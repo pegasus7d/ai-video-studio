@@ -43,6 +43,16 @@ const ANIMAL = /\b(?:ants?|bees?|wasps?|beetles?|insects?|butterfl(?:y|ies)|spid
 const PERSON = /\b(?:man|men|woman|women|person|people|persons|human|humans|boy|boys|girl|girls|child|children|kid|kids|farmer|worker|workers|hunter|someone|hands?|faces?|fingers?)\b/iu;
 export const animalStory = (topic: string): boolean => ANIMAL.test(topic) && !PERSON.test(topic);
 
+/** Of an animal rather than a place: a picture of "wide wings" is a picture of a bird. */
+const PARTS = /\b(?:wings?|feathers?|beaks?|paws?|tails?|fur|hoov?es|hoof|claws?|talons?|flocks?|herds?)\b/iu;
+/** The first word naming an animal, if any. */
+export const creatureIn = (text: string): string | undefined => ANIMAL.exec(text)?.[0];
+/** Whether it shows a part of an animal: "wings spread wide" is a picture of a bird. */
+export const partIn = (text: string): boolean => PARTS.test(text);
+/** The first word that puts anyone in a place: an animal, a part of one, or a person (a cliff's face is not one). */
+export const someoneIn = (text: string): string | undefined =>
+  (ANIMAL.exec(text) ?? PARTS.exec(text) ?? PERSON.exec(text.replace(/\b(?:cliff|rock|mountain)\s+faces?\b/giu, "")))?.[0];
+
 /** The reason a prompt is rejected, or undefined when it is one photograph. */
 export function checkImagePrompt(prompt: string, lineText: string, opts: { animals?: boolean } = {}): string | undefined {
   const person = opts.animals === true ? PERSON.exec(prompt) : null;

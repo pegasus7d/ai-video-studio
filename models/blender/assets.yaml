@@ -1,0 +1,123 @@
+# The 3D subjects Blender may draw (ADR 0033). qwen picks an id and a clip from here and
+# nothing else. The files are downloads, not committed: put them under this folder, or point
+# AVS_BLENDER_ASSETS at the folder that holds downloads/. `avs doctor --profile hybrid-3d`
+# names each one missing.
+#
+#   yaw       degrees that turn the animal to face the right of the frame
+#   frames    the clip's length in the file, at 24 fps
+#   grounded  it stands on something: a shadow under it, and it stays low in the frame
+#   colours   for a pack whose materials are named but white (Animal Pack Vol. 2)
+#   tags      English words for it; a picture prompt naming one is asked again
+#
+# Commercial licences only. Read 2026-12-26: both packs CC0 (Quaternius).
+assets:
+  - id: eagle
+    file: "downloads/animal-pack-vol2/Animal Pack Vol.2 by @Quaternius/FBX/Eagle.fbx"
+    licence: CC0-1.0
+    source: https://opengameart.org/content/animated-animales-low-poly
+    yaw: -90
+    tags: [eagle, eagles, eaglet, hawk, falcon, bird of prey, raptor, chick]
+    colours: { Beak: "#e0a020", Claws: "#c8901c", Head: "#efeae0", Wings: "#4a3020" }
+    clips:   # its "Idle" is a drooped pose, neither perched nor gliding: left out
+      fly: { action: "EagleArmature|Flying", frames: 29, loopable: true }
+  - id: wolf
+    file: "downloads/animal-pack-vol2/Animal Pack Vol.2 by @Quaternius/FBX/Wolf.fbx"
+    licence: CC0-1.0
+    source: https://opengameart.org/content/animated-animales-low-poly
+    yaw: 0
+    tags: [wolf, wolves]
+    colours: { Wolf: "#6f6d6a" }
+    clips:
+      walk: { action: "WolfArmature|Walking", frames: 40, loopable: true, grounded: true }
+      stand: { action: "WolfArmature|Idle", frames: 40, loopable: true, grounded: true }
+  - id: dog
+    file: "downloads/animal-pack-vol2/Animal Pack Vol.2 by @Quaternius/FBX/Dog.fbx"
+    licence: CC0-1.0
+    source: https://opengameart.org/content/animated-animales-low-poly
+    yaw: 0
+    tags: [dog, dogs, puppy]
+    colours: { Dog: "#9a6a3c" }
+    clips:
+      walk: { action: "DogArmature|Walking", frames: 40, loopable: true, grounded: true }
+      stand: { action: "DogArmature|Idle", frames: 40, loopable: true, grounded: true }
+  - id: cat
+    file: "downloads/animal-pack-vol2/Animal Pack Vol.2 by @Quaternius/FBX/Cat.fbx"
+    licence: CC0-1.0
+    source: https://opengameart.org/content/animated-animales-low-poly
+    yaw: 0
+    tags: [cat, cats, kitten]
+    colours: { Grey: "#77736e", Pink: "#d99a94", White: "#ece8e1" }
+    clips:
+      walk: { action: "CatArmature|Walking", frames: 40, loopable: true, grounded: true }
+      stand: { action: "CatArmature|Idle", frames: 40, loopable: true, grounded: true }
+  - id: piranha
+    file: "downloads/animal-pack-vol2/Animal Pack Vol.2 by @Quaternius/FBX/Piranha.fbx"
+    licence: CC0-1.0
+    source: https://opengameart.org/content/animated-animales-low-poly
+    yaw: 90
+    tags: [piranha, piranhas]
+    colours: { Black: "#1c1c1e", Brown: "#5b4636", LightYellow: "#d8b45a", White: "#ece8e1" }
+    clips:
+      swim: { action: "PiranhaArmature|Swimming", frames: 39, loopable: true }
+  - id: horse
+    file: "downloads/farm-animals/Farm Animals by @Quaternius/FBX/Horse.fbx"
+    licence: CC0-1.0
+    source: https://quaternius.itch.io/lowpoly-animated-animals
+    yaw: 90
+    tags: [horse, horses, pony, foal]
+    clips:
+      walk: { action: "Armature|Walk", frames: 64, loopable: true, grounded: true }
+      run: { action: "Armature|Run", frames: 20, loopable: true, grounded: true }
+      stand: { action: "Armature|Idle", frames: 150, loopable: true, grounded: true }
+  - id: cow
+    file: "downloads/farm-animals/Farm Animals by @Quaternius/FBX/Cow.fbx"
+    licence: CC0-1.0
+    source: https://quaternius.itch.io/lowpoly-animated-animals
+    yaw: 90
+    tags: [cow, cows, cattle, calf]
+    clips:
+      walk: { action: "Armature|Walk", frames: 80, loopable: true, grounded: true }
+      run: { action: "Armature|Run", frames: 34, loopable: true, grounded: true }
+      stand: { action: "Armature|Idle", frames: 150, loopable: true, grounded: true }
+  - id: zebra
+    file: "downloads/farm-animals/Farm Animals by @Quaternius/FBX/Zebra.fbx"
+    licence: CC0-1.0
+    source: https://quaternius.itch.io/lowpoly-animated-animals
+    yaw: 90
+    tags: [zebra, zebras]
+    clips:
+      walk: { action: "Armature|Walk", frames: 64, loopable: true, grounded: true }
+      run: { action: "Armature|Run", frames: 20, loopable: true, grounded: true }
+      stand: { action: "Armature|Idle", frames: 150, loopable: true, grounded: true }
+  - id: sheep
+    file: "downloads/farm-animals/Farm Animals by @Quaternius/FBX/Sheep.fbx"
+    licence: CC0-1.0
+    source: https://quaternius.itch.io/lowpoly-animated-animals
+    yaw: 90
+    tags: [sheep, lamb, lambs]
+    clips:
+      stand: { action: "Armature|Idle", frames: 150, loopable: true, grounded: true }
+  - id: pig
+    file: "downloads/farm-animals/Farm Animals by @Quaternius/FBX/Pig.fbx"
+    licence: CC0-1.0
+    source: https://quaternius.itch.io/lowpoly-animated-animals
+    yaw: 90
+    tags: [pig, pigs, piglet]
+    clips:
+      stand: { action: "Armature|Idle", frames: 150, loopable: true, grounded: true }
+  - id: pug
+    file: "downloads/farm-animals/Farm Animals by @Quaternius/FBX/Pug.fbx"
+    licence: CC0-1.0
+    source: https://quaternius.itch.io/lowpoly-animated-animals
+    yaw: 90
+    tags: [pug, pugs]
+    clips:
+      stand: { action: "Armature|Idle", frames: 150, loopable: true, grounded: true }
+  - id: llama
+    file: "downloads/farm-animals/Farm Animals by @Quaternius/FBX/Llama.fbx"
+    licence: CC0-1.0
+    source: https://quaternius.itch.io/lowpoly-animated-animals
+    yaw: 90
+    tags: [llama, llamas, alpaca]
+    clips:
+      stand: { action: "Armature|Idle", frames: 150, loopable: true, grounded: true }

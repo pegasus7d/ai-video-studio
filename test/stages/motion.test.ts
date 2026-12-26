@@ -47,4 +47,13 @@ describe("motion stage", () => {
     ] as never;
     expect((await stage.plan(withFallback, ctx("all"))).map((u) => u.unitId)).toEqual(["motion-0000", "motion-0002"]);
   });
+
+  test("a shot with a 3D subject is never asked: Blender moves it (ADR 0033)", async () => {
+    const subject = { asset: "bird", action: "fly", camera: "side", placement: "center", scale: 0.5, travel: "none" };
+    const generated = [
+      { stage: "beats", unitId: "beats-0000", out: { beats: beats.map((b) => (b.index === 3 ? { ...b, subject } : b)) } },
+      ...[0, 1, 2, 3].map((i) => ({ stage: "image", unitId: `image-000${i}`, out: { imagePath: `/i/${i}.png`, width: 1280, height: 704 } })),
+    ] as never;
+    expect((await stage.plan(generated, ctx("all"))).map((u) => u.unitId)).toEqual(["motion-0000", "motion-0001", "motion-0002"]);
+  });
 });
