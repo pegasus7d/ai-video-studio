@@ -28,6 +28,7 @@ import motionStage from "@stages/motion/stage.ts";
 import videoStage from "@stages/video/stage.ts";
 import depthStage from "@stages/depth/stage.ts";
 import composeStage from "@stages/compose/stage.ts";
+import judgeStage from "@stages/judge/stage.ts";
 import renderStage from "@stages/render/stage.ts";
 import shotsStage from "@stages/shots/stage.ts";
 
@@ -46,6 +47,7 @@ import sttMock from "@providers/stt/mock.ts";
 import imageHybridPhotoOrGenerate from "@providers/image/hybrid-photo-or-generate.ts";
 import imageLocalFolder from "@providers/image/local-folder.ts";
 import imageMlxFlux2Klein from "@providers/image/mlx-flux2-klein.ts";
+import imageMlxZImageTurbo from "@providers/image/mlx-z-image-turbo.ts";
 import imageMock from "@providers/image/mock.ts";
 import musicFfmpegBed from "@providers/music/ffmpeg-bed.ts";
 import transcribeMlxWhisperAsr from "@providers/transcribe/mlx-whisper-asr.ts";
@@ -62,6 +64,7 @@ import videoBlenderSubjectLoop from "@providers/video/blender-subject-loop.ts";
 import videoMlxWan22Ti2v5b from "@providers/video/mlx-wan2.2-ti2v-5b.ts";
 import videoSdcppWan22Ti2v5bQ4 from "@providers/video/sdcpp-wan2.2-ti2v-5b-q4.ts";
 import depthPythonDepthAnythingV2Small from "@providers/depth/python-depth-anything-v2-small.ts";
+import judgeOllamaQwen3Vl from "@providers/judge/ollama-qwen3-vl.ts";
 import renderBrowserHyperframes from "@providers/render/browser-hyperframes.ts";
 import renderFfmpegKenburns from "@providers/render/ffmpeg-kenburns.ts";
 import renderMock from "@providers/render/mock.ts";
@@ -85,6 +88,7 @@ export const STAGES: ReadonlyArray<Stage<StageKind>> = [
   videoStage,
   depthStage,
   composeStage,
+  judgeStage,
   renderStage,
   shotsStage,
 ];
@@ -105,6 +109,7 @@ export const PROVIDERS = [
   imageHybridPhotoOrGenerate,
   imageLocalFolder,
   imageMlxFlux2Klein,
+  imageMlxZImageTurbo,
   imageMock,
   musicFfmpegBed,
   transcribeMlxWhisperAsr,
@@ -121,6 +126,7 @@ export const PROVIDERS = [
   videoMlxWan22Ti2v5b,
   videoSdcppWan22Ti2v5bQ4,
   depthPythonDepthAnythingV2Small,
+  judgeOllamaQwen3Vl,
   renderBrowserHyperframes,
   renderFfmpegKenburns,
   renderMock,

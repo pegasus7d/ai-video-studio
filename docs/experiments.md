@@ -1282,3 +1282,31 @@ or a person, which FLUX would then draw behind the model.
 | 2026-12-26 | cast | qwen2.5:7b-instruct | caster pack, setting-only rule | - | 22/23/23 | first baseline | shots 2 and 8 of the eagle film left uncast |
 | 2026-12-26 | cast | qwen2.5:7b-instruct | a shot whose own picture shows the animal is cast; a repeated place asked again | 22/23/23 | 24/25/25 | better | asked again, qwen returned the same place |
 | 2026-12-26 | cast | qwen2.5:7b-instruct | a repeated place gets another light and framing in code | 24/25/25 | 25/25/25 | better | judges who is cast and the words of the place, not camera or travel; says nothing about what FLUX draws. A time of day inside the repeated place ("at sunrise, at dusk") was dropped after this run, by unit test only |
+
+## Is Z-Image Turbo a better default than FLUX.2 klein? (`image-ab`, ADR 0036)
+
+`scripts/experiments/image-ab.ts <provider> <out dir>`: 10 fixed prompts, seeds 100-109, 720x1280,
+one model at a time on an M4 32 GB, other builders' tests running beside it, so the times are rough. Time includes the lettering
+check; the first still also loads the model. `image-ab-judge.ts` is the picture judge over the results.
+
+| date | corpus | model | change | seconds a still (mean) | peak GB (MLX) | judge: flagged | remaining |
+|---|---|---|---|---|---|---|---|
+| 2026-12-26 | 10 prompts | FLUX.2 klein 4B q4 | 4 steps | 75.4 | 5.33 | 0 of 10 | one seed a prompt |
+| 2026-12-26 | the same | Z-Image Turbo q4 | 9 steps (the card's) | 241.0 | 6.66 | 1 of 10 (an eagle older than the chick asked for) | read side by side by the builder, not blind |
+| 2026-12-26 | prompts 0, 1, 7, 8 | Z-Image Turbo q4 | 5 steps | 145.3 | 6.64 | 1 of 4 (the same prompt) | four pictures |
+
+Verdict: not worse to the eye, 2-3 times slower. Default on the owner's "not worse" rule; 9 steps in
+`hybrid`, 5 elsewhere.
+
+## Can a local model tell a wrong still? (`judge`, ADR 0036)
+
+57 labelled stills from nine films, 21 bad. "Caught" is bad stills flagged; "false" is good stills flagged.
+
+| date | corpus | model | change | passed | caught | false | s a picture | remaining |
+|---|---|---|---|---|---|---|---|---|
+| 2026-12-26 | 57 stills | qwen3-vl:8b | first wording | 45/57 | 14/21 | 3/36 | 16.4 | the reference confused it (below) |
+| 2026-12-26 | the same | qwen3-vl:8b | names features and species | 40/57 | 18/21 | 7/36 | 23.2 | described the reference, not the picture, when one was attached |
+| 2026-12-26 | the same | qwen3-vl:8b | reference gets a look of its own | 43/57 | 17/21 | 7/36 | 24.8 | four of the false ones are "same subject" alone |
+| 2026-12-26 | the same | qwen3-vl:8b | "same subject" counts only beside a wrong subject; the accepted baseline | 47/57 | 17/21 | 3/36 | 24.6 | a yellow farm chick and a white bird pass as a young eagle |
+
+The wording was tuned on these same pictures, so these are optimistic.

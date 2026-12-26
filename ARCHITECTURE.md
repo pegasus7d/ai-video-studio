@@ -251,7 +251,7 @@ flowchart TD
     ST["stt, one unit per beat<br/>in: audioPath, text, durationMs<br/>out: words with startMs endMs<br/>mlx/whisper-small then mock/stt"]
     IM["image, one unit per beat<br/>in: prompt, width, height<br/>out: imagePath, width, height<br/>hybrid/photo-or-generate"]
     LF["local/folder<br/>a supplied photo"]
-    FX["mlx/flux2-klein<br/>a generated still, heavy 6.5 GB"]
+    FX["mlx/z-image-turbo<br/>a generated still, heavy 7.5 GB"]
     CO["compose, PURE, no provider<br/>in: canvas, beats with audio image words, assets, edits<br/>out: Timeline JSON"]
     RE["render<br/>in: Timeline<br/>out: videoPath, durationMs, bytes<br/>ffmpeg/kenburns"]
     V["artifacts/project/render/ffmpeg-kenburns/render-0000-hash.mp4"]
@@ -291,7 +291,7 @@ one stage against frozen input.
   **by id**, never by import (ADR 0004, ADR 0005). With images attached to the run
   (`useAll`, set by the brief) every one is used across the beats and only the extra
   images asked for are generated; otherwise beats are matched by embedding similarity
-  and the rest generated. `mlx/flux2-klein` is the heavy model of the whole pipeline.
+  and the rest generated. `mlx/z-image-turbo` draws the generated ones and `ollama/qwen3-vl` looks at each (ADR 0036); `mlx/flux2-klein` stays available.
 - **compose** is the one **pure** stage (`pure: true`, supplies its own `run()`,
   ADR 0005). `buildTimeline()` in `src/stages/compose/build.ts` walks one cursor
   through the beats, placing each shot where its narration lands, applying the folded
@@ -401,7 +401,7 @@ artifactId = hashJson({ projectId, formatId, stage, unitId,
   **there is no invalidation code anywhere in the repo, by design**.
 - `paramsHash` is `hashJson()` of the provider's parsed params block, computed in
   `bind()` in `src/pipeline/resolve.ts`. `avs redo image --set
-  providers.mlx/flux2-klein.steps=6` invalidates exactly the image units and nothing else.
+  providers.mlx/z-image-turbo.steps=9` invalidates exactly the image units and nothing else.
 - `hashJson` (`src/core/hash.ts`) canonicalises: keys sorted, `undefined` dropped,
   non-finite numbers rejected. Two params blocks that differ only in authoring order hash
   the same.
@@ -435,7 +435,7 @@ shared across runs of a project.
 **11 GB, and one heavy model at a time.** `src/core/governor.ts` is 16 GB total minus
 5 GB reserved for macOS, Bun, ffmpeg and headroom. A provider whose `ramGB` exceeds that
 is refused outright with the budget in the message. Providers marked `heavy` —
-`ollama/qwen` and `ollama/qwen-beats` at 4.8 GB, `mlx/flux2-klein` at 6.5 GB — are
+`ollama/qwen` and `ollama/qwen-beats` at 4.8 GB, `mlx/z-image-turbo` and `ollama/qwen3-vl` at 7.5 GB — are
 serialised behind a promise chain; light ones run freely. `load` runs before the batch
 and `unload` *always* runs after, including on failure, because a model outliving its
 lease is the exact failure the class exists to prevent. Ollama providers' `unload()`

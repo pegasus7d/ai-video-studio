@@ -104,7 +104,7 @@ flowchart LR
   camera["<b>camera</b><br/>mock/camera<br/>opencv/planar"]
   tts["<b>tts</b><br/>mlx/kokoro<br/>mlx/maya2 (heavy 7.5GB)<br/>mock/tts"]
   stt["<b>stt</b><br/>mlx/whisper-small<br/>mock/stt"]
-  image["<b>image</b><br/>hybrid/photo-or-generate<br/>local/folder<br/>mlx/flux2-klein (heavy 6.5GB)<br/>mock/image"]
+  image["<b>image</b><br/>hybrid/photo-or-generate<br/>local/folder<br/>mlx/flux2-klein (heavy 6.5GB)<br/>mlx/z-image-turbo (heavy 7.5GB)<br/>mock/image"]
   music["<b>music</b><br/>ffmpeg/bed"]
   transcribe["<b>transcribe</b><br/>mlx/whisper-asr<br/>mock/transcribe"]
   lipsync["<b>lipsync</b><br/>envelope/rms<br/>mlx/liveportrait (heavy 2.5GB)"]
@@ -114,6 +114,7 @@ flowchart LR
   video["<b>video</b><br/>blender/subject-loop (heavy 3GB)<br/>mlx/wan2.2-ti2v-5b (heavy 11GB)<br/>sdcpp/wan2.2-ti2v-5b-q4 (heavy 6GB)"]
   depth["<b>depth</b><br/>python/depth-anything-v2-small (heavy 2.2GB)"]
   compose["<b>compose</b><br/>pure stage"]
+  judge["<b>judge</b><br/>ollama/qwen3-vl (heavy 7.5GB)"]
   render["<b>render</b><br/>browser/hyperframes<br/>ffmpeg/kenburns<br/>mock/render"]
   shots["<b>shots</b><br/>ffmpeg/scene<br/>pyscenedetect/content"]
   script --> beats
@@ -149,6 +150,9 @@ flowchart LR
   camera --> compose
   video --> compose
   depth --> compose
+  beats --> judge
+  image --> judge
+  video --> judge
   compose --> render
   ingest --> shots
 ```

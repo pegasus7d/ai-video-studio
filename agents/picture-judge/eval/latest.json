@@ -1,0 +1,20 @@
+{
+  "packHash": "627cb1167a4cca9c1f7e8081b38fc7090880ca5199fb01432e1f27f7bad044b8",
+  "score": "47/57 (82%)",
+  "ran": "2026-12-26",
+  "note": "labelled stills from past runs: every problem found and no other (ADR 0036)",
+  "passed": 47,
+  "total": 57,
+  "runs": 1,
+  "min": 47,
+  "median": 47,
+  "max": 47,
+  "model": "qwen3-vl:8b",
+  "wallMs": 1403978,
+  "remaining": [
+    "stills from nine films, labelled by the builder",
+    "two of the four sameSubject cases are pictures swapped in from another film",
+    "borderline pictures were left out",
+    "duplicates are the same picture held, not two alike ones"
+  ]
+}

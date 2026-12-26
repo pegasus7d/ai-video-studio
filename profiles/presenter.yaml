@@ -15,6 +15,7 @@ route:
   stt:    [mlx/whisper-small, mock/stt]
   image:  [hybrid/photo-or-generate]
   video:  [sdcpp/wan2.2-ti2v-5b-q4, none]   # ADR 0027: image-to-video (GGUF via sd.cpp), `animate` picks the shots
+  judge:  [ollama/qwen3-vl, none]   # ADR 0036: the clips' first and last frames, recorded
   music: [ffmpeg/bed, none]
   lipsync: [mlx/liveportrait, envelope/rms]
   render: [browser/hyperframes]
@@ -25,11 +26,12 @@ providers:
   envelope/rms: { character: pip }
   hybrid/photo-or-generate:
     photoProvider: local/folder
-    generateProvider: mlx/flux2-klein
+    generateProvider: mlx/z-image-turbo
+    judgeProvider: ollama/qwen3-vl   # ADR 0036: looks at each still; a wrong one is drawn again
     match: embedding
     embedModel: nomic-embed-text
     threshold: 0.62
-  mlx/flux2-klein: { steps: 4, genScale: 0.67 }
+  mlx/z-image-turbo: { steps: 5 }
   browser/hyperframes: { crf: 23, preset: veryfast, scale: 1 }
 
 director: editor

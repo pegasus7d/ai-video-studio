@@ -9,6 +9,7 @@ import { CORPUS_FILES } from "../evals/edit/cases.ts";
 import { runCutter, type CutterGive } from "@scripts/eval-cutter.ts";
 import { CORPUS_FILES as CLIP_FILES } from "../evals/clip-edit/cases.ts";
 import { CORPUS_FILES as ORCHESTRATE_FILES } from "../evals/orchestrate/cases.ts";
+import { runJudge } from "@scripts/eval-judge.ts";
 import { runOrchestrate } from "@scripts/eval-orchestrate.ts";
 import { runCast } from "@scripts/eval-cast.ts";
 import { runStream } from "@scripts/eval-stream.ts";
@@ -118,6 +119,16 @@ export const CORPORA: ReadonlyArray<Corpus> = [
     remaining: ["25 shots over five films, pictures frozen", "judges who is cast and the words of the place, not taste in camera or travel", "says nothing about what FLUX then draws"],
     note: "25 shots, one film in Hindi: the right animal or none, and a picture prompt that names nobody (ADR 0033)",
     run: ({ caller, model, log }) => runCast({ caller, log, ...(model === undefined ? {} : { model }) }),
+  },
+  {
+    id: "judge", agent: "picture-judge", capability: "is this still wrong, and how", kind: "exact",
+    files: ["evals/judge/cases.json"],
+    remaining: [
+      "stills from nine films, labelled by the builder", "two of the four sameSubject cases are pictures swapped in from another film",
+      "borderline pictures were left out", "duplicates are the same picture held, not two alike ones",
+    ],
+    note: "labelled stills from past runs: every problem found and no other (ADR 0036)",
+    run: ({ caller, model, log }) => runJudge({ caller, log, ...(model === undefined ? {} : { model }) }),
   },
   packs("narrator"),
   packs("shot-designer"),

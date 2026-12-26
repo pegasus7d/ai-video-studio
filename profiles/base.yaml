@@ -9,7 +9,7 @@ route:
   beats:  [naive]
   tts:    [mlx/maya2, mlx/kokoro, mock/tts]
   stt:    [mlx/whisper-small, mock/stt]
-  image:  [mlx/flux2-klein]
+  image:  [mlx/z-image-turbo]
   video:  [none]            # ADR 0014 — none is a legal terminal
   upscale: [none]
   music: [ffmpeg/bed, none]
@@ -23,11 +23,9 @@ providers:
     model: prince-canuma/Kokoro-82M
   mlx/whisper-small:
     model: mlx-community/whisper-small-mlx
-  mlx/flux2-klein:
-    variant: flux2_klein_4b
-    modelPath: mflux-community/flux2-klein-4b-mflux-q4
-    steps: 4
-    smallTextEncoder: false
+  mlx/z-image-turbo:
+    modelPath: mflux-community/z-image-turbo-mflux-q4
+    steps: 5
   ffmpeg/kenburns:
     crf: 18
     preset: medium

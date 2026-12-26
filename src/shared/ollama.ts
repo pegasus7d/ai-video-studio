@@ -129,6 +129,16 @@ export async function isUp(): Promise<boolean> {
   }
 }
 
+/** Whether a model was pulled: a daemon that is up may still not have it. */
+export async function hasModel(model: string): Promise<boolean> {
+  try {
+    const json = (await (await fetch(`${host()}/api/tags`)).json()) as { models?: Array<{ name: string }> };
+    return (json.models ?? []).some((m) => m.name === model);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Embed text with Ollama. Used to match a beat's shot description against supplied
  * image descriptions — the primary tier in the retrieval literature, where filename
