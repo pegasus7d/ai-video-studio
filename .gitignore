@@ -3,6 +3,8 @@ node_modules/
 compositions/**/node_modules/
 sidecars/.venv/
 sidecars/.venv-ace/
+sidecars/.venv-hy3d/
+sidecars/.venv-mapanything/
 __pycache__/
 
 # generated output — per-video workspaces and run artifacts

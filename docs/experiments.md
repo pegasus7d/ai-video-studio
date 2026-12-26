@@ -1425,3 +1425,44 @@ Other GPU jobs were running, so the seconds are an upper bound. No frame was mad
 - **Not checked:** the fall's start was moved clear of the ledge after its last still, and that has not been looked at. No depth has been made for the soar or the fall since the bird's centre was corrected.
 - **For the repaint:** the bird is a clean silhouette in the depth, but with a 200 mm lens it is almost one grey (the lens makes everything near 14 m); its feathers and folds are not in it. The far ridges are black.
 - **Cycles:** one still at 96 samples was stopped unfinished after 4 min 10 s.
+||||||| fd42fed
+
+
+## MapAnything: one drawn picture becomes a street the camera can move through (`tools3d`)
+
+**2026-12-26 · one fanless M4, 32 GB · `scripts/experiments/tools3d/` · nothing in the studio uses it yet**
+
+`facebook/map-anything-apache` (Apache-2.0, 4.9 GB) runs on MPS as shipped. Input: FLUX.2 klein's rainy street, 720x1280. Its depth becomes
+one stretched mesh with the picture as texture; Blender moves a camera through it for 3 s. Files: `~/Lab/refs/evidence/tools3d-2026-12-26/`.
+
+| step | seconds | peak GB |
+|---|---|---|
+| picture to depth, point cloud and mesh | 30.1, of which 23.5 is loading and 3.4 the depth itself | 8.31 |
+| push-in of 1.5 m, 72 frames, 480x846, EEVEE | 14.9 (49.9 at EEVEE's default 64 samples; 16 here and below) | 1.90 |
+
+Depth reads as a street: 2.4 m at the 5th percentile, 6.6 m at the median, 17.7 m at the 95th. There is no true size to check it against, since the picture is drawn.
+
+- **Depth is small**: 294x518 whatever the picture's size. Edges are only that sharp; the texture keeps the full picture.
+- **The sky is not masked**: the model kept 100% of the pixels and gave the sky a depth of its own, like a ceiling. A larger move would show it.
+- **Nothing is behind anything**: the mesh stretches where the camera uncovers a gap, so this suits a short move, not a walk round.
+- The estimated lens is off centre, with slightly unequal focal lengths. A camera that ignores that shows a bare strip in frame 1.
+
+**How far the camera can go.** Same scene, 72 frames each, 1.83-1.90 GB. Hole is empty picture; stretched is surface spanning a depth jump over 10%.
+Both are the worst of five frames; the two fitted pans were also checked on all 72 and have no hole.
+
+| move | seconds | hole % | stretched % | what shows |
+|---|---|---|---|---|
+| push-in 3 m | 20.8 | 0 | 3.4 | smears beside a chimney and on the right shopfront |
+| orbit 10 degrees either side, around 6.6 m | 20.9 | 12.1 | 3.5 | empty side edges and lower corners, warped windows |
+| truck 1 m either side | 17.7 | 34.1 | 2.4 | one whole side empty, torn edges |
+| pan 5 either side | 18.1 | 14.1 | 1.0 | an empty band |
+| pan 10 either side | 17.3 | 27.6 | 1.0 | an empty band |
+| pan 20 either side | 16.2 | 53.2 | 1.1 | over half the frame empty |
+| **pan 5, lens tightened from 38 to 28 degrees** | 17.4 | **0** | 1.3 | nothing |
+| **pan 20 in a new 16:9 picture, 21 degree lens** | 17.3 | **0** | 1.5 | nothing; a closer view, and a different street |
+
+- **A pan fails at the picture's edge, not in the 3D.** The portrait picture spans 38 degrees and the camera already sees all of it, so any pan at that lens shows a hole.
+- **A wider picture is not enough alone; the lens must fit inside it.** The 16:9 picture (1536x864) spans 68 degrees, but a 9:16 frame at the first lens is taller than it is.
+  `fitted()` in `blender.py` works out the widest lens with no hole. At 21 degrees the frame uses only part of the picture, so it is enlarged and softer.
+- The wide picture cost 179.9 s and 16.8 GB to draw with FLUX.2 klein, and 21.3 s and 8.31 GB for its depth. It is the first picture's seed with a prompt
+  asking for a wide view, not an outpaint: same mood, other shops, and gibberish on the shop signs.

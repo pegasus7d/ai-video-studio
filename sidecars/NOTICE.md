@@ -12,6 +12,7 @@ from Hugging Face into the local cache.
 | Qwen3-VL 8B Instruct, Ollama `qwen3-vl:8b` (not a sidecar: `src/providers/judge/ollama-qwen3-vl.ts`) | the picture judge, ADR 0036 | Apache-2.0 | Qwen team, Alibaba |
 
 | ACE-Step 1.5 turbo, `ACE-Music/Ace-Step1.5` (DiT, VAE and Qwen3-Embedding-0.6B; not the 1.7B language model) and its code, `ACE-Music/ACE-Step-1.5` at 2e59c9d | `mlx_ace.py` (music beds, ADR 0035) | MIT (weights and code) | Copyright (c) 2026 ACEStep. The text encoder is Qwen's, Apache-2.0. |
+| MapAnything, `facebook/map-anything-apache` at 00f9c24, and its code, `facebookresearch/map-anything` at b9e220c | `scripts/experiments/tools3d/depth.py` (an experiment: no provider uses it yet) | Apache-2.0 (this checkpoint and the code; the other checkpoint, `facebook/map-anything`, is CC-BY-NC-4.0 and is not used) | Meta Platforms, Inc. Its DINOv2 encoder code comes from `facebookresearch/dinov2` through torch.hub, Apache-2.0. |
 
 A video made with these voices carries no licence obligation of its own; the CC-BY-4.0
 credit above is for the codec, and a channel that wants to be thorough can repeat it in a
