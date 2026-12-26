@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PictureVerdict } from "@shared/picture-check.ts";
 
 export const ImageIn = z.strictObject({ prompt: z.string().min(1), width: z.number().int().positive(), height: z.number().int().positive() });
 /** width/height are what the model PRODUCED, which is not always what was requested:
@@ -16,6 +17,8 @@ export const ImageOut = z.strictObject({
   morePaths: z.array(z.string().min(1)).optional(),
   /** The supplied file this picture was copied from; equal on consecutive beats = held. */
   source: z.string().min(1).optional(),
+  /** What the picture judge said of the still that was kept, and how many were drawn (ADR 0036). */
+  judged: PictureVerdict.extend({ attempts: z.number().int().positive() }).optional(),
 });
 
 declare module "@core/stage-kinds.ts" {

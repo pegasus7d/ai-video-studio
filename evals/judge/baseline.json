@@ -1,0 +1,9 @@
+{
+  "runs": 1,
+  "min": 47,
+  "median": 47,
+  "max": 47,
+  "corpusHash": "0a69b0fbe6d35a27bd06845336aa7935f85c4079015c5f7794d50dd2e7ec48f5",
+  "model": "qwen3-vl:8b",
+  "ran": "2026-12-26"
+}

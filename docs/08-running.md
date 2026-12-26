@@ -47,7 +47,7 @@ avs run <dir> --profile <id> --format <id> [--topic "..."] [--minutes n] [--seed
 | `scripted` | **LLM** | mock | mock — fast loop for prompt work |
 | `supplied` | LLM | **your photographs** | real |
 | `vertical` | LLM | **photo or generated, per beat** | real, 9:16 with blurred fill |
-| `base` | LLM | FLUX | real |
+| `base` | LLM | Z-Image | real |
 | `footage` | — | **your clips**, end to end, with their sound | browser, from extracted frames (ADR 0023) |
 | `track` | — | `footage`, plus each clip **measured**: cuts, hands + pose, a person matte (the camera's path is off until its spike runs, plan 07 S14) | browser, as `footage` |
 | `mock-track` | — | `footage`, with **made-up** hands (one reach), a still ellipse for a matte and a slow pan for the camera — the `effect` path in seconds, no model | browser, as `footage` |
@@ -151,11 +151,21 @@ generated (`using your 5 images, generating 0`) unless `--images` asks for more 
 attached — then only the difference is. Only `spiderman` keeps a fixed folder,
 `fixtures/spiderman/images/` (its profile's comments show both routes).
 
-Generated pictures carry no lettering. `mlx/flux2-klein` strips words that ask for it
+Generated pictures carry no lettering. Both MLX image providers strip words that ask for it
 (labeled, diagram, chart, sign, caption, numbers...) from every prompt and adds `no
 text, no letters`; FLUX's output is then read by OCR and an image that reads two or
 more words is regenerated once with the next seed (`src/shared/no-text.ts`). A label a
 film needs is a motion-graphics block's job, set as real type.
+
+Each generated still is then looked at by a local vision model (`judgeProvider:
+ollama/qwen3-vl`, `ollama pull qwen3-vl:8b`, ADR 0036): is the shot's subject there, a
+person in a film without people, lettering, the same subject as the first accepted still,
+the previous picture again. A still that fails is drawn again with a new seed, then with a
+reworded prompt (`retries: 2`), and the best try is kept; a problem that is left is a
+`warning: kept after` line in the run log. Supplied photographs are never judged. The
+`judge` stage records the same verdict for each clip's first and last frame, which changes
+nothing in the film. `avs timeline` and `avs trace` show every look. To turn it off, set
+`providers.hybrid/photo-or-generate.judgeProvider=` and route `judge: [none]`.
 
 For `--profile footage`, put clips (`.mp4 .mov .m4v .webm`) in `<dir>/video/`; they play
 in name order. Nothing else in the directory is needed. With no `--format` (or
@@ -396,7 +406,7 @@ across a single generation. Use the `peakMemoryGB` the sidecar reports instead.
 |---|---|
 | Money | zero — everything is local |
 | Disk | ~7 GB of weights for the `base` profile |
-| Time | FLUX dominates: ~24s an image, so ~180 images is ~70 minutes |
+| Time | Z-Image dominates: ~145 s a 720x1280 image at 5 steps (`hybrid-fast` and most profiles), ~240 s at the 9 of `hybrid`; plus the judge's ~25 s a still and any redraw (ADR 0036) |
 
 `demo:fast` and `demo:mock` exist because iterating on script and pacing should not cost
 image time — and `00-overview` ranks script, voice and pacing *above* images anyway.

@@ -7,6 +7,8 @@ import { cosine, embed } from "@shared/ollama.ts";
 import {
   bestByEmbedding, keysFor, matchImage, type SuppliedImage,
 } from "@shared/image-match.ts";
+import { judgeFor } from "@shared/judge-for.ts";
+import { judgeStills } from "@shared/judge-stills.ts";
 import { describe, spreadImages, storyOrder } from "@shared/spread-images.ts";
 import "@stages/image/schema.ts";
 
@@ -27,23 +29,25 @@ export default defineProvider<"image", {
   dir: string; photoProvider: string; generateProvider: string;
   match: "lexical" | "embedding"; embedModel: string; threshold: number;
   reusePenalty: number; useAll: boolean; generate: number;
+  judgeProvider: string; retries: number; judgeBatch: number;
 }>({
   meta: {
     id: "hybrid/photo-or-generate", stage: "image", backend: "mock",
     // The work happens in whichever sibling it delegates to; this provider holds
     // nothing itself, so the Governor leases on the sibling's own meta.
+    // 1.4.0: a generated still is judged and drawn again when it is wrong (ADR 0036).
     // 1.3.0: useAll — attached images are all used, in story order; none is scored out.
     // 1.2.0: the delegate now receives the profile's params, so its output changes.
     // 1.1.0: the reuse penalty changed WHICH image a beat gets. artifactId hashes
     // providerVersion, so leaving this at 1.0.0 let a run after the fix reuse images
     // chosen before it — the duplicate peter-parker survived the fix that removed it.
     // Behaviour changes here must bump this; params alone do not cover logic.
-    ramGB: 0, heavy: false, costPerUnit: 0, quality: 0.9, version: "1.3.0",
+    ramGB: 0, heavy: false, costPerUnit: 0, quality: 0.9, version: "1.4.0",
   },
   params: z.strictObject({
     dir: z.string().default(""),
     photoProvider: z.string().default("local/folder"),
-    generateProvider: z.string().default("mlx/flux2-klein"),
+    generateProvider: z.string().default("mlx/z-image-turbo"),
     /**
      * lexical matches filenames against the beat text — free, deterministic, and the
      * documented fallback tier. embedding compares meanings, so "a lonely figure on a
@@ -70,6 +74,12 @@ export default defineProvider<"image", {
     useAll: z.boolean().default(false),
     /** With useAll: how many beats the person asked to be generated beyond their images. */
     generate: z.number().int().min(0).default(0),
+    /** Looks at each generated still (ADR 0036); "" is no look. Photographs are never judged. */
+    judgeProvider: z.string().default(""),
+    /** Most times a bad still is drawn again: a new seed, then a reworded prompt. */
+    retries: z.number().int().min(0).default(2),
+    /** Stills drawn between looks: a kill costs at most this many, each look two model loads. */
+    judgeBatch: z.number().int().positive().default(16),
   }),
 
   async isAvailable() {
@@ -165,7 +175,10 @@ export default defineProvider<"image", {
         ...ctx.paramsFor(id),
         ...(id === params.photoProvider ? { dir: params.dir, assign } : {}),
       });
-      yield* provider.run(group, sub, ctx) as AsyncIterable<UnitResult<StageOut<"image">>>;
+      const draw = (batch: ReadonlyArray<(typeof group)[number]>): AsyncIterable<UnitResult<StageOut<"image">>> => provider.run(batch, sub, ctx);
+      const judge = id === params.photoProvider ? undefined : await judgeFor(params.judgeProvider, ctx);
+      yield* judge === undefined ? draw(group) : judgeStills(group, { generate: draw, ...judge,
+        note: (unitId, message) => ctx.report(unitId, message), retries: params.retries, batch: params.judgeBatch });
     }
   },
 });

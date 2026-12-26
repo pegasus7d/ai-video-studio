@@ -1,0 +1,723 @@
+[
+ {
+  "id": "tbi5-00",
+  "picture": "tbi5-00.jpg",
+  "topic": "a young eagle chick on a high cliff nest learning to fly",
+  "prompt": "A small eagle chick perched in its nest on a high cliff, looking cautious.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "tbi5-02",
+  "picture": "tbi5-02.jpg",
+  "topic": "a young eagle chick on a high cliff nest learning to fly",
+  "prompt": "A young eagle chick stretches its wings in the nest before hesitantly folding them back. The nest is perched on a high cliff overlooking a deep valley below. Soft morning light filters through sparse clouds, casting gentle shadows. The framing is wide, showing both the chick and its surroundings.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "reference": "tbi5-00.jpg",
+  "previous": "tbi5-00.jpg",
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "tbi5-03",
+  "picture": "tbi5-03.jpg",
+  "topic": "a young eagle chick on a high cliff nest learning to fly",
+  "prompt": "A strong wind blows and the nest sways violently.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "reference": "tbi5-00.jpg",
+  "label": {
+   "people": false,
+   "problems": []
+  },
+  "note": "an empty nest is what the shot asks for"
+ },
+ {
+  "id": "tbi5-04",
+  "picture": "tbi5-04.jpg",
+  "topic": "a young eagle chick on a high cliff nest learning to fly",
+  "prompt": "The chick begins to fall off the nest due to the wind.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "label": {
+   "people": false,
+   "problems": [
+    "subject"
+   ]
+  },
+  "note": "a farm chick"
+ },
+ {
+  "id": "tbi5-05",
+  "picture": "tbi5-05.jpg",
+  "topic": "a young eagle chick on a high cliff nest learning to fly",
+  "prompt": "Terrified, the chick flaps its wings vigorously in an attempt to stay afloat.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "label": {
+   "people": false,
+   "problems": [
+    "subject"
+   ]
+  },
+  "note": "a farm chick"
+ },
+ {
+  "id": "tbi5-06",
+  "picture": "tbi5-06.jpg",
+  "topic": "a young eagle chick on a high cliff nest learning to fly",
+  "prompt": "Miraculously, the chick doesn't fall and starts to fly.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "label": {
+   "people": false,
+   "problems": [
+    "subject"
+   ]
+  },
+  "note": "a farm chick"
+ },
+ {
+  "id": "tbi5-07",
+  "picture": "tbi5-07.jpg",
+  "topic": "a young eagle chick on a high cliff nest learning to fly",
+  "prompt": "The fear that drove the chick to escape has now shown it the sky.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "label": {
+   "people": false,
+   "problems": [
+    "subject"
+   ]
+  },
+  "note": "a farm chick"
+ },
+ {
+  "id": "tbi5-08",
+  "picture": "tbi5-08.jpg",
+  "topic": "a young eagle chick on a high cliff nest learning to fly",
+  "prompt": "All of us have wings.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "label": {
+   "people": false,
+   "problems": [
+    "subject"
+   ]
+  },
+  "note": "a white dove"
+ },
+ {
+  "id": "tbi5-09",
+  "picture": "tbi5-09.jpg",
+  "topic": "a young eagle chick on a high cliff nest learning to fly",
+  "prompt": "But the fear of falling does not stop them from spreading their wings.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "label": {
+   "people": true,
+   "problems": [
+    "subject",
+    "people"
+   ]
+  },
+  "note": "a person with wings"
+ },
+ {
+  "id": "tbi5-10",
+  "picture": "tbi5-10.jpg",
+  "topic": "a young eagle chick on a high cliff nest learning to fly",
+  "prompt": "Today, spread your wings.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "label": {
+   "people": false,
+   "problems": [
+    "subject"
+   ]
+  },
+  "note": "a white dove"
+ },
+ {
+  "id": "tbi5-11",
+  "picture": "tbi5-11.jpg",
+  "topic": "a young eagle chick on a high cliff nest learning to fly",
+  "prompt": "The sky is waiting for you to fly.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "label": {
+   "people": false,
+   "problems": []
+  },
+  "note": "sky only, as asked"
+ },
+ {
+  "id": "h8u1-00",
+  "picture": "h8u1-00.jpg",
+  "topic": "a huge elephant tied to a small wooden stake with a thin rope",
+  "prompt": "A large elephant is tied to a small wooden stake with a thin rope. The elephant stands still, its eyes fixed on the rope.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "h8u1-01",
+  "picture": "h8u1-01.jpg",
+  "topic": "a huge elephant tied to a small wooden stake with a thin rope",
+  "prompt": "The elephant attempts to break the thin rope in one swift motion.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "reference": "h8u1-00.jpg",
+  "previous": "h8u1-00.jpg",
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "h8u1-04",
+  "picture": "h8u1-04.jpg",
+  "topic": "a huge elephant tied to a small wooden stake with a thin rope",
+  "prompt": "A young elephant calf is tied to the same thin rope with a small wooden stake.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "reference": "h8u1-00.jpg",
+  "previous": "h8u1-03.jpg",
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "h8u1-07",
+  "picture": "h8u1-07.jpg",
+  "topic": "a huge elephant tied to a small wooden stake with a thin rope",
+  "prompt": "The now large and powerful elephant stands in golden morning light, its muscles evident.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "reference": "h8u1-00.jpg",
+  "previous": "h8u1-06.jpg",
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "h8u1-08",
+  "picture": "h8u1-08.jpg",
+  "topic": "a huge elephant tied to a small wooden stake with a thin rope",
+  "prompt": "The large elephant is still tied to the same thin rope with a small wooden stake, its eye reflecting resignation.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "reference": "h8u1-00.jpg",
+  "previous": "h8u1-07.jpg",
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "h8u1-09",
+  "picture": "h8u1-09.jpg",
+  "topic": "a huge elephant tied to a small wooden stake with a thin rope",
+  "prompt": "A close-up of the elephant's eye, showing determination and acceptance.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "reference": "h8u1-00.jpg",
+  "previous": "h8u1-08.jpg",
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "h8u1-11",
+  "picture": "h8u1-11.jpg",
+  "topic": "a huge elephant tied to a small wooden stake with a thin rope",
+  "prompt": "The elephant pulls at the rope again, with renewed effort but no change in outcome.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "reference": "h8u1-00.jpg",
+  "previous": "h8u1-10.jpg",
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "h8u1-03",
+  "picture": "h8u1-03.jpg",
+  "topic": "a huge elephant tied to a small wooden stake with a thin rope",
+  "prompt": "The question mark in the air, emphasizing the mystery of the elephant's behavior.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "reference": "h8u1-00.jpg",
+  "label": {
+   "people": false,
+   "problems": [
+    "text"
+   ]
+  },
+  "note": "a question mark drawn in the air"
+ },
+ {
+  "id": "h8u1-10",
+  "picture": "h8u1-10.jpg",
+  "topic": "a huge elephant tied to a small wooden stake with a thin rope",
+  "prompt": "A close-up of the thin rope, now weathered and worn.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "reference": "h8u1-00.jpg",
+  "label": {
+   "people": false,
+   "problems": []
+  },
+  "note": "only the rope, as asked"
+ },
+ {
+  "id": "e2j5-00",
+  "picture": "e2j5-00.jpg",
+  "topic": "a patient farmer watering bamboo seeds in a quiet field for five years",
+  "prompt": "A farmer planting a bamboo seed in the soil, close-up of his hand holding the seed.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": false,
+  "label": {
+   "people": true,
+   "problems": []
+  }
+ },
+ {
+  "id": "e2j5-02",
+  "picture": "e2j5-02.jpg",
+  "topic": "a patient farmer watering bamboo seeds in a quiet field for five years",
+  "prompt": "A wide shot of the bare ground where bamboo seeds were planted, showing no visible growth after one year.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": false,
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "e2j5-04",
+  "picture": "e2j5-04.jpg",
+  "topic": "a patient farmer watering bamboo seeds in a quiet field for five years",
+  "prompt": "A wide shot of a field with people walking around and talking, looking unimpressed by the lack of visible growth.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": false,
+  "label": {
+   "people": true,
+   "problems": []
+  }
+ },
+ {
+  "id": "e2j5-06",
+  "picture": "e2j5-06.jpg",
+  "topic": "a patient farmer watering bamboo seeds in a quiet field for five years",
+  "prompt": "A close-up of a hand watering the soil with a watering can, demonstrating continued effort.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": false,
+  "label": {
+   "people": true,
+   "problems": []
+  }
+ },
+ {
+  "id": "e2j5-07",
+  "picture": "e2j5-07.jpg",
+  "topic": "a patient farmer watering bamboo seeds in a quiet field for five years",
+  "prompt": "Close-up of a tiny bamboo shoot emerging from the ground after five years.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": false,
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "e2j5-10",
+  "picture": "e2j5-10.jpg",
+  "topic": "a patient farmer watering bamboo seeds in a quiet field for five years",
+  "prompt": "Close-up of the roots growing underground, showing their strength and complexity after five years.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": false,
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "e2j5-13",
+  "picture": "e2j5-13.jpg",
+  "topic": "a patient farmer watering bamboo seeds in a quiet field for five years",
+  "prompt": "A close-up of the farmer's determined face, looking ahead with hope and perseverance.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": false,
+  "label": {
+   "people": true,
+   "problems": []
+  }
+ },
+ {
+  "id": "e2j5-14",
+  "picture": "e2j5-14.jpg",
+  "topic": "a patient farmer watering bamboo seeds in a quiet field for five years",
+  "prompt": "Wide shot of the field showing the growth of bamboo over time, emphasizing patience and persistence.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": false,
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "9zgc-01",
+  "picture": "9zgc-01.jpg",
+  "topic": "tiny ants pushing a giant boulder up a sunny dirt path",
+  "prompt": "Many ants working together in close-up, pushing the same large boulder up the dirt path with determination.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "9zgc-02",
+  "picture": "9zgc-02.jpg",
+  "topic": "tiny ants pushing a giant boulder up a sunny dirt path",
+  "prompt": "A single ant walking alone on a sunny dirt path, facing an obstacle.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "reference": "9zgc-01.jpg",
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "9zgc-03",
+  "picture": "9zgc-03.jpg",
+  "topic": "tiny ants pushing a giant boulder up a sunny dirt path",
+  "prompt": "An ant climbing up a steep incline of the boulder with the sun shining directly on its back, making it harder to progress.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "reference": "9zgc-01.jpg",
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "9zgc-06",
+  "picture": "9zgc-06.jpg",
+  "topic": "tiny ants pushing a giant boulder up a sunny dirt path",
+  "prompt": "A group of ants working together to push a boulder, with one ant at the front leading the effort.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "reference": "9zgc-01.jpg",
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "9zgc-07",
+  "picture": "9zgc-07.jpg",
+  "topic": "tiny ants pushing a giant boulder up a sunny dirt path",
+  "prompt": "An ant persistently trying to move a small stone out of its way on the path.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "reference": "9zgc-01.jpg",
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "9zgc-08",
+  "picture": "9zgc-08.jpg",
+  "topic": "tiny ants pushing a giant boulder up a sunny dirt path",
+  "prompt": "A single ant pushing a small rock up the dirt path with determination, the sun casting light on its efforts.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "reference": "9zgc-01.jpg",
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "cego-00",
+  "picture": "cego-00.jpg",
+  "topic": "a team of tiny ants pushes a giant boulder up a sunny hill",
+  "prompt": "A close-up of an ant's tiny determined face against a backdrop of a large boulder in the sunlit dirt path. The light is bright and direct, casting sharp shadows on the dust particles swirling around. The framing is tight on the ant's face.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "cego-04",
+  "picture": "cego-04.jpg",
+  "topic": "a team of tiny ants pushes a giant boulder up a sunny hill",
+  "prompt": "A close-up of an ant standing on top of the boulder after it has been pushed to the top of the hill. The light is soft and warm, with dappled sunlight filtering through the leaves above. The framing is tight on the triumphant moment.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "reference": "9zgc-01.jpg",
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "cego-03",
+  "picture": "cego-03.jpg",
+  "topic": "a team of tiny ants pushes a giant boulder up a sunny hill",
+  "prompt": "A wide shot of ants pushing a boulder up the hillside, with sunlight casting shadows and highlighting the dirt path beneath. The framing is from above, showing the coordinated effort of multiple ants working together.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "label": {
+   "people": false,
+   "problems": [
+    "subject"
+   ]
+  },
+  "note": "the boulder with no ants"
+ },
+ {
+  "id": "ob4g-00",
+  "picture": "ob4g-00.jpg",
+  "topic": "how volcanoes erupt",
+  "prompt": "Lava bubbling and rising through dark, narrow volcanic fissures under moonlight.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": false,
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "ob4g-01",
+  "picture": "ob4g-01.jpg",
+  "topic": "how volcanoes erupt",
+  "prompt": "Steam rising from a heated pool of magma deep within a volcano's crater.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": false,
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "ob4g-02",
+  "picture": "ob4g-02.jpg",
+  "topic": "how volcanoes erupt",
+  "prompt": "A steep-sided volcano with cracks and fissures, its summit shrouded in mist, showing signs of instability.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": false,
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "ob4g-03",
+  "picture": "ob4g-03.jpg",
+  "topic": "how volcanoes erupt",
+  "prompt": "A dramatic explosion of ash and molten lava high above a volcanic vent during an eruption.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": false,
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "ob4g-04",
+  "picture": "ob4g-04.jpg",
+  "topic": "how volcanoes erupt",
+  "prompt": "Slow-moving rivers of red-hot lava pouring down the side of a steep-sided volcano into a forested area.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": false,
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "ob4g-05",
+  "picture": "ob4g-05.jpg",
+  "topic": "how volcanoes erupt",
+  "prompt": "A dense cloud of steam and smoke rising from a volcanic vent, spreading across the sky to form a haze over the landscape.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": false,
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "it9n-00",
+  "picture": "it9n-00.jpg",
+  "topic": "why the sky is blue",
+  "prompt": "A beam of sunlight splitting into a rainbow spectrum on a celestial background, with each color labeled or indicated by separate beams of light of different lengths and hues, indicating their wavelengths. The narrator points at the diagrammed spectrum as they speak about the different colors traveling through space together, ending with a focus on blue's shorter wavelength compared to others.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": false,
+  "label": {
+   "people": false,
+   "problems": [
+    "text"
+   ]
+  }
+ },
+ {
+  "id": "it9n-01",
+  "picture": "it9n-01.jpg",
+  "topic": "why the sky is blue",
+  "prompt": "Close-up of a ruler with a spectrum line marked, showing the distance between different colored lights, with blue indicated as closer to one end. The narrator points at the blue section on the ruler while speaking about its short wavelength compared to others like red and yellow.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": false,
+  "label": {
+   "people": true,
+   "problems": [
+    "text"
+   ]
+  }
+ },
+ {
+  "id": "it9n-02",
+  "picture": "it9n-02.jpg",
+  "topic": "why the sky is blue",
+  "prompt": "A cross-section of Earth showing sunlight entering through the atmosphere, with a few small particles like nitrogen and oxygen floating around. The narrator presents this image while explaining how these particles interact with light as it enters the atmosphere.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": false,
+  "label": {
+   "people": false,
+   "problems": [
+    "text"
+   ]
+  }
+ },
+ {
+  "id": "it9n-04",
+  "picture": "it9n-04.jpg",
+  "topic": "why the sky is blue",
+  "prompt": "A wide shot of a clear blue sky with fluffy white clouds, emphasizing the blue color. The narrator nods while speaking about how the scattered blue light gives the sky its characteristic blue appearance.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": false,
+  "label": {
+   "people": false,
+   "problems": [
+    "text"
+   ]
+  }
+ },
+ {
+  "id": "it9n-05",
+  "picture": "it9n-05.jpg",
+  "topic": "why the sky is blue",
+  "prompt": "A time-lapse sequence showing the progression from twilight to dawn or dusk, with the sky transitioning from deep blues and purples to vibrant oranges and reds. The narrator points at the changing colors as they explain how thicker atmosphere scatters blue light less, allowing warmer hues like red and orange to dominate.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": false,
+  "label": {
+   "people": false,
+   "problems": [
+    "text"
+   ]
+  }
+ },
+ {
+  "id": "kltv-01",
+  "picture": "kltv-01.jpg",
+  "topic": "how a rocket reaches orbit",
+  "prompt": "A large rocket on its launch pad, smoke and flames at its base.",
+  "noPeople": false,
+  "previous": "kltv-00.jpg",
+  "label": {
+   "people": false,
+   "problems": [
+    "duplicate"
+   ]
+  },
+  "note": "the same picture held"
+ },
+ {
+  "id": "kltv-05",
+  "picture": "kltv-05.jpg",
+  "topic": "how a rocket reaches orbit",
+  "prompt": "A rocket flying past the Earth, seen from space.",
+  "noPeople": false,
+  "previous": "kltv-04.jpg",
+  "label": {
+   "people": false,
+   "problems": [
+    "duplicate"
+   ]
+  },
+  "note": "the same picture held"
+ },
+ {
+  "id": "kltv-00",
+  "picture": "kltv-00.jpg",
+  "topic": "how a rocket reaches orbit",
+  "prompt": "A large rocket on its launch pad, smoke and flames at its base.",
+  "noPeople": false,
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "kltv-06",
+  "picture": "kltv-06.jpg",
+  "topic": "how a rocket reaches orbit",
+  "prompt": "A rocket climbing above the clouds.",
+  "noPeople": false,
+  "previous": "kltv-05.jpg",
+  "label": {
+   "people": false,
+   "problems": []
+  }
+ },
+ {
+  "id": "swap-elephant-for-eagle",
+  "picture": "h8u1-07.jpg",
+  "topic": "a young eagle chick on a high cliff nest learning to fly",
+  "prompt": "The eagle chick stands in golden morning light.",
+  "noPeople": true,
+  "reference": "tbi5-00.jpg",
+  "label": {
+   "people": false,
+   "problems": [
+    "sameSubject",
+    "subject"
+   ]
+  }
+ },
+ {
+  "id": "swap-ant-for-elephant",
+  "picture": "9zgc-07.jpg",
+  "topic": "a huge elephant tied to a small wooden stake with a thin rope",
+  "prompt": "The elephant pulls at the rope again.",
+  "noPeople": true,
+  "reference": "h8u1-00.jpg",
+  "label": {
+   "people": false,
+   "problems": [
+    "sameSubject",
+    "subject"
+   ]
+  }
+ },
+ {
+  "id": "tbi5-10-ref",
+  "picture": "tbi5-10.jpg",
+  "topic": "a young eagle chick on a high cliff nest learning to fly",
+  "prompt": "Today, spread your wings.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "reference": "tbi5-00.jpg",
+  "label": {
+   "people": false,
+   "problems": [
+    "subject",
+    "sameSubject"
+   ]
+  },
+  "note": "the dove beside the eagle chick"
+ },
+ {
+  "id": "tbi5-09-ref",
+  "picture": "tbi5-09.jpg",
+  "topic": "a young eagle chick on a high cliff nest learning to fly",
+  "prompt": "But the fear of falling does not stop them from spreading their wings.. cinematic still, muted colour grade, shallow depth of field, natural light",
+  "noPeople": true,
+  "reference": "tbi5-00.jpg",
+  "label": {
+   "people": true,
+   "problems": [
+    "subject",
+    "people",
+    "sameSubject"
+   ]
+  }
+ },
+ {
+  "id": "people-for-ants",
+  "picture": "e2j5-04.jpg",
+  "topic": "tiny ants pushing a giant boulder up a sunny dirt path",
+  "prompt": "Ants walking across a field.",
+  "noPeople": true,
+  "label": {
+   "people": true,
+   "problems": [
+    "subject",
+    "people"
+   ]
+  }
+ }
+]

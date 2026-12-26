@@ -1250,3 +1250,31 @@ lines and 9 English image prompts in one qwen call (48 s), Kokoro `hf_alpha` wit
 | date | corpus | model | change | before | after | verdict | remaining |
 |---|---|---|---|---|---|---|---|
 | 2026-12-13 | run_mxloujc0, 31.1 s, 835 s wall (FLUX 755 s) | whisper-large-v3-turbo, `language=hi`, on the final mp4's audio | narration verbatim, langCode, script words on captions, Noto Devanagari | (qwen Hindi: invented words; voice read Devanagari by English rules) | 8 of 9 lines word for word bar spelling variants (पहार/पहाड़, जिंदगी/ज़िंदगी, मांगना/माँगना); the full-file pass stopped at "कहो मु झाल", but the last 8 s alone transcribe as the whole last line — whisper's long-form tail, not the voice | pass | -14.5 LUFS integrated, -1.4 dBFS true peak; 2 of 9 images drew a person ("face partially hidden" meant the ant's); Hindi word gaps a little wide (advances summed, no shaping) |
+
+## Is Z-Image Turbo a better default than FLUX.2 klein? (`image-ab`, ADR 0036)
+
+`scripts/experiments/image-ab.ts <provider> <out dir>`: 10 fixed prompts, seeds 100-109, 720x1280,
+one model at a time on an M4 32 GB, other builders' tests running beside it, so the times are rough. Time includes the lettering
+check; the first still also loads the model. `image-ab-judge.ts` is the picture judge over the results.
+
+| date | corpus | model | change | seconds a still (mean) | peak GB (MLX) | judge: flagged | remaining |
+|---|---|---|---|---|---|---|---|
+| 2026-12-26 | 10 prompts | FLUX.2 klein 4B q4 | 4 steps | 75.4 | 5.33 | 0 of 10 | one seed a prompt |
+| 2026-12-26 | the same | Z-Image Turbo q4 | 9 steps (the card's) | 241.0 | 6.66 | 1 of 10 (an eagle older than the chick asked for) | read side by side by the builder, not blind |
+| 2026-12-26 | prompts 0, 1, 7, 8 | Z-Image Turbo q4 | 5 steps | 145.3 | 6.64 | 1 of 4 (the same prompt) | four pictures |
+
+Verdict: not worse to the eye, 2-3 times slower. Default on the owner's "not worse" rule; 9 steps in
+`hybrid`, 5 elsewhere.
+
+## Can a local model tell a wrong still? (`judge`, ADR 0036)
+
+57 labelled stills from nine films, 21 bad. "Caught" is bad stills flagged; "false" is good stills flagged.
+
+| date | corpus | model | change | passed | caught | false | s a picture | remaining |
+|---|---|---|---|---|---|---|---|---|
+| 2026-12-26 | 57 stills | qwen3-vl:8b | first wording | 45/57 | 14/21 | 3/36 | 16.4 | the reference confused it (below) |
+| 2026-12-26 | the same | qwen3-vl:8b | names features and species | 40/57 | 18/21 | 7/36 | 23.2 | described the reference, not the picture, when one was attached |
+| 2026-12-26 | the same | qwen3-vl:8b | reference gets a look of its own | 43/57 | 17/21 | 7/36 | 24.8 | four of the false ones are "same subject" alone |
+| 2026-12-26 | the same | qwen3-vl:8b | "same subject" counts only beside a wrong subject; the accepted baseline | 47/57 | 17/21 | 3/36 | 24.6 | a yellow farm chick and a white bird pass as a young eagle |
+
+The wording was tuned on these same pictures, so these are optimistic.

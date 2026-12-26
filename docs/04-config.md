@@ -26,7 +26,7 @@ route:
   beats:  [naive]
   tts:    [mlx/kokoro, mock/tts]
   stt:    [mlx/whisper-small, mock/stt]
-  image:  [mlx/flux2-klein]
+  image:  [mlx/z-image-turbo]
   video:  [none]
   render: [ffmpeg/kenburns]
 
@@ -34,9 +34,9 @@ providers:
   mlx/kokoro:
     voice: af_heart
     speed: 1.0
-  mlx/flux2-klein:
-    modelPath: mflux-community/flux2-klein-4b-mflux-q4
-    steps: 4
+  mlx/z-image-turbo:
+    modelPath: mflux-community/z-image-turbo-mflux-q4
+    steps: 5
 ```
 
 `animate: off | hero | all` (default `hero`) is how much of a film is image-to-video

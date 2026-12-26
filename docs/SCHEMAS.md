@@ -299,6 +299,10 @@ here so the next person finds the owner instead of writing a second one.
 | `Footage` | interface | `src/shared/footage.ts` | the frames extracted for a Timeline's `Placement`s | defined |
 | `ColourMatch` | interface | `src/shared/cinemagraph.ts` | per-channel gain and offset taking an i2v clip's colour to its still's (ADR 0030) | defined |
 | `AlignedPrompt` | interface | `src/shared/image-prompt-check.ts` | one narration line's image description after count check and repair (quality plan 2) | defined |
+| `Problem` / `PictureAnswer` / `PictureVerdict` | zod + type | `src/shared/picture-check.ts` | what the picture judge answered, and the problems code found in it (ADR 0036) | defined |
+| `Judged` / `JudgeStillsOptions` | type / interface | `src/shared/judge-stills.ts` | `PictureVerdict`; what the draw-look-draw-again loop is given | defined |
+| `LookOptions` | interface | `src/shared/ollama-look.ts` | one question to a vision model: pictures, prompt, schema (from `ChatOptions`) | defined |
+| `StillJob` | interface | `src/shared/image-sidecar.ts` | one line of `sidecars/mlx_image.py`'s stdin, for both MLX image models | defined |
 
 ## CLI and UI
 
@@ -381,6 +385,7 @@ IO but no provider.
 | `render` | `src/stages/render/schema.ts` | reserved |
 | `video` (`VideoIn`, `VideoOut`) | `src/stages/video/schema.ts` — one animated picture's still, locked-camera prompt and longest shot in; a silent seamless loop, ms/frame and peak GB out (ADR 0027, 0030) | defined |
 | `motion` (`MotionIn`, `MotionOut`) | `src/stages/motion/schema.ts` — one picture's number and description in; whether something in it moves on its own, and what, out (ADR 0030 addendum) | defined |
+| `judge` (`JudgeIn`, `JudgeOut`) | `src/stages/judge/schema.ts` — one still or clip frame and what it was asked to show in; `PictureVerdict` out (ADR 0036) | defined |
 | `upscale` | `src/stages/upscale/schema.ts` | reserved |
 | `ingest` | `src/stages/ingest/schema.ts` — a supplied clip's name + sha256 in; ffprobe's reading and the clip's copy out (ADR 0023) | defined |
 | `shots` (`ShotsIn`, `ShotsOut`) | `src/stages/shots/schema.ts` re-exports `src/shared/tracks.ts` — one clip in (`ClipIn`); abutting shots, each optionally `resumes` an earlier one (plan 07 S12) | defined |
