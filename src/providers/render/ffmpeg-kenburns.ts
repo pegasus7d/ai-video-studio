@@ -33,7 +33,8 @@ export default defineProvider<"render", {
     // v1, anything else is refused by name. Same output for v1 — but its logic changed.
     // 1.7.0: the mix at -14 LUFS (quality plan 2); a short caption line holds into the silence after it.
     // 1.8.0: a Devanagari word is drawn in the vendored Noto Sans Devanagari, by its own cell (ADR 0032).
-    ramGB: 0.5, heavy: false, costPerUnit: 0, quality: 0.7, version: "1.8.0",
+    // 1.10.0: the bed is ducked under the voice (ADR 0035). 1.9.0 is the `infer` branch's.
+    ramGB: 0.5, heavy: false, costPerUnit: 0, quality: 0.7, version: "1.10.0",
   },
   params: z.strictObject({
     crf: z.number().int().min(0).max(51).default(18),

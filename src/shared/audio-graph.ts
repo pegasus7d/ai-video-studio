@@ -1,5 +1,6 @@
 import type { AudioTrack } from "@core/timeline.ts";
 import type { AudioTrackV2 } from "@core/timeline-elements.ts";
+import { mixdown } from "@shared/duck.ts";
 
 /**
  * The timeline's audio tracks as one ffmpeg filtergraph.
@@ -36,8 +37,7 @@ export function audioFilter(tracks: ReadonlyArray<AudioTrack | AudioTrackV2>): s
     return `[${i + 1}:a]${clipWindow(t)}adelay=${ms}|${ms}${gain}[d${i}]`;
   });
 
-  const labels = tracks.map((_, i) => `[d${i}]`).join("");
-  return `${chains.join(";")};${labels}amix=inputs=${tracks.length}:normalize=0,${LOUDNESS}[a]`;
+  return `${chains.join(";")};${mixdown(tracks, tracks.map((_, i) => `[d${i}]`))},${LOUDNESS}[a]`;
 }
 
 const s = (ms: number): string => String(ms / 1000);

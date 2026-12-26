@@ -11,6 +11,8 @@ from Hugging Face into the local cache.
 | Z-Image Turbo, `mflux-community/z-image-turbo-mflux-q4` (4-bit of `Tongyi-MAI/Z-Image-Turbo`) | `mlx_image.py` (generated stills, ADR 0036) | Apache-2.0, both cards | Tongyi-MAI |
 | Qwen3-VL 8B Instruct, Ollama `qwen3-vl:8b` (not a sidecar: `src/providers/judge/ollama-qwen3-vl.ts`) | the picture judge, ADR 0036 | Apache-2.0 | Qwen team, Alibaba |
 
+| ACE-Step 1.5 turbo, `ACE-Music/Ace-Step1.5` (DiT, VAE and Qwen3-Embedding-0.6B; not the 1.7B language model) and its code, `ACE-Music/ACE-Step-1.5` at 2e59c9d | `mlx_ace.py` (music beds, ADR 0035) | MIT (weights and code) | Copyright (c) 2026 ACEStep. The text encoder is Qwen's, Apache-2.0. |
+
 A video made with these voices carries no licence obligation of its own; the CC-BY-4.0
 credit above is for the codec, and a channel that wants to be thorough can repeat it in a
 video description.
@@ -24,3 +26,6 @@ by the GPL. Each 3D model's licence and credit line are in `models/blender/asset
 Both packs in use (Quaternius, Animal Pack Vol. 2 and Farm Animals) are CC0; a saved copy of
 each one's OpenGameArt page is the proof, beside the downloads and like them not committed:
 `models/blender/downloads/{animal-pack-vol2,farm-animals}/LICENSE-PROOF-opengameart-CC0.html`.
+
+ACE-Step's model card allows commercial use of what it generates and says it was trained on
+licensed tracks. Neither rules out a Content ID match on YouTube; none has been measured.

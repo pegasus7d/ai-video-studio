@@ -8,6 +8,7 @@
 bun install
 uv venv sidecars/.venv --python 3.12
 bun run sidecar:install          # mlx, mlx-whisper, mlx-audio, mflux, misaki[en]
+bun run sidecar:install:ace      # ACE-Step music, in its own venv (~0.8 GB)
 brew install ffmpeg-full         # NOT plain ffmpeg — see below
 bun run doctor --fetch           # pull the weights the profile needs
 ```
@@ -28,6 +29,22 @@ copy with `which -a bun`. `test/scripts/bun-version.test.ts` fails by name when 
 one runs the suite.
 
 ---
+
+### The music bed (ADR 0035)
+
+`hybrid` and `hybrid-fast` make the bed with `mlx/ace-step-1.5` and fall back to `ffmpeg/bed`,
+which is what a 16 GB machine gets: ACE-Step peaks at 13 GB.
+It needs its own venv (`bun run sidecar:install:ace`) and 6.3 GB of weights, without the
+optional 1.7B language model, which `doctor --fetch` would pull too and so does not touch:
+
+```bash
+sidecars/.venv/bin/hf download ACE-Music/Ace-Step1.5 --exclude "acestep-5Hz-lm-1.7B/*"
+```
+
+qwen picks the mood from the topic: calm, inspiring, tense, playful, epic or sad
+(`avs trace --llm` shows the `mood` call). To choose it yourself, set it in the profile and
+nothing is asked: `providers: { mlx/ace-step-1.5: { mood: tense } }`. The bed is ducked about
+6 dB while the voice speaks (`shared/duck.ts`).
 
 ## Running
 

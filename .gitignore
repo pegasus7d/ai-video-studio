@@ -2,6 +2,7 @@
 node_modules/
 compositions/**/node_modules/
 sidecars/.venv/
+sidecars/.venv-ace/
 __pycache__/
 
 # generated output — per-video workspaces and run artifacts

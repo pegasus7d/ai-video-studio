@@ -16,6 +16,7 @@
     "demo": "bun run src/cli/index.ts run fixtures/demo",
     "demo:mock": "bun run src/cli/index.ts run fixtures/demo --profile mock",
     "sidecar:install": "uv pip install --python sidecars/.venv --no-deps -r sidecars/requirements.txt",
+    "sidecar:install:ace": "uv venv --allow-existing sidecars/.venv-ace --python 3.12 && uv pip install --python sidecars/.venv-ace --no-deps -r sidecars/requirements-ace.txt",
     "sidecar:freeze": "uv pip freeze --python sidecars/.venv > sidecars/requirements.txt",
     "db:generate": "drizzle-kit generate",
     "db:check": "drizzle-kit check",

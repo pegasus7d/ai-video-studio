@@ -1310,3 +1310,17 @@ Verdict: not worse to the eye, 2-3 times slower. Default on the owner's "not wor
 | 2026-12-26 | the same | qwen3-vl:8b | "same subject" counts only beside a wrong subject; the accepted baseline | 47/57 | 17/21 | 3/36 | 24.6 | a yellow farm chick and a white bird pass as a young eagle |
 
 The wording was tuned on these same pictures, so these are optimistic.
+
+## A music bed from a model (`music`, ADR 0035)
+
+run_mxluh8u1 (a 35.66 s Hindi reel), mixed by the renderer's own graph with
+`bun run scripts/experiments/music-beds.ts`. Files: `~/Lab/refs/evidence/music-2026-12-26/`. Nobody has
+listened yet: the numbers say nothing about whether the music is good.
+
+| date | corpus | model | change | before | after | verdict | remaining |
+|---|---|---|---|---|---|---|---|
+| 2026-12-26 | the reel three ways, seed 0, calm | `mlx/ace-step-1.5` 1.0.0, `ffmpeg/bed` 1.1.0 | no bed / drone / ACE-Step | no bed: -14.6 LUFS | both beds: -13.9 LUFS, ducked 6.2 dB in speech and 1.4 dB in pauses; voice over bed 17.6 dB (drone), 21 dB (ACE); made in 0.06 s and 51 s with the load | adopted, drone as fallback | owner to listen |
+| 2026-12-26 | the same take | ACE-Step 1.5 turbo | torch on the CPU, 256-frame VAE tiles, 1 GB MLX cache | 29 GB peak footprint | 13 GB, the same at 36 s and 150 s | adopted | a 16 GB machine still gets the drone |
+| 2026-12-26 | six moods at 36 s, one bed at 150 s | same | steadier prompts, 6 s spare with the dead tail cut, `acompressor` | silent for the last 2 s; 7-12 dB swing (p10-p90 of 1 s levels) with the new prompts alone | music to the fade; 3-5 dB | adopted | the sad bed keeps one 12 dB dip at 15 s |
+| 2026-12-26 | the same seven beds, drone as control | whisper-large-v3-turbo | listening for vocals | control: "Thank you." at logprob -0.19 | no bed scored above -0.6, nothing coherent | no clear words | it can miss wordless voices |
+| 2026-12-26 | 14 topics, 2 of them the prompt's own examples | qwen2.5:7b-instruct | mood from a list of six | — | 14 of 14 on the list, 0.7-2.7 s each | adopted | "epic" for volcanoes is debatable; the ant topic is calm in English, playful in Hindi |

@@ -19,7 +19,7 @@ route:
   motion: [ollama/qwen-ambient, none]   # ADR 0030: only a picture where something moves on its own gets a clip
   video:  [sdcpp/wan2.2-ti2v-5b-q4, none]   # ADR 0027: image-to-video (GGUF via sd.cpp), `animate` picks the shots
   judge:  [ollama/qwen3-vl, none]   # ADR 0036: the clips' first and last frames, recorded
-  music: [ffmpeg/bed, none]
+  music: [mlx/ace-step-1.5, ffmpeg/bed, none]   # ADR 0035: generated instrumental bed; the drone when it cannot run
   render: [ffmpeg/kenburns, browser/hyperframes]   # an animated film needs the browser
 
 providers:
