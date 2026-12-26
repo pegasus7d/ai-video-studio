@@ -117,13 +117,16 @@ def still(shot: str, strength: float | None) -> None:
 
 def vace(shot: str, arm: str, strength: float) -> None:
     a = SPEC["arms"][arm]
-    name = f"{shot}-vace-{arm}" + ("" if strength == 1 else f"-s{strength}") + QUICK
+    name = f"{shot}-vace-{arm}" + ("" if strength == 1 else f"-s{strength}") + QUICK + os.environ.get("VACE_TAG", "")
+    # experiment knobs: VACE_LORA=<file stem in VACE/loras> (few-step distill), VACE_STEPS, VACE_CFG
+    lora = os.environ.get("VACE_LORA")
+    extra = ["--lora-model-dir", VACE / "loras"] if lora else []
     raw = OUT / "raw" / f"{name}.avi"
     reference = ["-i", OUT / f"{shot}-reference.png"] if a["reference"] else []
     cmd = [SD, "-M", "vid_gen", "--diffusion-model", VACE / "wan2.1_vace_1.3B_fp16.safetensors", "--tae", VACE / "taew2_1.safetensors", "--t5xxl", T5,
-           "-p", SPEC["shots"][shot]["motion"], "-n", SPEC["negative"], *reference,
+           "-p", SPEC["shots"][shot]["motion"] + (f" <lora:{lora}:1>" if lora else ""), *extra, "-n", SPEC["negative"], *reference,
            "--control-video", OUT / "control" / f"{shot}-{a['control']}", "--vace-strength", strength,
-           "--cfg-scale", 6, "--sampling-method", "euler", "--steps", SPEC["steps"], "-W", W, "-H", H, "--video-frames", FRAMES, "--fps", FPS,
+           "--cfg-scale", float(os.environ.get("VACE_CFG", 6)), "--sampling-method", "euler", "--steps", int(os.environ.get("VACE_STEPS", SPEC["steps"])), "-W", int(os.environ.get("VACE_W", W)), "-H", int(os.environ.get("VACE_H", H)), "--video-frames", FRAMES, "--fps", FPS,
            "--seed", SPEC["seed"], "-v", "-o", raw]
     with heavy_lock():
         took, peak = timed(cmd, OUT / "logs" / f"{name}.log")
