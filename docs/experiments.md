@@ -1381,3 +1381,23 @@ The rig: the eagle has no folded-wing clip, but its bones (5 on one wing, 4 on t
 5. **A camera move tied to the subject's path**, with the plate drawn 1.2-1.6x too large so its edge never shows.
 6. **Light read from the drawn plate, not from its prompt**: two of three plates asked for light from the upper left and came back lit from elsewhere.
 7. **A framing check**: subject inside the frame and above the captions on every frame. Every first draft failed it.
+
+## A scanned 3D world as the base of a repaint (`real-world`, ADR 0038)
+
+**2026-12-26 · Blender 5.2.6 EEVEE, one fanless M4 · `scripts/experiments/real-world/`, kit in `models/blender/world.yaml`**
+
+Would scanned rock, a photographed sky and a better bird make arm C look real? The owner saw the first try (rigged bald eagle, flat light) and
+said no. A museum scan of a golden eagle with a 200 mm lens and a low sun was much nearer; the owner then moved realism to the VACE repaint, so
+the look work stopped there and the kit is kept for its layout, camera, motion and depth.
+
+| shot | what was rendered | time | peak GB |
+|---|---|---|---|
+| rest | all 65 frames, colour and depth, 480x832, 8 samples | 255.0 s, 3.9 s a frame for the pair | 2.51 |
+| soar | stills only | - | 3.08 |
+| fall | stills only | - | 3.50 |
+
+Other GPU jobs were running, so the seconds are an upper bound. No frame was made at 1080x1920. Files: `~/Lab/refs/evidence/real-world-2026-12-26/`.
+
+- **Not checked:** the fall's start was moved clear of the ledge after its last still, and that has not been looked at. No depth has been made for the soar or the fall since the bird's centre was corrected.
+- **For the repaint:** the bird is a clean silhouette in the depth, but with a 200 mm lens it is almost one grey (the lens makes everything near 14 m); its feathers and folds are not in it. The far ridges are black.
+- **Cycles:** one still at 96 samples was stopped unfinished after 4 min 10 s.

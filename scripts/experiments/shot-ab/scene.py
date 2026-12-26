@@ -20,7 +20,7 @@ from mathutils import noise as perlin
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "../../../sidecars")]
 from blender_scene import load, paint  # noqa: E402
-from moves import arc, ease, keys, lerp, noise  # noqa: E402
+from blender_moves import arc, ease, keys, lerp, noise  # noqa: E402
 
 FPS, CAM_Y, WALL_Y, FAR_Y = 30, -14.0, 2.5, 40.0
 FOV = 2 * math.atan(5 / 14)
