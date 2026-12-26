@@ -189,6 +189,37 @@ The weights land in `models/wan2.1-vace-1.3b-gguf/`, or wherever `AVS_VACE_DIR` 
 windows; 33 is one) and `steps` (4, what the LoRA was distilled for). To try one shot without a film:
 `bun run scripts/experiments/repaint/run.ts rest <out dir>`.
 
+### The repaint on a free Colab T4
+
+Blender's depth and the previews stay on the Mac; the painting can run on Google's free T4 instead, about
+five times as fast: a 17-frame shot at 480x832 takes 65 s, against 332 s on the Mac.
+**The depth frames, the reference picture and the prompt are sent to that Google account's VM.** It paints one
+shot from files; the film pipeline does not call it.
+
+```bash
+uv tool install google-colab-cli      # once
+colab sessions                        # once: opens the browser to sign in. `colab logout` to change account
+scripts/colab/repaint.sh <control-dir> <reference.png> <prompt-file> 480x832 out.mp4
+scripts/colab/repaint.sh --stop       # when the last shot is done
+```
+
+`<control-dir>` holds the depth frames as `0000.png`, `0001.png`…; all of them are painted, and there must be 4n+1
+(`FRAMES=17` paints only the first 17). At 480x832, 33 frames take 94 s and 65 take 190 s; longer is untried.
+
+The first shot sets the VM up in about 2.5 minutes, more on a slow uplink: it sends the prebuilt `sd-cli`
+(`models/colab/sdcpp-cuda-t4.tgz`, or wherever `AVS_COLAB_TGZ` points; a worktree points it at the main checkout's)
+while the VM downloads 8 GB of weights, each checked by sha256. The session `avs` then stays up, and the next shot
+starts in 13 to 28 s. If that `sd-cli` does not run on the VM, or there is none, it is built there (slow, and not yet
+tried) and saved as `sdcpp-cuda-t4.tgz.new` beside the old one.
+
+The free tier promises nothing: Google may give no T4, ends an idle session and caps the hours, and everything on
+the VM goes with it; the next run sets it up again. A slow uplink or a lost connection is retried.
+
+If a run still fails, give the same command again and it goes on from where it ended: uploaded parts, weights (a
+half-downloaded one too) and any shot the VM finished are kept while the session lives. A shot cut off in the middle
+is painted again from its start. Run one shot at a time, and always `--stop`: an open session
+uses up the allowance. No paid plan is needed.
+
 A fixture directory may hold `topic.txt`, `script.txt` and `sources.md`. Source notes are
 hashed into the script unit, so editing them regenerates the script and nothing else.
 Photographs come from the run, not the profile: put them in `<dir>/images/` (or attach
