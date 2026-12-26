@@ -18,7 +18,7 @@ providers:
     # No dir: the photos are the ones attached to this run (fixture images/), never a
     # fixed folder. With none, every image is generated and the log says so.
     photoProvider: local/folder
-    generateProvider: mlx/z-image-turbo
+    generateProvider: mlx/flux2-klein
     judgeProvider: ollama/qwen3-vl   # ADR 0036: looks at each still; a wrong one is drawn again
     match: embedding          # lexical = filename match; embedding = meaning match
     embedModel: nomic-embed-text
@@ -27,5 +27,4 @@ providers:
     # The default look (Direction): the era from the brief leads it. A fixed look here
     # (it was the Spider-Man rain-slick NYC) drew every topic as New York at night.
     style: cinematic still, muted colour grade, shallow depth of field, natural light
-  mlx/z-image-turbo: { steps: 5 }
   ffmpeg/kenburns: { crf: 28, preset: veryfast, captions: true, fit: blur }

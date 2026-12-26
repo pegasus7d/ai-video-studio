@@ -26,12 +26,11 @@ providers:
   envelope/rms: { character: pip }
   hybrid/photo-or-generate:
     photoProvider: local/folder
-    generateProvider: mlx/z-image-turbo
+    generateProvider: mlx/flux2-klein
     judgeProvider: ollama/qwen3-vl   # ADR 0036: looks at each still; a wrong one is drawn again
     match: embedding
     embedModel: nomic-embed-text
     threshold: 0.62
-  mlx/z-image-turbo: { steps: 5 }
   browser/hyperframes: { crf: 23, preset: veryfast, scale: 1 }
 
 director: editor

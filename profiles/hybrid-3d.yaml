@@ -23,7 +23,7 @@ providers:
     # No dir: the photos are the ones attached to this run (fixture images/), never a
     # fixed folder. With none, every image is generated and the log says so.
     photoProvider: local/folder
-    generateProvider: mlx/flux2-klein   # ADR 0037: 75 s a still against 145-240; mlx/z-image-turbo still works here
+    generateProvider: mlx/flux2-klein   # ADR 0037: 75 s a still against 145-240
     judgeProvider: ollama/qwen3-vl   # ADR 0036: looks at each still; a wrong one is drawn again
     match: embedding
     embedModel: nomic-embed-text
@@ -35,7 +35,6 @@ providers:
     # (it was the Spider-Man rain-slick NYC) drew every topic as New York at night.
     style: cinematic still, muted colour grade, shallow depth of field, natural light
   mlx/flux2-klein: { steps: 4, genScale: 0.67 }   # 720x1280 for a 1080x1920 canvas
-  mlx/z-image-turbo: { steps: 5 }   # used only when generateProvider names it
   # Upload quality: near-lossless x264 (CRF 28 veryfast gave 0.7 Mbps reels, soft after YouTube re-encodes).
   ffmpeg/kenburns: { crf: 18, preset: medium, captions: true, fit: blur }
   browser/hyperframes: { crf: 18, preset: medium, scale: 1, brand: neutral }

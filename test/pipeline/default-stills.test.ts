@@ -3,19 +3,19 @@ import { readdirSync } from "node:fs";
 import { loadProfile } from "@core/config/load.ts";
 import { providersFor } from "@core/registry.ts";
 
-/** ADR 0037: the hybrid profiles draw with FLUX.2 klein and do not look at clips; the rest are as ADR 0036 left them. */
+/** ADR 0037: every profile draws with FLUX.2 klein (Z-Image weights removed 2026-12-26); the hybrid ones do not look at clips. */
 const FAST = ["hybrid.yaml", "hybrid-fast.yaml", "hybrid-3d.yaml"];
 
 describe("the default stills model, and who looks at what", () => {
   for (const file of readdirSync("profiles").filter((f) => f.endsWith(".yaml"))) {
     test(file, async () => {
       const p = await loadProfile(`profiles/${file}`);
-      expect(p.route["image"] ?? []).not.toContain("mlx/flux2-klein");
+      expect(p.route["image"] ?? []).not.toContain("mlx/z-image-turbo");
       if (!(p.route["image"] ?? []).includes("hybrid/photo-or-generate")) return;
       const fast = FAST.includes(file);
       // The stills judge stays on everywhere.
       expect(p.providers["hybrid/photo-or-generate"]).toMatchObject({
-        generateProvider: fast ? "mlx/flux2-klein" : "mlx/z-image-turbo", judgeProvider: "ollama/qwen3-vl" });
+        generateProvider: "mlx/flux2-klein", judgeProvider: "ollama/qwen3-vl" });
       expect(p.route["judge"]).toEqual(fast ? ["none"] : ["ollama/qwen3-vl", "none"]);
     });
   }

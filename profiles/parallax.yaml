@@ -22,12 +22,11 @@ providers:
     # No dir: the photos are the ones attached to this run (fixture images/), never a
     # fixed folder. With none, every image is generated and the log says so.
     photoProvider: local/folder
-    generateProvider: mlx/z-image-turbo
+    generateProvider: mlx/flux2-klein
     judgeProvider: ollama/qwen3-vl   # ADR 0036: looks at each still; a wrong one is drawn again
     match: embedding
     embedModel: nomic-embed-text
     threshold: 0.62
-  mlx/z-image-turbo: { steps: 5 }
   browser/hyperframes: { crf: 23, preset: veryfast, scale: 1 }
 
 # The agent that turns a vague instruction into edits. Conversation only:
