@@ -1601,6 +1601,22 @@ Files: `~/Lab/refs/evidence/sculta-2026-12-27/` (`blender-left-sculta-right.mp4`
   written with Blender's numbers for the set, camera and timing to copy from.
 - **Not tried:** a Sculta set exported to GLB and loaded into the Blender scene, the first idea before the question became the whole shot.
 
+## Kaggle as a free GPU (`kaggle`)
+
+**2026-12-27 · Kaggle CLI 2.2.6, asked for `NvidiaTeslaT4` with the internet on · `scripts/kaggle/run.sh --check`**
+
+| run | queued | whole | GPU | internet | GPU hours used |
+|---|---|---|---|---|---|
+| a probe by hand | under 11 s | 57 s | none: `nvidia-smi: command not found` | none: `curl` exit 6 | 0.00 of 30 |
+| `run.sh --check` | 5 s | 62 s | none | none: name resolution failed | 0.00 of 30 |
+
+- **The account is given neither, and Kaggle does not say so.** The push succeeds, the stored kernel reads `enable_gpu: true`, `enable_internet: true`,
+  `machine_shape: NvidiaTeslaT4`, and the quota shows 30 hours. Only a kernel that looks for itself finds out. An unverified phone number is the likely
+  reason, not a proven one.
+- **The machine it did give**: 4 CPUs, 31 GB of memory, 20 GB in `/kaggle/working`, ffmpeg, Python 3.13.
+- **Not run**: the H3 preview at 352x608 (Colab: 771 s, on a T4 with high memory, sd.cpp `bebb0a4`, the binary we would send), the download time of the weights,
+  and any other job on Kaggle. Nothing was uploaded. Whether H3 fits in 31 GB of memory is open.
+
 ## The brain on a Colab GPU (`colab-brain`)
 
 **2026-12-26 · Colab Pro, Ollama 0.31.1, Qwen3.5-35B-A3B UD-IQ4_XS, window 16384, thinking off · `scripts/colab/brain.sh`**
