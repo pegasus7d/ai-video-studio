@@ -24,6 +24,9 @@ setup() {
   fetch $C/minimax_h3_audio_vae_fp32.safetensors 8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48 & pids+=($!)
   fetch $T/minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors e56863a7524e0300729cbb7b64cc8b548d90698c1abbf7d83898b0122fbe1e81 & pids+=($!)
   fetch $F/minimax_h3_ref2va_hyperflow_flash_14b-Q4_K_M.gguf a6b3018230cfcc35c552d7c2b2c5533fe37067f03f413ce7f9ddf7fcdea6ec2d & pids+=($!)
+  if [ ! -x bin/sd-cli ] && ls in/sd.tgz.* > /dev/null 2>&1; then # the build in models/colab, sent by run.sh; it needs a T4
+    cat in/sd.tgz.* | tar xz && bin/sd-cli --version || rm -f bin/sd-cli
+  fi
   if [ ! -x bin/sd-cli ]; then
     local arch; arch=$(nvidia-smi --query-gpu=compute_cap --format=csv,noheader | head -1 | tr -d .)
     rm -rf sd; git init -q sd
@@ -42,11 +45,13 @@ setup() {
 }
 paint() {
   local n=$1 smi code=0 prompt how=(--steps "${STEPS:-20}")
-  prompt=$(cat in/prompt.txt)
+  prompt=$(cat "in/${PROMPT:-prompt-v2.txt}")
+  local pics=() f # PICS: names in in/, in the prompt's <Picture N> order
+  for f in ${PICS:-sheet-juno.png sheet-pim.png splash-reference.png}; do pics+=(-r "in/$f"); done
   local dit=minimax_h3_ref2va_pruned-Q4_K_M.gguf
   if [ -n "${BLOCKOUT:-}" ]; then
-    prompt=$(cat in/prompt-blockout.txt)
-    [ -d in/blockout ] || tar xzf in/blockout.tgz -C in
+    prompt=$(cat "in/prompt-$BLOCKOUT.txt")
+    [ -d "in/$BLOCKOUT" ] || tar xzf "in/$BLOCKOUT.tgz" -C in
   fi
   if [ -n "${FLASH:-}" ]; then # the 14B cut of H3, with its own 6-step schedule
     dit=minimax_h3_ref2va_hyperflow_flash_14b-Q4_K_M.gguf how=(--sigmas hyperflow-h3-flash-6)
@@ -59,7 +64,7 @@ paint() {
   "${BIN:-bin/sd-cli}" -M vid_gen --diffusion-model m/$dit \
     --vae m/minimax_h3_video_vae_fp16.safetensors --audio-vae m/minimax_h3_audio_vae_fp32.safetensors \
     --llm m/qwen3vl_32b_minimax_h3-Q2_K_M.gguf -p "$prompt" \
-    -r in/sheet-juno.png -r in/sheet-pim.png -r in/splash-reference.png ${BLOCKOUT:+--ref-video in/blockout} \
+    "${pics[@]}" ${BLOCKOUT:+--ref-video in/$BLOCKOUT} ${AUDIO:+--ref-audio in/$AUDIO} \
     --cfg-scale 1.0 --sampling-method euler "${how[@]}" -W "$2" -H "$3" --fps 24 --video-frames "$4" \
     --seed 42 --rng cpu --offload-to-cpu -v -o "$n.avi" ${EXTRA:-} > "$n.log" 2>&1 || code=$?
   kill $smi

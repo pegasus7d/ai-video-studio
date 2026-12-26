@@ -1,0 +1,24 @@
+subject_definitions:
+<Subject 1> Juno, based on <Picture 1>: one small girl, drawn there from three angles, with orange hair in two round buns, green eyes, freckles, a teal t-shirt, bright pink shorts, white socks and white sneakers. Ignore the plain grey background and the repeated poses of the picture.
+<Subject 2> Pim, based on <Picture 2>: one small boy, drawn there from three angles, with dark brown curly hair, brown eyes, a mustard-yellow hoodie, dark teal shorts, white socks and red sneakers. Ignore the plain grey background and the repeated poses of the picture.
+<Subject 3> The soft-play hall, based on <Picture 3>: cream walls, yellow posts, large coral and blue padded panels, and a deep pit filled with purple, lilac and blue foam cubes. Fixed layout: the raised coral platform is on the left, the foam pit is on the right. Use only the room of this picture, not the pose of the girl in it.
+
+summary:
+[reference generation] In <Subject 3>, <Subject 1> smiles at the nervous <Subject 2> on the coral platform, then runs along the platform towards the pit. Two shots.
+
+retention_analysis:
+<Subject 1> (appears in [Shot 1], [Shot 2]): fully_preserved - face, freckles, green eyes, two orange buns, teal t-shirt, pink shorts, white sneakers and small rounded proportions are retained; only pose and expression change.
+<Subject 2> (appears in [Shot 1], [Shot 2]): fully_preserved - face, brown eyes, dark curls, mustard hoodie, dark teal shorts, red sneakers and small rounded proportions are retained; only pose and expression change.
+<Subject 3> (appears in [Shot 1], [Shot 2]): fully_preserved - cream walls, yellow posts, coral and blue padding, and purple, lilac and blue foam cubes are retained.
+
+detailed_description:
+The target video is a stylized 3D animated film with rounded toy-like characters, soft fabric and foam textures, warm indoor light, clean saturated colors and smooth, weighty, expressive character motion. There is only one girl and only one boy in the scene. Faces, hair, clothes, body proportions and the layout of the hall stay the same in every shot. Nobody jumps in this video and nobody enters the pit.
+[Shot 1] A wide side view of the raised coral platform on the left and the foam pit on the right. <Subject 1> stands on the left of the platform, relaxed and smiling. <Subject 2> stands near the edge on her right, hands held nervously at his chest, looks down at the pit, then turns his head to her. She gives him a confident nod. The camera pushes in with small amplitude at slow speed. The shot ends with both standing in place on the platform.
+[Shot 2] At 00:04.000, make a hard cinematic cut to a closer side view of the platform. The shot opens with <Subject 1> leaning forward from where she stood and starting to run. She sprints from left to right, arms pumping, and passes in front of <Subject 2>, who stands still and turns his head to follow her. The camera tracks right with medium amplitude at medium speed beside her. The shot ends while she is still running, a few steps before the edge. She does not reach the edge and does not jump.
+No dialogue. No narration. No subtitles. No visible text.
+
+overall_soundscape:
+Soft indoor room tone of a large padded hall. Quick light sneaker steps thud on the padded platform in [Shot 2].
+
+non_diegetic_music:
+Light plucked strings and marimba at a quick, bouncy tempo with soft hand claps, quiet beneath the sounds.
