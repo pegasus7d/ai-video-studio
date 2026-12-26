@@ -1,11 +1,14 @@
-"""The Colab VM's half of repaint.sh: one STEP (need, models, binary, render) per `colab exec`."""
+"""The Colab VM's half of repaint.sh (need, models, binary, render) and brain.sh (brain): one STEP per `colab exec`."""
 import glob
 import hashlib
+import json
 import os
 import shutil
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor, wait
 
 ROOT = os.environ.get("AVS_COLAB_ROOT", "/content")  # the test points it at a folder
@@ -32,8 +35,7 @@ COMMIT = "571e42fb77d84edad7a454342fd0526980a1999f"
 NEGATIVE = "色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走"
 
 
-def fetch(name):
-    url, sha = MODELS[name]
+def fetch(name, url, sha):
     path = f"{ROOT}/m/{name}"
     if os.path.exists(path):
         return f"{name}: already here"
@@ -54,7 +56,7 @@ def fetch(name):
 
 def models():
     with ThreadPoolExecutor(4) as pool:
-        for line in pool.map(fetch, MODELS):
+        for line in pool.map(lambda name: fetch(name, *MODELS[name]), MODELS):
             print(line, flush=True)
 
 
@@ -105,7 +107,10 @@ def render():
     os.makedirs(job)
     subprocess.run(["tar", "xzf", f"{ROOT}/job.tgz", "-C", job], check=True)
     w, h, n = open(f"{job}/size").read().split()
-    prompt = open(f"{job}/prompt.txt").read().strip() + " <lora:self_forcing_dmd_1_3B_r32:1>"
+    prompt = open(f"{job}/prompt.txt").read().strip()
+    steps, cfg, lora = open(f"{job}/settings").read().split() if os.path.exists(f"{job}/settings") else ("4", "1", "1")
+    if lora == "1":
+        prompt += " <lora:self_forcing_dmd_1_3B_r32:1>"
     m = f"{ROOT}/m"
     # 33 frames at 480x832 decode whole on a T4; 65 want 18 GB. Out of memory, sd-cli tiles in time by itself,
     # and that flashes dark at each tile (docs/experiments.md, `repaint`): so above what fits, tile in space, in
@@ -115,7 +120,7 @@ def render():
         BIN, "-M", "vid_gen", "--diffusion-model", f"{m}/vace.safetensors", "--tae", f"{m}/taew2_1.safetensors",
         "--t5xxl", f"{m}/umt5.gguf", "-p", prompt, "--lora-model-dir", f"{m}/loras", "-n", NEGATIVE,
         "-i", f"{job}/reference.png", "--control-video", f"{job}/control", "--vace-strength", "1.0",
-        "--cfg-scale", "1.0", "--sampling-method", "euler", "--steps", "4", "-W", w, "-H", h,
+        "--cfg-scale", cfg, "--sampling-method", "euler", "--steps", steps, "-W", w, "-H", h,
         "--video-frames", n, "--fps", "16", "--seed", "7", "-o", f"{job}/out.avi", *tiling,
     ]
     # The connection can drop while the VM paints on: the same shot asked for again is then only fetched.
@@ -151,10 +156,89 @@ def need():
             os.remove(part)
 
 
+BRAIN = "http://127.0.0.1:11434"
+BRAIN_NAME = "qwen3.5-35b-a3b:latest"
+BRAIN_HF = "hf.co/unsloth/Qwen3.5-35B-A3B-GGUF:UD-IQ4_XS"
+BRAIN_SHA = "745def087c9ec34d12a94eb9b31eb52dba958b36def510b7e8f6f2e6bf1be123"
+
+
+def ask(path, body=None):
+    data = None if body is None else json.dumps(body).encode()
+    try:
+        with urllib.request.urlopen(f"{BRAIN}{path}", data) as res:
+            return json.loads(res.read() or "{}")
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"ollama {path} {e.code}: {e.read().decode()[:500]}") from e
+
+
+# Runs beside the server, on the VM, so that it works while the Mac sleeps. An answer is a POST in the log (the
+# studio's health check is a GET), and one that is still being written shows as a busy GPU.
+WATCH = """
+import os, shutil, subprocess, time, urllib.request
+limit, seen, last = float(os.environ["IDLE_MIN"]) * 60, -1, time.time()
+while time.time() - last < limit:
+    asked = open(os.environ["LOG"]).read().count("POST")
+    busy = shutil.which("nvidia-smi") and subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu", "--format=csv,noheader,nounits"], capture_output=True, text=True).stdout.strip() not in ("", "0")
+    if asked != seen or busy:
+        seen, last = asked, time.time()
+    time.sleep(min(15, limit / 10))
+urllib.request.urlopen(urllib.request.Request(f"http://{os.environ['TBE_RUNTIME_ADDR']}/unassign", method="POST"))
+"""
+
+
+def watch(run=subprocess.run):
+    run([sys.executable, "-c", WATCH], env={**os.environ, "LOG": f"{ROOT}/ollama.log"})
+
+
+def serve():
+    try:
+        return ask("/api/version")
+    except OSError:
+        pass
+    env = {**os.environ, "OLLAMA_MODELS": f"{ROOT}/ollama", "OLLAMA_MAX_LOADED_MODELS": "1", "OLLAMA_NUM_PARALLEL": "1"}
+    with open(f"{ROOT}/ollama.log", "w") as log:
+        subprocess.Popen([f"{ROOT}/bin/ollama", "serve"], env=env, stdout=log, stderr=log, start_new_session=True)
+    watch(lambda *a, **k: subprocess.Popen(*a, start_new_session=True, **k))
+    for _ in range(60):
+        time.sleep(1)
+        try:
+            return ask("/api/version")
+        except OSError:
+            continue
+    raise RuntimeError("ollama did not start:\n" + open(f"{ROOT}/ollama.log").read()[-1500:])
+
+
+def install():
+    if not os.path.exists(f"{ROOT}/bin/ollama"):
+        print(fetch("ollama.tar.zst", "https://github.com/ollama/ollama/releases/download/v0.31.1/ollama-linux-amd64.tar.zst",
+                    "d297381efc136451f6fabb9dd644a67f70fe51c16815a0c4a95ff0e327a3afb4"), flush=True)
+        if shutil.which("zstd") is None:
+            subprocess.run("apt-get -qq update && apt-get -qq install -y zstd", shell=True, check=True, stdout=subprocess.DEVNULL)
+        subprocess.run(["tar", "--zstd", "-xf", f"{ROOT}/m/ollama.tar.zst", "-C", ROOT], check=True)
+
+
+def brain():
+    install()
+    serve()
+    t0 = time.time()
+    if BRAIN_NAME not in [m["name"] for m in ask("/api/tags")["models"]]:
+        # Ollama's own download: made from a GGUF file instead, it writes all 17 GB again (6 minutes, measured).
+        ask("/api/pull", {"model": BRAIN_HF, "stream": False})
+        if not os.path.exists(f"{ROOT}/ollama/blobs/sha256-{BRAIN_SHA}"):
+            raise RuntimeError(f"{BRAIN_HF} is no longer the file that was measured")
+        ask("/api/copy", {"source": BRAIN_HF, "destination": BRAIN_NAME})
+        print(f"17.5 GB pulled in {time.time() - t0:.0f} s", flush=True)
+    t0 = time.time()
+    # The window every studio call asks for (NUM_CTX in src/shared/ollama.ts): another one would load it again.
+    ask("/api/chat", {"model": BRAIN_NAME, "messages": [], "stream": False, "keep_alive": -1, "options": {"num_ctx": 16384}})
+    print(f"loaded in {time.time() - t0:.0f} s", flush=True)
+    print("\n".join(line.strip()[-200:] for line in open(f"{ROOT}/ollama.log") if "offloaded" in line), flush=True)
+
+
 STEP = os.environ["STEP"]
 with ThreadPoolExecutor(1) as one:
     started = time.time()
-    work = one.submit({"need": need, "models": models, "binary": binary, "render": render}[STEP])
+    work = one.submit({"need": need, "models": models, "binary": binary, "render": render, "brain": brain, "watch": watch}[STEP])
     while not wait([work], timeout=15).done:
         print(f"{STEP}: {time.time() - started:.0f} s", flush=True)  # repaint.sh takes silence for a lost connection
     work.result()

@@ -1600,3 +1600,26 @@ Files: `~/Lab/refs/evidence/sculta-2026-12-27/` (`blender-left-sculta-right.mp4`
 - **The token counts are not like for like.** Blender's bought the other five shots, clothed rigged bodies, flying foam, depth and masks; Sculta's a rougher version of one shot,
   written with Blender's numbers for the set, camera and timing to copy from.
 - **Not tried:** a Sculta set exported to GLB and loaded into the Blender scene, the first idea before the question became the whole shot.
+
+## The brain on a Colab GPU (`colab-brain`)
+
+**2026-12-26 · Colab Pro, Ollama 0.31.1, Qwen3.5-35B-A3B UD-IQ4_XS, window 16384, thinking off · `scripts/colab/brain.sh`**
+
+Two prompts, asked from the Mac through the tunnel: a shot list as JSON (p1) and a Blender script (p2). The Mac's figures are the owner's, from the same
+weights and prompts. Files: `~/Lab/refs/evidence/colab-brain-2026-12-26/`.
+
+| run | `up` | p1 | p2 | tokens/s | on the GPU | units an hour |
+|---|---|---|---|---|---|---|
+| Mac M4 | - | 40 s, 20 of them loading | 18 s | 24 | all | - |
+| T4, model made from the GGUF file | 689 s | 111 s | 37 s | 9.9, 12.9 | 78% | 1.32 |
+| the same, asked again | - | 39 s | 36 s | 12.5, 12.8 | 78% | 1.32 |
+| T4, model pulled by Ollama | 476 s | 114 s | 39 s | 9.7, 12.5 | 79% | 1.32 |
+| L4, tried twice | - | - | - | - | - | none to be had |
+
+- **A T4 is half as fast as the Mac.** Ollama reports 41 of 41 layers on the GPU, and 21% of the bytes on the CPU: it leaves expert weights there. The first question then waits
+  62 s for them to come off the disk.
+- **Pull, do not create.** Made from a GGUF file, the model is written out again in full, about 6 minutes. Pulled from Hugging Face by Ollama itself it is not.
+- **One GPU session at a time on Colab Pro.** With a T4 up, an L4 and a second T4 were both refused within seconds ("precondition failed"). With nothing up, the L4 failed
+  differently, "503" after 3 minutes, and a T4 came in 5 seconds: that one is capacity.
+- **Thinking has to be turned off in every call.** Ollama uses its own chat format for this family and ignores the model's template; without `think: false` 200 tokens went by with no answer.
+- **The VM ended itself** 5 minutes after its last answer, as told (15 is the default), and the studio's next call was answered by the Mac: 13 s with a cold load, where the T4 had taken 3.

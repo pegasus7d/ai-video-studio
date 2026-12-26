@@ -10,9 +10,9 @@ import { join, resolve } from "node:path";
 const FAKE = `#!/bin/bash
 echo "$*" >> "$VM/calls"
 case "$1" in
-  sessions) [ -f "$VM/alive" ] && echo "[avs] gpu-t4-x | Hardware: T4 | Shape: Standard | Variant: GPU"; exit 0 ;;
-  new) touch "$VM/alive" ;;
-  stop) rm "$VM/alive" ;;
+  sessions) [ -f "$VM/brain" ] && echo "[brain] gpu-l4-x | Hardware: L4"; [ -f "$VM/alive" ] && echo "[avs] gpu-t4-x | Hardware: T4 | Shape: Standard | Variant: GPU"; exit 0 ;;
+  new) if [ -f "$VM/brain" ]; then echo "[colab] Allocation refused"; exit 1; fi; touch "$VM/alive" ;;
+  stop) if [ "$3" = brain ]; then rm "$VM/brain"; else rm "$VM/alive"; fi ;;
   upload) [ -n "$NO_UPLINK" ] && [[ "$5" == *.ab ]] && { echo "Upload failed: runtime-proxy-token=SECRET&x timed out"; exit 1; }
     cp "$4" "$VM/$(basename "$5")" ;;
   download) echo painted > "$5" ;;
@@ -112,12 +112,36 @@ describe("repaint on Colab", () => {
     expect(calls().match(/STEP=render/g)).toHaveLength(1);
   });
 
+  test("steps, cfg and the LoRA can be set for a trial, and are the measured ones otherwise", () => {
+    const settings = () => Bun.spawnSync(["tar", "xzOf", at("job.tgz"), "./settings"]).stdout.toString();
+    run(shot());
+    expect(settings()).toBe("4 1 1\n");
+    run(shot(), { STEPS: "20", CFG: "5", LORA: "0" });
+    expect(settings()).toBe("20 5 0\n");
+    expect(run(shot(), { STEPS: "many" }).err).toContain("STEPS");
+  });
+
   test("bad input is refused before a session is started", () => {
     expect(run(shot("480x830")).err).toContain("multiples of 16");
     expect(run(shot("big")).code).not.toBe(0);
     expect(run(shot(), { FRAMES: "16" }).err).toContain("4n+1");
     expect(run(shot(), { FRAMES: "33" }).err).toContain("17 frames");
     expect(calls()).toBe("");
+  });
+
+  test("when the account gives one GPU, the brain gives it up: the Mac can answer, and cannot paint as fast", () => {
+    writeFileSync(at("brain"), "");
+    expect(run(shot()).code).toBe(0);
+    expect(calls()).toContain("stop -s brain");
+    expect(calls().match(/new -s avs/g)).toHaveLength(2);
+  });
+
+  test("no GPU at all fails at once and says so", () => {
+    writeFileSync(at("colab"), FAKE.replace('touch "$VM/alive" ;;', "exit 1 ;;"));
+    const r = run(shot());
+    expect(r.code).not.toBe(0);
+    expect(r.err).toContain("no T4");
+    expect(calls().match(/new -s avs/g)).toHaveLength(1);
   });
 
   test("--stop stops the session", () => {

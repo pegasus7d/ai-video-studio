@@ -207,7 +207,8 @@ writes one JSON job per line to stdin, and yields `ready` / `result` / `fatal` e
 from stdout. `sidecars/_proto.py` rebinds Python's `sys.stdout` to stderr at import so a
 library's `print()` cannot corrupt the protocol; stderr lines come back as
 `stage:note` events, which is the "thinking" the run card shows. The Ollama providers
-(`ollama/qwen`, `ollama/qwen-beats`) talk HTTP to `127.0.0.1:11434` via
+(`ollama/qwen`, `ollama/qwen-beats`) talk HTTP to `127.0.0.1:11434` (the brain model:
+to a Colab T4 while it is up, `src/shared/brain.ts`) via
 `src/shared/ollama.ts`; Ollama is a daemon this repo does not own. `ffmpeg/kenburns`
 runs ffmpeg through `runOrThrow()` in the same `sidecar.ts`. **Nothing outside
 `src/core/` spawns a subprocess**; `src/core/children.ts` tracks every child and kills

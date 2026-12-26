@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { chat, embed, KEEP_ALIVE } from "@shared/ollama.ts";
+import { chat, KEEP_ALIVE } from "@shared/ollama.ts";
+import { embed } from "@shared/ollama-embed.ts";
 
 /**
  * Every request must name its own keep_alive.

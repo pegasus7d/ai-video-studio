@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { cosine, embed } from "@shared/ollama.ts";
+import { cosine, embed } from "@shared/ollama-embed.ts";
 import type { DescribedImage, SuppliedImage } from "@shared/image-match.ts";
 
 /**
