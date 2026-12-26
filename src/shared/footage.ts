@@ -4,6 +4,7 @@ import type { TimelineV2 } from "@core/timeline.ts";
 import { placedElements } from "@core/timeline-elements.ts";
 import { runOrThrow } from "@core/sidecar.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
+import { probeFile } from "@shared/video-probe.ts";
 import type { CompositionPage } from "@shared/browser-page.ts";
 import type { FrameSource } from "@shared/frame-loop.ts";
 
@@ -12,8 +13,8 @@ import type { FrameSource } from "@shared/frame-loop.ts";
  *
  * Chrome never plays or seeks the clip. Its own seek was measured first (the
  * `footage` row in docs/experiments.md): repeatable, but at exactly n/fps a third of
- * frames were the previous one. ffmpeg extracts exactly the range the Timeline uses, at
- * the film's fps, and before each screenshot the frame the film is at is put into the
+ * frames were the previous one. ffmpeg extracts exactly the range the Timeline uses, one
+ * file per film frame (`stepFilter`: speed and frame rate already in it), and before each screenshot the frame the film is at is put into the
  * element's <img>, so frame n of the film is a file — as deterministic as a still, and
  * independent of the browser's decoder.
  */
@@ -51,12 +52,27 @@ export function placements(t: TimelineV2): Placement[] {
 /** Which of `count` extracted frames source frame k shows: a loop starts over, anything else holds its last. */
 export const shownFrame = (k: number, count: number, loop = false): number => (loop ? k % count : Math.min(k, count - 1));
 
-/** Index into the placement's extracted frames, or undefined when it is off screen. */
+/** Index into the placement's extracted frames, one per film frame, or undefined when it is off screen. */
 export function sourceFrameAt(p: Placement, seconds: number, fps: number): number | undefined {
   const local = seconds * 1000 - p.atMs;
   if (local < -1e-6 || local >= p.durationMs - 1e-6) return undefined;
   // The epsilon is for n/fps landing a hair under a boundary in floating point.
-  return Math.max(0, Math.floor((local * p.rate * fps) / 1000 + 1e-6));
+  return Math.max(0, Math.floor((local * fps) / 1000 + 1e-6));
+}
+
+/**
+ * The filter that gives one frame per film frame, each the same distance on in the source
+ * (owner rule, 2026-12-26; ADR 0040). `step` is source frames per film frame. A whole step
+ * takes every step-th frame; anything else is motion-interpolated, never dropped or repeated
+ * by time, which steps 1,2,1,2 (judder). A step so near whole that the clip ends within half
+ * a frame of its sound (29.97 in 30) counts as whole. A variable-rate clip has no fixed step.
+ */
+export function stepFilter(src: { fps: number; vfr: boolean }, rate: number, fps: number, frames: number): { filter: string; even: boolean } {
+  const step = (src.fps * rate) / fps;
+  const whole = Math.round(step);
+  if (!src.vfr && whole >= 1 && Math.abs(step - whole) * frames < 0.5) return { filter: `select=not(mod(n\\,${whole}))`, even: true };
+  // The clone feeds the interpolator past the clip's end, so its last frames are not lost.
+  return { filter: `tpad=stop=4:stop_mode=clone,settb=AVTB,setpts=(PTS-STARTPTS)/${rate},minterpolate=fps=${fps}:mi_mode=mci:mc_mode=aobmc:vsbmc=1`, even: false };
 }
 
 const pad = (n: number): string => String(n).padStart(6, "0");
@@ -79,10 +95,14 @@ export async function extractFootage(t: TimelineV2, pathOf: (assetId: string) =>
   const masks: number[] = [];
   const extract = async (src: string, out: string, p: Placement, file: string) => {
     await mkdir(out, { recursive: true });
+    const frames = Math.max(1, Math.ceil((p.durationMs * fps) / 1000 - 1e-6));
+    const { filter, even } = stepFilter(await probeFile(src), p.rate, fps, frames);
     await runOrThrow(ffmpeg, [
       "-y", "-hide_banner", "-loglevel", "error", "-nostdin",
-      "-ss", String(p.inMs / 1000), "-i", src, "-t", String((p.durationMs * p.rate) / 1000),
-      "-an", "-vf", `fps=${fps},scale=${width}:-2`, "-q:v", "2", "-start_number", "0", join(out, file),
+      // An interpolated loop is unrolled first, so the seam is stepped over like any other frame.
+      ...(p.loop && !even ? ["-stream_loop", "-1"] : []),
+      "-ss", String(p.inMs / 1000), "-i", src, "-frames:v", String(frames), "-fps_mode", "passthrough",
+      "-an", "-vf", `scale=${width}:-2,${filter}`, "-q:v", "2", "-start_number", "0", join(out, file),
     ]);
   };
   for (const [i, p] of list.entries()) {

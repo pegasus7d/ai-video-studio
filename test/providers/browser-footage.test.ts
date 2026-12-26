@@ -12,7 +12,7 @@ import { vendorRuntime } from "@shared/composition/stage.ts";
 
 /**
  * A video element in the browser renderer (plan 07 §4.4, S6): Chrome never seeks the
- * clip. ffmpeg extracts the range at the film's fps, and before each screenshot the
+ * clip. ffmpeg extracts one file per film frame, and before each screenshot the
  * frame the film is at is swapped in. The clip paints its own frame index as a colour
  * (red = n mod 16, green = n div 16), so the screenshot says which source frame it is.
  */
@@ -45,11 +45,11 @@ describe("which source frame a film frame shows", () => {
     expect(sourceFrameAt(p!, 31 / 30, 30)).toBe(1);
   });
 
-  test("before or after the clip there is no frame; rate and in-point move the source", () => {
+  test("before or after the clip there is no frame; rate and in-point are in the extraction, not the index", () => {
     const [p] = placements(film());
     expect(sourceFrameAt(p!, 0.5, 30)).toBeUndefined();
     expect(sourceFrameAt(p!, 3, 30)).toBeUndefined();
-    expect(sourceFrameAt(placements(film(2))[0]!, 1.5, 30)).toBe(30);
+    expect(sourceFrameAt(placements(film(2))[0]!, 1.5, 30)).toBe(15);
     expect(sourceFrameAt(placements(film(1, 1000))[0]!, 1.5, 30)).toBe(15);
   });
 });
