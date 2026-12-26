@@ -1386,17 +1386,21 @@ The rig: the eagle has no folded-wing clip, but its bones (5 on one wing, 4 on t
 
 **2026-12-26 · sd.cpp master-1233-571e42f, one fanless M4 · `scripts/experiments/vace-proof/`**
 
-Would a control video from arm C's scene, repainted by a small local model, look real? **Not answered: no clip was made, because the
-model file does not load.** Inputs, logs and `numbers.jsonl`: `~/Lab/refs/evidence/vace-proof-2026-12-26/`.
+Would a control video from arm C's scene, repainted by a small local model, look real? **Early sign: with depth as the control, the
+bird does and the colours do not. With the colour render as the control, nothing is repainted.** Only quick looks so far (17 frames, 8 steps);
+no arm has run at the planned 33 frames and 20 steps. Files: `~/Lab/refs/evidence/vace-proof-2026-12-26/`.
 
 | step | rest | soar | peak GB | result |
 |---|---|---|---|---|
 | colour control, 33 frames, 480x832, 16 fps | 13.6 s | 14.4 s | 1.6 | good |
 | depth control (1/z, white near) | 12.4 s | 13.2 s | 1.6 | good; the plate has no geometry, so its pillar and mountains are black |
 | reference still, Z-Image Turbo, 5 steps, 720x1248 | 109.3 s | 159.1 s | 15.4, 15.2 | looks like a photograph; composition close to arm C from the prompt alone |
-| VACE, any arm | refused | not run | - | fails at load, before any sampling |
+| VACE i, depth + reference, quick | 980.9 s | - | 6.05 | feathers, a real head and eye, a twig nest; pose, head turn and camera follow Blender; rock burnt orange, sky blown to white |
+| VACE ii, colour + reference, quick | 1043.0 s | - | 6.07 | still the low-poly scene, tinted orange; the reference is ignored |
 
-The error: `Diffusion model tensor 'model.diffusion_model.vace_patch_embedding.weight' not in model metadata`. The file is
-`calcuis/wan-1.3b-gguf` `wan2.1-vace-1.3b-q8_0.gguf`, complete (2369289920 bytes, SHA-256 as published). Its header lists 1263 tensors:
-all 15 VACE blocks and `vace_patch_embedding.bias`, but not that weight. It is the layer the control video enters by, so no flag can
-stand in for it. sd.cpp's own docs link this repo for VACE 1.3B; the other file they link, Comfy-Org's safetensors, is untried.
+Same seed (7), prompt, CFG 6 and strength 1.0 in both; Comfy-Org's fp16 safetensors, `taew2_1` for encode and decode. 17 frames is the first
+1.06 s of the clip, up to the start of the look down. A full arm i was stopped after 2 of 20 steps at about 142-174 s a step, so about 50-60 min a
+clip; swap was 13.6 GB in use then. The burnt colour is not explained: few steps at CFG 6 is the first suspect, untested. Arm iii and a lower strength have not run.
+
+`calcuis/wan-1.3b-gguf`'s `wan2.1-vace-1.3b-q8_0.gguf` does not load, though sd.cpp's docs link it. The complete file (SHA-256 as published)
+has no `vace_patch_embedding.weight`, the layer the control video enters by.
