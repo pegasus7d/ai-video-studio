@@ -24,6 +24,8 @@ import { eq } from "drizzle-orm";
 export interface ChatTurn {
   seq: number; role: string; text?: string; attachments: string[];
   kind?: string; reason?: string; runId?: string; topic?: string; shape?: string; animate?: string;
+  /** On a last message with no reply: how long ago it was sent. */
+  waitedMs?: number;
 }
 interface ChatRunStage {
   stage: string; providerId: string; status: string; planned: number; produced: number;
@@ -98,7 +100,10 @@ interface GatherOpts { runsRoot: string; stages: ReadonlyArray<string>; now?: nu
 export async function gatherChat(db: Db, threadId: string, o: GatherOpts): Promise<ChatFacts | undefined> {
   const t = db.select().from(threads).where(eq(threads.id, threadId)).get();
   if (t === undefined) return undefined;
-  const turns = messagesFor(db, threadId).map(turnOf);
+  const said = messagesFor(db, threadId);
+  const turns = said.map(turnOf);
+  const [last, lastTurn] = [said.at(-1), turns.at(-1)];
+  if (last?.role === "you" && lastTurn !== undefined) lastTurn.waitedMs = (o.now ?? Date.now()) - last.createdAt.getTime();
   const started = [...new Set(turns.filter((x) => x.kind === "run" && x.runId !== undefined).map((x) => x.runId as string))];
   const runs = await Promise.all(started.map((id) => runOf(db, id, o)));
   const uploaded = new Set(uploadsFor(db, threadId).map((u) => u.name));
@@ -126,6 +131,7 @@ export function problemsOf(
     for (const o of r.outputs) if (!o.exists) out.push(`${r.runId} output missing on disk: ${o.path}`);
   }
   for (const t of turns) {
+    if (t.waitedMs !== undefined) out.push(`turn ${t.seq} has no reply yet, ${Math.round(t.waitedMs / 1000)} s after it was sent`);
     if (t.kind === "refused") out.push(`turn ${t.seq} refused: ${t.reason ?? "(no reason recorded)"}`);
     for (const a of t.attachments) {
       if (!uploaded.has(a)) out.push(`turn ${t.seq} names attachment ${a}, which is not an upload of this thread`);

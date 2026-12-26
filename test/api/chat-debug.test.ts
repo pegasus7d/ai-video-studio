@@ -56,6 +56,13 @@ function seeded(): { db: Db; id: string; runsRoot: string } {
 }
 
 describe("gatherChat", () => {
+  test("a message nobody answered is a problem, with how long it has waited", async () => {
+    const { db, id, runsRoot } = seeded();
+    say(db, id, "you", { text: "make a 3D reel" });
+    const facts = await gatherChat(db, id, { runsRoot, stages: STAGES });
+    expect(facts?.problems).toContainEqual(expect.stringMatching(/^turn 4 has no reply yet, \d+ s after it was sent$/u));
+  });
+
   test("an unknown thread is no facts at all", async () => {
     const { db, runsRoot } = seeded();
     expect(await gatherChat(db, "thr_nope", { runsRoot, stages: STAGES })).toBeUndefined();

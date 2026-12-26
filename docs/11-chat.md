@@ -148,7 +148,9 @@ same. That becomes the run's own `series.yaml` in its fixture, beside `quality.t
 uses the same. When a character or a place is missing, or two files share a name, nothing
 starts: the reply says what to attach, and the files go back into the composer. With no
 pictures the film is about the profile's own series. The pictures are sent to the Colab
-VM. A shot shows two characters at most.
+VM. A shot shows two characters at most. Reading takes about 35 s a picture, and the chat says so
+while it waits, also after a reload (`ui/src/lib/waiting.ts`); `avs chat` lists a message with no
+reply as a problem.
 
 **Your own narration, in any language (ADR 0032).** Put it after the topic, quoted after
 `narration`, `script` or `voice-over` — `make a hindi reel about tiny ants with this

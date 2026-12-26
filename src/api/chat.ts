@@ -13,7 +13,7 @@ import { replyTo, type ChatContext } from "@api/chat-reply.ts";
 import { splitNotes } from "@shared/split-notes.ts";
 import { contextFor as toolContext } from "@api/tool-context.ts";
 import { shouldDirect } from "@api/editor-door.ts";
-import { decideFormat, doGenerate, doReshape, doStage } from "@api/chat-actions.ts";
+import { decideFormat, doGenerate, doReshape, doStage, threw } from "@api/chat-actions.ts";
 import { directorOf, startDirector } from "@api/run-director.ts";
 import { runTool } from "@core/tool-run.ts";
 import renderTool from "@tools/render.ts";
@@ -120,7 +120,7 @@ export function chat(): Hono {
           ...(sources === undefined ? {} : { sources }),
           ...(threadId === undefined ? {} : { threadId }),
           attachments: attachments.map((a) => a.name), said: text,
-        });
+        }).catch(threw);
         if (threadId !== undefined && out.body["kind"] === "refused") releaseUploads(db(), threadId, attachments.map((a) => a.name));
         remember(out.body);
         return c.json(out.body, out.status);

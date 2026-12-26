@@ -27,6 +27,10 @@ export interface Answered {
   readonly body: Record<string, unknown>;
 }
 
+/** A throw, as an answer: a bare 500 leaves the message in the chat with nothing under it. */
+export const threw = (err: unknown): Answered =>
+  ({ status: 400, body: { kind: "refused", reason: `That did not start: ${err instanceof Error ? err.message : String(err)}` } });
+
 export async function doGenerate(opts: {
   topic: string; animated: boolean; images?: number | undefined;
   animate?: AnimateLevel | undefined;

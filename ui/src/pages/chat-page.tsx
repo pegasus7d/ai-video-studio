@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Clapperboard, Film, Pencil, Sparkles } from "lucide-react";
+import { Clapperboard, Film, Loader2, Pencil, Sparkles } from "lucide-react";
 import { ChatTurn } from "@/components/chat-turn";
 import { Composer } from "@/components/composer";
 import { Sidebar } from "@/components/sidebar";
 import { cn } from "@/lib/utils";
 import { useThread } from "@/lib/use-thread";
 import { useUploads } from "@/lib/use-uploads";
+import { waitingFor } from "@/lib/waiting";
 import type { Reply, Turn } from "@/lib/chat-types";
 
 /**
@@ -84,6 +85,14 @@ export function ChatPage() {
   }, [thread, threadId, runId, head, uploads]);
 
   const empty = turns.length === 0;
+  const waiting = waitingFor(turns, Date.now());
+  const { reload } = thread;
+  // The page that sent it gets the answer itself (busy); a reloaded one asks until it is there.
+  useEffect(() => {
+    if (busy || waiting?.on !== true) return;
+    const t = setTimeout(reload, 3000);
+    return () => clearTimeout(t);
+  }, [busy, turns, waiting?.on, reload]);
 
   return (
     <div className="flex h-screen">
@@ -150,6 +159,11 @@ export function ChatPage() {
           <main className="flex-1 px-6">
             <div className="mx-auto flex max-w-3xl flex-col gap-5 py-4">
               {turns.map((t: Turn, i: number) => <ChatTurn key={i} turn={t} threadId={threadId} />)}
+              {waiting !== undefined && (
+                <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+                  {waiting.on && <Loader2 className="h-4 w-4 animate-spin" />} {waiting.says}
+                </p>
+              )}
               <div ref={bottom} className="h-2" />
             </div>
           </main>
