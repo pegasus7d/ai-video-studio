@@ -3,6 +3,7 @@
 Status: accepted (owner-approved speed plan, 2026-12-26, `~/Lab/refs/briefs/build-speed.md`). Supersedes the default-model part of ADR 0036 in `hybrid`, `hybrid-fast` and `hybrid-3d`, and its clip verdicts there. The rest of 0036 stands, and the other profiles still draw with Z-Image Turbo.
 
 Evidence: run_my3xqnbg, a 12-shot `hybrid-3d` reel, took 97.2 min: stills 75.2 (13 redraws), clip judge 14.8, everything else 7.2.
+After the change the same film took 44.5 min with 1 redraw, at about 102 s a still (run_my4eerln, `docs/experiments.md`).
 
 Decision:
 - **Stills: `mlx/flux2-klein`**, 4 steps. `hybrid-fast` and `hybrid-3d` draw at `genScale: 0.67` (720x1280 on a vertical canvas), which is where 75 s a still was measured, against 145 for Z-Image at 5 steps. `hybrid` draws the full canvas, as it did before 0036: about 180 s at 1080p, against 241 for Z-Image at 9 steps and 720x1280. Quality was close in 0036's A/B. `generateProvider: mlx/z-image-turbo` switches back.
