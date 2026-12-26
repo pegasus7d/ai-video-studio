@@ -10,7 +10,7 @@
 #
 # While it is up it answers at http://127.0.0.1:11435 and the studio uses it (src/shared/brain.ts); whenever it
 # is not, the Mac's Ollama answers. When the account
-# gives one GPU at a time, a repaint takes it from the brain: run `up` again afterwards.
+# gives one GPU at a time, a shot (run.sh) takes it from the brain: run `up` again afterwards.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 MODEL=qwen3.5-35b-a3b

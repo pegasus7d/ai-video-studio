@@ -1,0 +1,33 @@
+# An animated series film, every shot painted whole by MiniMax H3 (ADR 0043): `avs run <dir> --profile animated-3d --format animated`.
+#
+# The brain plans one shot a sentence from the series bible (series/<id>/), H3 paints each with its own sound on a Colab
+# GPU, or on the Mac when there is none, and the voice and the music go over it. Two small previews a shot, the picture
+# judge picks, the pick is painted at the final size: about 52 minutes of a T4 a shot. `takes: 1` halves that, and
+# `quality: preview` stops at the picked preview.
+id: animated-3d
+animate: off   # stills are never animated here: a painted shot is a clip already
+
+route:
+  script: [ollama/qwen, fixture]
+  beats:  [ollama/h3-shots]
+  tts:    [mlx/maya2, mlx/kokoro, mock/tts]
+  stt:    [mlx/whisper-small, mock/stt]
+  image:  [series/place]
+  motion: [none]
+  video:  [sdcpp/minimax-h3]   # no `none`: without its clip a shot is a picture of an empty room
+  judge:  [none]
+  music: [mlx/ace-step-1.5, ffmpeg/bed, none]   # ADR 0035
+  render: [browser/hyperframes]
+
+providers:
+  ollama/h3-shots: { series: juno-and-pim }
+  sdcpp/minimax-h3:
+    model: turbo   # the full model with its 8-step LoRA; flash is HyperFlow, smaller and weaker
+    quality: final
+    preview: 352x608
+    final: 480x832
+    takes: 2
+    judgeProvider: ollama/qwen3-vl
+  browser/hyperframes: { crf: 18, preset: medium, scale: 1, brand: neutral }
+
+director: editor

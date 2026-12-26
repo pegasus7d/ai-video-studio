@@ -61,20 +61,11 @@ settings:
 
 shots:   # camera: eye and target at the start, then at the end; eye: where it stands when it follows;
          # near: the metres that are white in the depth picture
-         # repaint (ADR 0039): a film may use the shot. asset: the cast animal it stands for (assets.yaml); words: a line
-         #   with one of them calls for it; picture: the still the repaint copies its look from, composed like the shot;
-         #   motion: what happens in it, the repaint's prompt. A shot without it is for experiments only.
   rest:
     { act: perched, subject: perched, setting: cliff-nest, mood: golden, seconds: 4.21, lens: 200, fstop: 4, facing: -15, perch: [0, 0, 0.12], near: 13,
-      camera: [[[-1.3, -17, 0.95], [-0.1, 0, 0.56]], [[-1.1, -14.5, 0.9], [-0.04, 0, 0.6]]],
-      repaint: { asset: eagle, words: [nest, nests, perch, perches, perched, ledge, waits, watches, stands, rests],
-        picture: "Wildlife photograph, telephoto lens, a golden eagle standing in a large round nest of dry twigs on a cliff ledge, seen from its right side, facing right, wings folded, dark brown feathers with fine detail, golden nape, hooked beak. The nest sits in the lower middle of the frame, a brown weathered rock wall rises on the left. Far behind, hazy blue mountains and a pale warm sky with a low sun. Natural light, sharp focus on the eagle, vertical composition",
-        motion: "Realistic wildlife documentary footage, telephoto lens. A golden eagle with dark brown feathers, a golden nape and a hooked beak stands in a large nest of dry twigs on a cliff ledge. It turns its head to look out, then lowers its head and looks down over the edge. Behind it hazy blue mountains and a pale warm sky with a low sun. Natural light, real feathers, real weathered rock, the camera moves in slowly" } }
+      camera: [[[-1.3, -17, 0.95], [-0.1, 0, 0.56]], [[-1.1, -14.5, 0.9], [-0.04, 0, 0.6]]] }
   fall:
     { act: fall, subject: flying, setting: cliff-edge, mood: golden, seconds: 1.4, lens: 32, fstop: 2, path: [-0.3, 0.3, -0.45, 0.5], drop: 4.6, near: 4.5, eye: [0.5, -6, 0.9] }
   soar:
     { act: soar, subject: flying, setting: crag, mood: golden, seconds: 2.16, lens: 35, fstop: 2, path: [[-2.2, 4, -1.4], [0.4, 3.4, -0.3], [0.1, 0.2, 1.5]],
-      heading: [15, -40], near: 4.5, eye: [[0, -6, -0.3], [0.1, -6.6, 0.5]],
-      repaint: { asset: eagle, words: [soar, soars, soaring, glide, glides, gliding, flies, flying, rises],
-        picture: "Wildlife photograph, telephoto lens, a golden eagle gliding with both wings spread wide in a large golden sunrise sky, seen from slightly below and the side, banking to the right, dark brown feathers with fine detail, golden nape, hooked beak. A dark weathered rock crag rises at the lower left edge. Far below, rows of hazy mountain peaks. Warm low sun, natural light, sharp focus on the eagle, vertical composition",
-        motion: "Realistic wildlife documentary footage, telephoto lens. A golden eagle with dark brown feathers flies up from behind a rock crag, from left to right, its pale head and hooked beak leading on the right, its dark tail trailing behind on the left. It beats its wings, then glides with its wings held wide. Large golden sunrise sky and rows of hazy mountain peaks far below. Natural light, real feathers, the camera rises with the bird" } }
+      heading: [15, -40], near: 4.5, eye: [[0, -6, -0.3], [0.1, -6.6, 0.5]] }

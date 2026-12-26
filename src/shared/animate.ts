@@ -24,10 +24,10 @@ export function animatedBeats(indices: ReadonlyArray<number>, level: AnimateLeve
 
 /**
  * The shots made in 3D, whatever the animate level: a 3D subject over an empty place (ADR 0033),
- * or a kit shot to repaint (ADR 0039). Never over a supplied photograph.
+ * or a series shot painted whole (ADR 0043). Never over a supplied photograph.
  */
-export function subjectBeats(beats: ReadonlyArray<{ index: number; subject?: unknown; world?: unknown }>, image: ReadonlyMap<number, { source?: string | undefined }>, shots: Edits["shots"]): number[] {
-  return beats.filter((b) => (b.subject !== undefined || b.world !== undefined) && image.has(b.index) && image.get(b.index)?.source === undefined && shots[shotId(b.index)]?.cut !== true).map((b) => b.index);
+export function subjectBeats(beats: ReadonlyArray<{ index: number; subject?: unknown; shot?: unknown }>, image: ReadonlyMap<number, { source?: string | undefined }>, shots: Edits["shots"]): number[] {
+  return beats.filter((b) => (b.subject !== undefined || b.shot !== undefined) && image.has(b.index) && image.get(b.index)?.source === undefined && shots[shotId(b.index)]?.cut !== true).map((b) => b.index);
 }
 
 /**

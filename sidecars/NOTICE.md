@@ -13,10 +13,8 @@ from Hugging Face into the local cache.
 
 | ACE-Step 1.5 turbo, `ACE-Music/Ace-Step1.5` (DiT, VAE and Qwen3-Embedding-0.6B; not the 1.7B language model) and its code, `ACE-Music/ACE-Step-1.5` at 2e59c9d | `mlx_ace.py` (music beds, ADR 0035) | MIT (weights and code) | Copyright (c) 2026 ACEStep. The text encoder is Qwen's, Apache-2.0. |
 | MapAnything, `facebook/map-anything-apache` at 00f9c24, and its code, `facebookresearch/map-anything` at b9e220c | `scripts/experiments/tools3d/depth.py` (an experiment: no provider uses it yet) | Apache-2.0 (this checkpoint and the code; the other checkpoint, `facebook/map-anything`, is CC-BY-NC-4.0 and is not used) | Meta Platforms, Inc. Its DINOv2 encoder code comes from `facebookresearch/dinov2` through torch.hub, Apache-2.0. |
+| MiniMax H3 with the 8-step turbo LoRA, its VAEs and text encoder (pinned in `scripts/h3/prepare.sh`; not a sidecar: `scripts/h3.sh`, on a GPU elsewhere) | animated shots, ADR 0043 | **MiniMax H3 Community License, read 2026-12-27: it grants nothing in the USA, the EU, the UK or South Korea, neither running the model nor using or showing its output there** (II, V.4; api@minimax.io for a licence). A public post must say it is machine-generated (Exhibit A 12); a commercial product shows the name "MiniMax H3" (IV.2). MiniMax claims no rights over the output (VI.4) | MiniMax; LoRA by lightx2v, HyperFlow by VideoRebirthAI, both under the same licence; text encoder Qwen3-VL-32B, Apache-2.0 |
 | **SHARP, `apple/Sharp` at 50753d9** (`sharp_2572gikvuh.pt`), and its code, `apple/ml-sharp` at aed6527 | `scripts/experiments/sharp/` (an experiment: no provider uses it) | **RESEARCH ONLY: the weights are under the Apple Machine Learning Research Model License (non-commercial scientific research; no product or service). Never for paid use, and never for a published or monetised video.** The code has its own Apple licence (`LICENSE` in that repo) | Apple Inc. "Apple Machine Learning Research Model is licensed under the Apple Machine Learning Research Model License Agreement." |
-| Wan2.1 VACE 1.3B, `Comfy-Org/Wan_2.1_ComfyUI_repackaged` at ddc3310 (`wan2.1_vace_1.3B_fp16.safetensors`) (not a sidecar: `src/providers/video/sdcpp-wan2.1-vace-1.3b-repaint.ts`) | the repaint, ADR 0039 | Apache-2.0 | Wan team, Alibaba |
-| Self-Forcing DMD LoRA for Wan2.1 1.3B, rank 32, `Kijai/WanVideo_comfy` at 8260d42 | the repaint's four steps | **None stated by the LoRA's repo.** It is extracted from Self-Forcing, Apache-2.0 on both its code (`guandeh17/Self-Forcing`) and its weights (`gdhe17/Self-Forcing`), read 2026-12-26 | Self-Forcing by Xun Huang et al.; LoRA extraction by Kijai |
-| `taew2_1`, `madebyollin/taehv` at 9055eee | the repaint's encoder and decoder | MIT | madebyollin |
 | ComfyUI v0.50.0, `comfyanonymous/ComfyUI` at 908b255 (not a sidecar: `scripts/comfy/install.sh`, ADR 0041) | `comfy/workflow`, as a separate program over HTTP | GPL-3.0; not redistributed | ComfyUI authors |
 | ComfyUI-GGUF, `city96/ComfyUI-GGUF` at 6ea2651, a ComfyUI node pack | the two Wan workflows | Apache-2.0 | city96 |
 | MiniMax-H3-Combined, `entropicnoise/MiniMax-H3-Combined-Image-And-Reference-to-Video` at 40c7496, a node pack | nothing yet; `install.sh h3-combined` | GPL-3.0 | entropicnoise |
@@ -32,12 +30,6 @@ from Hugging Face into the local cache.
 A video made with these voices carries no licence obligation of its own; the CC-BY-4.0
 credit above is for the codec, and a channel that wants to be thorough can repeat it in a
 video description.
-
-`vace_window.dgl` is derived from a template of stable-diffusion.cpp (`dgl-templates/wan/wan2-1-vace-1-3b-video2video.dgl`
-at 571e42f): MIT License, Copyright (c) 2023 leejet. The changes are listed in the file; the licence text is `LICENSE.stable-diffusion.cpp`.
-
-The brief for ADR 0039 called Self-Forcing non-commercial. Its published licences do not say that; the LoRA's own repo is
-silent, so ask Kijai before relying on it for anything that must be cleared.
 
 # The Blender scripts
 

@@ -327,9 +327,10 @@ here so the next person finds the owner instead of writing a second one.
 | `SubjectAsset`, `SubjectPick` | zod + type | `src/shared/subject-library.ts` | one 3D animal in `models/blender/assets.yaml`; what one shot asks of it, enums and a clamped scale (ADR 0033) | defined |
 | `SubjectsReady` | type | `src/shared/subject-library.ts` | Blender's path and the assets, or every missing piece (ADR 0033) | defined |
 | `SubjectLoop` | interface | `src/shared/subject-composite.ts` | what decides a rendered loop's pixels; the job and the cache key both extend it (ADR 0033) | defined |
-| `CastItem`, `CastShot` | interface | `src/shared/cast-subjects.ts` | a row of the caster's reply; the place and `SubjectPick` a shot ends up with, or a kit shot to repaint and its picture (ADR 0033, 0039) | defined |
-| `WorldKit` | type | `src/shared/world-kit.ts` | `models/blender/world.yaml` checked, with the scans, credits and files its repaintable shots need (ADR 0038, 0039) | defined |
-| `BlenderFrames` | interface | `src/shared/blender-frames.ts` | a folder of frames Blender rendered or had cached, and what they cost (ADR 0033, 0039) | defined |
+| `CastItem`, `CastShot` | interface | `src/shared/cast-subjects.ts` | a row of the caster's reply; the place and `SubjectPick` a shot ends up with (ADR 0033) | defined |
+| `Series` | type | `src/shared/series.ts` | `series/<id>/series.yaml` checked, its pictures as absolute paths, and a hash of all of it (ADR 0043) | defined |
+| `PlannedShot` | interface | `src/shared/h3-prompt.ts` | one shot as the brain plans it, before it is an H3 prompt (ADR 0043) | defined |
+| `BlenderFrames` | interface | `src/shared/blender-frames.ts` | a folder of frames Blender rendered or had cached, and what they cost (ADR 0033) | defined |
 | `PromptItem` | type | `src/shared/image-prompt-reply.ts` | one line's picture description in the shot designer's reply | defined |
 | `Format` | zod + type | `src/core/config/format.schema.ts` | — | reserved |
 
@@ -391,7 +392,7 @@ IO but no provider.
 | `music` | `src/stages/music/schema.ts` | defined |
 | `lipsync` (`LipsyncIn`, `LipsyncOut`) | `src/stages/lipsync/schema.ts` — one beat's mouth track and the rig it is for (plan 07 S11) | defined |
 | `render` | `src/stages/render/schema.ts` | reserved |
-| `video` (`VideoIn`, `VideoOut`) | `src/stages/video/schema.ts` — one animated picture's still, locked-camera prompt and longest shot in, or a 3D `SubjectPick` to draw over it, or the name of a kit shot to repaint; a silent seamless loop (a repaint: one clip as long as the shot), ms/frame and peak GB out (ADR 0027, 0030, 0033, 0039) | defined |
+| `video` (`VideoIn`, `VideoOut`) | `src/stages/video/schema.ts` — one animated picture's still, locked-camera prompt and longest shot in, or a 3D `SubjectPick` to draw over it, or an H3 prompt and its reference pictures; a silent seamless loop, ms/frame and peak GB out, or a painted shot with its sound and its exact `frames` (ADR 0027, 0030, 0033, 0041) | defined |
 | `motion` (`MotionIn`, `MotionOut`) | `src/stages/motion/schema.ts` — one picture's number and description in; whether something in it moves on its own, and what, out (ADR 0030 addendum) | defined |
 | `judge` (`JudgeIn`, `JudgeOut`) | `src/stages/judge/schema.ts` — one still or clip frame and what it was asked to show in; `PictureVerdict` out (ADR 0036) | defined |
 | `upscale` | `src/stages/upscale/schema.ts` | reserved |

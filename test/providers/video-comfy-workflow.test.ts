@@ -63,8 +63,8 @@ describe("comfy/workflow", () => {
     expect(out.map((r) => r.ok)).toEqual([false, true]);
     expect(JSON.stringify(out[0])).toContain("no such model");
   });
-  test("a shot meant for Blender is passed on, not animated over an empty place", async () => {
-    const [r] = await run([unit("video-0003", { world: "soar" })]);
+  test("a shot H3 paints from its references is passed on, not animated by a workflow", async () => {
+    const [r] = await run([unit("video-0003", { refs: ["/tmp/juno.jpg"] })]);
     expect(r).toMatchObject({ ok: false, declined: true });
   });
   test("another workflow file is another identity, so its clips are never taken for these", () => {

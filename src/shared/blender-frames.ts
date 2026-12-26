@@ -13,9 +13,7 @@ const cacheDir = () => resolve(process.env["AVS_BLENDER_CACHE"] ?? ".cache/blend
  * One headless Blender render (GPL, a separate program: job file in, PNG frames out), cached
  * by content across films: rendered into a side folder and renamed in, so a killed render never looks finished.
  */
-export async function blenderFrames(o: { blender: string; script: string; key: string; frames: number; job: (outDir: string) => object;
-  /** The folder under the job's own that the counted frames are in. */
-  within?: string; signal: AbortSignal }): Promise<BlenderFrames> {
+export async function blenderFrames(o: { blender: string; script: string; key: string; frames: number; job: (outDir: string) => object; signal: AbortSignal }): Promise<BlenderFrames> {
   const dir = join(cacheDir(), o.key);
   if (existsSync(dir)) return { dir, cost: {} };
   await mkdir(cacheDir(), { recursive: true });
@@ -27,7 +25,7 @@ export async function blenderFrames(o: { blender: string; script: string; key: s
     const r = await runCommand("/usr/bin/time", ["-l", o.blender, "-b", "--factory-startup", "--disable-autoexec",
       "--python-exit-code", "1", "--python", o.script, "--", job], { signal: o.signal });
     const took = performance.now() - t0;
-    const made = (await readdir(join(outDir, o.within ?? ".")).catch(() => [])).filter((f) => f.endsWith(".png")).length;
+    const made = (await readdir(outDir).catch(() => [])).filter((f) => f.endsWith(".png")).length;
     if (r.code !== 0 || made !== o.frames) throw new Error(`Blender exited ${r.code} with ${made} of ${o.frames} frames: ${lastWords(r.stderr)}`);
     await rename(outDir, dir);
     const peak = peakGB(r.stderr);

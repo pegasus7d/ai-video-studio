@@ -8,15 +8,15 @@ export async function judgeFor(id: string, ctx: RunContext) {
   const provider = ctx.providersFor("judge").find((p) => p.meta.id === id);
   const ready = provider === undefined ? { ok: false as const, reason: "not a registered judge provider" } : await provider.isAvailable();
   if (provider === undefined || !ready.ok) {
-    ctx.report("-", `stills are not judged: ${id}: ${ready.ok ? "" : ready.reason}`);
+    ctx.report("-", `nothing is judged: ${id}: ${ready.ok ? "" : ready.reason}`);
     return undefined;
   }
   const params = provider.params.parse(ctx.paramsFor(id));
   const film = { topic: ctx.request.topic, noPeople: animalStory(ctx.request.topic) };
   return {
     release: async () => { await provider.unload?.(); },
-    judge: async (unitId: string, q: { path: string; prompt: string; plate?: true; reference?: string; previous?: string }) => {
-      const input = { ...q, ...film, at: "still" as const };
+    judge: async (unitId: string, q: { path: string; prompt: string; plate?: true; at?: "first" | "last"; reference?: string; previous?: string }) => {
+      const input = { at: "still" as const, ...q, ...film };
       for await (const r of provider.run([{ unitId, input, inputHash: hashJson(input), seed: 0 }], params, ctx)) {
         if (r.ok) return r.out;
         throw new Error(r.error);

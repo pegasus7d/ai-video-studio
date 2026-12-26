@@ -1,0 +1,33 @@
+# The series bible (ADR 0043): who is who and where, in the words every H3 prompt uses. A picture named here is given to
+# the model as a reference. `look` is what is locked; `ignore` is what the picture shows that the film must not.
+# A new series is a folder like this one, and `series:` in a profile.
+id: juno-and-pim
+style: >-
+  a stylized 3D animated film with rounded toy-like characters, large expressive eyes, soft fabric and foam textures, smooth
+  matte skin, warm indoor light, clean saturated colors and smooth, weighty, expressive character motion
+characters:
+  Juno:
+    picture: juno.jpg
+    kind: girl
+    role: the bold one; jumps, then looks. Never mean about it
+    look: >-
+      one small girl, drawn there from three angles, with bright copper red hair in two round buns on top, light freckled skin,
+      big green eyes, a turquoise t-shirt, bright pink shorts, white socks and white sneakers
+    ignore: the plain grey background and the repeated poses of the picture
+  Pim:
+    picture: pim.jpg
+    kind: boy
+    role: the careful one; thinks first, then thinks again. Wants to be brave, and is by the end
+    look: >-
+      one small boy, drawn there from three angles, with short dark brown curly hair, warm brown skin, thick eyebrows, big dark
+      eyes, an oversized mustard yellow hoodie, dark teal shorts, white socks and red sneakers
+    ignore: the plain grey background and the repeated poses of the picture
+places:
+  play-park:
+    picture: play-park.jpg
+    what: an indoor soft-play hall
+    look: >-
+      an indoor soft-play hall with cream walls, yellow posts, blue rails, large coral and blue padded panels, a high coral padded
+      platform and a deep pit filled with purple and light blue foam cubes
+    layout: the raised coral platform is on the left, the foam pit is on the right
+    ignore: the two children in the picture; use only the room

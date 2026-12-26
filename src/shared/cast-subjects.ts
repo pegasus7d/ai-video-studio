@@ -16,8 +16,8 @@ export const casterHash = CASTER.hash;
 
 /** One row of the reply; `line` is how it finds its shot. */
 export interface CastItem { readonly line: number; readonly setting: string; readonly [field: string]: unknown }
-/** What a shot becomes: its place, and who is drawn over it; or a kit shot to repaint and its whole picture (ADR 0039). None: it stays as it was. */
-export interface CastShot { readonly subject?: SubjectPick; readonly setting?: string; readonly world?: { readonly shot: string; readonly motion: string }; readonly picture?: string }
+/** What a shot becomes: its place, and who is drawn over it. None: it stays as it was. */
+export interface CastShot { readonly subject?: SubjectPick; readonly setting?: string }
 
 interface Film {
   readonly topic: string; readonly lines: ReadonlyArray<string>; readonly pictures: ReadonlyArray<string>;

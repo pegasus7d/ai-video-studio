@@ -17,14 +17,17 @@ export const VideoIn = z.strictObject({
   height: z.number().int().positive(),
   /** A 3D animal to draw over the still, which shows only the place (ADR 0033). Absent: animate the still. */
   subject: SubjectPick.optional(),
-  /** A shot of `models/blender/world.yaml` to repaint in the still's look (ADR 0039); `prompt` is then its motion. */
-  world: z.string().min(1).optional(),
+  /** A painted shot's reference pictures (ADR 0043); `prompt` is then a whole H3 prompt and `about` the shot in a plain sentence. */
+  refs: z.array(z.string().min(1)).min(1).max(3).optional(),
+  about: z.string().min(1).optional(),
 });
 
 export const VideoOut = z.strictObject({
-  /** Silent, a seamless loop of `durationMs` (ADR 0030): compose repeats it across the shot. */
+  /** Silent, a seamless loop of `durationMs` (ADR 0030): compose repeats it across the shot. With `frames`, a painted shot. */
   clipPath: z.string().min(1),
   durationMs: z.number().int().positive(),
+  /** A painted shot (ADR 0043): exactly this many frames at 24 a second, with its own sound. It plays once, and its shot lasts as long. */
+  frames: z.number().int().positive().optional(),
   /** What the model's own clip cost on this machine. */
   msPerFrame: z.number().positive().optional(),
   peakMemoryGB: z.number().positive().optional(),
