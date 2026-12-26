@@ -591,7 +591,7 @@ def main(job):
         air(light(scene, mood, math.atan2(to.y - eye.y, to.x - eye.x)), mood["density"])
         scene.view_settings.look = mood.get("look", "AgX - Medium High Contrast")
         scene.view_settings.exposure = mood.get("exposure", 0)
-        for f in job.get("only") or range(n):
+        for f in (job.get("only") or range(n)) if job.get("colour", True) else []:   # a repaint reads the depth alone
             scene.frame_set(f)
             r.filepath = f"{job['outDir']}/{i * 10000 + f:04d}.png"
             bpy.ops.render.render(write_still=True)

@@ -95,7 +95,8 @@ export default defineProvider<"video", z.infer<typeof Params>>({
     const { model, tae, t5 } = files();
     for (const u of units) {
       // Its 3D subject could not be drawn (ADR 0033): an empty place is not worth ~7 min of motion.
-      if (u.input.subject !== undefined) { yield { unitId: u.unitId, ok: false, declined: true, error: "its 3D subject was not drawn — still + camera move" }; continue; }
+      // Nor is a shot whose repaint failed (ADR 0039): its still is whole, and Wan's one clip a film is spoken for (ADR 0037).
+      if (u.input.subject !== undefined || u.input.world !== undefined) { yield { unitId: u.unitId, ok: false, declined: true, error: `its 3D ${u.input.world === undefined ? "subject was not drawn" : "shot was not repainted"} — still + camera move` }; continue; }
       const [width, height] = modelSize(u.input.width, u.input.height);
       const rawPath = ctx.artifactPath("video", u.unitId, u.inputHash, "raw.avi");
       const outPath = ctx.artifactPath("video", u.unitId, u.inputHash, "mp4");

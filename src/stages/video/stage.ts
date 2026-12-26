@@ -51,11 +51,12 @@ export default defineStage<"video">({
       imagePath: image.get(b.index)!.imagePath,
       // TODO(vision-caption): a supplied still has no imagePrompt, so the narration stands in
       // for its description; a captioning step (qwen2.5-vl 7B, licence check pending) goes here.
-      prompt: motionPrompt(b.imagePrompt ?? b.text, b.style),
+      prompt: b.world?.motion ?? motionPrompt(b.imagePrompt ?? b.text, b.style),
       // The longest shot the clip plays in: past ~3 s the provider slows the loop.
       durationMs: longest.get(b.index)!,
       width, height,
-      ...(drawn.has(b.index) ? { subject: b.subject } : {}),
+      ...(b.subject !== undefined && drawn.has(b.index) ? { subject: b.subject } : {}),
+      ...(b.world === undefined ? {} : { world: b.world.shot }),
     }, ctx.seed + b.index));
   },
 });

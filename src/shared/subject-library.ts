@@ -96,10 +96,10 @@ export function blenderBin(): string | undefined {
   return at.find((p) => existsSync(p));
 }
 
-const libraryDir = () => resolve(process.env["AVS_BLENDER_DIR"] ?? "models/blender");
-/** Where an asset's file is: `AVS_BLENDER_ASSETS` (a worktree shares the main checkout's), else beside the library. */
-export const assetPath = (a: SubjectAsset): string =>
-  a.file.startsWith("builtin:") ? a.file : join(resolve(process.env["AVS_BLENDER_ASSETS"] ?? libraryDir()), a.file);
+export const libraryDir = () => resolve(process.env["AVS_BLENDER_DIR"] ?? "models/blender");
+/** Where a download is: under `AVS_BLENDER_ASSETS` (a worktree shares the main checkout's), else beside the library. */
+export const assetFile = (file: string): string => join(resolve(process.env["AVS_BLENDER_ASSETS"] ?? libraryDir()), file);
+export const assetPath = (a: SubjectAsset): string => (a.file.startsWith("builtin:") ? a.file : assetFile(a.file));
 
 export type SubjectsReady =
   | { readonly ok: true; readonly blender: string; readonly assets: ReadonlyArray<SubjectAsset>; readonly hash: Hash }

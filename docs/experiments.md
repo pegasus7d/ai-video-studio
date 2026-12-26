@@ -1404,7 +1404,6 @@ clip; swap was 13.6 GB in use then. The burnt colour is not explained: few steps
 
 `calcuis/wan-1.3b-gguf`'s `wan2.1-vace-1.3b-q8_0.gguf` does not load, though sd.cpp's docs link it. The complete file (SHA-256 as published)
 has no `vace_patch_embedding.weight`, the layer the control video enters by.
-||||||| 5c1cac5
 
 ## A scanned 3D world as the base of a repaint (`real-world`, ADR 0038)
 
@@ -1425,3 +1424,19 @@ Other GPU jobs were running, so the seconds are an upper bound. No frame was mad
 - **Not checked:** the fall's start was moved clear of the ledge after its last still, and that has not been looked at. No depth has been made for the soar or the fall since the bird's centre was corrected.
 - **For the repaint:** the bird is a clean silhouette in the depth, but with a 200 mm lens it is almost one grey (the lens makes everything near 14 m); its feathers and folds are not in it. The far ridges are black.
 - **Cycles:** one still at 96 samples was stopped unfinished after 4 min 10 s.
+
+## The repaint as a provider (`repaint`, ADR 0039)
+
+**2026-12-26 · sd.cpp master-1233-571e42f, one fanless M4 · `scripts/experiments/repaint/run.ts`**
+
+The kit's `rest` shot whole, through `sdcpp/wan2.1-vace-1.3b-repaint`: FLUX still from the shot's `picture`, depth from Blender at 384x672,
+4 steps with the Self-Forcing LoRA, two windows of 33 frames. Files: `~/Lab/refs/evidence/repaint-2026-12-26/`.
+
+| run | still | 33 frames (2 s) | 65 frames (4 s) | peak GB | result |
+|---|---|---|---|---|---|
+| rest, decoder tiled in time | 86 s | 291 s | 554 s, 571 s with Blender's depth | 9.28 | looks like a photograph in the still's look, pose and head turn follow Blender; **contrast flashes darker at frames 12 and 24 of each window** |
+
+- **The flash was the decoder's tiling, not the model.** The mean change between frames jumps from about 8 grey levels to 20 at exactly the frames where a new time tile starts; the untiled 17-frame clip of `vace-proof` has none. It is now tiled in space.
+- **The join holds.** The change across it (frames 32 to 33) is 10.9 grey levels, among its neighbours' 8.8 to 11.1: the carried frame keeps pose, light and background.
+- **The face softens** while the head turns towards the camera: the depth of a head at 200 mm is one flat grey, so nothing tells the model where the beak is.
+- **`soar`:** its depth was looked at (five frames): the crag and the bird read clearly, the bird is small and not in the first 0.7 s.

@@ -172,7 +172,26 @@ Every other shot is a still with a camera move. `--animate all` lifts that budge
 | `AVS_BLENDER_BIN` | `Blender.app` in `~/Applications` or `/Applications` | the binary, `.../Contents/MacOS/Blender` |
 | `AVS_BLENDER_ASSETS` | `models/blender` | the folder holding `downloads/`; a worktree points it at the main checkout's |
 | `AVS_BLENDER_DIR` | `models/blender` | the folder holding `assets.yaml` |
-| `AVS_BLENDER_CACHE` | `.cache/blender` | rendered loops |
+| `AVS_BLENDER_CACHE` | `.cache/blender` | rendered loops, and the depth frames of repainted shots |
+
+### A 3D shot repainted to look real (ADR 0039)
+
+Off by default. In `profiles/hybrid-3d.yaml` set `ollama/qwen-beats: { repaint: 1 }` (at most 2), or on a finished
+film `avs redo beats --from-run <id> --set providers.ollama/qwen-beats.repaint=1`. A cast shot whose narration names what
+a kit shot is about (`words` in `models/blender/world.yaml`: today an eagle at its nest, or in flight) is then built
+whole in Blender and painted over by Wan2.1 VACE. The log says `line 3: the kit's "rest", repainted`, then each
+window's seconds, and **the credit line to put in the video's description** when a CC-BY scan is in the shot.
+
+```bash
+scripts/build-sdcpp.sh     # the same sd-cli as image-to-video
+scripts/fetch-wan-gguf.sh  # for its text encoder
+scripts/fetch-vace.sh      # ~4.4 GB: VACE 1.3B, its tiny decoder, the Self-Forcing LoRA (VACE_FROM=<dir> to copy)
+```
+
+The weights land in `models/wan2.1-vace-1.3b-gguf/`, or wherever `AVS_VACE_DIR` points. The scans are the ones
+`avs doctor --profile hybrid-3d` lists. Knobs on `sdcpp/wan2.1-vace-1.3b-repaint`: `maxFrames` (4n+1, default 65: about 4 s, two
+windows; 33 is one) and `steps` (4, what the LoRA was distilled for). To try one shot without a film:
+`bun run scripts/experiments/repaint/run.ts rest <out dir>`.
 
 A fixture directory may hold `topic.txt`, `script.txt` and `sources.md`. Source notes are
 hashed into the script unit, so editing them regenerates the script and nothing else.

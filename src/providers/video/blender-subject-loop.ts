@@ -1,15 +1,15 @@
 import { existsSync, readFileSync } from "node:fs";
-import { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { mkdir, readFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
 import { z } from "zod";
 import { hashBytes } from "@core/hash.ts";
 import { defineProvider } from "@core/provider.ts";
-import { runCommand, runOrThrow } from "@core/sidecar.ts";
+import { runOrThrow } from "@core/sidecar.ts";
+import { blenderFrames, type BlenderFrames } from "@shared/blender-frames.ts";
 import { thumbs } from "@shared/cinemagraph.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
 import { compositeArgs, compositeFrames, lightOf, loopJob, loopKey, sourceToOutput } from "@shared/subject-composite.ts";
 import { assetPath, type SubjectAsset, subjectsReady } from "@shared/subject-library.ts";
-import { lastWords, peakGB } from "@shared/time-l.ts";
 import { VideoOut } from "@stages/video/schema.ts";
 
 /**
@@ -19,34 +19,13 @@ import { VideoOut } from "@stages/video/schema.ts";
  * frames are cached by content across films. A shot with no subject is passed on down the chain.
  */
 const SCRIPT = resolve("sidecars/blender_scene.py");
-const cacheDir = () => resolve(process.env["AVS_BLENDER_CACHE"] ?? ".cache/blender");
 
-interface Loop { readonly dir: string; readonly cost: { readonly msPerFrame?: number; readonly peakMemoryGB?: number } }
-
-/** The loop's frames: from the cache, or rendered into a side folder and renamed in, so a killed render never looks finished. */
-async function render(blender: string, asset: SubjectAsset, l: { action: string; camera: string; light: string; frames: number; size: number; grounded: boolean }, signal: AbortSignal): Promise<Loop> {
+/** The loop's frames, from the cache or Blender. */
+async function render(blender: string, asset: SubjectAsset, l: { action: string; camera: string; light: string; frames: number; size: number; grounded: boolean }, signal: AbortSignal): Promise<BlenderFrames> {
   const file = assetPath(asset);
   const loop = { ...l, scale: asset.scale, yaw: asset.yaw, colours: asset.colours };
   const key = loopKey({ ...loop, blender, script: hashBytes(await readFile(SCRIPT)), assetHash: file.startsWith("builtin:") ? file : hashBytes(await readFile(file)) });
-  const dir = join(cacheDir(), key);
-  if (existsSync(dir)) return { dir, cost: {} };
-  await mkdir(cacheDir(), { recursive: true });
-  const outDir = await mkdtemp(join(cacheDir(), "making-"));
-  try {
-    const job = join(outDir, "job.json");
-    await writeFile(job, JSON.stringify(loopJob({ ...loop, file, outDir })));
-    const t0 = performance.now();
-    const r = await runCommand("/usr/bin/time", ["-l", blender, "-b", "--factory-startup", "--disable-autoexec",
-      "--python-exit-code", "1", "--python", SCRIPT, "--", job], { signal });
-    const took = performance.now() - t0;
-    const made = (await readdir(outDir)).filter((f) => f.endsWith(".png")).length;
-    if (r.code !== 0 || made !== l.frames) throw new Error(`Blender exited ${r.code} with ${made} of ${l.frames} frames: ${lastWords(r.stderr)}`);
-    await rename(outDir, dir);
-    const peak = peakGB(r.stderr);
-    return { dir, cost: { msPerFrame: Math.round((took / l.frames) * 10) / 10, ...(peak === undefined || peak <= 0 ? {} : { peakMemoryGB: peak }) } };
-  } finally {
-    await rm(outDir, { recursive: true, force: true });
-  }
+  return blenderFrames({ blender, script: SCRIPT, key, frames: l.frames, job: (outDir) => loopJob({ ...loop, file, outDir }), signal });
 }
 
 export default defineProvider<"video", { fps: number; size: number }>({
