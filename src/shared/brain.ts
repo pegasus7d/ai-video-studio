@@ -13,7 +13,7 @@ let last: { base: string; up: boolean; at: number } | undefined;
 
 /**
  * Where Colab answers for this model, if it does now. Asks whether the model is LOADED there, not whether
- * the port is open: a repaint on the same T4 stops the brain while the tunnel stays up.
+ * the port is open: a shot painted on the same GPU stops the brain while the tunnel stays up.
  */
 export async function colabBrain(model: string): Promise<string | undefined> {
   const base = url();

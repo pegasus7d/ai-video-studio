@@ -16,6 +16,7 @@ export default defineStage<"image">({
       unit(`image-${String(beat.index).padStart(4, "0")}`, {
         prompt: beat.imagePrompt ?? beat.text, width, height,
         ...(beat.subject === undefined ? {} : { plate: true as const }),
+        ...(beat.shot === undefined ? {} : { still: beat.shot.refs.at(-1)! }),
       }, ctx.seed + beat.index));
   },
 });

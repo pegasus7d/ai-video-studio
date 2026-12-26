@@ -168,58 +168,34 @@ Every other shot is a still with a camera move. `--animate all` lifts that budge
 | `AVS_BLENDER_BIN` | `Blender.app` in `~/Applications` or `/Applications` | the binary, `.../Contents/MacOS/Blender` |
 | `AVS_BLENDER_ASSETS` | `models/blender` | the folder holding `downloads/`; a worktree points it at the main checkout's |
 | `AVS_BLENDER_DIR` | `models/blender` | the folder holding `assets.yaml` |
-| `AVS_BLENDER_CACHE` | `.cache/blender` | rendered loops, and the depth frames of repainted shots |
+| `AVS_BLENDER_CACHE` | `.cache/blender` | rendered loops |
+| `AVS_H3_CACHE` | `.cache/h3` | shots MiniMax H3 painted, by content |
 
-### A 3D shot repainted to look real (ADR 0039)
-
-Off by default. In `profiles/hybrid-3d.yaml` set `ollama/qwen-beats: { repaint: 1 }` (at most 2), or on a finished
-film `avs redo beats --from-run <id> --set providers.ollama/qwen-beats.repaint=1`. A cast shot whose narration names what
-a kit shot is about (`words` in `models/blender/world.yaml`: today an eagle at its nest, about 10 minutes, or in flight, about 5) is then built
-whole in Blender and painted over by Wan2.1 VACE. The log says `line 3: the kit's "rest", repainted`, then each
-window's seconds, and **the credit line to put in the video's description** when a CC-BY scan is in the shot.
-
-```bash
-scripts/build-sdcpp.sh     # the same sd-cli as image-to-video
-scripts/fetch-wan-gguf.sh  # for its text encoder
-scripts/fetch-vace.sh      # ~4.4 GB: VACE 1.3B, its tiny decoder, the Self-Forcing LoRA (VACE_FROM=<dir> to copy)
-```
-
-The weights land in `models/wan2.1-vace-1.3b-gguf/`, or wherever `AVS_VACE_DIR` points. The scans are the ones
-`avs doctor --profile hybrid-3d` lists. Knobs on `sdcpp/wan2.1-vace-1.3b-repaint`: `maxFrames` (4n+1, default 65: about 4 s, two
-windows; 33 is one) and `steps` (4, what the LoRA was distilled for). To try one shot without a film:
-`bun run scripts/experiments/repaint/run.ts rest <out dir>`.
-
-### The repaint on a free Colab T4
-
-Blender's depth and the previews stay on the Mac; the painting can run on Google's free T4 instead, about
-five times as fast: a 17-frame shot at 480x832 takes 65 s, against 332 s on the Mac.
-**The depth frames, the reference picture and the prompt are sent to that Google account's VM.** It paints one
-shot from files; the film pipeline does not call it.
+### An animated series, painted by MiniMax H3 (ADR 0041)
 
 ```bash
 uv tool install google-colab-cli      # once
-colab sessions                        # once: opens the browser to sign in. `colab logout` to change account
-scripts/colab/repaint.sh <control-dir> <reference.png> <prompt-file> 480x832 out.mp4
-STEPS=8 scripts/colab/repaint.sh ...  # a trial: also CFG=5, and LORA=0 to leave the Self-Forcing LoRA out
-scripts/colab/repaint.sh --stop       # when the last shot is done
+colab sessions                        # once: opens the browser to sign in
+bun run src/cli/index.ts run <dir> --profile animated-3d --format animated
+scripts/colab/run.sh --stop           # when the last film is done
 ```
 
-`<control-dir>` holds the depth frames as `0000.png`, `0001.png`…; all of them are painted, and there must be 4n+1
-(`FRAMES=17` paints only the first 17). At 480x832, 33 frames take 94 s and 65 take 190 s; longer is untried.
+One sentence of the script is one shot. **The prompts and the pictures of the series bible are sent to that Google
+account's VM.** With 175 frames (7 s), a T4 takes 13 minutes at 352x608 and 26 at 480x832, so a shot with two previews
+and its final takes about 52 minutes. Knobs on `sdcpp/minimax-h3`: `takes` (1: no previews), `quality: preview` (stop
+at the picked preview), `model: flash`. To look before paying for finals, set `quality: preview` in the profile, then
+`avs redo video --from-run <id> --set providers.sdcpp/minimax-h3.quality=final`; the previews are not painted again.
 
-The first shot sets the VM up in about 2.5 minutes, more on a slow uplink: it sends the prebuilt `sd-cli`
-(`models/colab/sdcpp-cuda-t4.tgz`, or wherever `AVS_COLAB_TGZ` points; a worktree points it at the main checkout's)
-while the VM downloads 8 GB of weights, each checked by sha256. The session `avs` then stays up, and the next shot
-starts in 13 to 28 s. If that `sd-cli` does not run on the VM, or there is none, it is built there (slow, and not yet
-tried) and saved as `sdcpp-cuda-t4.tgz.new` beside the old one.
+`scripts/h3.sh <shot-dir> <out.mp4>` paints one shot by hand: a folder with `prompt.txt`, `ref-1.png`..., `size`
+("480 832 175") and perhaps `model` and `seed`. `scripts/gpu.sh` asks Colab, then the Mac, each once and with no
+retries; `BACKENDS="modal colab mac"` is another order, for backends that are there. The Mac takes a job only if `sd-cli`
+and all the weights are on it (`AVS_SDCPP_BIN`, `AVS_H3_DIR`), and it has never run one.
 
-The free tier promises nothing: Google may give no T4, ends an idle session and caps the hours, and everything on
-the VM goes with it; the next run sets it up again. A slow uplink or a lost connection is retried.
-
-If a run still fails, give the same command again and it goes on from where it ended: uploaded parts, weights (a
-half-downloaded one too) and any shot the VM finished are kept while the session lives. A shot cut off in the middle
-is painted again from its start. Run one shot at a time, and always `--stop`: an open session
-uses up the allowance, or on Colab Pro 1.32 compute units an hour. No paid plan is needed.
+The first shot sets the VM up: it sends the prebuilt `sd-cli` (`models/colab/sdcpp-cuda-t4.tgz`, or wherever
+`AVS_COLAB_TGZ` points; a worktree points it at the main checkout's) while the VM downloads the weights, each checked by
+sha256. The session `avs` then stays up for the next shot, and gives itself back when it has been idle. Uploads, weights
+and finished shots are kept while it lives, so after a failure the same command goes on from there. Always `--stop`: an
+open T4 uses 1.32 compute units an hour.
 
 ### The brain on a Colab GPU
 
@@ -249,8 +225,8 @@ render, not for speed. That is why `up` asks for an L4, whose 24 GB would hold a
 - **It ends itself.** After 15 minutes without a question the VM gives itself back, also while the Mac sleeps;
   `AVS_BRAIN_IDLE_MIN` sets another number. The Mac answers from then on.
 - **One GPU at a time.** Colab Pro refused a second GPU session while one was up, of either kind (2026-12-26). So the
-  brain and the repaint have a session each (`brain`, `avs`) and take turns: `repaint.sh` stops the brain when it is refused
-  a T4, because the Mac can answer for it, and `brain.sh up` leaves a repaint alone. An account that allows two runs both.
+  brain and the painting have a session each (`brain`, `avs`) and take turns: `colab/run.sh` stops the brain when it is refused
+  a T4, because the Mac can answer for it, and `brain.sh up` leaves a painting alone. An account that allows two runs both.
 - With no GPU to be had, both scripts say so and stop; neither tries again by itself. Google can take 3 minutes to say no.
 - Before a call the studio asks Colab whether the model is loaded: 2 seconds at most, and the answer holds for 10.
 - `AVS_BRAIN_URL` moves the address (default `http://127.0.0.1:11435`); set to nothing, the brain stays on the Mac.

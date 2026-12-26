@@ -1,0 +1,7 @@
+# A short of painted shots (ADR 0041), at the 24 frames a second MiniMax H3 paints: every frame of a clip is one of the film.
+id: animated
+canvas:
+  width: 1080
+  height: 1920
+  fps: 24
+container: mp4

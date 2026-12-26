@@ -10,7 +10,7 @@ import { VideoIn, VideoOut } from "@stages/video/schema.ts";
 const pad = (n: number) => String(n).padStart(4, "0");
 const indexOf = (unitId: string) => Number(unitId.split("-").at(-1));
 /** compose's lead-in plus its tail: the clip covers the first and the last shot whole. */
-const BREATH_MS = 300 + 2000;
+const LEAD_IN_MS = 300, TAIL_MS = 2000, BREATH_MS = LEAD_IN_MS + TAIL_MS;
 
 /**
  * Image-to-video (ADR 0027, 0030): a unit for each PICTURE among the beats the run's animate
@@ -47,16 +47,19 @@ export default defineStage<"video">({
     if (upstream.some((a) => a.stage === "motion")) ctx.report("-", animateCount(groups.length, all.length));
     const longest = new Map([...groups, ...[...drawn].map((i) => ({ owner: i, beats: [i] }))]
       .map((g) => [g.owner, Math.max(...g.beats.map((i) => tts.get(i)!.durationMs + BREATH_MS))]));
+    // A painted shot does not loop, and each of its frames is paid for: its own line, and compose's breath only where it is (ADR 0041).
+    const painted = (b: (typeof beats)[number]) => Math.max(1000 * (ctx.request.edits.shots[`shot-${pad(b.index)}`]?.seconds ?? 0),
+      tts.get(b.index)!.durationMs + (b === beats[0] ? LEAD_IN_MS : 0) + (b === beats.at(-1) ? TAIL_MS : 0));
     return ready.filter((b) => longest.has(b.index)).map((b) => unit(`video-${pad(b.index)}`, {
       imagePath: image.get(b.index)!.imagePath,
       // TODO(vision-caption): a supplied still has no imagePrompt, so the narration stands in
       // for its description; a captioning step (qwen2.5-vl 7B, licence check pending) goes here.
-      prompt: b.world?.motion ?? motionPrompt(b.imagePrompt ?? b.text, b.style),
+      prompt: b.shot?.prompt ?? motionPrompt(b.imagePrompt ?? b.text, b.style),
       // The longest shot the clip plays in: past ~3 s the provider slows the loop.
-      durationMs: longest.get(b.index)!,
+      durationMs: b.shot === undefined ? longest.get(b.index)! : Math.round(painted(b)),
       width, height,
       ...(b.subject !== undefined && drawn.has(b.index) ? { subject: b.subject } : {}),
-      ...(b.world === undefined ? {} : { world: b.world.shot }),
+      ...(b.shot === undefined ? {} : { refs: b.shot.refs, about: b.shot.about }),
     }, ctx.seed + b.index));
   },
 });

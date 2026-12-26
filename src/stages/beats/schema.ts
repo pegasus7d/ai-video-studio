@@ -22,8 +22,11 @@ export const BeatsOut = z.strictObject({
     fallback: z.literal(true).optional(),
     /** The 3D animal drawn over this shot (ADR 0033); `imagePrompt` is then the place without it. */
     subject: SubjectPick.optional(),
-    /** The kit shot this one is repainted from, and what moves in it (ADR 0039); `imagePrompt` is then its whole picture. */
-    world: z.strictObject({ shot: z.string().min(1), motion: z.string().min(1) }).optional(),
+    /**
+     * A shot of a series, painted whole by MiniMax H3 (ADR 0041): its prompt, what it should show in a plain
+     * sentence, and its reference pictures in the prompt's <Picture N> order: the cast, then the place.
+     */
+    shot: z.strictObject({ prompt: z.string().min(1), about: z.string().min(1), refs: z.array(z.string().min(1)).min(1).max(3) }).optional(),
   })).min(1),
 });
 

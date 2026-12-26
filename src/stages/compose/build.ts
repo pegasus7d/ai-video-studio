@@ -1,8 +1,18 @@
 import { TimelineV1 } from "@core/timeline.ts";
 import { beatShots } from "@shared/kenburns.ts";
+import { H3_FPS } from "@shared/h3-prompt.ts";
 import type { Point } from "@shared/demo-zoom.ts";
 import type { ComposeInput } from "@stages/compose/input.ts";
 export type { ComposeBeat, ComposeInput } from "@stages/compose/input.ts";
+
+/**
+ * A painted shot lasts exactly its frames (ADR 0041). The cut is put on the film's frame grid from the
+ * start of the film, and rounded down: a cut a fraction late would drop the next shot's first frame.
+ */
+const paintedMs = (startMs: number, frames: number): number => {
+  const first = Math.ceil((startMs * H3_FPS) / 1000 - 1e-6);
+  return Math.floor(((first + frames) * 1000) / H3_FPS + 1e-6) - startMs;
+};
 
 /**
  * The pure fold (ADR 0005): every upstream artifact in, one Timeline out. No provider,
@@ -38,9 +48,8 @@ export function buildTimeline(input: ComposeInput, focus: Readonly<Record<string
     const breathMs = (isFirst ? leadInMs : 0) + (isLast ? tailMs : 0);
     const narrationMs = Math.max(1, Math.round(beat.audioDurationMs)) + breathMs;
     // An absolute target, per the edit vocabulary: "shot 3 = 7 seconds".
-    const durationMs = edit?.seconds === undefined
-      ? narrationMs
-      : Math.max(1, Math.round(edit.seconds * 1000));
+    const durationMs = edit?.seconds !== undefined ? Math.max(1, Math.round(edit.seconds * 1000))
+      : beat.animation?.frames === undefined ? narrationMs : paintedMs(cursor, beat.animation.frames);
 
     // Refused rather than clipped: AudioTrack has no out-point, so a shot shorter
     // than its narration would play speech past the picture. Saying so beats

@@ -9,7 +9,6 @@ import { splitIntoBeats } from "@stages/beats/split.ts";
 import { itemOf, parseItem } from "@shared/image-prompt-reply.ts";
 import { casterHash, castFilm, plateOf } from "@shared/cast-subjects.ts";
 import { subjectsReady } from "@shared/subject-library.ts";
-import { kitIdentity, repainted } from "@shared/world-kit.ts";
 import { alignPrompts, animalStory } from "@shared/image-prompt-check.ts";
 import "@stages/beats/schema.ts";
 
@@ -74,7 +73,7 @@ let loaded: string | undefined;
 
 export default defineProvider<"beats", {
   beats: number;
-  model: string; style: string; temperature: number; avoidFaces: boolean; gestures: boolean; era: string; subjects?: boolean | undefined; repaint?: number | undefined;
+  model: string; style: string; temperature: number; avoidFaces: boolean; gestures: boolean; era: string; subjects?: boolean | undefined;
 }>({
   meta: {
     id: "ollama/qwen-beats", stage: "beats", backend: "ollama",
@@ -106,14 +105,12 @@ export default defineProvider<"beats", {
     era: z.string().default(""),
     /** Cast the library's 3D animals (ADR 0033): only for a profile whose `video` routes blender/subject-loop. */
     subjects: z.boolean().optional(),
-    /** With `subjects`: how many cast shots may become a repainted kit shot (ADR 0039). */
-    repaint: z.number().int().min(0).max(2).optional(),
   }),
   /** The pack's hash: editing agents/shot-designer/ must invalidate its beats. */
   identity(params) {
     if (params.subjects !== true) return { pack: SHOT_DESIGNER.hash };
     const r = subjectsReady();
-    return { pack: SHOT_DESIGNER.hash, caster: casterHash, library: r.ok ? r.hash : "none", ...kitIdentity(params.repaint) };
+    return { pack: SHOT_DESIGNER.hash, caster: casterHash, library: r.ok ? r.hash : "none" };
   },
 
   async isAvailable() {
@@ -172,22 +169,21 @@ export default defineProvider<"beats", {
         const ready = params.subjects === true ? subjectsReady() : undefined;
         if (ready?.ok === false) ctx.report(unit.unitId, `no 3D subjects: ${ready.reason}`);
         const pictures = aligned.map((a) => a.item?.imagePrompt ?? ctx.request.topic);
-        const cast = ready?.ok !== true ? [] : await castFilm({ topic: ctx.request.topic, lines: sentences.map((b) => b.text), pictures, assets: ready.assets, animals },
+        const shots = ready?.ok !== true ? [] : await castFilm({ topic: ctx.request.topic, lines: sentences.map((b) => b.text), pictures, assets: ready.assets, animals },
           (call) => chat({ model: params.model, signal: ctx.signal, numPredict: Math.max(NUM_PREDICT, sentences.length * TOKENS_A_BEAT), ...call, onCall: (c) => ctx.recordLlm({ unitId: unit.unitId, ...c }) }));
-        const shots = repainted(cast, sentences.map((b) => b.text), params.repaint, (why) => ctx.report(unit.unitId, why));
         const beats = sentences.map((b, i) => {
           const { item, repaired } = aligned[i] ?? { item: undefined };
           if (repaired !== undefined) ctx.report(unit.unitId, `line ${i + 1}: asked again (${repaired})${item === undefined ? " — no usable description, a photograph of the topic instead" : ""}`);
-          const { subject, setting, world, picture } = shots[i] ?? {};
-          if (subject ?? world) ctx.report(unit.unitId, `line ${i + 1}: ${subject === undefined ? `the kit's "${world?.shot}", repainted` : `${subject.asset} in 3D, ${subject.action}`}`);
+          const { subject, setting } = shots[i] ?? {};
+          if (subject !== undefined) ctx.report(unit.unitId, `line ${i + 1}: ${subject.asset} in 3D, ${subject.action}`);
           // An empty place keeps the words it was measured with (ADR 0033): "wildlife" would draw a second animal behind the 3D one.
           const who = !animals ? "" : setting !== undefined ? ", no people" : ANIMALS_ONLY;
-          const visual = setting !== undefined ? plateOf(setting) : picture ?? item?.imagePrompt ?? `a single photograph of ${ctx.request.topic}`;
+          const visual = setting !== undefined ? plateOf(setting) : item?.imagePrompt ?? `a single photograph of ${ctx.request.topic}`;
           const gesture = params.gestures ? gestureOf(item?.gesture) : undefined;
           return {
             index: b.index, text: b.text, imagePrompt: `${visual}${who}. ${params.style}`, style: params.style,
             ...(gesture === undefined ? {} : { gesture }), ...(item === undefined ? { fallback: true as const } : {}),
-            ...(subject === undefined ? {} : { subject }), ...(world === undefined ? {} : { world }),
+            ...(subject === undefined ? {} : { subject }),
           };
         });
 

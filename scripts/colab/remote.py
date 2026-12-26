@@ -1,4 +1,4 @@
-"""The Colab VM's half of repaint.sh (need, models, binary, render) and brain.sh (brain): one STEP per `colab exec`."""
+"""The Colab VM's half of run.sh (need, prepare, binary, job) and brain.sh (brain): one STEP per `colab exec`."""
 import glob
 import hashlib
 import json
@@ -13,26 +13,8 @@ from concurrent.futures import ThreadPoolExecutor, wait
 
 ROOT = os.environ.get("AVS_COLAB_ROOT", "/content")  # the test points it at a folder
 BIN = f"{ROOT}/bin/sd-cli"
-HF = "https://huggingface.co"
-# The files of scripts/fetch-vace.sh and scripts/fetch-wan-gguf.sh, at the same revisions.
-MODELS = {
-    "vace.safetensors": (
-        f"{HF}/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/ddc3310a3aea914622253a6ef0f14b114ef62f3d/split_files/diffusion_models/wan2.1_vace_1.3B_fp16.safetensors",
-        "640ccc0577e6a5d4bb15cd91b11b699ef914fc55f126c5a1c544e152130784f2"),
-    "umt5.gguf": (
-        f"{HF}/city96/umt5-xxl-encoder-gguf/resolve/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7/umt5-xxl-encoder-Q4_K_M.gguf",
-        "17cf97a5bbbc60a646d6105b832b6f657ce904a8a1ad970e4b59df0c67584a40"),
-    "taew2_1.safetensors": (
-        "https://raw.githubusercontent.com/madebyollin/taehv/9055eee0391548d1787938d040a161cbe396bf98/safetensors/taew2_1.safetensors",
-        "04766eac0221b5390b985ae3fdcca652cbb4b1e8b82b28ea7ff89dfad1b1a93f"),
-    "loras/self_forcing_dmd_1_3B_r32.safetensors": (
-        f"{HF}/Kijai/WanVideo_comfy/resolve/8260d429d19fd7a72304cad059160b95d843913f/LoRAs/Wan2_1_self_forcing_1_3B/Wan2_1_self_forcing_dmd_1_3B_lora_rank_32_fp16.safetensors",
-        "c873cfe2f60d77d6e7fb787ce3ba728e19fbb958f21bf5d5da0ddfe7c37649db"),
-}
-# The commit of scripts/build-sdcpp.sh, for when the prebuilt binary does not run here.
-COMMIT = "571e42fb77d84edad7a454342fd0526980a1999f"
-# Wan's own negative prompt.
-NEGATIVE = "色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走"
+# stable-diffusion.cpp with MiniMax H3, for when the prebuilt binary does not run here.
+COMMIT = "f59e0ce23af831ceae58de19a8b96ef4ae48ed46"
 
 
 def fetch(name, url, sha):
@@ -52,12 +34,6 @@ def fetch(name, url, sha):
             raise RuntimeError(f"sha256 mismatch: {url}")
     os.rename(f"{path}.part", path)
     return f"{name}: {os.path.getsize(path) / 1e9:.2f} GB in {time.time() - t0:.0f} s"
-
-
-def models():
-    with ThreadPoolExecutor(4) as pool:
-        for line in pool.map(lambda name: fetch(name, *MODELS[name]), MODELS):
-            print(line, flush=True)
 
 
 def runs():
@@ -91,57 +67,55 @@ def binary():
     print("REBUILT", flush=True)
 
 
-def key_of(cmd, job):
-    """A shot is its command and the bytes it was given."""
-    h = hashlib.sha256(repr(cmd).encode())
-    for path in sorted(glob.glob(f"{job}/**", recursive=True)):
-        if os.path.isfile(path):
-            with open(path, "rb") as f:
-                h.update(path.encode() + hashlib.sha256(f.read()).digest())
-    return h.hexdigest()[:16]
-
-
-def render():
+def unpacked():
+    """The job as it was sent, beside the binary and the weights, which outlive it."""
     job = f"{ROOT}/job"
     shutil.rmtree(job, ignore_errors=True)
     os.makedirs(job)
     subprocess.run(["tar", "xzf", f"{ROOT}/job.tgz", "-C", job], check=True)
-    w, h, n = open(f"{job}/size").read().split()
-    prompt = open(f"{job}/prompt.txt").read().strip()
-    steps, cfg, lora = open(f"{job}/settings").read().split() if os.path.exists(f"{job}/settings") else ("4", "1", "1")
-    if lora == "1":
-        prompt += " <lora:self_forcing_dmd_1_3B_r32:1>"
-    m = f"{ROOT}/m"
-    # 33 frames at 480x832 decode whole on a T4; 65 want 18 GB. Out of memory, sd-cli tiles in time by itself,
-    # and that flashes dark at each tile (docs/experiments.md, `repaint`): so above what fits, tile in space, in
-    # the sizes of sidecars/vace_window.dgl.
-    tiling = ["--vae-tiling", "--vae-tile-size", "384x384", "--vae-tile-overlap", "0.25"] if int(w) * int(h) * int(n) > 480 * 832 * 33 else []
-    cmd = [
-        BIN, "-M", "vid_gen", "--diffusion-model", f"{m}/vace.safetensors", "--tae", f"{m}/taew2_1.safetensors",
-        "--t5xxl", f"{m}/umt5.gguf", "-p", prompt, "--lora-model-dir", f"{m}/loras", "-n", NEGATIVE,
-        "-i", f"{job}/reference.png", "--control-video", f"{job}/control", "--vace-strength", "1.0",
-        "--cfg-scale", cfg, "--sampling-method", "euler", "--steps", steps, "-W", w, "-H", h,
-        "--video-frames", n, "--fps", "16", "--seed", "7", "-o", f"{job}/out.avi", *tiling,
-    ]
-    # The connection can drop while the VM paints on: the same shot asked for again is then only fetched.
-    done = f"{ROOT}/done/{key_of(cmd, job)}.mp4"
-    if os.path.exists(done):
-        shutil.copy(done, f"{job}/out.mp4")
-        print("already painted", flush=True)
-        return
-    t0 = time.time()
-    with open(f"{job}/sd.log", "w") as log:
-        code = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT).returncode
-    if code != 0:
-        sys.exit(f"sd-cli exited {code}:\n" + open(f"{job}/sd.log").read()[-2000:])
-    if "retrying with temporal tiling" in open(f"{job}/sd.log").read():
-        sys.exit("the T4 ran out of memory and the film flashes: paint fewer frames, or a smaller size")
-    print(f"sd-cli: {time.time() - t0:.0f} s", flush=True)
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", f"{job}/out.avi", "-c:v", "libx264", "-crf", "12",
-                    "-pix_fmt", "yuv420p", f"{job}/out.mp4"], check=True)
-    os.makedirs(os.path.dirname(done), exist_ok=True)
-    shutil.copy(f"{job}/out.mp4", f"{done}.part")
-    os.rename(f"{done}.part", done)
+    for d in ("bin", "m"):
+        os.makedirs(f"{ROOT}/{d}", exist_ok=True)
+        os.symlink(f"{ROOT}/{d}", f"{job}/{d}")
+    return job
+
+
+def prepare():
+    if not os.path.exists(f"{ROOT}/watching"):  # a session nobody uses gives itself back
+        open(f"{ROOT}/watching", "w").close()
+        open(f"{ROOT}/ollama.log", "a").close()
+        watch(lambda *a, **k: subprocess.Popen(*a, start_new_session=True, **k))
+    job = unpacked()
+    if os.path.exists(f"{job}/prepare.sh"):
+        subprocess.run(["bash", "prepare.sh"], cwd=job, check=True)
+
+
+def key_of(job):
+    """A job is the bytes it was given."""
+    h = hashlib.sha256()
+    for d, _, files in sorted(os.walk(job)):  # bin and m are links, which walk does not enter
+        for name in sorted(files):
+            with open(f"{d}/{name}", "rb") as f:
+                h.update(f"{d}/{name}".encode() + hashlib.sha256(f.read()).digest())
+    return h.hexdigest()[:16]
+
+
+def job():
+    here = unpacked()
+    # The connection can drop while the VM works on: the same job asked for again is then only fetched.
+    done = f"{ROOT}/done/{key_of(here)}.tgz"
+    if not os.path.exists(done):
+        out = f"{here}/out"
+        os.makedirs(out)
+        if subprocess.run(["bash", "run.sh"], cwd=here, env={**os.environ, "OUT": out}).returncode != 0:
+            log = f"{out}/out.log"
+            print("the job failed: " + (open(log, errors="replace").read()[-2000:] if os.path.exists(log) else "no log"), flush=True)
+            sys.exit(1)
+        os.makedirs(os.path.dirname(done), exist_ok=True)
+        subprocess.run(["tar", "czf", f"{done}.part", "-C", out, "."], check=True)
+        os.rename(f"{done}.part", done)
+    else:
+        print("already made", flush=True)
+    shutil.copy(done, f"{ROOT}/got.tgz")
 
 
 def need():
@@ -238,7 +212,7 @@ def brain():
 STEP = os.environ["STEP"]
 with ThreadPoolExecutor(1) as one:
     started = time.time()
-    work = one.submit({"need": need, "models": models, "binary": binary, "render": render, "brain": brain, "watch": watch}[STEP])
+    work = one.submit({"need": need, "prepare": prepare, "binary": binary, "job": job, "brain": brain, "watch": watch}[STEP])
     while not wait([work], timeout=15).done:
-        print(f"{STEP}: {time.time() - started:.0f} s", flush=True)  # repaint.sh takes silence for a lost connection
+        print(f"{STEP}: {time.time() - started:.0f} s", flush=True)  # session.sh takes silence for a lost connection
     work.result()

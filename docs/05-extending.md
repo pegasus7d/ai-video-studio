@@ -30,10 +30,15 @@ right (`yaw`), it has its colours (`colours`), and the clip's last frame is its 
 ## A new 3D place, light or shot
 
 An entry in `models/blender/world.yaml`, and one under `scans` in `assets.yaml` for each new file (ADR 0038).
-With a `repaint:` block (asset, words, picture, motion) films may use the shot (ADR 0039); look at its depth first.
 `bun run scripts/fetch-polyhaven.ts` downloads Poly Haven ones. Look at it with
 `scripts/experiments/real-world/run.py look <shot> --only 0,20`. Only a new act is code (`ACTS` in
 `sidecars/blender_world.py`). Nothing in the pipeline reads this kit yet.
+
+## A new animated series
+
+A folder `series/<id>/` with `series.yaml` and its pictures, as `series/juno-and-pim/`: the style, each character's
+look, each place, and what to ignore in each picture. Name it in a profile, `ollama/h3-shots: { series: <id> }`.
+At most two characters are in a shot.
 
 ## A new pipeline step
 

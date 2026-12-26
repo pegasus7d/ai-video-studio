@@ -19,7 +19,7 @@ export interface ComposeBeat {
   readonly gesture?: Gesture | undefined;
   readonly clipAsset?: string | undefined;
   /** This beat's image-to-video clip (ADR 0027, `animate.ts`) and how long it runs. */
-  readonly animation?: { readonly assetId: string; readonly durationMs: number } | undefined;
+  readonly animation?: { readonly assetId: string; readonly durationMs: number; /** A painted shot (ADR 0041). */ readonly frames?: number } | undefined;
 }
 
 export interface ComposeInput {

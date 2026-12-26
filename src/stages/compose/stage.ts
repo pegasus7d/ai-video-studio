@@ -116,7 +116,7 @@ export default defineStage<"compose">({
         ...(mouth === undefined ? {} : { mouth }),
         ...(mouth === undefined || beat.gesture === undefined ? {} : { gesture: beat.gesture }),
         ...(clipAsset === undefined ? {} : { clipAsset }),
-        ...(moving === undefined ? {} : { animation: { assetId: animAsset, durationMs: moving.durationMs } }),
+        ...(moving === undefined ? {} : { animation: { assetId: animAsset, durationMs: moving.durationMs, ...(moving.frames === undefined ? {} : { frames: moving.frames }) } }),
       };
     });
 

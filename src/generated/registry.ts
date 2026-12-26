@@ -34,6 +34,7 @@ import shotsStage from "@stages/shots/stage.ts";
 import scriptFixture from "@providers/script/fixture.ts";
 import scriptOllamaQwen from "@providers/script/ollama-qwen.ts";
 import beatsNaive from "@providers/beats/naive.ts";
+import beatsOllamaH3Shots from "@providers/beats/ollama-h3-shots.ts";
 import beatsOllamaQwenBeats from "@providers/beats/ollama-qwen-beats.ts";
 import ingestFfmpegProbe from "@providers/ingest/ffmpeg-probe.ts";
 import cameraMockCamera from "@providers/camera/mock-camera.ts";
@@ -47,6 +48,7 @@ import imageHybridPhotoOrGenerate from "@providers/image/hybrid-photo-or-generat
 import imageLocalFolder from "@providers/image/local-folder.ts";
 import imageMlxFlux2Klein from "@providers/image/mlx-flux2-klein.ts";
 import imageMock from "@providers/image/mock.ts";
+import imageSeriesPlace from "@providers/image/series-place.ts";
 import musicFfmpegBed from "@providers/music/ffmpeg-bed.ts";
 import musicMlxAceStep15 from "@providers/music/mlx-ace-step-1.5.ts";
 import transcribeMlxWhisperAsr from "@providers/transcribe/mlx-whisper-asr.ts";
@@ -60,7 +62,7 @@ import matteMockMatte from "@providers/matte/mock-matte.ts";
 import matteSam2Tiny from "@providers/matte/sam2-tiny.ts";
 import motionOllamaQwenAmbient from "@providers/motion/ollama-qwen-ambient.ts";
 import videoBlenderSubjectLoop from "@providers/video/blender-subject-loop.ts";
-import videoSdcppWan21Vace13bRepaint from "@providers/video/sdcpp-wan2.1-vace-1.3b-repaint.ts";
+import videoSdcppMinimaxH3 from "@providers/video/sdcpp-minimax-h3.ts";
 import videoSdcppWan22Ti2v5bQ4 from "@providers/video/sdcpp-wan2.2-ti2v-5b-q4.ts";
 import judgeOllamaQwen3Vl from "@providers/judge/ollama-qwen3-vl.ts";
 import renderBrowserHyperframes from "@providers/render/browser-hyperframes.ts";
@@ -94,6 +96,7 @@ export const PROVIDERS = [
   scriptFixture,
   scriptOllamaQwen,
   beatsNaive,
+  beatsOllamaH3Shots,
   beatsOllamaQwenBeats,
   ingestFfmpegProbe,
   cameraMockCamera,
@@ -107,6 +110,7 @@ export const PROVIDERS = [
   imageLocalFolder,
   imageMlxFlux2Klein,
   imageMock,
+  imageSeriesPlace,
   musicFfmpegBed,
   musicMlxAceStep15,
   transcribeMlxWhisperAsr,
@@ -120,7 +124,7 @@ export const PROVIDERS = [
   matteSam2Tiny,
   motionOllamaQwenAmbient,
   videoBlenderSubjectLoop,
-  videoSdcppWan21Vace13bRepaint,
+  videoSdcppMinimaxH3,
   videoSdcppWan22Ti2v5bQ4,
   judgeOllamaQwen3Vl,
   renderBrowserHyperframes,
