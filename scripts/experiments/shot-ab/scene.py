@@ -12,7 +12,6 @@ import math
 import os
 import random
 import sys
-import types
 
 import bpy
 from mathutils import Euler, Matrix, Quaternion, Vector
@@ -20,8 +19,8 @@ from mathutils import noise as perlin
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "../../../sidecars")]
-from blender_scene import load, paint, vertices  # noqa: E402
-from moves import arc, ease, keys, lerp, noise  # noqa: E402
+from blender_scene import load, paint  # noqa: E402
+from blender_moves import arc, ease, keys, lerp, noise  # noqa: E402
 
 FPS, CAM_Y, WALL_Y, FAR_Y = 30, -14.0, 2.5, 40.0
 FOV = 2 * math.atan(5 / 14)
@@ -157,7 +156,6 @@ def card(job, y, over, camera, sun):
         links.new(ramp.outputs[0], mul.inputs[7])
         links.new(mul.outputs[2], glow.inputs[0])
     obj.data.materials.append(mat)
-    return obj
 
 
 def rock(at, size, seed, colours, detail=4, rough=0.35):
@@ -329,35 +327,6 @@ def soaring(bird, job):
 SHOTS = {"fly": flying, "rest": resting, "fall": falling, "soar": soaring}
 
 
-def depth_pass(scene, plate, times):
-    """Every surface drawn as its nearness: 1/z, white at the nearest point the shot shows, black at the plate."""
-    cam, aspect = scene.camera, scene.render.resolution_x / scene.render.resolution_y
-    half, near = math.tan(FOV / 2), math.inf
-    plate.hide_render = True   # the world behind it is black, which is where it stands
-    set_up = [o for o in scene.objects if o is not plate and o.type == "MESH"]
-    for t in times[::4]:
-        scene.frame_set(int(t), subframe=t % 1)
-        inv = cam.matrix_world.inverted()
-        for q in (inv @ p for p in vertices(types.SimpleNamespace(objects=set_up))):
-            if q.z < 0 and abs(q.y) < half * -q.z and abs(q.x) < half * aspect * -q.z:
-                near = min(near, -q.z)
-    mat = bpy.data.materials.new("depth")
-    mat.use_nodes = True
-    nodes, links = mat.node_tree.nodes, mat.node_tree.links
-    nodes.clear()
-    z, inverse, ramp, glow, out = (nodes.new(f"ShaderNode{n}") for n in ("CameraData", "Math", "MapRange", "Emission", "OutputMaterial"))
-    inverse.operation, inverse.inputs[0].default_value = "DIVIDE", 1
-    ramp.inputs["From Min"].default_value, ramp.inputs["From Max"].default_value = 1 / (FAR_Y - CAM_Y), 1 / near
-    links.new(z.outputs["View Z Depth"], inverse.inputs[1])
-    links.new(inverse.outputs[0], ramp.inputs["Value"])
-    links.new(ramp.outputs[0], glow.inputs["Color"])
-    links.new(glow.outputs[0], out.inputs[0])
-    bpy.context.view_layer.material_override = mat
-    scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0
-    scene.render.use_motion_blur = scene.eevee.use_raytracing = False
-    scene.view_settings.view_transform = "Raw"
-
-
 def main(job):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
@@ -396,7 +365,7 @@ def main(job):
     scene.world = world
     # The card faces where the camera is half-way, so a move has the least to overrun on either side.
     at, to = (Vector(v) for v in camera(job.get("cardAt", 0.5), 0))
-    plate = card(job, WALL_Y if job.get("mask") else FAR_Y, job["over"], (at, to), ray)
+    card(job, WALL_Y if job.get("mask") else FAR_Y, job["over"], (at, to), ray)
 
     r = scene.render
     r.engine, r.fps = "BLENDER_EEVEE", FPS
@@ -404,16 +373,12 @@ def main(job):
     r.use_motion_blur, r.motion_blur_shutter = True, 0.5
     scene.eevee.motion_blur_steps = job["blurSteps"]
     scene.eevee.use_raytracing = job["move"] != "fly"
-    r.resolution_x, r.resolution_y, r.resolution_percentage = *job.get("size", (1080, 1920)), job["percent"]
+    r.resolution_x, r.resolution_y, r.resolution_percentage = 1080, 1920, job["percent"]
     r.image_settings.file_format, r.image_settings.color_mode, r.image_settings.compression = "PNG", "RGB", 15
     scene.view_settings.view_transform = "Standard"
-    # `times`: moments between whole frames, numbered from 0, for a clip at another rate.
-    moments = list(enumerate(job["times"])) if job.get("times") else [(f, f) for f in job.get("only") or range(n)]
-    if job.get("depth"):
-        depth_pass(scene, plate, [t for _, t in moments])
-    for name, t in moments:
-        scene.frame_set(int(t), subframe=t % 1)
-        r.filepath = f"{job['outDir']}/{name:04d}.png"
+    for f in job.get("only") or range(n):
+        scene.frame_set(f)
+        r.filepath = f"{job['outDir']}/{f:04d}.png"
         bpy.ops.render.render(write_still=True)
 
 

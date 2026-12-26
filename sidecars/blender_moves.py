@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The motion maths of the shot test, with no bpy in it: `python moves.py` checks it."""
+"""The motion maths of a Blender shot, with no bpy in it: `python blender_moves.py` checks it."""
 import math
 
 

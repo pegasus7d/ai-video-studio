@@ -26,6 +26,7 @@ models/*
 !models/blender/
 models/blender/*
 !models/blender/assets.yaml
+!models/blender/world.yaml
 *.safetensors
 
 # os / editor

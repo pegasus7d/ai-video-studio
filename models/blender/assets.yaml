@@ -121,3 +121,29 @@ assets:
     tags: [llama, llamas, alpaca]
     clips:
       stand: { action: "Armature|Idle", frames: 150, loopable: true, grounded: true }
+
+# Scanned rocks, plants, skies and birds for world.yaml (ADR 0038). No model picks from these.
+# `bun run scripts/fetch-polyhaven.ts` downloads the Poly Haven ones; its API carries no licence
+# field, polyhaven.com/license puts every asset under CC0 (read 2026-12-26). The two birds come
+# from the Hugging Face dataset allenai/objaverse, whose record of each licence is the proof.
+scans:
+  namaqualand_cliff_02: { file: downloads/polyhaven/namaqualand_cliff_02/namaqualand_cliff_02_2k.gltf, licence: CC0-1.0, source: "https://polyhaven.com/a/namaqualand_cliff_02" }
+  mountainside: { file: downloads/polyhaven/mountainside/mountainside_2k.gltf, licence: CC0-1.0, source: "https://polyhaven.com/a/mountainside" }
+  namaqualand_boulder_03: { file: downloads/polyhaven/namaqualand_boulder_03/namaqualand_boulder_03_4k.gltf, licence: CC0-1.0, source: "https://polyhaven.com/a/namaqualand_boulder_03" }
+  namaqualand_boulder_04: { file: downloads/polyhaven/namaqualand_boulder_04/namaqualand_boulder_04_2k.gltf, licence: CC0-1.0, source: "https://polyhaven.com/a/namaqualand_boulder_04" }
+  shrub_04: { file: downloads/polyhaven/shrub_04/shrub_04_2k.gltf, licence: CC0-1.0, source: "https://polyhaven.com/a/shrub_04" }
+  kiara_7_late-afternoon: { file: downloads/polyhaven/kiara_7_late-afternoon_4k.hdr, licence: CC0-1.0, source: "https://polyhaven.com/a/kiara_7_late-afternoon" }
+  fouriesburg_mountain_cloudy: { file: downloads/polyhaven/fouriesburg_mountain_cloudy_8k.hdr, licence: CC0-1.0, source: "https://polyhaven.com/a/fouriesburg_mountain_cloudy" }
+  golden-eagle-perched:   # a museum mount, scanned: one still pose
+    file: downloads/objaverse/dd0552b1f93b441cbdd626a5b2abebbf.glb
+    licence: CC0-1.0
+    uid: dd0552b1f93b441cbdd626a5b2abebbf
+    author: WirtualneMuzeaMalopolski
+    source: https://sketchfab.com/3d-models/dd0552b1f93b441cbdd626a5b2abebbf
+  bald-eagle-flying:   # rigged; clips Fly, FlyStay, Attac. Its Sketchfab page is gone (404 on 2026-12-26)
+    file: downloads/objaverse/662a7facd2a049fa9ac9d793177a4b86.glb
+    licence: CC-BY-4.0
+    uid: 662a7facd2a049fa9ac9d793177a4b86
+    author: martina.fabricci
+    source: https://sketchfab.com/3d-models/662a7facd2a049fa9ac9d793177a4b86
+    credit: '"Eagle" by martina.fabricci (Sketchfab), CC BY 4.0'

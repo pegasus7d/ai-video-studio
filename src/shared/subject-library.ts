@@ -25,12 +25,26 @@ const Clip = z.strictObject({
   grounded: z.boolean().default(false),
 });
 
+/** Licences a monetised film may use; anything else does not parse. */
+const Licence = z.enum(["CC0-1.0", "CC-BY-4.0", "MIT", "Apache-2.0", "own"]);
+const inside = (f: string) => !f.startsWith("/") && !f.split("/").includes("..");
+const credited = (a: { licence: string; credit?: string | undefined }) => a.licence !== "CC-BY-4.0" || a.credit !== undefined;
+
+/** A scanned rock, plant, bird or sky for `models/blender/world.yaml` (ADR 0038); no model is offered it. */
+const Scan = z.strictObject({
+  file: z.string().refine((f) => /\.(?:glb|gltf|hdr)$/iu.test(f) && inside(f), "a .glb, .gltf or .hdr inside the assets folder"),
+  licence: Licence,
+  source: z.url(),
+  credit: z.string().min(1).optional(),
+  uid: z.string().optional(),
+  author: z.string().optional(),
+}).refine(credited, "CC-BY needs its credit line");
+
 const Asset = z.strictObject({
   id: z.string().regex(/^[a-z0-9-]+$/u).refine((s) => s !== "none", "'none' means no subject"),
   /** Under the assets folder; `builtin:bird` is the script's own test bird. */
-  file: z.string().refine((f) => f === "builtin:bird" || (/\.(?:fbx|glb|gltf)$/iu.test(f) && !f.startsWith("/") && !f.split("/").includes("..")), "an .fbx, .glb or .gltf inside the assets folder"),
-  /** Licences a monetised film may use; anything else does not parse. */
-  licence: z.enum(["CC0-1.0", "CC-BY-4.0", "MIT", "Apache-2.0", "own"]),
+  file: z.string().refine((f) => f === "builtin:bird" || (/\.(?:fbx|glb|gltf)$/iu.test(f) && inside(f)), "an .fbx, .glb or .gltf inside the assets folder"),
+  licence: Licence,
   credit: z.string().min(1).optional(),
   source: z.url().optional(),
   scale: z.number().positive().default(1),
@@ -38,10 +52,10 @@ const Asset = z.strictObject({
   colours: z.record(z.string(), z.string().regex(/^#[0-9a-f]{6}$/iu)).default({}),
   tags: z.array(z.string().min(1)).min(1),
   clips: z.record(z.string(), Clip).refine((c) => Object.values(c).some((x) => x.loopable), "needs a clip that loops"),
-}).refine((a) => a.licence !== "CC-BY-4.0" || a.credit !== undefined, "CC-BY needs its credit line");
+}).refine(credited, "CC-BY needs its credit line");
 export type SubjectAsset = z.infer<typeof Asset>;
 
-export const SubjectLibrary = z.strictObject({ assets: z.array(Asset).min(1) })
+export const SubjectLibrary = z.strictObject({ assets: z.array(Asset).min(1), scans: z.record(z.string(), Scan).default({}) })
   .refine((l) => new Set(l.assets.map((a) => a.id)).size === l.assets.length, "two assets share an id");
 
 /** What one shot asks for: enums and a clamped number, never a scene. */

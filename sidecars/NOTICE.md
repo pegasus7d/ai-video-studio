@@ -17,15 +17,20 @@ A video made with these voices carries no licence obligation of its own; the CC-
 credit above is for the codec, and a channel that wants to be thorough can repeat it in a
 video description.
 
-# The Blender script
+# The Blender scripts
 
-`blender_scene.py` calls `bpy` and runs inside Blender (GPL-3.0-or-later), so that one file is
-**GPL-3.0-or-later** too. It imports nothing from the studio, and the studio runs Blender as a
-separate program through files and a command line (ADR 0033). What it renders is not covered
+`blender_scene.py` and `blender_world.py` call `bpy` and run inside Blender (GPL-3.0-or-later), so they
+are **GPL-3.0-or-later** too, with `blender_moves.py`, which `blender_world.py` imports. They import nothing
+else from the studio, and the studio runs Blender as a separate program through files and a command line (ADR 0033). What it renders is not covered
 by the GPL. Each 3D model's licence and credit line are in `models/blender/assets.yaml`.
 Both packs in use (Quaternius, Animal Pack Vol. 2 and Farm Animals) are CC0; a saved copy of
 each one's OpenGameArt page is the proof, beside the downloads and like them not committed:
 `models/blender/downloads/{animal-pack-vol2,farm-animals}/LICENSE-PROOF-opengameart-CC0.html`.
+
+The scans behind `world.yaml` (ADR 0038): Poly Haven's rocks, plants and skies are CC0, and so is the golden
+eagle, a museum's own scan. **The flying bald eagle is CC-BY-4.0: a video that shows it must credit
+"Eagle" by martina.fabricci (Sketchfab), CC BY 4.0.** Its Sketchfab page was gone on 2026-12-26; the
+licence is as recorded in the Hugging Face dataset `allenai/objaverse`.
 
 ACE-Step's model card allows commercial use of what it generates and says it was trained on
 licensed tracks. Neither rules out a Content ID match on YouTube; none has been measured.
