@@ -1,0 +1,22 @@
+{
+  "seed": 7,
+  "steps": 20,
+  "negative": "色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走",
+  "arms": {
+    "i": { "label": "i  depth + reference", "control": "depth", "reference": true },
+    "ii": { "label": "ii  colour + reference", "control": "colour", "reference": true },
+    "iii": { "label": "iii  depth only", "control": "depth", "reference": false }
+  },
+  "shots": {
+    "rest": {
+      "from": 1.3,
+      "still": "Wildlife photograph, telephoto lens, a bald eagle standing in a large round nest of dry twigs on the edge of a sheer cliff. The eagle is seen from its right side, facing right, wings folded, dark brown feathers with fine detail, white feathered head, yellow hooked beak, yellow feet. The nest sits in the middle of the frame on a brown weathered rock ledge that fills the lower left of the frame. A tall brown rock pillar rises on the left edge. Behind, far below on the right, a hazy green valley and layered blue mountains, pale warm morning sky with soft low sun. Natural light, sharp focus on the eagle, vertical composition",
+      "motion": "Realistic wildlife documentary footage, telephoto lens. A bald eagle with dark brown feathers, a white feathered head and a yellow hooked beak stands in a large nest of dry twigs on the edge of a sheer brown rock cliff. It turns its head to look out, then lowers its head and looks down over the edge. Behind it a hazy green valley, layered blue mountains and a pale warm morning sky with soft low sun. Natural light, real feathers, real weathered rock, the camera moves in slowly"
+    },
+    "soar": {
+      "from": 0,
+      "still": "Wildlife photograph, telephoto lens, a bald eagle gliding with both wings spread wide in a large golden sunrise sky, seen from slightly below and the side, banking to the right, dark brown feathers with fine detail, white head, yellow beak, white tail. A dark weathered rock crag rises at the lower left edge. Far below, rows of hazy mountain peaks and a winding river. Warm low sun, natural light, sharp focus on the eagle, vertical composition",
+      "motion": "Realistic wildlife documentary footage, telephoto lens. A bald eagle with dark brown feathers, a white head and a yellow beak flies up from behind a rock crag, beats its wings twice, then glides with its wings held wide and banks towards the camera. Large golden sunrise sky, rows of hazy mountain peaks and a winding river far below. Natural light, real feathers, the camera rises with the bird"
+    }
+  }
+}

@@ -1381,3 +1381,22 @@ The rig: the eagle has no folded-wing clip, but its bones (5 on one wing, 4 on t
 5. **A camera move tied to the subject's path**, with the plate drawn 1.2-1.6x too large so its edge never shows.
 6. **Light read from the drawn plate, not from its prompt**: two of three plates asked for light from the upper left and came back lit from elsewhere.
 7. **A framing check**: subject inside the frame and above the captions on every frame. Every first draft failed it.
+
+## Proof shot: Blender's motion repainted by Wan2.1 VACE 1.3B (`vace-proof`)
+
+**2026-12-26 · sd.cpp master-1233-571e42f, one fanless M4 · `scripts/experiments/vace-proof/`**
+
+Would a control video from arm C's scene, repainted by a small local model, look real? **Not answered: no clip was made, because the
+model file does not load.** Inputs, logs and `numbers.jsonl`: `~/Lab/refs/evidence/vace-proof-2026-12-26/`.
+
+| step | rest | soar | peak GB | result |
+|---|---|---|---|---|
+| colour control, 33 frames, 480x832, 16 fps | 13.6 s | 14.4 s | 1.6 | good |
+| depth control (1/z, white near) | 12.4 s | 13.2 s | 1.6 | good; the plate has no geometry, so its pillar and mountains are black |
+| reference still, Z-Image Turbo, 5 steps, 720x1248 | 109.3 s | 159.1 s | 15.4, 15.2 | looks like a photograph; composition close to arm C from the prompt alone |
+| VACE, any arm | refused | not run | - | fails at load, before any sampling |
+
+The error: `Diffusion model tensor 'model.diffusion_model.vace_patch_embedding.weight' not in model metadata`. The file is
+`calcuis/wan-1.3b-gguf` `wan2.1-vace-1.3b-q8_0.gguf`, complete (2369289920 bytes, SHA-256 as published). Its header lists 1263 tensors:
+all 15 VACE blocks and `vace_patch_embedding.bias`, but not that weight. It is the layer the control video enters by, so no flag can
+stand in for it. sd.cpp's own docs link this repo for VACE 1.3B; the other file they link, Comfy-Org's safetensors, is untried.
