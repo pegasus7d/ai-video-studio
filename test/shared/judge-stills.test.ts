@@ -8,7 +8,7 @@ import { judgeStills, type Judged } from "@shared/judge-stills.ts";
 const units = (n: number) => Array.from({ length: n }, (_, i) => ({
   unitId: `image-000${i}`, inputHash: `h${i}`, seed: 10 + i, input: { prompt: `shot ${i}. look`, width: 720, height: 1280 },
 }));
-const run = async (n: number, bad: Record<string, string[][]>, opts: { batch?: number; judge?: "throws" | "fails"; draw?: "fails-on-retry" } = {}) => {
+const run = async (n: number, bad: Record<string, string[][]>, opts: { plates?: number[]; batch?: number; judge?: "throws" | "fails"; draw?: "fails-on-retry" } = {}) => {
   const log: string[] = [];
   const notes: string[] = [];
   const drawn: Array<{ unitId: string; seed: number; prompt: string; inputHash: string }> = [];
@@ -31,7 +31,7 @@ const run = async (n: number, bad: Record<string, string[][]>, opts: { batch?: n
     const problems = bad[unitId]?.[(tries.get(unitId) ?? 1) - 1] ?? [];
     return { seen: "a dove", asked: "an eagle", subject: !problems.includes("subject"), people: false, text: false, problems: problems as never };
   };
-  for await (const r of judgeStills(units(n), {
+  for await (const r of judgeStills(units(n).map((u, i) => (opts.plates?.includes(i) ? { ...u, input: { ...u.input, plate: true } } : u)), {
     generate: generate as never, judge: judge as never, release: async () => { log.push("release judge"); },
     note: (_u, m) => notes.push(m), retries: 2, batch: opts.batch ?? 16,
   })) out.push(r as { unitId: string; ok: boolean; out: { imagePath: string; judged?: { attempts: number; problems: string[] } } });
@@ -89,6 +89,13 @@ describe("judgeStills", () => {
     expect(asked[1]).toMatchObject({ unitId: "image-0001", previous: "/image-0000-1.png" });
     expect(asked[1]!["reference"]).toBeUndefined();
     expect(asked[2]).toMatchObject({ unitId: "image-0002", reference: "/image-0001-1.png", previous: "/image-0001-1.png" });
+  });
+
+  test("a plate is judged as one, with nothing to be the same subject as, and is no reference for the others", async () => {
+    const { asked } = await run(4, {}, { plates: [0, 2] });
+    expect(asked.map((a) => a["plate"])).toEqual([true, undefined, true, undefined]);
+    expect(asked.map((a) => a["reference"])).toEqual([undefined, undefined, undefined, "/image-0001-1.png"]);
+    expect(asked[2]).toMatchObject({ previous: "/image-0001-1.png" });
   });
 
   test("one model at a time: the judge is released before anything is drawn again", async () => {

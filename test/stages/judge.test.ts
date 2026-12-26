@@ -29,6 +29,15 @@ describe("judge stage", () => {
     expect(units[1]!.input).toMatchObject({ path: "/v/3.mp4", at: "first", reference: "/i/3.png" });
   });
 
+  test("a cast shot's plate and clip are looked at as a place: neither is asked for the subject", async () => {
+    const cast = [{ stage: "beats", unitId: "beats-0000", out: { beats: beats.map((b) => (b.index === 1 || b.index === 3
+      ? { ...b, subject: { asset: "eagle", action: "fly", camera: "side", placement: "center", scale: 0.5, travel: "none" } } : b)) } },
+      ...(upstream as unknown as unknown[]).slice(1)] as never;
+    const units = await stage.plan(cast, ctx("an eagle learning to fly"));
+    expect(units.map((u) => [u.unitId, u.input.plate, u.input.reference])).toEqual([
+      ["judge-0001", true, undefined], ["judge-0003-first", true, undefined], ["judge-0003-last", true, undefined]]);
+  });
+
   test("a film about people may show them", async () => {
     expect((await stage.plan(upstream, ctx("how the Romans built aqueducts")))[0]!.input.noPeople).toBe(false);
   });

@@ -1,7 +1,11 @@
 import { z } from "zod";
 import { PictureVerdict } from "@shared/picture-check.ts";
 
-export const ImageIn = z.strictObject({ prompt: z.string().min(1), width: z.number().int().positive(), height: z.number().int().positive() });
+export const ImageIn = z.strictObject({
+  prompt: z.string().min(1), width: z.number().int().positive(), height: z.number().int().positive(),
+  /** The empty place behind a 3D subject (ADR 0033): the judge must not look for the animal in it. Absent otherwise. */
+  plate: z.literal(true).optional(),
+});
 /** width/height are what the model PRODUCED, which is not always what was requested:
  *  FLUX rounds both down to a multiple of 16, so 960x540 comes back as 960x528. */
 export const ImageOut = z.strictObject({

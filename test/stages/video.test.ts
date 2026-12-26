@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { loadProfile } from "@core/config/load.ts";
 import { motionPrompt } from "@shared/animate.ts";
 import stage from "@stages/video/stage.ts";
 
@@ -102,6 +103,14 @@ describe("video stage", () => {
       const [hero] = await stage.plan(cast(), ctx("hero"));
       expect(hero!.input).toEqual((await stage.plan(upstream, ctx("hero")))[0]!.input);
       expect("subject" in hero!.input).toBe(false);
+    });
+    test("hybrid-3d's motion budget (ADR 0037): one Wan clip at most, and none when the opening is cast", async () => {
+      const level = (await loadProfile("profiles/hybrid-3d.yaml")).animate;
+      const wan = async (u: never) => (await stage.plan(u, ctx(level))).filter((x) => x.input.subject === undefined).map((x) => x.unitId);
+      expect(await wan(cast())).toEqual(["video-0000"]);
+      const opening = [{ stage: "beats", unitId: "beats-0000", out: { beats: beats.map((b) => (b.index === 0 ? { ...b, subject } : b)) } },
+        ...(upstream as unknown as unknown[]).slice(1)] as never;
+      expect(await wan(opening)).toEqual([]);
     });
     test("a supplied photograph never gets one drawn over it", async () => {
       expect(await stage.plan(cast({ source: "mine.jpg" }), ctx("off"))).toEqual([]);

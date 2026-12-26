@@ -28,7 +28,7 @@ export default defineProvider<"judge", { model: string; side: number }>({
   meta: {
     id: "ollama/qwen3-vl", stage: "judge", backend: "ollama",
     // /api/ps: 6.4 GB with the 8k context `look` asks for, plus headroom.
-    ramGB: 7.5, heavy: true, costPerUnit: 0, quality: 0.8, version: "1.0.0",
+    ramGB: 7.5, heavy: true, costPerUnit: 0, quality: 0.8, version: "1.1.0", // 1.1.0: the place behind a 3D subject is not asked for the subject (ADR 0037)
   },
   params: z.strictObject({
     model: z.string().default(JUDGE.model.id),

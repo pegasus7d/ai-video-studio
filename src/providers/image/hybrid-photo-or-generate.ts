@@ -35,6 +35,7 @@ export default defineProvider<"image", {
     id: "hybrid/photo-or-generate", stage: "image", backend: "mock",
     // The work happens in whichever sibling it delegates to; this provider holds
     // nothing itself, so the Governor leases on the sibling's own meta.
+    // 1.5.0: the place behind a 3D subject is not judged for the subject (ADR 0037).
     // 1.4.0: a generated still is judged and drawn again when it is wrong (ADR 0036).
     // 1.3.0: useAll — attached images are all used, in story order; none is scored out.
     // 1.2.0: the delegate now receives the profile's params, so its output changes.
@@ -42,7 +43,7 @@ export default defineProvider<"image", {
     // providerVersion, so leaving this at 1.0.0 let a run after the fix reuse images
     // chosen before it — the duplicate peter-parker survived the fix that removed it.
     // Behaviour changes here must bump this; params alone do not cover logic.
-    ramGB: 0, heavy: false, costPerUnit: 0, quality: 0.9, version: "1.4.0",
+    ramGB: 0, heavy: false, costPerUnit: 0, quality: 0.9, version: "1.5.0",
   },
   params: z.strictObject({
     dir: z.string().default(""),

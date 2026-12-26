@@ -22,7 +22,10 @@ export default defineStage<"judge">({
   async plan(upstream, ctx) {
     const beatsArtifact = upstream.find((a) => a.stage === "beats");
     if (beatsArtifact === undefined) return [];
-    const prompts = new Map(outOf(beatsArtifact, BeatsOut).beats.map((b) => [b.index, b.imagePrompt ?? b.text]));
+    const { beats } = outOf(beatsArtifact, BeatsOut);
+    const cast = new Set(beats.filter((b) => b.subject !== undefined).map((b) => b.index));
+    const plate = (i: number) => (cast.has(i) ? { plate: true as const } : {});
+    const prompts = new Map(beats.map((b) => [b.index, b.imagePrompt ?? b.text]));
     const film = { topic: ctx.request.topic, noPeople: animalStory(ctx.request.topic) };
     const stills = new Map(upstream.filter((a) => a.stage === "image").map((a) => [indexOf(a.unitId), outOf(a, ImageOut)]));
     const clips = upstream.filter((a) => a.stage === "video").map((a) => [indexOf(a.unitId), outOf(a, VideoOut)] as const);
@@ -30,10 +33,10 @@ export default defineStage<"judge">({
 
     return [
       ...[...stills].filter(([i, s]) => prompts.has(i) && s.judged === undefined && s.source === undefined)
-        .map(([i, s]) => unit(id(i), { path: s.imagePath, at: "still" as const, prompt: prompts.get(i)!, ...film }, ctx.seed)),
+        .map(([i, s]) => unit(id(i), { path: s.imagePath, at: "still" as const, prompt: prompts.get(i)!, ...film, ...plate(i) }, ctx.seed)),
       ...clips.filter(([i]) => prompts.has(i)).flatMap(([i, c]) => (["first", "last"] as const).map((at) => {
         const still = stills.get(i)?.imagePath;
-        return unit(`${id(i)}-${at}`, { path: c.clipPath, at, prompt: prompts.get(i)!, ...film, ...(still === undefined ? {} : { reference: still }) }, ctx.seed);
+        return unit(`${id(i)}-${at}`, { path: c.clipPath, at, prompt: prompts.get(i)!, ...film, ...plate(i), ...(still === undefined || cast.has(i) ? {} : { reference: still }) }, ctx.seed);
       })),
     ];
   },

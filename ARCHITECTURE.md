@@ -291,7 +291,7 @@ one stage against frozen input.
   **by id**, never by import (ADR 0004, ADR 0005). With images attached to the run
   (`useAll`, set by the brief) every one is used across the beats and only the extra
   images asked for are generated; otherwise beats are matched by embedding similarity
-  and the rest generated. `mlx/z-image-turbo` draws the generated ones and `ollama/qwen3-vl` looks at each (ADR 0036); `mlx/flux2-klein` stays available.
+  and the rest generated. `mlx/flux2-klein` draws the generated ones in the hybrid profiles (ADR 0037), `mlx/z-image-turbo` in the others, and `ollama/qwen3-vl` looks at each (ADR 0036).
 - **compose** is the one **pure** stage (`pure: true`, supplies its own `run()`,
   ADR 0005). `buildTimeline()` in `src/stages/compose/build.ts` walks one cursor
   through the beats, placing each shot where its narration lands, applying the folded

@@ -163,6 +163,10 @@ shot. `avs doctor --profile hybrid-3d` names what is missing. The log says who w
 (`line 3: eagle in 3D, fly`) and what each loop cost or that it was `reused`; `avs trace --llm`
 shows the `cast` calls. `bun run eval cast` scores the casting.
 
+Who moves how (ADR 0037): a cast shot is always Blender's and never Wan's. With `--animate hero`
+(the default) Wan makes at most one clip, the opening shot, and none when the opening is cast.
+Every other shot is a still with a camera move. `--animate all` lifts that budget.
+
 | Variable | Default | |
 |---|---|---|
 | `AVS_BLENDER_BIN` | `Blender.app` in `~/Applications` or `/Applications` | the binary, `.../Contents/MacOS/Blender` |
@@ -193,10 +197,14 @@ ollama/qwen3-vl`, `ollama pull qwen3-vl:8b`, ADR 0036): is the shot's subject th
 person in a film without people, lettering, the same subject as the first accepted still,
 the previous picture again. A still that fails is drawn again with a new seed, then with a
 reworded prompt (`retries: 2`), and the best try is kept; a problem that is left is a
-`warning: kept after` line in the run log. Supplied photographs are never judged. The
-`judge` stage records the same verdict for each clip's first and last frame, which changes
-nothing in the film. `avs timeline` and `avs trace` show every look. To turn it off, set
-`providers.hybrid/photo-or-generate.judgeProvider=` and route `judge: [none]`.
+`warning: kept after` line in the run log. Supplied photographs are never judged. The empty
+place behind a 3D animal is looked at only for people, lettering and a repeat (ADR 0037).
+`avs timeline` and `avs trace` show every look. To turn it off, set
+`providers.hybrid/photo-or-generate.judgeProvider=`.
+
+The `judge` stage records the same verdict for each clip's first and last frame, which changes
+nothing in the film. It is off in `hybrid`, `hybrid-fast` and `hybrid-3d` (`judge: [none]`,
+ADR 0037: it cost 15 min on one reel); route `judge: [ollama/qwen3-vl, none]` to turn it on.
 
 For `--profile footage`, put clips (`.mp4 .mov .m4v .webm`) in `<dir>/video/`; they play
 in name order. Nothing else in the directory is needed. With no `--format` (or
@@ -437,7 +445,7 @@ across a single generation. Use the `peakMemoryGB` the sidecar reports instead.
 |---|---|
 | Money | zero — everything is local |
 | Disk | ~7 GB of weights for the `base` profile |
-| Time | Z-Image dominates: ~145 s a 720x1280 image at 5 steps (`hybrid-fast` and most profiles), ~240 s at the 9 of `hybrid`; plus the judge's ~25 s a still and any redraw (ADR 0036) |
+| Time | stills dominate: ~75 s a 720x1280 image with FLUX (`hybrid-fast`, `hybrid-3d`), ~180 s at the full 1080p of `hybrid` (ADR 0037), ~145 s with Z-Image at 5 steps (the other profiles); plus the judge's ~25 s a still and any redraw (ADR 0036) |
 
 `demo:fast` and `demo:mock` exist because iterating on script and pacing should not cost
 image time — and `00-overview` ranks script, voice and pacing *above* images anyway.

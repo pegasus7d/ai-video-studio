@@ -18,7 +18,7 @@ route:
   image:  [hybrid/photo-or-generate]
   motion: [ollama/qwen-ambient, none]   # ADR 0030: only a picture where something moves on its own gets a clip
   video:  [sdcpp/wan2.2-ti2v-5b-q4, none]   # ADR 0027: image-to-video (GGUF via sd.cpp), `animate` picks the shots
-  judge:  [ollama/qwen3-vl, none]   # ADR 0036: the clips' first and last frames, recorded
+  judge:  [none]   # ADR 0037: clips are not looked at (15 min a film, changes nothing); [ollama/qwen3-vl, none] turns it on
   music: [mlx/ace-step-1.5, ffmpeg/bed, none]   # ADR 0035: generated instrumental bed; the drone when it cannot run
   render: [ffmpeg/kenburns, browser/hyperframes]   # an animated film needs the browser
 
@@ -27,7 +27,7 @@ providers:
     # No dir: the photos are the ones attached to this run (fixture images/), never a
     # fixed folder. With none, every image is generated and the log says so.
     photoProvider: local/folder
-    generateProvider: mlx/z-image-turbo
+    generateProvider: mlx/flux2-klein   # ADR 0037: 75 s a still against 145-240; mlx/z-image-turbo still works here
     judgeProvider: ollama/qwen3-vl   # ADR 0036: looks at each still; a wrong one is drawn again
     match: embedding
     embedModel: nomic-embed-text
@@ -36,7 +36,8 @@ providers:
     # The default look (Direction): the era from the brief leads it. A fixed look here
     # (it was the Spider-Man rain-slick NYC) drew every topic as New York at night.
     style: cinematic still, muted colour grade, shallow depth of field, natural light
-  mlx/z-image-turbo: { steps: 5 }
+  mlx/flux2-klein: { steps: 4, genScale: 0.67 }   # 720x1280 for a 1080x1920 canvas
+  mlx/z-image-turbo: { steps: 5 }   # used only when generateProvider names it
   # Upload quality: near-lossless x264 (CRF 28 veryfast gave 0.7 Mbps reels, soft after YouTube re-encodes).
   ffmpeg/kenburns: { crf: 18, preset: medium, captions: true, fit: blur }
   browser/hyperframes: { crf: 18, preset: medium, scale: 1, brand: neutral }

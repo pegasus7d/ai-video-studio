@@ -3,12 +3,12 @@ import type { UnitResult, WorkUnit } from "@core/provider.ts";
 import { type PictureVerdict, reworded, sayProblems } from "@shared/picture-check.ts";
 
 export type Judged = PictureVerdict;
-type Prompted = { readonly prompt: string };
+type Prompted = { readonly prompt: string; readonly plate?: boolean | undefined };
 type Still = { readonly imagePath: string };
 
 export interface JudgeStillsOptions<I extends Prompted, O extends Still> {
   readonly generate: (units: ReadonlyArray<WorkUnit<I>>) => AsyncIterable<UnitResult<O>>;
-  readonly judge: (unitId: string, q: { path: string; prompt: string; reference?: string; previous?: string }) => Promise<Judged>;
+  readonly judge: (unitId: string, q: { path: string; prompt: string; plate?: true; reference?: string; previous?: string }) => Promise<Judged>;
   /** Lets the judge's model go before the image model loads again (ADR 0006). */
   readonly release: () => Promise<void>;
   readonly note: (unitId: string, message: string) => void;
@@ -50,7 +50,8 @@ export async function* judgeStills<I extends Prompted, O extends Still>(
           const previous = best.get(units[units.indexOf(u) - 1]?.unitId ?? "")?.result.out.imagePath;
           const verdict = await o.judge(u.unitId, {
             path: result.out.imagePath, prompt: u.input.prompt,
-            ...(reference === undefined ? {} : { reference }), ...(previous === undefined ? {} : { previous }),
+            // A plate has no subject to be the same as (ADR 0037).
+            ...(u.input.plate === true ? { plate: true as const } : reference === undefined ? {} : { reference }), ...(previous === undefined ? {} : { previous }),
           }).catch((err: unknown) => { o.note(u.unitId, `not judged: ${String(err)}`); return undefined; });
           if (before?.verdict === undefined || (verdict !== undefined && verdict.problems.length < before.verdict.problems.length)) {
             best.set(u.unitId, { result, ...(verdict === undefined ? {} : { verdict }) });
@@ -65,7 +66,7 @@ export async function* judgeStills<I extends Prompted, O extends Still>(
         if (kept === undefined) continue;
         const { result: r, verdict } = kept;
         if (verdict !== undefined && verdict.problems.length > 0) o.note(u.unitId, `warning: kept after ${attempt} tries: ${sayProblems(verdict)}`);
-        else if (verdict !== undefined) reference ??= r.out.imagePath;
+        else if (verdict !== undefined && u.input.plate !== true) reference ??= r.out.imagePath;
         yield { ...r, out: { ...r.out, ...(verdict === undefined ? {} : { judged: { ...verdict, attempts: attempt } }) } };
       }
       await o.release();
@@ -75,7 +76,7 @@ export async function* judgeStills<I extends Prompted, O extends Still>(
 }
 
 function again<I extends Prompted>(u: WorkUnit<I>, attempt: number, v: Judged | undefined): WorkUnit<I> {
-  const input = attempt > 2 && v !== undefined ? { ...u.input, prompt: reworded(u.input.prompt, v) } : u.input;
+  const input = attempt > 2 && v !== undefined ? { ...u.input, prompt: reworded(u.input.prompt, v, u.input.plate) } : u.input;
   // Far from the neighbours: beat i's seed is the film's seed + i.
   return { ...u, input, seed: u.seed + 1000 * (attempt - 1), inputHash: hashJson({ of: u.inputHash, attempt }) };
 }

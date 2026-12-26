@@ -14,6 +14,8 @@ export const JudgeIn = z.strictObject({
   /** What this shot was asked to show. */
   prompt: z.string().min(1),
   noPeople: z.boolean(),
+  /** A cast shot (ADR 0033), its plate or its clip: only people, lettering and a repeat count (ADR 0037). */
+  plate: z.literal(true).optional(),
   /** The film's first accepted shot, or the still a clip was made from. */
   reference: z.string().min(1).optional(),
   /** The shot before, for the repeat check. */

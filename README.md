@@ -35,7 +35,8 @@ script → beats → tts → stt → image → (lipsync) → compose → render
   captions land on the syllable.
 - **image** — images you attach are the film: every one is used, in story order, and
   nothing is generated unless you ask for more images than you gave. With none
-  attached, Z-Image Turbo draws each beat.
+  attached, a local model draws each beat: FLUX.2 klein in the hybrid profiles, Z-Image
+  Turbo in the others ([ADR 0037](docs/adr/0037-klein-stills-no-clip-judge-in-hybrid.md)).
 - **compose** — a pure stage emitting a `Timeline`: canvas, shots, Ken Burns rects,
   caption cues, audio tracks. No picture holds one move for longer than ~4 s: any longer
   shot becomes several continuous moves over the same image —
@@ -235,7 +236,7 @@ route:
   image:  [hybrid/photo-or-generate]
   render: [ffmpeg/kenburns]
 providers:
-  mlx/z-image-turbo: { steps: 5 }
+  mlx/flux2-klein: { steps: 4, genScale: 0.67 }
   ffmpeg/kenburns: { crf: 28, captions: true, fit: blur }
 ```
 
