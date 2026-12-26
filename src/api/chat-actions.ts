@@ -9,6 +9,7 @@ import type { Db } from "@core/db/client.ts";
 import { runById } from "@core/manifest.ts";
 import { formatFor, shapeByModel, shapeLabel, type Shape } from "@shared/shape-intent.ts";
 import { kindOf } from "@api/upload-kinds.ts";
+import { PAINTED, paintedRun } from "@api/painted-run.ts";
 import { animateSaid } from "@shared/animate.ts";
 import type { AnimateLevel } from "@core/config/profile.schema.ts";
 import { loadProfile, routeFor } from "@core/config/load.ts";
@@ -33,18 +34,24 @@ export async function doGenerate(opts: {
   minutes: number; formatId: string; profileId?: string | undefined;
   sources?: string | undefined; threadId?: string | undefined;
   attachments: ReadonlyArray<string>;
+  /** The whole sentence: "3D", "cartoon" or "full quality" in it makes a painted film (ADR 0043), unless a profile is named. */
+  said?: string | undefined;
 }): Promise<Answered> {
+  const painted = opts.said === undefined || opts.profileId !== undefined ? undefined : await paintedRun({ ...opts, said: opts.said });
+  if (painted?.ok === false) return { status: 400, body: { kind: "refused", reason: painted.reason } };
+  const topic = painted?.topic ?? opts.topic;
   const ctx = toolContext({
     caller: "chat",
     ...(opts.threadId === undefined
       ? {} : { threadId: opts.threadId, attachments: opts.attachments }),
     ...(opts.profileId === undefined ? {} : { profileId: opts.profileId }),
     formatId: opts.formatId,
+    ...(painted === undefined ? {} : { ...PAINTED, quality: painted.quality, ...(painted.series === undefined ? {} : { series: painted.series }) }),
     minutes: opts.minutes,
     ...(opts.sources === undefined ? {} : { sources: opts.sources }),
   });
   const res = await runTool(generateTool as never, {
-    topic: opts.topic, animated: opts.animated,
+    topic, animated: opts.animated,
     ...(opts.images === undefined ? {} : { images: opts.images }),
     ...(opts.animate === undefined ? {} : { animate: opts.animate }),
     ...(opts.language === undefined ? {} : { language: opts.language }),
@@ -56,10 +63,12 @@ export async function doGenerate(opts: {
       body: { kind: "refused", error: res.detail, code: res.code },
     };
   }
+  const runId = (res.value as { runId: string }).runId;
+  if (painted !== undefined) return { status: 202, body: { kind: "run", runId, topic, ...pictures(painted.says) } };
   return {
     status: 202,
     body: {
-      kind: "run", runId: (res.value as { runId: string }).runId, topic: opts.topic,
+      kind: "run", runId, topic,
       // Said back, so a wrong reading costs one word to correct ("make it landscape").
       shape: shapeLabel(opts.formatId),
       // ponytail: unset is `hero`, both chat profiles' default; read the profile if one ever differs.
@@ -111,6 +120,7 @@ export async function decideFormat(
 export async function doReshape(db: Db, opts: { runId: string; format: Shape; threadId?: string | undefined }): Promise<Answered> {
   const run = runById(db, opts.runId);
   if (run === undefined) return { status: 400, body: { kind: "refused", error: `no run ${opts.runId}` } };
+  if (run.profileId === PAINTED.profileId) return { status: 200, body: { kind: "refused", reason: "A painted 3D film is only made in 9:16 for now." } };
   if (run.formatId === opts.format) {
     return { status: 200, body: { kind: "refused", error: `It is already ${shapeLabel(opts.format)}.` } };
   }

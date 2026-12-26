@@ -22,6 +22,8 @@ export interface UseUploads {
    * record of what was attached and when.
    */
   consume: () => void;
+  /** Asks the server again: a refused message gives its files back. */
+  reload: () => void;
 }
 
 export function useUploads(
@@ -64,6 +66,7 @@ export function useUploads(
     },
 
     consume: () => setAttachments([]),
+    reload: () => { if (threadId !== undefined) load(threadId); },
 
     detach: (name) => {
       if (threadId === undefined) return;

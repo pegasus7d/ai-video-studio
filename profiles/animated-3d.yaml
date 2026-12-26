@@ -3,7 +3,7 @@
 # The brain plans one shot a sentence from the series bible (series/<id>/), H3 paints each with its own sound on a Colab
 # GPU, or on the Mac when there is none, and the voice and the music go over it. Two small previews a shot, the picture
 # judge picks, the pick is painted at the final size: about 52 minutes of a T4 a shot. `takes: 1` halves that, and
-# `quality: preview` stops at the picked preview.
+# `quality: preview` stops at the picked preview: 26 minutes a shot, and what the chat asks for (docs/11-chat.md).
 id: animated-3d
 animate: off   # stills are never animated here: a painted shot is a clip already
 

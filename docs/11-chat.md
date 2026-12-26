@@ -91,6 +91,8 @@ The whole brief is read from the one text box, deterministically, with no model
 |---|---|
 | `make a video about X` | topic X, stills, the caller's default length |
 | `make an **animated** video about X` | the browser renderer instead of ffmpeg |
+| `make a **3D** / **cartoon** reel about X`, or `an **animated** reel about X` with pictures attached | a film painted whole by MiniMax H3 (`shared/painted-intent.ts`, ADR 0043): profile `animated-3d`, 9:16 at 24 fps, small previews. The reply says who is in it, where, and the time |
+| `...**in full quality**` on such a film | its finals too, at 480x832 |
 | `make a **fully animated** video about X` / `..., **animate everything**` / `... **with no animation**` / `... and **animate the opening**` | the animate level `all` / `all` / `off` / `hero` (ADR 0027); the clause is the brief's, not the topic's. The reply and the run card say the level and its estimated extra time |
 | `animate shot 3` / `don't animate shot 3` / `animate the opening` / `animate everything` / `no animation` (with a run) | `animate` ops, staged like any edit: one shot, the first shot, or every shot on or off; rendering them makes only the new clips |
 | `make a **10 second** reel about X` | 0.17 minutes; `reel` and `short` imply 30s |
@@ -137,6 +139,16 @@ there are more. Only a count above what was attached generates: five attached an
 8 images" generates three. The reply says it — `using your 5 images, generating 0` — and
 so does the image stage's note. "using these images", "with the photos I uploaded" and
 the like are dropped from the topic.
+
+**In a painted film the pictures are who and where (ADR 0043).** Each is a character or a
+place, and the film needs at least one of both. The file's name is what it is called, so
+`juno.jpg` is Juno and `play-park.jpg` the play park; `agents/series-reader` (qwen3-vl, on
+this Mac) looks at each before the run starts and says which it is and what must stay the
+same. That becomes the run's own `series.yaml` in its fixture, beside `quality.txt`, so a redo
+uses the same. When a character or a place is missing, or two files share a name, nothing
+starts: the reply says what to attach, and the files go back into the composer. With no
+pictures the film is about the profile's own series. The pictures are sent to the Colab
+VM. A shot shows two characters at most.
 
 **Your own narration, in any language (ADR 0032).** Put it after the topic, quoted after
 `narration`, `script` or `voice-over` — `make a hindi reel about tiny ants with this

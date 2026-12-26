@@ -51,6 +51,9 @@ export interface SpawnOptions {
   language?: string;
   /** The person's own narration, written into the fixture as `narration.txt`. */
   narration?: string;
+  /** A painted film's own bible and quality (ADR 0043), written into the fixture too. */
+  series?: string;
+  quality?: "preview" | "final";
 }
 
 /** The child's argv: pure, so a test can read it without starting a render. */
@@ -81,6 +84,8 @@ export function spawnRun(opts: SpawnOptions): void {
       topic: opts.topic,
       ...(opts.sources === undefined ? {} : { sources: opts.sources }),
       ...(opts.narration === undefined ? {} : { narration: opts.narration }),
+      ...(opts.series === undefined ? {} : { series: opts.series }),
+      ...(opts.quality === undefined ? {} : { quality: opts.quality }),
     });
     // Attached faces, music and clips travel with the run. The CLI then points the
     // image providers at this directory, so an uploaded face beats the profile's

@@ -1,5 +1,5 @@
-import { existsSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 
 /**
  * A run that brought its own images uses them.
@@ -22,6 +22,7 @@ export function withFixtureImages(
   providers: Record<string, Record<string, unknown>>,
   fixtureDir: string,
 ): boolean {
+  withFixtureSeries(providers, fixtureDir);
   const images = join(fixtureDir, "images");
   // An empty images/ directory is not images: `local/folder` would fail the run
   // outright rather than fall through to generation.
@@ -41,6 +42,24 @@ export function withFixtureImages(
     }
   }
   return changed;
+}
+
+/**
+ * A painted film's own bible and quality (ADR 0043), when the run brought them: its shots are planned
+ * from `series.yaml` in place of the profile's series. Only for a profile that paints. True if it has a bible.
+ */
+export function withFixtureSeries(providers: Record<string, Record<string, unknown>>, fixtureDir: string): boolean {
+  const [shots, h3] = [providers["ollama/h3-shots"], providers["sdcpp/minimax-h3"]];
+  if (shots === undefined || h3 === undefined) return false;
+  const file = join(fixtureDir, "quality.txt");
+  if (existsSync(file)) {
+    const quality = readFileSync(file, "utf8").trim();
+    if (quality !== "preview" && quality !== "final") throw new Error(`${file}: preview or final, not "${quality}"`);
+    h3["quality"] = quality;
+  }
+  if (!existsSync(join(fixtureDir, "series.yaml"))) return false;
+  shots["series"] = resolve(fixtureDir);
+  return true;
 }
 
 /** How many images the run brought with it (its fixture `images/`). */

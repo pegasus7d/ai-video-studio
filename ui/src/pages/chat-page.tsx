@@ -68,6 +68,7 @@ export function ChatPage() {
       });
       const reply = await res.json() as Reply;
       thread.record({ role: "studio", reply });
+      if (reply.kind === "refused") uploads.reload();
       if (reply.kind === "run") thread.setPosition({ runId: reply.runId, head: undefined });
       if (reply.kind === "staged") thread.setPosition({ head: reply.head });
       if (reply.kind === "head") thread.setPosition({ head: reply.head ?? undefined });

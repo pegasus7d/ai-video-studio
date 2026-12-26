@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { hasDevanagari } from "@shared/narration.ts";
 import type { Profile } from "@core/config/profile.schema.ts";
-import { attachedImages, withFixtureImages } from "@cli/fixture-assets.ts";
+import { attachedImages, withFixtureImages, withFixtureSeries } from "@cli/fixture-assets.ts";
 
 /**
  * What the person asked for, written into the profile.
@@ -48,6 +48,8 @@ export function applyBrief(profile: Profile, brief: Brief): string[] {
     };
     notes.push(`${brief.images} images asked for: ${brief.images} sentences, ${brief.images} beats`);
   }
+
+  if (withFixtureSeries(profile.providers, brief.fixtureDir)) notes.push("the characters and the places are the pictures attached to this run");
 
   // Images attached to this run WIN over the profile's directory. Every profile
   // ships `dir: fixtures/spiderman/images`, so without this an uploaded face

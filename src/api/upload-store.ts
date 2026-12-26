@@ -98,6 +98,13 @@ export function consumeUploads(
     .run();
 }
 
+/** The message that took these was refused after all: they wait in the composer again. */
+export function releaseUploads(db: Db, threadId: string, names: ReadonlyArray<string>): void {
+  if (names.length === 0) return;
+  db.update(uploads).set({ consumedAt: null })
+    .where(and(eq(uploads.threadId, threadId), inArray(uploads.name, names.map(safeName)))).run();
+}
+
 /** Where one upload lives, or undefined if nothing here could store it. */
 export function pathOf(root: string, threadId: string, name: string): string | undefined {
   const kind = kindOf(name);

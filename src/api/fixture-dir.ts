@@ -22,6 +22,10 @@ export interface FixtureRequest {
   readonly sources?: string;
   /** The person's own narration, kept one sentence per line; the script stage reads it verbatim. */
   readonly narration?: string;
+  /** The film's own series bible, made from the attached pictures (`attached-series.ts`); its pictures are in `images/`. */
+  readonly series?: string;
+  /** How a painted film is painted (ADR 0043): `preview` or `final`. In the fixture, so a redo keeps it. */
+  readonly quality?: "preview" | "final";
 }
 
 export async function writeFixture(dir: string, req: FixtureRequest): Promise<void> {
@@ -54,4 +58,6 @@ export function writeFixtureSync(dir: string, req: FixtureRequest): void {
   if (sources !== "") writeFileSync(join(dir, "sources.md"), sources);
   const narration = narrationLines(req.narration ?? "");
   if (narration !== "") writeFileSync(join(dir, "narration.txt"), `${narration}\n`);
+  if (req.series !== undefined) writeFileSync(join(dir, "series.yaml"), req.series);
+  if (req.quality !== undefined) writeFileSync(join(dir, "quality.txt"), req.quality);
 }

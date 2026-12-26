@@ -163,7 +163,7 @@ scripts/colab/run.sh --stop           # when the last film is done
 
 One sentence of the script is one shot. **The prompts and the pictures of the series bible are sent to that Google
 account's VM.** With 175 frames (7 s), a T4 takes 13 minutes at 352x608 and 26 at 480x832, so a shot with two previews
-and its final takes about 52 minutes. Knobs on `sdcpp/minimax-h3`: `takes` (1: no previews), `quality: preview` (stop
+and its final takes about 52 minutes, and without the final 26. The chat asks for previews unless told "full quality" (`docs/11-chat.md`). Knobs on `sdcpp/minimax-h3`: `takes` (1: no previews), `quality: preview` (stop
 at the picked preview), `model: flash`. To look before paying for finals, set `quality: preview` in the profile, then
 `avs redo video --from-run <id> --set providers.sdcpp/minimax-h3.quality=final`; the previews are not painted again.
 

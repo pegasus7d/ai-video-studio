@@ -27,6 +27,9 @@ export interface ContextOptions {
   readonly formatId?: string;
   readonly minutes?: number;
   readonly sources?: string;
+  /** A painted film's bible, from the attached pictures, and its quality (ADR 0043). */
+  readonly series?: string;
+  readonly quality?: "preview" | "final";
   /**
    * How many minutes-costing calls this caller may make. One for a person in the
    * chat box: a message means a render, not a session. A director gets its own,
@@ -89,6 +92,8 @@ export function contextFor(opts: ContextOptions): ToolContext {
         ...(req.topic === undefined ? {} : { topic: req.topic }),
         ...(opts.sources ?? req.sources === undefined
           ? {} : { sources: opts.sources ?? req.sources }),
+        ...(opts.series === undefined ? {} : { series: opts.series }),
+        ...(opts.quality === undefined ? {} : { quality: opts.quality }),
         ...(opts.threadId === undefined
           ? {}
           : { threadId: opts.threadId, attachments: opts.attachments ?? [] }),

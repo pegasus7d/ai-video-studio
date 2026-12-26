@@ -18,7 +18,7 @@ import { directorOf, startDirector } from "@api/run-director.ts";
 import { runTool } from "@core/tool-run.ts";
 import renderTool from "@tools/render.ts";
 import { editNodesFor } from "@core/edit-store.ts";
-import { consumeUploads } from "@api/upload-store.ts";
+import { consumeUploads, releaseUploads } from "@api/upload-store.ts";
 import { appendMessage, listThreads, renameThread } from "@core/thread-store.ts";
 import { threads } from "@api/threads.ts";
 import * as live from "@api/live.ts";
@@ -69,8 +69,7 @@ export function chat(): Hono {
   app.post("/chat", async (c) => {
     const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
     const raw = typeof body["text"] === "string" ? body["text"] : "";
-    // Notes pasted under the request ground the script. Without them a local model
-    // writes history from memory, confidently and wrongly.
+    // Notes pasted under the request ground the script; without them a local model invents history.
     const { text, sources } = splitNotes(raw);
     const runId = typeof body["runId"] === "string" ? body["runId"] : undefined;
     const head = typeof body["head"] === "string" ? body["head"] : undefined;
@@ -120,8 +119,9 @@ export function chat(): Hono {
           ...(typeof body["profile"] === "string" ? { profileId: body["profile"] } : {}),
           ...(sources === undefined ? {} : { sources }),
           ...(threadId === undefined ? {} : { threadId }),
-          attachments: attachments.map((a) => a.name),
+          attachments: attachments.map((a) => a.name), said: text,
         });
+        if (threadId !== undefined && out.body["kind"] === "refused") releaseUploads(db(), threadId, attachments.map((a) => a.name));
         remember(out.body);
         return c.json(out.body, out.status);
       }
