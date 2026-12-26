@@ -6,8 +6,8 @@ import { join, resolve } from "node:path";
 /** scripts/colab/brain.sh against stand-ins for colab, ssh and curl; the real T4 is in docs/experiments.md. */
 const COLAB = `echo "colab $*" >> "$D/calls"
 case "$1" in
-  sessions) [ -f "$D/alive" ] && echo "[avs] gpu-t4-x | Hardware: T4"; exit 0 ;;
-  new) touch "$D/alive" ;;
+  sessions) [ -f "$D/repaint" ] && echo "[avs] gpu-t4-x | Hardware: T4"; [ -f "$D/alive" ] && echo "[brain] gpu-l4-x | Hardware: L4"; exit 0 ;;
+  new) if [ -f "$D/repaint" ]; then echo "[colab] Allocation refused"; exit 1; fi; touch "$D/alive" ;;
   stop) rm "$D/alive" ;;
   exec) [ -z "$BREAK" ] || { echo "$BREAK" >&2; exit 1; } ;;
 esac`;
@@ -40,11 +40,11 @@ beforeEach(() => {
 });
 
 describe("the brain on Colab", () => {
-  test("up starts a T4, loads the model and opens the tunnel", () => {
+  test("up starts its own session, loads the model and opens the tunnel", () => {
     const r = brain(["up"]);
     expect(r.err).toBe("");
     expect(r.code).toBe(0);
-    expect(calls()).toContain("colab new -s avs --gpu T4");
+    expect(calls()).toContain("colab new -s brain --gpu L4");
     expect(calls()).toContain("STEP=brain ");
     expect(calls()).toContain("-L 127.0.0.1:11435:127.0.0.1:11434");
     expect(r.out).toContain("80% on the GPU");
@@ -58,11 +58,32 @@ describe("the brain on Colab", () => {
     expect(calls()).not.toContain("-L 127.0.0.1");
   });
 
+  test("a tunnel left over from a VM that ended is not taken for the new one", () => {
+    writeFileSync(at("tunnel"), "");
+    expect(brain(["up"]).code).toBe(0);
+    expect(calls()).toContain("-L 127.0.0.1:11435");
+  });
+
   test("up fails, and opens no tunnel, when the model does not load", () => {
     const r = brain(["up"], { BREAK: "ollama: out of memory" });
     expect(r.code).not.toBe(0);
     expect(r.err).toContain("out of memory");
     expect(existsSync(at("tunnel"))).toBe(false);
+    expect(existsSync(at("alive"))).toBe(false); // it would cost units for nothing
+  });
+
+  test("up leaves a repaint its GPU, asks once, and says that the Mac answers", () => {
+    writeFileSync(at("repaint"), "");
+    const r = brain(["up"]);
+    expect(r.code).not.toBe(0);
+    expect(r.err).toContain("the Mac answers");
+    expect(calls().match(/colab new/g)).toHaveLength(1);
+    expect(calls()).not.toContain("colab stop");
+  });
+
+  test("GPU=T4 asks for the cheaper one", () => {
+    expect(brain(["up"], { GPU: "T4" }).code).toBe(0);
+    expect(calls()).toContain("colab new -s brain --gpu T4");
   });
 
   test("down closes the tunnel and stops the session", () => {

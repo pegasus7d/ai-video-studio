@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -38,18 +38,20 @@ describe("the VM's half of the repaint", () => {
     expect(paints()).toBe(2);
   });
 
-  test("a repaint stops the brain that holds the T4, by its own pid and no other process", async () => {
-    const brain = Bun.spawn(["sleep", "30"]);
-    const other = Bun.spawn(["sleep", "30"]);
-    writeFileSync(at("ollama.pid"), String(brain.pid));
-    expect(render("an eagle")).toBe(0);
-    await brain.exited;
-    expect(brain.signalCode).toBe("SIGTERM");
-    expect(other.killed).toBe(false);
-    expect(other.exitCode).toBeNull();
-    other.kill();
-    expect(existsSync(at("ollama.pid"))).toBe(false);
-  });
+  test("an idle brain gives its VM back; one that is asked something does not", async () => {
+    let ended = 0;
+    const colab = Bun.serve({ port: 0, fetch: (r) => { if (r.method === "POST" && new URL(r.url).pathname === "/unassign") ended++; return new Response(); } });
+    writeFileSync(at("ollama.log"), '[GIN] | GET "/api/ps"\n');
+    const watch = Bun.spawn(["python3", resolve("scripts/colab/remote.py")], {
+      env: { ...process.env, PATH: `${vm}:${process.env["PATH"] ?? ""}`, STEP: "watch", KEY: "k", IDLE_MIN: "0.05", AVS_COLAB_ROOT: vm, TBE_RUNTIME_ADDR: `127.0.0.1:${colab.port}` },
+    });
+    for (let i = 0; i < 5; i++) { await Bun.sleep(1000); appendFileSync(at("ollama.log"), '[GIN] | POST "/api/chat"\n'); }
+    expect(ended).toBe(0);
+    for (let i = 0; i < 8 && ended === 0; i++) { appendFileSync(at("ollama.log"), '[GIN] | GET "/api/ps"\n'); await Bun.sleep(1000); }
+    expect(ended).toBe(1);
+    expect(await watch.exited).toBe(0);
+    void colab.stop(true);
+  }, 20_000);
 
   test("a failed shot is painted again", () => {
     writeFileSync(at("broken"), "");

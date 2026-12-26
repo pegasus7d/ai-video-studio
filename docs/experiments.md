@@ -1571,3 +1571,26 @@ The 65 frames are the 33 forwards and then back, to find the memory limit. "Rend
 - **The prebuilt `sd-cli` ran on every VM it reached**, so the build on the VM was never needed and is untested.
 - **The `colab` CLI (0.8.1) was the weak part.** Before the 154 s run, three fresh ones failed: a socket closed as a step began, 16 MB uploads stalled, and four uploads at once starved each other. Later two calls
   hung for minutes on an idle VM, one of them where the CLI's own `--timeout` does not reach. So the script sends 4 MB parts two at a time, keeps those that arrived, and takes a minute of silence for a lost connection.
+
+## The brain on a Colab GPU (`colab-brain`)
+
+**2026-12-26 · Colab Pro, Ollama 0.31.1, Qwen3.5-35B-A3B UD-IQ4_XS, window 16384, thinking off · `scripts/colab/brain.sh`**
+
+Two prompts, asked from the Mac through the tunnel: a shot list as JSON (p1) and a Blender script (p2). The Mac's figures are the owner's, from the same
+weights and prompts. Files: `~/Lab/refs/evidence/colab-brain-2026-12-26/`.
+
+| run | `up` | p1 | p2 | tokens/s | on the GPU | units an hour |
+|---|---|---|---|---|---|---|
+| Mac M4 | - | 40 s, 20 of them loading | 18 s | 24 | all | - |
+| T4, model made from the GGUF file | 689 s | 111 s | 37 s | 9.9, 12.9 | 78% | 1.32 |
+| the same, asked again | - | 39 s | 36 s | 12.5, 12.8 | 78% | 1.32 |
+| T4, model pulled by Ollama | 476 s | 114 s | 39 s | 9.7, 12.5 | 79% | 1.32 |
+| L4, tried twice | - | - | - | - | - | none to be had |
+
+- **A T4 is half as fast as the Mac.** Ollama reports 41 of 41 layers on the GPU, and 21% of the bytes on the CPU: it leaves expert weights there. The first question then waits
+  62 s for them to come off the disk.
+- **Pull, do not create.** Made from a GGUF file, the model is written out again in full, about 6 minutes. Pulled from Hugging Face by Ollama itself it is not.
+- **One GPU session at a time on Colab Pro.** With a T4 up, an L4 and a second T4 were both refused within seconds ("precondition failed"). With nothing up, the L4 failed
+  differently, "503" after 3 minutes, and a T4 came in 5 seconds: that one is capacity.
+- **Thinking has to be turned off in every call.** Ollama uses its own chat format for this family and ignores the model's template; without `think: false` 200 tokens went by with no answer.
+- **The VM ended itself** 5 minutes after its last answer, as told (15 is the default), and the studio's next call was answered by the Mac: 13 s with a cold load, where the T4 had taken 3.

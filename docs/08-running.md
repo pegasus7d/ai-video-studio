@@ -218,27 +218,39 @@ the VM goes with it; the next run sets it up again. A slow uplink or a lost conn
 If a run still fails, give the same command again and it goes on from where it ended: uploaded parts, weights (a
 half-downloaded one too) and any shot the VM finished are kept while the session lives. A shot cut off in the middle
 is painted again from its start. Run one shot at a time, and always `--stop`: an open session
-uses up the allowance. No paid plan is needed.
+uses up the allowance, or on Colab Pro 1.32 compute units an hour. No paid plan is needed.
 
-### The brain on a free Colab T4
+### The brain on a Colab GPU
 
 The brain is `qwen3.5-35b-a3b` (Qwen3.5-35B-A3B, Unsloth's UD-IQ4_XS, 17.5 GB, thinking off). Any call that names
 that model is answered by Colab while Colab has it loaded, and by the Mac's own Ollama whenever it does not: no
-session, a dead tunnel, a repaint on the T4, or an error in the middle of an answer. There is nothing to switch. **What
-Colab answers has been sent there: the prompt, so the topic and the script.** Every other model stays on the Mac.
+session, a dead tunnel, or an error in the middle of an answer. There is nothing to switch. **What Colab answers has
+been sent there: the prompt, so the topic and the script.** Every other model stays on the Mac.
 
 ```bash
-scripts/colab/brain.sh up        # start or reuse the session, load the model, open the tunnel on port 11435
+scripts/colab/brain.sh up        # its own session, on an L4; GPU=T4 for the cheaper one
 scripts/colab/brain.sh status    # who answers now
 scripts/colab/brain.sh down      # close the tunnel and stop the session
-avs run ... --set providers.ollama/qwen.model=qwen3.5-35b-a3b    # no profile names the brain yet
+avs redo script --from-run <id> --set providers.ollama/qwen.model=qwen3.5-35b-a3b    # no profile names it yet
 ```
 
-Not yet measured on a T4: Google had none free when it was built. The Mac's side is: 24 tokens/s.
+Measured on 2026-12-26 with the two prompts of `docs/experiments.md` (`colab-brain`):
 
-- **One T4 for both.** The brain and the repaint share the session `avs`, not the memory. A repaint stops the brain
-  first, and the Mac answers from then on. When the last shot is done, `brain.sh up` brings it back; the weights are still
-  on the VM. `brain.sh down` and `repaint.sh --stop` both end the session for the two of them.
+| | speed | first answer | cost |
+|---|---|---|---|
+| Mac M4 | 24 tokens/s | 40 s, with a cold load | nothing |
+| Colab T4 | 12.7 tokens/s | 10 minutes after `up` | 1.32 units an hour |
+| Colab L4 | not measured: Google had none | | |
+
+A T4 holds only 79% of the model, so **it is half as fast as the Mac**: worth it to keep the Mac's memory free for a
+render, not for speed. That is why `up` asks for an L4, whose 24 GB would hold all of it.
+
+- **It ends itself.** After 15 minutes without a question the VM gives itself back, also while the Mac sleeps;
+  `AVS_BRAIN_IDLE_MIN` sets another number. The Mac answers from then on.
+- **One GPU at a time.** Colab Pro refused a second GPU session while one was up, of either kind (2026-12-26). So the
+  brain and the repaint have a session each (`brain`, `avs`) and take turns: `repaint.sh` stops the brain when it is refused
+  a T4, because the Mac can answer for it, and `brain.sh up` leaves a repaint alone. An account that allows two runs both.
+- With no GPU to be had, both scripts say so and stop; neither tries again by itself. Google can take 3 minutes to say no.
 - Before a call the studio asks Colab whether the model is loaded: 2 seconds at most, and the answer holds for 10.
 - `AVS_BRAIN_URL` moves the address (default `http://127.0.0.1:11435`); set to nothing, the brain stays on the Mac.
   `OLLAMA_HOST` is the Mac's side, `http://127.0.0.1:11434` by default, and moves every other model.

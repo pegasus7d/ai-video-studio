@@ -10,6 +10,7 @@
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 TGZ=${AVS_COLAB_TGZ:-$HERE/../../models/colab/sdcpp-cuda-t4.tgz}
+S=avs GPU=T4
 . "$HERE/session.sh"
 send() { # a slow uplink times out now and then; the CLI's error holds the session's token
   local to why; to=/content/$(basename "$1")
@@ -33,7 +34,13 @@ N=${FRAMES:-$HAVE}
 (( N <= HAVE )) || die "$CONTROL holds $HAVE frames, not $N"
 
 T0=$SECONDS
-start
+if ! start; then
+  # An account may give one GPU at a time. The brain has the Mac to answer for it, so the shot goes first.
+  alive brain || die "no T4 to be had: paint on the Mac"
+  echo "the brain gives up its GPU; the Mac answers until brain.sh up" >&2
+  colab stop -s brain
+  start || die "no T4 to be had: paint on the Mac"
+fi
 [ ! -f "$TGZ" ] || KEY=$(shasum -a 256 "$TGZ" | cut -c1-12)
 NEED=$(step need)
 if [[ $NEED == *NEED_BINARY* ]]; then

@@ -4,10 +4,10 @@ import hashlib
 import json
 import os
 import shutil
-import signal
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, wait
 
@@ -102,7 +102,6 @@ def key_of(cmd, job):
 
 
 def render():
-    stop_brain()  # one T4: until `brain.sh up`, the Mac answers
     job = f"{ROOT}/job"
     shutil.rmtree(job, ignore_errors=True)
     os.makedirs(job)
@@ -156,27 +155,36 @@ def need():
 
 BRAIN = "http://127.0.0.1:11434"
 BRAIN_NAME = "qwen3.5-35b-a3b:latest"
+BRAIN_HF = "hf.co/unsloth/Qwen3.5-35B-A3B-GGUF:UD-IQ4_XS"
 BRAIN_SHA = "745def087c9ec34d12a94eb9b31eb52dba958b36def510b7e8f6f2e6bf1be123"
-PID = f"{ROOT}/ollama.pid"
 
 
 def ask(path, body=None):
     data = None if body is None else json.dumps(body).encode()
-    with urllib.request.urlopen(f"{BRAIN}{path}", data) as res:
-        return json.load(res)
-
-
-def stop_brain():
-    """Stops the server serve() started, by its pid, and only that one."""
-    if not os.path.exists(PID):
-        return
-    pid = int(open(PID).read())
-    os.remove(PID)
     try:
-        os.kill(pid, signal.SIGTERM)
-        os.waitpid(pid, 0)  # its memory is free once it is gone
-    except (ProcessLookupError, ChildProcessError):
-        pass
+        with urllib.request.urlopen(f"{BRAIN}{path}", data) as res:
+            return json.loads(res.read() or "{}")
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"ollama {path} {e.code}: {e.read().decode()[:500]}") from e
+
+
+# Runs beside the server, on the VM, so that it works while the Mac sleeps. An answer is a POST in the log (the
+# studio's health check is a GET), and one that is still being written shows as a busy GPU.
+WATCH = """
+import os, shutil, subprocess, time, urllib.request
+limit, seen, last = float(os.environ["IDLE_MIN"]) * 60, -1, time.time()
+while time.time() - last < limit:
+    asked = open(os.environ["LOG"]).read().count("POST")
+    busy = shutil.which("nvidia-smi") and subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu", "--format=csv,noheader,nounits"], capture_output=True, text=True).stdout.strip() not in ("", "0")
+    if asked != seen or busy:
+        seen, last = asked, time.time()
+    time.sleep(min(15, limit / 10))
+urllib.request.urlopen(urllib.request.Request(f"http://{os.environ['TBE_RUNTIME_ADDR']}/unassign", method="POST"))
+"""
+
+
+def watch(run=subprocess.run):
+    run([sys.executable, "-c", WATCH], env={**os.environ, "LOG": f"{ROOT}/ollama.log"})
 
 
 def serve():
@@ -186,9 +194,8 @@ def serve():
         pass
     env = {**os.environ, "OLLAMA_MODELS": f"{ROOT}/ollama", "OLLAMA_MAX_LOADED_MODELS": "1", "OLLAMA_NUM_PARALLEL": "1"}
     with open(f"{ROOT}/ollama.log", "w") as log:
-        server = subprocess.Popen([f"{ROOT}/bin/ollama", "serve"], env=env, stdout=log, stderr=log, start_new_session=True)
-    with open(PID, "w") as f:
-        f.write(str(server.pid))
+        subprocess.Popen([f"{ROOT}/bin/ollama", "serve"], env=env, stdout=log, stderr=log, start_new_session=True)
+    watch(lambda *a, **k: subprocess.Popen(*a, start_new_session=True, **k))
     for _ in range(60):
         time.sleep(1)
         try:
@@ -207,30 +214,18 @@ def install():
         subprocess.run(["tar", "--zstd", "-xf", f"{ROOT}/m/ollama.tar.zst", "-C", ROOT], check=True)
 
 
-def weights():
-    """The GGUF goes straight to where Ollama keeps its blobs: no second 17 GB, and no second hash."""
-    blob = f"{ROOT}/ollama/blobs/sha256-{BRAIN_SHA}"
-    if os.path.exists(blob):
-        return
-    from huggingface_hub import hf_hub_download
-    t0 = time.time()
-    path = hf_hub_download("unsloth/Qwen3.5-35B-A3B-GGUF", "Qwen3.5-35B-A3B-UD-IQ4_XS.gguf",
-                           revision="bc014a17be43adabd7066b7a86075ff935c6a4e2", local_dir=f"{ROOT}/m")
-    if os.path.getsize(path) != 17486174848:
-        raise RuntimeError(f"{path} is {os.path.getsize(path)} bytes")
-    os.makedirs(os.path.dirname(blob), exist_ok=True)
-    os.rename(path, blob)
-    print(f"the model: 17.5 GB in {time.time() - t0:.0f} s", flush=True)
-
-
 def brain():
-    with ThreadPoolExecutor(2) as pool:
-        for job in [pool.submit(install), pool.submit(weights)]:
-            job.result()
+    install()
     serve()
     t0 = time.time()
     if BRAIN_NAME not in [m["name"] for m in ask("/api/tags")["models"]]:
-        ask("/api/create", {"model": BRAIN_NAME, "files": {"brain.gguf": f"sha256:{BRAIN_SHA}"}, "stream": False})
+        # Ollama's own download: made from a GGUF file instead, it writes all 17 GB again (6 minutes, measured).
+        ask("/api/pull", {"model": BRAIN_HF, "stream": False})
+        if not os.path.exists(f"{ROOT}/ollama/blobs/sha256-{BRAIN_SHA}"):
+            raise RuntimeError(f"{BRAIN_HF} is no longer the file that was measured")
+        ask("/api/copy", {"source": BRAIN_HF, "destination": BRAIN_NAME})
+        print(f"17.5 GB pulled in {time.time() - t0:.0f} s", flush=True)
+    t0 = time.time()
     # The window every studio call asks for (NUM_CTX in src/shared/ollama.ts): another one would load it again.
     ask("/api/chat", {"model": BRAIN_NAME, "messages": [], "stream": False, "keep_alive": -1, "options": {"num_ctx": 16384}})
     print(f"loaded in {time.time() - t0:.0f} s", flush=True)
@@ -240,7 +235,7 @@ def brain():
 STEP = os.environ["STEP"]
 with ThreadPoolExecutor(1) as one:
     started = time.time()
-    work = one.submit({"need": need, "models": models, "binary": binary, "render": render, "brain": brain}[STEP])
+    work = one.submit({"need": need, "models": models, "binary": binary, "render": render, "brain": brain, "watch": watch}[STEP])
     while not wait([work], timeout=15).done:
         print(f"{STEP}: {time.time() - started:.0f} s", flush=True)  # repaint.sh takes silence for a lost connection
     work.result()

@@ -1,12 +1,11 @@
-# What repaint.sh and brain.sh share: one Colab session, `avs`, and how to run a step of remote.py on it.
+# What repaint.sh and brain.sh share: a Colab session, named $S with a $GPU, and how to run a step of remote.py on it.
 # Sourced, not run.
-S=avs
 KEY=none
 die() { echo "$*" >&2; exit 1; }
-alive() { grep -q "^\[$S\]" <<<"$(colab sessions)"; }
+alive() { grep -q "^\[${1:-$S}\]" <<<"$(colab sessions)"; }
 start() {
-  alive || colab new -s $S --gpu T4
-  alive || die "no session: the free T4 may be used up for today (colab usage)"
+  alive || colab new -s "$S" --gpu "$GPU" || true
+  alive
 }
 stop() { if alive; then colab stop -s $S; else echo "no session $S"; fi; }
 # The CLI sometimes loses its connection, or loses one message and then waits for ever (--timeout does not cover
@@ -16,7 +15,7 @@ step() {
   local pid line code err="$TMP/$1.err" pipe="$TMP/$1.pipe"
   for _ in 1 2 3 4 5; do
     rm -f "$pipe"; mkfifo "$pipe"; code=silent
-    { colab exec -s $S --timeout 0 --env STEP="$1" --env KEY="$KEY" -f "$HERE/remote.py" 2>"$err" && echo "@exit 0" || echo "@exit 1"; } >"$pipe" &
+    { colab exec -s $S --timeout 0 --env STEP="$1" --env KEY="$KEY" --env IDLE_MIN="${AVS_BRAIN_IDLE_MIN:-15}" -f "$HERE/remote.py" 2>"$err" && echo "@exit 0" || echo "@exit 1"; } >"$pipe" &
     pid=$!
     while IFS= read -r -t "${SILENCE:-60}" line; do
       case $line in *"@exit "[01]) code=${line##* }; line=${line%@exit*}; [ -z "$line" ] || echo "$line"; break ;; esac
