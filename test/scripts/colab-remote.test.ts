@@ -38,6 +38,19 @@ describe("the VM's half of the repaint", () => {
     expect(paints()).toBe(2);
   });
 
+  test("a repaint stops the brain that holds the T4, by its own pid and no other process", async () => {
+    const brain = Bun.spawn(["sleep", "30"]);
+    const other = Bun.spawn(["sleep", "30"]);
+    writeFileSync(at("ollama.pid"), String(brain.pid));
+    expect(render("an eagle")).toBe(0);
+    await brain.exited;
+    expect(brain.signalCode).toBe("SIGTERM");
+    expect(other.killed).toBe(false);
+    expect(other.exitCode).toBeNull();
+    other.kill();
+    expect(existsSync(at("ollama.pid"))).toBe(false);
+  });
+
   test("a failed shot is painted again", () => {
     writeFileSync(at("broken"), "");
     expect(render("an eagle")).not.toBe(0);

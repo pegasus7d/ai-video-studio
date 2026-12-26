@@ -1,11 +1,14 @@
-"""The Colab VM's half of repaint.sh: one STEP (need, models, binary, render) per `colab exec`."""
+"""The Colab VM's half of repaint.sh (need, models, binary, render) and brain.sh (brain): one STEP per `colab exec`."""
 import glob
 import hashlib
+import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import time
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor, wait
 
 ROOT = os.environ.get("AVS_COLAB_ROOT", "/content")  # the test points it at a folder
@@ -32,8 +35,7 @@ COMMIT = "571e42fb77d84edad7a454342fd0526980a1999f"
 NEGATIVE = "色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走"
 
 
-def fetch(name):
-    url, sha = MODELS[name]
+def fetch(name, url, sha):
     path = f"{ROOT}/m/{name}"
     if os.path.exists(path):
         return f"{name}: already here"
@@ -54,7 +56,7 @@ def fetch(name):
 
 def models():
     with ThreadPoolExecutor(4) as pool:
-        for line in pool.map(fetch, MODELS):
+        for line in pool.map(lambda name: fetch(name, *MODELS[name]), MODELS):
             print(line, flush=True)
 
 
@@ -100,6 +102,7 @@ def key_of(cmd, job):
 
 
 def render():
+    stop_brain()  # one T4: until `brain.sh up`, the Mac answers
     job = f"{ROOT}/job"
     shutil.rmtree(job, ignore_errors=True)
     os.makedirs(job)
@@ -151,10 +154,93 @@ def need():
             os.remove(part)
 
 
+BRAIN = "http://127.0.0.1:11434"
+BRAIN_NAME = "qwen3.5-35b-a3b:latest"
+BRAIN_SHA = "745def087c9ec34d12a94eb9b31eb52dba958b36def510b7e8f6f2e6bf1be123"
+PID = f"{ROOT}/ollama.pid"
+
+
+def ask(path, body=None):
+    data = None if body is None else json.dumps(body).encode()
+    with urllib.request.urlopen(f"{BRAIN}{path}", data) as res:
+        return json.load(res)
+
+
+def stop_brain():
+    """Stops the server serve() started, by its pid, and only that one."""
+    if not os.path.exists(PID):
+        return
+    pid = int(open(PID).read())
+    os.remove(PID)
+    try:
+        os.kill(pid, signal.SIGTERM)
+        os.waitpid(pid, 0)  # its memory is free once it is gone
+    except (ProcessLookupError, ChildProcessError):
+        pass
+
+
+def serve():
+    try:
+        return ask("/api/version")
+    except OSError:
+        pass
+    env = {**os.environ, "OLLAMA_MODELS": f"{ROOT}/ollama", "OLLAMA_MAX_LOADED_MODELS": "1", "OLLAMA_NUM_PARALLEL": "1"}
+    with open(f"{ROOT}/ollama.log", "w") as log:
+        server = subprocess.Popen([f"{ROOT}/bin/ollama", "serve"], env=env, stdout=log, stderr=log, start_new_session=True)
+    with open(PID, "w") as f:
+        f.write(str(server.pid))
+    for _ in range(60):
+        time.sleep(1)
+        try:
+            return ask("/api/version")
+        except OSError:
+            continue
+    raise RuntimeError("ollama did not start:\n" + open(f"{ROOT}/ollama.log").read()[-1500:])
+
+
+def install():
+    if not os.path.exists(f"{ROOT}/bin/ollama"):
+        print(fetch("ollama.tar.zst", "https://github.com/ollama/ollama/releases/download/v0.31.1/ollama-linux-amd64.tar.zst",
+                    "d297381efc136451f6fabb9dd644a67f70fe51c16815a0c4a95ff0e327a3afb4"), flush=True)
+        if shutil.which("zstd") is None:
+            subprocess.run("apt-get -qq update && apt-get -qq install -y zstd", shell=True, check=True, stdout=subprocess.DEVNULL)
+        subprocess.run(["tar", "--zstd", "-xf", f"{ROOT}/m/ollama.tar.zst", "-C", ROOT], check=True)
+
+
+def weights():
+    """The GGUF goes straight to where Ollama keeps its blobs: no second 17 GB, and no second hash."""
+    blob = f"{ROOT}/ollama/blobs/sha256-{BRAIN_SHA}"
+    if os.path.exists(blob):
+        return
+    from huggingface_hub import hf_hub_download
+    t0 = time.time()
+    path = hf_hub_download("unsloth/Qwen3.5-35B-A3B-GGUF", "Qwen3.5-35B-A3B-UD-IQ4_XS.gguf",
+                           revision="bc014a17be43adabd7066b7a86075ff935c6a4e2", local_dir=f"{ROOT}/m")
+    if os.path.getsize(path) != 17486174848:
+        raise RuntimeError(f"{path} is {os.path.getsize(path)} bytes")
+    os.makedirs(os.path.dirname(blob), exist_ok=True)
+    os.rename(path, blob)
+    print(f"the model: 17.5 GB in {time.time() - t0:.0f} s", flush=True)
+
+
+def brain():
+    with ThreadPoolExecutor(2) as pool:
+        for job in [pool.submit(install), pool.submit(weights)]:
+            job.result()
+    serve()
+    t0 = time.time()
+    if BRAIN_NAME not in [m["name"] for m in ask("/api/tags")["models"]]:
+        ask("/api/create", {"model": BRAIN_NAME, "files": {"brain.gguf": f"sha256:{BRAIN_SHA}"}, "stream": False})
+    # The window every studio call asks for (NUM_CTX in src/shared/ollama.ts): another one would load it again.
+    ask("/api/chat", {"model": BRAIN_NAME, "messages": [], "stream": False, "keep_alive": -1, "options": {"num_ctx": 16384}})
+    print(f"loaded in {time.time() - t0:.0f} s", flush=True)
+    print("\n".join(line.strip()[-200:] for line in open(f"{ROOT}/ollama.log") if "offloaded" in line), flush=True)
+
+
 STEP = os.environ["STEP"]
 with ThreadPoolExecutor(1) as one:
     started = time.time()
-    work = one.submit({"need": need, "models": models, "binary": binary, "render": render}[STEP])
+    work = one.submit({"need": need, "models": models, "binary": binary, "render": render, "brain": brain}[STEP])
     while not wait([work], timeout=15).done:
         print(f"{STEP}: {time.time() - started:.0f} s", flush=True)  # repaint.sh takes silence for a lost connection
     work.result()

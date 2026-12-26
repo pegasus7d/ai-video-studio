@@ -3,7 +3,7 @@ import { basename, join, resolve } from "node:path";
 import { z } from "zod";
 import { defineProvider, type UnitResult, type WorkUnit } from "@core/provider.ts";
 import type { StageIn, StageOut } from "@core/stage-kinds.ts";
-import { cosine, embed } from "@shared/ollama.ts";
+import { cosine, embed } from "@shared/ollama-embed.ts";
 import {
   bestByEmbedding, keysFor, matchImage, type SuppliedImage,
 } from "@shared/image-match.ts";

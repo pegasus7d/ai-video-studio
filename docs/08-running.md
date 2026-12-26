@@ -220,6 +220,32 @@ half-downloaded one too) and any shot the VM finished are kept while the session
 is painted again from its start. Run one shot at a time, and always `--stop`: an open session
 uses up the allowance. No paid plan is needed.
 
+### The brain on a free Colab T4
+
+The brain is `qwen3.5-35b-a3b` (Qwen3.5-35B-A3B, Unsloth's UD-IQ4_XS, 17.5 GB, thinking off). Any call that names
+that model is answered by Colab while Colab has it loaded, and by the Mac's own Ollama whenever it does not: no
+session, a dead tunnel, a repaint on the T4, or an error in the middle of an answer. There is nothing to switch. **What
+Colab answers has been sent there: the prompt, so the topic and the script.** Every other model stays on the Mac.
+
+```bash
+scripts/colab/brain.sh up        # start or reuse the session, load the model, open the tunnel on port 11435
+scripts/colab/brain.sh status    # who answers now
+scripts/colab/brain.sh down      # close the tunnel and stop the session
+avs run ... --set providers.ollama/qwen.model=qwen3.5-35b-a3b    # no profile names the brain yet
+```
+
+Not yet measured on a T4: Google had none free when it was built. The Mac's side is: 24 tokens/s.
+
+- **One T4 for both.** The brain and the repaint share the session `avs`, not the memory. A repaint stops the brain
+  first, and the Mac answers from then on. When the last shot is done, `brain.sh up` brings it back; the weights are still
+  on the VM. `brain.sh down` and `repaint.sh --stop` both end the session for the two of them.
+- Before a call the studio asks Colab whether the model is loaded: 2 seconds at most, and the answer holds for 10.
+- `AVS_BRAIN_URL` moves the address (default `http://127.0.0.1:11435`); set to nothing, the brain stays on the Mac.
+  `OLLAMA_HOST` is the Mac's side, `http://127.0.0.1:11434` by default, and moves every other model.
+- The Mac falls back on its own `qwen3.5-35b-a3b`, the same weights under the same name in `ollama list`. It takes
+  most of a 16 GB Mac, so do not let it answer during a render.
+- If the tunnel drops, `up` opens it again in seconds.
+
 A fixture directory may hold `topic.txt`, `script.txt` and `sources.md`. Source notes are
 hashed into the script unit, so editing them regenerates the script and nothing else.
 Photographs come from the run, not the profile: put them in `<dir>/images/` (or attach

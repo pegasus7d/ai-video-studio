@@ -9,40 +9,16 @@
 # on the VM is remote.py, beside this file. ponytail: one shot at a time, no lock around the session.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-S=avs
 TGZ=${AVS_COLAB_TGZ:-$HERE/../../models/colab/sdcpp-cuda-t4.tgz}
-die() { echo "$*" >&2; exit 1; }
-alive() { grep -q "^\[$S\]" <<<"$(colab sessions)"; }
-# The CLI sometimes loses its connection, or loses one message and then waits for ever (--timeout does not cover
-# its own first call). remote.py speaks every 15 s, so a minute of silence is that. Every step can run twice, so a
-# lost connection is tried again; a step that failed by itself is not.
-step() {
-  local pid line code err="$TMP/$1.err" pipe="$TMP/$1.pipe"
-  for _ in 1 2 3 4 5; do
-    rm -f "$pipe"; mkfifo "$pipe"; code=silent
-    { colab exec -s $S --timeout 0 --env STEP="$1" --env KEY="$KEY" -f "$HERE/remote.py" 2>"$err" && echo "@exit 0" || echo "@exit 1"; } >"$pipe" &
-    pid=$!
-    while IFS= read -r -t "${SILENCE:-60}" line; do
-      case $line in *"@exit "[01]) code=${line##* }; line=${line%@exit*}; [ -z "$line" ] || echo "$line"; break ;; esac
-      echo "$line"
-    done <"$pipe"
-    [ "$code" != 0 ] || return 0
-    if [ "$code" = silent ]; then pkill -P $pid || true; kill $pid 2>/dev/null || true
-    elif ! grep -qE 'WebSocketConnectionClosed|Connection was lost' "$err"; then break; fi
-    echo "connection lost, trying $1 again" >&2
-  done
-  cat "$err" >&2
-  return 1
-}
+. "$HERE/session.sh"
 send() { # a slow uplink times out now and then; the CLI's error holds the session's token
   local to why; to=/content/$(basename "$1")
   for _ in 1 2 3 4 5; do why=$(colab upload -s $S "$1" "$to" 2>&1) && return; sleep "${PAUSE:-3}"; done
   die "could not send $(basename "$1"), run it again to go on from here: $(sed 's/token=[^& ]*/token=.../g' <<<"$why" | tail -c 300)"
 }
 
-command -v colab >/dev/null || die "no colab CLI: uv tool install google-colab-cli"
 if [ "${1:-}" = --stop ]; then
-  if alive; then colab stop -s $S; else echo "no session $S"; fi
+  stop
   exit 0
 fi
 [ $# = 5 ] || die "usage: repaint.sh <control-dir> <reference.png> <prompt-file> <WxH> <out.mp4> | --stop"
@@ -56,12 +32,8 @@ N=${FRAMES:-$HAVE}
 [[ $N =~ ^[0-9]+$ ]] && (( N % 4 == 1 )) || die "frames must be 4n+1, not $N"
 (( N <= HAVE )) || die "$CONTROL holds $HAVE frames, not $N"
 
-TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
 T0=$SECONDS
-alive || colab new -s $S --gpu T4
-alive || die "no session: the free T4 may be used up for today (colab usage)"
-KEY=none
+start
 [ ! -f "$TGZ" ] || KEY=$(shasum -a 256 "$TGZ" | cut -c1-12)
 NEED=$(step need)
 if [[ $NEED == *NEED_BINARY* ]]; then
