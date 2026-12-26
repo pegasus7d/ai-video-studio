@@ -1,0 +1,32 @@
+{
+  "arms": { "A": "today", "B": "one style + shadow", "C": "B + acting, contact, camera", "D": "C on the photo" },
+  "asset": "downloads/animal-pack-vol2/Animal Pack Vol.2 by @Quaternius/FBX/Eagle.fbx",
+  "defaults": {
+    "action": "EagleArmature|Flying", "length": 2.4, "samples": 32, "blurSteps": 2, "over": 1.0, "sun": 3.0, "sky": 0.7, "shade": 0.55,
+    "colours": { "Beak": "#e0a020", "Claws": "#c8901c", "Head": "#efeae0", "Wings": "#5a3a26" },
+    "rock": ["#7a5a42", "#8a6850", "#6a4d39"], "twig": ["#8a6a42", "#6b4c2e", "#a58455", "#54391f"]
+  },
+  "shots": {
+    "rest": {
+      "start": 0, "end": 4.21, "ray": [-0.5, 0.7, -0.5], "sunColour": "#ffe6c4", "skyColour": "#c4d2e0",
+      "B": { "move": "fly", "path": [[-1.3, 0, 0.6], [0.2, 0, 1.5], [0.6, 0, 0.9]], "turn": [-22, 6, 14], "tilt": -8, "wall": [[[0, 0.112], [0.06, 0.14], [0.183, 0.137], [0.336, 0.156], [0.355, 0.3], [0.353, 0.47], [0.444, 0.78], [0.553, 1], [0, 1]]] },
+      "C": { "move": "rest", "length": 3.3, "over": 1.2, "cardAt": 0.4 },
+      "D": { "photo": "image-0000-41002900cbeb.png", "sun": 1.9, "sky": 0.25, "sunColour": "#ffc98a", "skyColour": "#8fa4b8",
+             "rock": ["#54493f", "#625548", "#463d36"], "finish": "gblur=0.6,noise=alls=7:allf=t" }
+    },
+    "fall": {
+      "start": 13.21, "end": 14.61, "ray": [-0.4, 0.65, -0.65], "sunColour": "#e8eef4", "skyColour": "#b4c4d4",
+      "B": { "move": "fly", "path": [[-0.9, 0, 2.4], [0.5, 0, 1.6], [0.2, 0, -2.2]], "turn": [-22, -14, 14], "tilt": -24, "wall": [[[0, 0.07], [0.458, 0.1], [0.486, 0.336], [0.592, 0.83], [0.6, 1], [0, 1]]] },
+      "C": { "move": "fall", "over": 1.6 },
+      "D": { "photo": "image-0004-09d90f24ce27.png", "sun": 1.2, "sky": 0.3, "sunColour": "#f0dcd0", "skyColour": "#8c90a4",
+             "rock": ["#5e4c40", "#6c584a", "#4e4038"], "finish": "gblur=0.6,noise=alls=7:allf=t" }
+    },
+    "soar": {
+      "start": 18.38, "end": 20.54, "ray": [-0.6, 0.45, -0.45], "sunColour": "#ffd9a0", "skyColour": "#e2cfb4",
+      "B": { "move": "fly", "path": [[-1.5, 0, -1.2], [0.3, 0, -0.6], [1.2, 0, 1.9]], "turn": [-22, 10, 14], "tilt": 8 },
+      "C": { "move": "soar", "length": 2.6, "over": 1.3 },
+      "D": { "photo": "image-0006-156346d31f68.png", "sun": 1.9, "sky": 0.28, "sunColour": "#ffcf98", "skyColour": "#a8b4b4",
+             "rock": ["#4e463a", "#5c5244", "#403a31"], "finish": "gblur=0.6,noise=alls=7:allf=t" }
+    }
+  }
+}

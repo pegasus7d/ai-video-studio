@@ -1340,3 +1340,44 @@ The six fixes of the 2026-12 inference audit (`~/Lab/refs/research/inference-aud
 | 2026-12-26 | Wan clips of 4 recorded stills, seed 7: run_mxkyob4g beats 0, 1, 4 and run_mxm1tbi5 beat 2 | `wan-negative.ts` | "new objects" moved from the prompt to Wan's own negative prompt | no new object in 4 of 4; clip check keeps 4; colour drift 6.2 / 2.9 / 1.2 / 3.2 (limit 7); moving area 1.00 / 0.87 / 0.15 / 0.90 (floor 0.05) | no new object in 4 of 4; keeps 3; colour drift 7.5 / 2.6 / 1.1 / 3.1; moving area 1.00 / 0.80 / 0.06 / 0.90 | no visible difference, shipped as the audit asks | the dropped clip flashes grey in both versions, either side of the limit. The lava river moves less and sits just above the floor: if more clips start to be dropped, this is the first thing to put back |
 | 2026-12-26 | 5 topics, 3 takes each, 1-minute scripts and their beats, revise off; the packs' own evals over every call | `qwen-sampling.ts`, `eval shot-designer`, `eval narrator` | packs are the one temperature source; qwen's sampling, `num_predict` caps, structured calls at most 0.3 with the schema in the prompt | shot-designer 91/93, narrator 29/30; 72 of 154 lines asked again, 16 left with no usable description; sentence overlap 0.22 mean, 0.39 max | shot-designer 97/97, narrator 30/30; 71 of 155 asked again, 9 with none; overlap 0.26 mean, 0.47 max | pass | overlap a little up (within the spread between takes). Most re-asking is one cause, before and after: in 5-6 of 15 films the reply is one or two items short, and every line is then asked again. Editor, cutter and locator keep the daemon's sampling, untested |
 | 2026-12-26 | run_mxls9zgc re-rendered from its frozen timeline, both renderers, default params | `render-upload.ts` | one encode spec: index first, AAC 320k stereo, `-r`, BT.709; the measured gain | Ken Burns: untagged, mono 159 kb/s, index first. HyperFrames: tagged pc/bt470bg, mono 69 kb/s, index last. Both -15.3 LUFS, -1.4 dBTP, LRA 3.3 | both: tv/bt709 throughout, stereo 315 kb/s, index first, -14.1 LUFS, -1.4 dBTP, LRA 4.5 | pass | HyperFrames video 3.1 to 2.3 Mb/s at the same CRF 23: limited range instead of full, no loss seen in a frame side by side |
+
+## Why the 3D eagle looks primitive: three shots, four arms (`shot-ab`)
+
+**2026-12-26 · Blender 5.2.6, EEVEE, 1080x1920, 30 fps, one fanless M4 · `scripts/experiments/shot-ab/`**
+
+Lines 1, 5 and 7 of the eagle reel (the chick sits, it falls, it flies), the same Quaternius eagle and
+the reel's own sound in every arm. Videos, sheets and `numbers.jsonl`: `~/Lab/refs/evidence/shot-ab-2026-12-26/`.
+
+| arm | what it changed | rest, 126 frames | fall, 42 | soar, 65 | peak GB |
+|---|---|---|---|---|---|
+| A | nothing: cut from `eagle-after.mp4` | 11.0 s | 9.8 s | 10.0 s | 1.6-2.3 |
+| B | plate drawn low-poly; a shadow on its rock; sun set by eye from the plate; motion blur; an eased arc. Same flap, still camera | 101.6 s | 36.5 s | 63.0 s | 1.89 |
+| C | B, and: a folded-wing pose in a nest, a tumble, a held glide; ledge, nest and crag as real geometry; a camera move; the bird partly hidden | 141.4 s | 58.0 s | 73.1 s | 1.98 |
+| D | C over the reel's photographs, relit by hand, darker rock, softening and grain | 148.4 s | 58.1 s | 78.3 s | 1.97 |
+
+A's seconds are the reel run's log (one 36-frame loop at 864x864 and the ffmpeg composite), its peak the
+range in `subject3d`. B-D are the Blender process from start to exit, 0.81-1.38 s a frame; every frame is new, nothing is
+shared between shots. The three stylised plates took 106, 121 and 147 s (Z-Image Turbo, 5 steps), as a photographic one would.
+At C's rate (1.17 s a frame) a 34 s reel is about 20 min of Blender, against 53 s today.
+
+**Verdict, by the builder's eye; the owner's is pending. C is best, and acting with contact moved the look most.**
+- A to B: the bird stops looking pasted on, and the shadow places it near the rock. It still says "an eagle flaps" three times.
+- B to C: the shots tell the line without the sound. This is the largest step.
+- D against C: the acting carries over, so D beats A clearly. But the faceted ledge and flat wings sit badly against real rock. Style is the
+  second lever, and hand-matched light, blur and grain did not replace it. In the fall the photograph's own nest shows as a second one.
+
+Still wrong in C: it is a small adult with a bigger head, not a chick; the wing is one flat brown; its feet are not
+placed on the nest, only hidden by it; a wingtip leaves the frame in the fall and at the end of the soar; two
+blur steps show as a doubled edge on the fastest wingtips. A has burned-in captions and B-D have none, so compare the pictures above the captions.
+
+The rig: the eagle has no folded-wing clip, but its bones (5 on one wing, 4 on the other) allow a close pose: swept back 76 degrees, rolled
+52, and the wing shortened to half by bone scale. It holds at this size; a close-up would show the crumpled shoulder.
+
+**What a generic shot template must contain**, from this:
+1. **An action role as a pose recipe**, not a clip name: rest (folded, look about, look down), fall (tumble, wings out of step), travel (strokes, then a held glide that banks). One rig and one clip gave all three.
+2. **Real geometry where the subject touches or passes the scene**: a perch, a ledge, something in front. The plate is only the distance.
+3. **A plate in the subject's style**, with the ground's colours handed to the geometry. Style belongs to the film, not the shot.
+4. **Named anchors in the setting**: perch, entry, exit, occluder, and which part of the plate is rock. Here they were typed by hand per plate; this is the unsolved part of making it generic.
+5. **A camera move tied to the subject's path**, with the plate drawn 1.2-1.6x too large so its edge never shows.
+6. **Light read from the drawn plate, not from its prompt**: two of three plates asked for light from the upper left and came back lit from elsewhere.
+7. **A framing check**: subject inside the frame and above the captions on every frame. Every first draft failed it.
