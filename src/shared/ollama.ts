@@ -46,7 +46,7 @@ const QWEN_SAMPLING = { top_p: 0.8, top_k: 20, repeat_penalty: 1.05 } as const;
  * A pipeline call asked the way qwen's makers and Ollama recommend: qwen's sampling, and a
  * structured answer near-greedy with its schema in the prompt as well as in `format`.
  *
- * The editor, cutter, locator and caster are NOT tuned: their evals were measured on the
+ * The editor, cutter and locator are NOT tuned: their evals were measured on the
  * daemon's defaults, and moving them is its own measured change.
  */
 export const tuned = (opts: ChatOptions): ChatOptions => ({

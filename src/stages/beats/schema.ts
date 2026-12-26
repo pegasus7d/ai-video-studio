@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { Gesture } from "@core/timeline-character.ts";
-import { SubjectPick } from "@shared/subject-library.ts";
 
 export const BeatsIn = z.strictObject({ body: z.string().min(1) });
 
@@ -20,8 +19,6 @@ export const BeatsOut = z.strictObject({
     gesture: Gesture.optional(),
     /** No valid description came back for this line: `imagePrompt` is the topic as one photograph, and motion skips it. */
     fallback: z.literal(true).optional(),
-    /** The 3D animal drawn over this shot (ADR 0033); `imagePrompt` is then the place without it. */
-    subject: SubjectPick.optional(),
     /**
      * A shot of a series, painted whole by MiniMax H3 (ADR 0043): its prompt, what it should show in a plain
      * sentence, and its reference pictures in the prompt's <Picture N> order: the cast, then the place.

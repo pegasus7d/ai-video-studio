@@ -29,13 +29,13 @@ describe("judge stage", () => {
     expect(units[1]!.input).toMatchObject({ path: "/v/3.mp4", at: "first", reference: "/i/3.png" });
   });
 
-  test("a cast shot's plate and clip are looked at as a place: neither is asked for the subject", async () => {
-    const cast = [{ stage: "beats", unitId: "beats-0000", out: { beats: beats.map((b) => (b.index === 1 || b.index === 3
-      ? { ...b, subject: { asset: "eagle", action: "fly", camera: "side", placement: "center", scale: 0.5, travel: "none" } } : b)) } },
+  test("a painted shot is looked at in its clip alone, against its own words: its still is an empty room (ADR 0043)", async () => {
+    const painted = [{ stage: "beats", unitId: "beats-0000", out: { beats: beats.map((b) => (b.index === 1 || b.index === 3
+      ? { ...b, shot: { prompt: "p", about: "the girl jumps", refs: ["/r/park.jpg"] } } : b)) } },
       ...(upstream as unknown as unknown[]).slice(1)] as never;
-    const units = await stage.plan(cast, ctx("an eagle learning to fly"));
-    expect(units.map((u) => [u.unitId, u.input.plate, u.input.reference])).toEqual([
-      ["judge-0001", true, undefined], ["judge-0003-first", true, undefined], ["judge-0003-last", true, undefined]]);
+    const units = await stage.plan(painted, ctx("the jump"));
+    expect(units.map((u) => [u.unitId, u.input.prompt, u.input.reference])).toEqual([
+      ["judge-0003-first", "the girl jumps", undefined], ["judge-0003-last", "the girl jumps", undefined]]);
   });
 
   test("a film about people may show them", async () => {

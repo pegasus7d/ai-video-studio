@@ -37,9 +37,9 @@ export default defineProvider<"video", z.infer<typeof Params>>({
   isAvailable: comfyReady,
 
   async *run(units, params, ctx) {
-    // Its 3D subject was not drawn (ADR 0033), and a painted shot is H3's (ADR 0043): neither is a still to animate.
-    const mine = units.filter((u) => u.input.subject === undefined && u.input.refs === undefined);
-    for (const u of units) if (!mine.includes(u)) yield { unitId: u.unitId, ok: false, declined: true, error: "a 3D or painted shot, not a still to animate" };
+    // A painted shot is H3's (ADR 0043), not a still to animate.
+    const mine = units.filter((u) => u.input.refs === undefined);
+    for (const u of units) if (!mine.includes(u)) yield { unitId: u.unitId, ok: false, declined: true, error: "a painted shot, not a still to animate" };
     if (mine.length === 0) return;
     const graph: unknown = JSON.parse(readFileSync(resolve(params.workflow), "utf8"));
     const { path: ffmpeg } = await resolveFfmpeg();

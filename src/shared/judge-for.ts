@@ -15,7 +15,7 @@ export async function judgeFor(id: string, ctx: RunContext) {
   const film = { topic: ctx.request.topic, noPeople: animalStory(ctx.request.topic) };
   return {
     release: async () => { await provider.unload?.(); },
-    judge: async (unitId: string, q: { path: string; prompt: string; plate?: true; at?: "first" | "last"; reference?: string; previous?: string }) => {
+    judge: async (unitId: string, q: { path: string; prompt: string; at?: "first" | "last"; reference?: string; previous?: string }) => {
       const input = { at: "still" as const, ...q, ...film };
       for await (const r of provider.run([{ unitId, input, inputHash: hashJson(input), seed: 0 }], params, ctx)) {
         if (r.ok) return r.out;

@@ -20,20 +20,6 @@ registered but unreachable — which is correct, not a bug.
 
 Measure `ramGB` rather than guessing; it is the Governor's only input.
 
-## A new 3D animal
-
-An entry in `models/blender/assets.yaml` and its `.fbx` or `.glb` beside it (ADR 0033). No
-code: qwen is offered it on the next run. Check three things by eye on one render: it faces
-right (`yaw`), it has its colours (`colours`), and the clip's last frame is its first
-(`loopable`). An action name that is not in the file fails with the names that are.
-
-## A new 3D place, light or shot
-
-An entry in `models/blender/world.yaml`, and one under `scans` in `assets.yaml` for each new file (ADR 0038).
-`bun run scripts/fetch-polyhaven.ts` downloads Poly Haven ones. Look at it with
-`scripts/experiments/real-world/run.py look <shot> --only 0,20`. Only a new act is code (`ACTS` in
-`sidecars/blender_world.py`). Nothing in the pipeline reads this kit yet.
-
 ## A new animated series
 
 A folder `series/<id>/` with `series.yaml` and its pictures, as `series/juno-and-pim/`: the style, each character's

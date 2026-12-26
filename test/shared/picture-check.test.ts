@@ -21,20 +21,6 @@ describe("problemsOf: the verdict is code, the model only answers", () => {
   });
 });
 
-describe("a plate: the empty place behind a 3D subject (ADR 0033) is meant to have no animal", () => {
-  test("a missing subject is no problem; people, lettering and a repeat still are", () => {
-    // run_my3xqnbg image-0002: "asked for a high cliff nest, shows a rocky cliff face; not the subject of the earlier shots".
-    const cliff = { ...ok, seen: "a rocky cliff face", asked: "a high cliff nest", subject: false, sameSubject: false };
-    expect(problemsOf(cliff, { noPeople: true, plate: true })).toEqual([]);
-    expect(problemsOf({ ...cliff, people: true, text: true, duplicate: true }, { noPeople: true, plate: true })).toEqual(["people", "text", "duplicate"]);
-  });
-  test("its last retry asks for the place, never for an animal in it", () => {
-    const said = reworded("a cliff. look", { ...ok, problems: ["people"] }, true);
-    expect(said).toStartWith("a cliff. look");
-    expect(said).not.toMatch(/animal|eagle/iu);
-  });
-});
-
 describe("reworded: the second retry says it more plainly, and only what is there", () => {
   test("the subject leads the prompt", () => {
     expect(reworded("it spreads its wings. look", { ...ok, problems: ["subject"] })).toStartWith("an eagle chick, clearly visible as the main subject. it spreads its wings");

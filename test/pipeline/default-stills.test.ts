@@ -4,7 +4,7 @@ import { loadProfile } from "@core/config/load.ts";
 import { providersFor } from "@core/registry.ts";
 
 /** ADR 0037: every profile draws with FLUX.2 klein (Z-Image weights removed 2026-12-26); the hybrid ones do not look at clips. */
-const FAST = ["hybrid.yaml", "hybrid-fast.yaml", "hybrid-3d.yaml"];
+const FAST = ["hybrid.yaml", "hybrid-fast.yaml"];
 
 describe("the default stills model, and who looks at what", () => {
   for (const file of readdirSync("profiles").filter((f) => f.endsWith(".yaml"))) {
@@ -21,7 +21,6 @@ describe("the default stills model, and who looks at what", () => {
   test("FLUX draws at two thirds of the canvas in the fast ones: 75 s a still, against ~180 at full size", async () => {
     const flux = async (id: string) => (await loadProfile(`profiles/${id}.yaml`)).providers["mlx/flux2-klein"];
     expect(await flux("hybrid-fast")).toEqual({ steps: 4, genScale: 0.67 });
-    expect(await flux("hybrid-3d")).toEqual({ steps: 4, genScale: 0.67 });
     expect(await flux("hybrid")).toEqual({ steps: 4 });
   });
   test("FLUX is the only model that draws stills", () => {

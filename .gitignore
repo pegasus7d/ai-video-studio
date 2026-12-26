@@ -25,11 +25,10 @@ out/
 # model caches
 .cache/
 models/*
-# the 3D subject library is ours; the models it lists are downloads (ADR 0033)
+# whose the downloaded 3D models are: kept while they are on disk (ADR 0043)
 !models/blender/
 models/blender/*
 !models/blender/assets.yaml
-!models/blender/world.yaml
 *.safetensors
 
 # os / editor

@@ -87,12 +87,6 @@ describe("ollama/qwen3-vl", () => {
     expect(Object.keys(seen[1]!.format.properties)).toEqual(["first", "second", "sameSubject"]);
   });
 
-  test("a plate that shows no subject is right: no problem", async () => {
-    answer = { ...good, seen: "a rocky cliff face", asked: "a high cliff nest", subject: false };
-    expect(await ask({ plate: true })).toMatchObject({ ok: true, out: { problems: [] } });
-    expect(notes.at(-1)).toBe("shows a rocky cliff face: ok");
-  });
-
   test("a repeat of the shot before is measured from the pixels, never asked", async () => {
     answer = good;
     expect(await ask({ previous: a })).toMatchObject({ out: { duplicate: true, problems: ["duplicate"] } });
