@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { dialogueShots, type DialogueScript, scriptProblem } from "@shared/dialogue.ts";
+import { dialogueParts, dialogueShots, type DialogueScript, scriptProblem } from "@shared/dialogue.ts";
 import { loadSeries, voiceOf } from "@shared/series.ts";
 
 /** Characters who talk to each other (ADR 0044): scenes of shots, one character and at most one line in each. */
@@ -86,5 +86,18 @@ describe("a character's voice", () => {
   });
   test("a voice Kokoro does not have the shape of is refused when the bible is read", () => {
     expect(() => bible((y) => y.replace(/voice: \S+/u, "voice: Morgan"))).toThrow();
+  });
+});
+
+describe("a long film's parts", () => {
+  const story = "They arrive.\n\nThey climb.\n \nThey jump.";
+  test("a short film is one part, however its story is laid out", () => {
+    expect(dialogueParts(story, 8)).toEqual([{ story, shots: 8 }]);
+  });
+  test("a long one is a part for each paragraph, the shots shared out", () => {
+    expect(dialogueParts(story, 50)).toEqual([{ story: "They arrive.", shots: 16 }, { story: "They climb.", shots: 16 }, { story: "They jump.", shots: 16 }]);
+  });
+  test("a story with too few paragraphs for its shots says how many it needs", () => {
+    expect(() => dialogueParts(story, 200)).toThrow("at least 10 paragraphs");
   });
 });

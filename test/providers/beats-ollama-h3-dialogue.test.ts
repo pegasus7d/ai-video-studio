@@ -24,10 +24,10 @@ afterAll(() => {
   fake.stop(true); rmSync(dir, { recursive: true, force: true });
   for (const [i, k] of ["OLLAMA_HOST", "AVS_BRAIN_URL"].entries()) { if (saved[i] === undefined) delete process.env[k]; else process.env[k] = saved[i]; }
 });
-const run = async (language = "en") => {
+const run = async (language = "en", maxShots = 3, body = "Juno wants to jump. Pim is afraid.") => {
   const ctx = { report: () => {}, recordLlm: () => {}, artifactsDir: dir, signal: new AbortController().signal, request: { topic: "the jump", language } } as never;
-  const params = provider.params.parse({ series: "juno-and-pim", maxShots: 3 });
-  for await (const r of provider.run([{ unitId: "beats-0000", inputHash: "h", seed: 1, input: { body: "Juno wants to jump. Pim is afraid." } }] as never, params, ctx)) return r;
+  const params = provider.params.parse({ series: "juno-and-pim", maxShots });
+  for await (const r of provider.run([{ unitId: "beats-0000", inputHash: "h", seed: 1, input: { body } }] as never, params, ctx)) return r;
   throw new Error("nothing came back");
 };
 
@@ -61,5 +61,24 @@ describe("ollama/h3-dialogue", () => {
   test("another language than the voices speak is refused before the brain is asked", async () => {
     expect(JSON.stringify(await run("hi"))).toContain("in English");
     expect(asked).toHaveLength(0);
+  });
+  test("a long film is written a part at a time, each told what was just said, and comes back as one list", async () => {
+    const talk = (word: string, n: number) => scene(...Array.from({ length: n }, (_, i) => shot(i % 2 === 0 ? "Juno" : "Pim", `${word} ${i}`)));
+    answers = [talk("Up", 12), talk("Down", 12)];
+    const r = await run("en", 24, "They climb up.\n\nThey come down.");
+    if (!r.ok) throw new Error(r.error);
+    expect(r.out.beats.map((b) => b.index)).toEqual(Array.from({ length: 24 }, (_, i) => i));
+    expect(r.out.beats[12]!.text).toBe("Down 0");
+    expect(asked).toHaveLength(2);
+    expect(asked[0]!.prompt).toContain("At most 12 shots");
+    expect(asked[1]!.prompt).toContain("Pim: Up 11");
+  });
+  test("a part has to be about as long as its share, by the grammar of its answer; a short film has no least length", async () => {
+    const two = scene(shot("Juno", "Hi."), shot("Pim", "Hello."));
+    answers = [two, two, two];
+    expect((await run("en", 24, "They climb up.\n\nThey come down.")).ok).toBe(true);
+    expect(asked[0]!.prompt).toContain('"minItems":10,"maxItems":12');
+    await run();
+    expect(asked[2]!.prompt).not.toContain("minItems");
   });
 });

@@ -1,5 +1,6 @@
 import { TimelineV1 } from "@core/timeline.ts";
 import { beatShots } from "@shared/kenburns.ts";
+import { SILENT_SHOT_MS } from "@shared/dialogue.ts";
 import { H3_FPS } from "@shared/h3-prompt.ts";
 import type { Point } from "@shared/demo-zoom.ts";
 import type { ComposeInput } from "@stages/compose/input.ts";
@@ -48,7 +49,8 @@ export function buildTimeline(input: ComposeInput, focus: Readonly<Record<string
     // A beat with no narration is a clip with its own sound, already cut with a breath each side (ADR 0044).
     const leadMs = isFirst && beat.audioAsset !== undefined ? leadInMs : 0;
     const breathMs = leadMs + (isLast && beat.audioAsset !== undefined ? tailMs : 0);
-    const narrationMs = Math.max(1, Math.round(beat.audioDurationMs ?? 0)) + breathMs;
+    const silentMs = beat.audioAsset === undefined && beat.animation === undefined ? SILENT_SHOT_MS : 1;
+    const narrationMs = Math.max(silentMs, Math.round(beat.audioDurationMs ?? 0)) + breathMs;
     // An absolute target, per the edit vocabulary: "shot 3 = 7 seconds".
     const durationMs = edit?.seconds !== undefined ? Math.max(1, Math.round(edit.seconds * 1000))
       : beat.animation?.frames === undefined ? narrationMs : paintedMs(cursor, beat.animation.frames);

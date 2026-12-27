@@ -1,7 +1,10 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { runOrThrow } from "@core/sidecar.ts";
+import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
+import { PART_SHOTS, renderParts } from "@shared/render-parts.ts";
 import provider from "@providers/render/ffmpeg-kenburns.ts";
 import { TimelineV1 } from "@core/timeline.ts";
 import { upgrade } from "@core/timeline-upgrade.ts";
@@ -62,5 +65,45 @@ describe("ffmpeg/kenburns on IR v2", () => {
       expect(out[0].error).toContain("transitions");
       expect(out[0].error).toContain("browser/hyperframes");
     }
+  });
+});
+
+/**
+ * ffmpeg opens every picture of a graph at once, each scaled to twice the canvas: 350 shots
+ * took 12.6 GB and ran at 0.14 of real time (2026-12-27), 25 took 1.8 GB at 0.55.
+ */
+describe("a long film", () => {
+  const n = PART_SHOTS * 2 + 3, ms = 140;
+  const long = TimelineV1.parse({
+    ...timeline, canvas: { width: 160, height: 90, fps: 30 },
+    segments: [{ ...timeline.segments[0]!, durationMs: n * ms,
+      shots: Array.from({ length: n }, (_, i) => ({ ...timeline.segments[0]!.shots[0]!, id: `shot-${i}`, startMs: i * ms, durationMs: ms })),
+      captions: [{ text: "first", startMs: 0, endMs: 100 }, { text: "later", startMs: PART_SHOTS * ms + 20, endMs: PART_SHOTS * ms + 120 }] }],
+    audio: [0, 3000].map((startMs, i) => ({ id: `n${i}`, assetId: "nar-0", role: "narration" as const, startMs, gainDb: 0 })),
+  });
+
+  test("is drawn in parts: every shot once, in order, each part from its own zero, its captions with it", () => {
+    const parts = renderParts(long);
+    expect(parts.map((p) => p.segments[0]!.shots.length)).toEqual([PART_SHOTS, PART_SHOTS, 3]);
+    expect(parts.flatMap((p) => p.segments[0]!.shots.map((s) => s.id))).toEqual(long.segments[0]!.shots.map((s) => s.id));
+    expect(parts.every((p) => p.segments[0]!.shots[0]!.startMs === 0 && p.audio.length === 0)).toBe(true);
+    expect(parts[1]!.segments[0]!.captions).toEqual([{ text: "later", startMs: 20, endMs: 120 }]);
+    expect(renderParts(TimelineV1.parse(timeline))).toHaveLength(1);
+  });
+
+  test("comes out whole: every frame, and its sound to the end", async () => {
+    const { path: ffmpeg } = await resolveFfmpeg();
+    for (const d of ["image", "tts"]) mkdirSync(join(dir, d), { recursive: true });
+    await runOrThrow(ffmpeg, ["-y", "-f", "lavfi", "-i", "testsrc=s=160x90", "-frames:v", "1", join(dir, "image/0.png")]);
+    await runOrThrow(ffmpeg, ["-y", "-f", "lavfi", "-i", "sine=d=2", join(dir, "tts/0.wav")]);
+    const out: UnitResult<StageOut<"render">>[] = [];
+    for await (const r of provider.run([unit({ timeline: long })], { ...params, preset: "ultrafast" }, ctx)) out.push(r);
+    if (out[0]?.ok !== true) throw new Error(JSON.stringify(out));
+    const probe = await runOrThrow(ffmpeg.replace(/ffmpeg$/u, "ffprobe"), ["-v", "error", "-count_frames", "-show_entries", "stream=codec_type,nb_read_frames,duration", "-of", "json", out[0].out.videoPath]);
+    const { streams } = JSON.parse(probe.stdout) as { streams: Array<{ codec_type: string; nb_read_frames: string; duration: string }> };
+    const video = streams.find((s) => s.codec_type === "video")!, audio = streams.find((s) => s.codec_type === "audio")!;
+    expect(Number(video.nb_read_frames)).toBe(n * Math.round((ms / 1000) * 30));
+    expect(Math.abs(Number(video.duration) - Number(video.nb_read_frames) / 30)).toBeLessThan(0.05);
+    expect(Number(audio.duration)).toBeCloseTo(5, 0);
   });
 });

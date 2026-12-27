@@ -212,6 +212,7 @@ years".
 | `image` | `mlx/flux2-klein` | mlx | 6.5 GB | **yes** | 0.85 | 1.4.0 |
 | `image` | `mock/image` | mock | — | no | 0.1 | 1.0.0 |
 | `image` | `series/place` | fixture | — | no | 0.5 | 1.0.0 |
+| `image` | `series/speaker` | ffmpeg | — | no | 0.5 | 1.0.0 |
 | `music` | `ffmpeg/bed` | ffmpeg | — | no | 0.4 | 1.1.0 |
 | `music` | `mlx/ace-step-1.5` | mlx | 13 GB | **yes** | 0.8 | 1.0.0 |
 | `transcribe` | `mlx/whisper-asr` | mlx | 1.2 GB | no | 0.8 | 1.1.0 |
@@ -231,12 +232,12 @@ years".
 | `compose` | *(pure stage — no provider)* | — | — | — | — | — |
 | `judge` | `ollama/qwen3-vl` | ollama | 7.5 GB | **yes** | 0.8 | 1.1.0 |
 | `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 2.13.0 |
-| `render` | `ffmpeg/kenburns` | ffmpeg | 0.5 GB | no | 0.7 | 1.11.0 |
+| `render` | `ffmpeg/kenburns` | ffmpeg | 5.4 GB | no | 0.7 | 1.12.0 |
 | `render` | `mock/render` | mock | — | no | 0.1 | 1.1.0 |
 | `shots` | `ffmpeg/scene` | ffmpeg | — | no | 0.5 | 1.0.0 |
 | `shots` | `pyscenedetect/content` | python | 0.3 GB | no | 0.7 | 1.0.0 |
 
-41 providers across 19 stages.
+42 providers across 19 stages.
 
 RAM is measured, not estimated — see `07-conventions.md`. `heavy` means at
 most one resident at a time, which the Governor enforces.

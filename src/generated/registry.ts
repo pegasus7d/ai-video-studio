@@ -51,6 +51,7 @@ import imageLocalFolder from "@providers/image/local-folder.ts";
 import imageMlxFlux2Klein from "@providers/image/mlx-flux2-klein.ts";
 import imageMock from "@providers/image/mock.ts";
 import imageSeriesPlace from "@providers/image/series-place.ts";
+import imageSeriesSpeaker from "@providers/image/series-speaker.ts";
 import musicFfmpegBed from "@providers/music/ffmpeg-bed.ts";
 import musicMlxAceStep15 from "@providers/music/mlx-ace-step-1.5.ts";
 import transcribeMlxWhisperAsr from "@providers/transcribe/mlx-whisper-asr.ts";
@@ -116,6 +117,7 @@ export const PROVIDERS = [
   imageMlxFlux2Klein,
   imageMock,
   imageSeriesPlace,
+  imageSeriesSpeaker,
   musicFfmpegBed,
   musicMlxAceStep15,
   transcribeMlxWhisperAsr,

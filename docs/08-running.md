@@ -191,6 +191,16 @@ than its line, because H3 starts late, and then cut to the line: about 9 minutes
 `quality.txt` in the folder (`preview` or `final`) picks the size. `maxShots` on `ollama/h3-dialogue` caps the film.
 What was painted before the cut stays in `.cache/h3`. By hand, `voice.wav` in the folder for `scripts/h3.sh` is the line.
 
+**A long one, without a GPU.** Over 20 shots, the brain writes a part of the film for each paragraph of `script.txt` (an empty line between
+them, 20 shots a part at most), and is told the last lines before it. With `video` off, `series/speaker` puts whoever talks in the place, cut from
+their sheet, and the Kokoro recordings are what is heard. Their mouths do not move. `stt` off is no captions.
+
+```bash
+bun run src/cli/index.ts recipe edit dialogue-3d --as dialogue-mac-test "off video" "off stt" "tool image series/speaker" \
+  "tool music ffmpeg/bed" "tool render ffmpeg/kenburns" "set ollama/h3-dialogue maxShots=324"
+AVS_BRAIN_URL= bun run src/cli/index.ts recipe run dialogue-mac-test <dir> --format long   # AVS_BRAIN_URL empty: never Colab
+```
+
 ### On a Modal GPU (off)
 
 `scripts/gpu.sh` asks it only when `BACKENDS` names it, as it does Kaggle below.

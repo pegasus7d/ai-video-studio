@@ -111,7 +111,7 @@ export function statusLine(run: RunView, now = Date.now()): string {
 const TOOLS: Record<string, string> = {
   "sdcpp/minimax-h3": "MiniMax H3", "comfy/workflow": "a ComfyUI workflow", "comfy/finish": "ComfyUI finish",
   "ollama/qwen": "Qwen", "mlx/maya2": "Maya", "mlx/kokoro": "Kokoro", "mlx/flux2-klein": "FLUX", "mlx/ace-step-1.5": "ACE-Step",
-  "browser/hyperframes": "the browser renderer", "series/place": "the series' own pictures", fixture: "a file you gave",
+  "browser/hyperframes": "the browser renderer", "series/place": "the series' own pictures", "series/speaker": "whoever talks, cut from their sheet", fixture: "a file you gave",
 };
 export const plainTool = (id: string): string => TOOLS[id] ?? id.split("/").at(-1) ?? id;
 
