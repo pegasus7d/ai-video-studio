@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { captionsIn, uncaptioned } from "@shared/caption-intent.ts";
+import { captionsIn, uncaptioned, captionsBeside } from "@shared/caption-intent.ts";
 import { routeIntent } from "@shared/intent.ts";
 import { loadRecipe } from "@core/config/load.ts";
 import { graphOf } from "@core/recipe-graph.ts";
@@ -79,6 +79,15 @@ describe("what the chat does about it", () => {
   test("joined clips: text in a clip's own picture is not ours to remove", () => {
     const joined: ChatContext = { ...film, shots: [], footage: true };
     expect(replyTo("remove captions", joined)).toMatchObject({ kind: "refused", reason: expect.stringContaining("part of the picture") });
-    expect(replyTo("add captions", joined).kind).toBe("refused");
+    expect(replyTo("remove captions", { ...joined, captions: "on" })).toMatchObject({ kind: "captions", show: "off" });
+    expect(replyTo("add captions", { ...joined, captions: "off" })).toMatchObject({ kind: "captions", show: "on" });
+    expect(replyTo("add captions", { ...joined, captions: "off", uncaptioned: "Nobody speaks." })).toEqual({ kind: "refused", reason: "Nobody speaks." });
+  });
+  test.each([
+    ["join these with captions", "on", "join these"], ["join these, add captions", "on", "join these"],
+    ["join these with a crossfade and captions", "on", "join these with a crossfade"], ["join these with captions and music", "on", "join these with music"],
+    ["join these without captions", "off", "join these"], ["join these", undefined, "join these"],
+  ] as const)("%p with clips", (said, captions, rest) => {
+    expect(captionsBeside(said)).toEqual({ ...(captions === undefined ? {} : { captions }), rest });
   });
 });

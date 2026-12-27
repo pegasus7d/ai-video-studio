@@ -34,6 +34,10 @@ describe("footageAsk", () => {
     expect(r?.kind === "ask" ? r.question.match(/\?/gu)?.length : 0).toBe(1);
   });
 
+  test("captions asked for with the join are its captions, not the cutter's work", () => {
+    expect(ask("join these with a crossfade and captions")).toMatchObject({ kind: "film", captions: "on", rest: "", ops: [{ op: "transition" }] });
+  });
+
   test("an attached sound is not used, and the film says so", () => {
     expect(ask("join these", { attachments: [...CLIPS, "song.mp3"] })).toMatchObject({ kind: "film", unused: ["song.mp3"] });
   });

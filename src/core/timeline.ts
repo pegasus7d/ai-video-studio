@@ -31,6 +31,8 @@ export const Measured = z.strictObject({
   speech: Stretch.optional(),
   /** From the first thing that moves or is heard to the last. */
   live: Stretch.optional(),
+  /** Words that can be read in the picture: a clip that shows its own is not captioned over. */
+  written: z.array(z.string()).optional(),
 });
 export const Source = z.strictObject({
   /** The file it was supplied as: what a person calls it. */

@@ -62,7 +62,7 @@ export default defineStage<"compose">({
       if (bed !== undefined) assets["bed"] = relative(ctx.artifactsDir, outOf(bed, MusicOut).audioPath);
       const effects = clipOps?.some((o) => o.op === "effect") === true;
       return [unit("compose-0000", {
-        canvas: ctx.request.canvas, beats: [], assets, clips, leadInMs: 0, tailMs: 0,
+        canvas: ctx.request.canvas, beats: [], assets, clips, leadInMs: 0, tailMs: 0, ...(ctx.request.captions === undefined ? {} : { captions: ctx.request.captions }),
         ...(clipOps === undefined || clipOps.length === 0 ? {} : { clipOps }),
         ...(bed === undefined ? {} : { bed: { assetId: "bed", gainDb: outOf(bed, MusicOut).gainDb } }),
         ...(effects ? { analysis: analysisOf(upstream, ctx.artifactsDir) } : {}),

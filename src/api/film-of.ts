@@ -20,9 +20,12 @@ export function filmOf(runId: string): Timeline | undefined {
   return filmFromArtifact(compose?.out as never);
 }
 
-/** Whether the run's film draws its captions. */
-export const captionsOf = (runId: string): "on" | "off" =>
-  (captionsDrawn(artifactsUsedBy(db(), runId).find((a) => a.stage === "compose")?.out as never) ? "on" : "off");
+/** Whether the run's film draws its captions. Joined clips from before they could be captioned say nothing, and have none. */
+export function captionsOf(runId: string): "on" | "off" {
+  const out = artifactsUsedBy(db(), runId).find((a) => a.stage === "compose")?.out as { captions?: string } | undefined;
+  const film = filmFromArtifact(out as never);
+  return captionsDrawn(out as never) && (film === undefined || !isFootage(film) || out?.captions === "on") ? "on" : "off";
+}
 
 /** A footage film with clip edits made on it since; any other film as it is. */
 export const withStaged = (film: Timeline, ops: ReadonlyArray<EditOp>): Timeline => {

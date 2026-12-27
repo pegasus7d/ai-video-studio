@@ -1,10 +1,11 @@
 import { Hono } from "hono";
 import { join } from "node:path";
 import { createDb } from "@core/db/client.ts";
-import { captionsOf, filmOf, timelineOf } from "@api/film-of.ts";
+import { captionsOf, filmAt, timelineOf } from "@api/film-of.ts";
 import { shotFacts } from "@api/edit-graph.ts";
 import { replyTo, type ChatContext } from "@api/chat-reply.ts";
 import { uncaptioned } from "@shared/caption-intent.ts";
+import { whyUncaptioned } from "@shared/clip-said.ts";
 import { splitNotes } from "@shared/split-notes.ts";
 import { editTurn, editWhenMade } from "@api/edit-turn.ts";
 import { footageAsk } from "@api/footage-ask.ts";
@@ -29,10 +30,11 @@ const db = (): ReturnType<typeof createDb> => createDb(join("artifacts", "manife
 function contextFor(runId: string | undefined, head: string | undefined): ChatContext {
   const timeline = runId === undefined ? undefined : timelineOf(runId);
   const busy = live.list().some((r) => r.status === "running");
-  const footage = timeline === undefined && runId !== undefined && filmOf(runId) !== undefined;
+  const clips = timeline !== undefined || runId === undefined ? undefined : filmAt(runId, head);
+  const footage = clips !== undefined;
   return {
     hasRun: timeline !== undefined || footage,
-    ...(runId === undefined ? {} : { runId, footage, captions: captionsOf(runId) }),
+    ...(runId === undefined ? {} : { runId, footage, captions: captionsOf(runId), ...(clips?.version === 2 ? { uncaptioned: whyUncaptioned(clips) } : {}) }),
     shots: timeline === undefined ? [] : shotFacts(timeline),
     ...(head === undefined ? {} : { head }),
     busy,

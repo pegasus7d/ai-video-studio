@@ -13,6 +13,15 @@ export const captionsIn = (said: string): Captions | undefined => (OFF.test(said
 const CLAUSE = /[,\s]+(?:and\s+|please\s+)*(with|without|no|add|show|include)\s+(?:the\s+)?(?:captions|subtitles)(?=\s*(?:[,.!]|$|and\b|please\b|(?:in|at)\s+(?:\d|vertical|portrait|landscape|widescreen|full|final|best|high)))/iu;
 const BEFORE = /\b(?:(with|without|no)\s+(?:captions|subtitles)|(captioned|subtitled))\b/iu;
 
+/** "join these with captions": beside anything else asked of the clips, which `rest` keeps. */
+const BESIDE = /[,\s]+(?:(?:and|please|then)\s+)*(?:(without|no|remove)\s+|(?:add|show|include|with\s+(?=\S+\s*$))\s*)?(?:the\s+)?(?:captions|subtitles)\b/iu;
+export function captionsBeside(said: string): { captions?: Captions; rest: string } {
+  const m = BESIDE.exec(said);
+  if (m === null) return { rest: said };
+  const rest = `${said.slice(0, m.index)}${said.slice(m.index + m[0].length)}`.replace(/\bwith\s+and\b/iu, "with").trim();
+  return { captions: m[1] === undefined ? "on" : "off", rest };
+}
+
 /** A sentence without that clause. */
 export const uncaptioned = (said: string): string => said.replace(CLAUSE, "").trim();
 

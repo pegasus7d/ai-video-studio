@@ -199,7 +199,7 @@ years".
 | `beats` | `ollama/h3-dialogue` | ollama | 11 GB | **yes** | 0.8 | 1.0.0 |
 | `beats` | `ollama/h3-shots` | ollama | 11 GB | **yes** | 0.8 | 1.0.0 |
 | `beats` | `ollama/qwen-beats` | ollama | 11 GB | **yes** | 0.7 | 1.12.0 |
-| `ingest` | `ffmpeg/probe` | ffmpeg | — | no | 1 | 1.3.0 |
+| `ingest` | `ffmpeg/probe` | ffmpeg | — | no | 1 | 1.4.0 |
 | `camera` | `mock/camera` | mock | — | no | 0.1 | 1.0.0 |
 | `camera` | `opencv/planar` | python | 0.3 GB | no | 0.5 | 1.0.0 |
 | `tts` | `mlx/kokoro` | mlx | 0.6 GB | no | 0.75 | 1.1.0 |

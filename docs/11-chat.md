@@ -179,6 +179,10 @@ there are more. Only a count above what was attached generates: five attached an
 so does the image stage's note. "using these images", "with the photos I uploaded" and
 the like are dropped from the topic.
 
+**Joined clips are captioned with the words heard in them** (`src/shared/clip-said.ts`), where the edits put
+them: "join these with captions", or "add captions" later. A clip that already shows its own words in the
+picture (`ingest` reads six frames) gets no second set, and the chat says why when nothing would be written.
+
 **Captions are drawn only when asked for.** "with captions" in the request, or "add captions" /
 "remove captions" about the finished film, is read without a model (`src/shared/caption-intent.ts`).
 The second kind is the op `captions {show: on|off}`, rendered at once: only `compose` and `render`

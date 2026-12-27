@@ -29,6 +29,8 @@ const fitted = (ops: ReadonlyArray<ClipOpInput>, lengths: ReadonlyArray<number>)
   return half < 80 ? [] : [{ ...op, ms: Math.min(op.ms ?? 500, half) }];
 });
 
+const withEdits = (edits: Edits) => (edits.clips?.length || edits.showCaptions !== undefined ? { edits } : {});
+
 /** How long the clip at `i` plays over the one before it. */
 const over = (ops: ReadonlyArray<ClipOpInput>, i: number): number => {
   const op = ops.find((o) => o.op === "transition" && o.kind !== "cut" && Number(o.into.slice(-4)) === i);
@@ -48,17 +50,18 @@ export async function doFootage(
   const joins = fitted(ask.ops, probed.map((p) => p.durationMs));
   // Read again now the lengths are known: "trim to 20 seconds" needs them.
   const more = clipWords(ask.rest, ask.clips.map((_, i) => `clip-${String(i).padStart(4, "0")}`), ask.clips, probed.map((p, i) => ({ inMs: 0, durationMs: p.durationMs, rate: 1, overMs: over(joins, i) })));
-  const edits = Edits.parse({ clips: [...joins, ...more.ops] });
+  const edits = Edits.parse({ clips: [...joins, ...more.ops], ...(ask.captions === undefined ? {} : { showCaptions: ask.captions }) });
   const topic = ask.clips.map((n) => n.replace(/\.[^.]+$/u, "")).join(" + ");
   const runId = newId();
   (o.spawnWith ?? spawnRun)({
     runId, projectId: runId, profileId: "footage", formatId, fixtureDir: "", minutes: 1, stages: stages(),
     topic, threadId: o.threadId, attachments: ask.clips, clipOrder: ask.clips,
-    ...(edits.clips?.length ? { edits } : {}),
+    ...withEdits(edits),
   });
   const said = [
     ask.clips.length === 1 ? `your clip ${ask.clips[0]}` : `your ${ask.clips.length} clips: ${ask.clips.join(", then ")}`,
     ...(edits.clips ?? []).map((op) => inNames(describeOp(op), (id) => ask.clips[Number(id.slice(-4))])),
+    ...(ask.captions === undefined ? [] : [`captions ${ask.captions}`]),
     ...ask.unused.map((n) => `${n} is not used: a sound of your own cannot go under clips yet`),
   ].join(" · ");
   return { status: 202, body: { kind: "run", runId, topic, shape: shapeLabel(formatId), pictures: said, ...(more.rest === "" ? {} : { then: more.rest }) } };
@@ -70,7 +73,7 @@ export function reshapeFootage(run: NonNullable<ReturnType<typeof runById>>, for
   const edits = Edits.parse(JSON.parse(run.edits));
   spawnWith({
     runId, projectId: run.projectId, profileId: run.profileId, formatId, fixtureDir: run.fixtureDir, minutes: run.targetMinutes,
-    stages: stages(), ...(edits.clips?.length ? { edits } : {}),
+    stages: stages(), ...withEdits(edits),
   });
   return { status: 202, body: { kind: "run", runId, topic: run.topic, shape: shapeLabel(formatId) } };
 }
