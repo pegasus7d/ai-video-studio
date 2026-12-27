@@ -80,3 +80,10 @@ describe("comfy/finish", () => {
     expect(of({ look: "workflows/comfy/h3-depth.json" })).not.toBe(of({}));
   });
 });
+
+test("the re-draw names every setting its pieces node requires: the API fills in no defaults", async () => {
+  const graph = await Bun.file("workflows/comfy/h3-upscale.json").json() as Record<string, { inputs: Record<string, unknown> }>;
+  // MMH3TemporalSplitParams at the commit install.sh pins.
+  expect(Object.keys(graph["pieces"]!.inputs).sort()).toEqual(["anchor_strength", "auto_split", "chunk_length", "cut_min_shot_frames",
+    "cut_threshold", "temporal_overlap", "temporal_tile_mode", "tiled_boundary_shift", "tiled_overlap_mode"]);
+});
