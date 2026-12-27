@@ -112,6 +112,39 @@ describe("an H3 shot", () => {
     expect(readFileSync(at("job/in/voice.wav"), "utf8")).toBe("a voice");
   });
 
+  /** A clip of `frames` pictures, each brighter than the last, with or without sound. */
+  const clip = (frames: number, sound = true) => {
+    const r = Bun.spawnSync(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", `color=black:s=352x608:r=24,geq=lum='16+N*5':cb=128:cr=128`,
+      ...(sound ? ["-f", "lavfi", "-i", `sine=r=32000:d=${frames / 24}`, "-c:a", "aac"] : []), "-frames:v", String(frames), "-c:v", "libx264", "-qp", "0", at("shot/from.mp4")]);
+    expect(r.exitCode).toBe(0);
+  };
+
+  test("goes on from a clip: its last 22 frames and their sound are pinned to the start, beside the references", () => {
+    clip(40);
+    const args = painted();
+    expect(args.join(" ")).toMatch(/^-M dgl --script continue\.dgl --dgl-input prompt=a girl jumps .*--dgl-arg width=352 --dgl-arg height=608 --dgl-arg frames=175/);
+    expect(args).toContain('image_paths=["in/ref-1.png", "in/ref-2.png", "in/ref-10.png"]');
+    expect(readdirSync(at("job/in/from")).length).toBe(22);
+    // The 22 are the clip's last: the last of them is the clip's own last frame.
+    const luma = (f: string, pick: string) => Bun.spawnSync(["ffmpeg", "-v", "error", "-i", f, "-vf", `${pick}scale=1:1,format=gray`, "-frames:v", "1", "-f", "rawvideo", "-"]).stdout[0] ?? -99;
+    expect(Math.abs(luma(at("job/in/from/22.png"), "") - luma(at("shot/from.mp4"), "select=eq(n\\,39),"))).toBeLessThanOrEqual(2);
+    expect(Math.abs(luma(at("job/in/from/01.png"), "") - luma(at("shot/from.mp4"), "select=eq(n\\,18),"))).toBeLessThanOrEqual(2);
+    const wav = readFileSync(at("job/in/from.wav")).length;
+    expect(Math.abs((wav - 44) / 4 / 32_000 - 22 / 24)).toBeLessThan(0.02);
+    expect(existsSync(at("job/out.mp4"))).toBe(true);
+  });
+
+  test("a clip it cannot go on from is refused before a machine is asked", () => {
+    clip(12);
+    expect(run("h3.sh", [at("shot"), at("a.mp4")]).err).toContain("22 frames");
+    clip(40, false);
+    expect(run("h3.sh", [at("shot"), at("a.mp4")]).err).toContain("no sound");
+    clip(40);
+    writeFileSync(at("shot/model"), "flash");
+    expect(run("h3.sh", [at("shot"), at("a.mp4")]).err).toContain("turbo");
+    expect(asked()).toEqual([]);
+  });
+
   test("a seed the shot asks for is the seed it gets, and 42 otherwise", () => {
     const seed = (args: string[]) => args[args.indexOf("--seed") + 1];
     expect(seed(painted())).toBe("42");

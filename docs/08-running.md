@@ -173,6 +173,11 @@ A redo of any other step never paints: it uses that run's own clips, or stops wi
 retries; `BACKENDS="modal colab mac"` is another order, for backends that are there. The Mac takes a job only if `sd-cli`
 and all the weights are on it (`AVS_SDCPP_BIN`, `AVS_H3_DIR`), and it has never run one.
 
+**To go on from a clip**, put it in the folder as `from.mp4` (24 frames a second, with sound; turbo only). Its last 22 frames and
+their sound are pinned to the start of the new shot, beside the reference pictures (`scripts/h3/continue.dgl`), so the movement
+and the music carry on. The film is only what is new, `size`'s frames less 22; `<out>-pinned.mp4` keeps the pinned frames, to
+check the seam by. A shot that goes on opens where the clip ends: describe that in the prompt. By hand only: no stage uses it yet.
+
 The first shot sets the VM up: it sends the prebuilt `sd-cli` (`models/colab/sdcpp-cuda-t4.tgz`, or wherever
 `AVS_COLAB_TGZ` points; a worktree points it at the main checkout's) while the VM downloads the weights, each checked by
 sha256. The session `avs` then stays up for the next shot, and gives itself back when it has been idle. Uploads, weights
