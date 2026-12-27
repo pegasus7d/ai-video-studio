@@ -31,7 +31,7 @@ database, no model — so the decision is testable without a render.
 
 ---
 
-## What it understands today
+## What it understands
 
 | You type | What happens |
 |---|---|
@@ -39,17 +39,15 @@ database, no model — so the decision is testable without a render.
 | `make shot 2 seven seconds` | staged — an absolute duration, not a delta |
 | `cut shot 4` | staged; the narration goes with it |
 | `shot 6 zoom in` | staged, from a fixed preset table |
-| `shot 2 quieter` | staged; `AudioTrack.gainDb` already existed |
+| `shot 2 quieter` | staged, in dB |
 | `in shot 2 change "a" to "b"` | staged, guarded by what the word is now |
 | `render it` | renders from where the thread stands |
 | `undo` | steps back one edit; nothing is deleted |
 | `show me the frames` | the grid, live if the run is going |
 | `use 1 take`, `turn on upscale`, `use kokoro for the voice` | the thread's recipe changes (ADR 0045); the next film made here uses it |
 | `save this as one-take`, `use the one-take recipe` | the recipe is written to `recipes/`, or the thread stands on a saved one |
-| `make it punchier` | **refused honestly** — needs the model, which is not wired up |
-
-Numbers past ten work, because the first instruction anyone typed was "twelve
-seconds" and the table stopped at ten.
+| `make it punchier` | the `editor` agent proposes typed edits, or asks one question; its steps show as it works |
+| `why did it fail` / `fix it` | the reason in one line, and the change that fixes it |
 
 ## The pipeline beside it
 
@@ -69,16 +67,11 @@ holds a `runId` and nothing else, and the card inside it subscribes.
 
 That is what makes a stream work for something that takes fifteen minutes: the
 message you posted at the start is still telling you the truth at the end — frames
-landing one tile at a time, stages folding to *"thought for 64.1s"*, the video
-appearing in place. A snapshot would be stale three messages later and nobody would
+landing one tile at a time, one plain line saying what is being made and how long is left ("Painting shot 2 of 4 · about 12 min
+left"), the video appearing in place. A snapshot would be stale three messages later and nobody would
 trust the scrollback again.
 
-It is also why moving the conversation to the server changed nothing structural. It
-lived in `localStorage` first — the browser remembering the **order things were said
-in**, everything they point at rebuilt from the manifest on reload. It is now two
-tables, `threads` and `messages` (`core/db/chat-schema.ts`), and the shape did not
-change, because it was already references. The browser remembers only which thread is
-open.
+Threads and messages are two tables (`core/db/chat-schema.ts`). The browser remembers only which thread is open.
 
 A **director turn** is the same idea (plan 07 S10). Its message holds a `turnId`;
 `TurnStream` (`ui/src/components/turn-stream.tsx`) subscribes to
@@ -113,7 +106,7 @@ The whole brief is read from the one text box, deterministically, with no model
 | `make a **3D** / **cartoon** reel about X`, or `an **animated** reel about X` with pictures attached | a film painted whole by MiniMax H3 (`shared/painted-intent.ts`, ADR 0043): profile `animated-3d`, 9:16 at 24 fps, small previews. The reply says who is in it, where, and the time |
 | `make a **talking scene** about X` (or a dialogue / conversation film) | Juno and Pim talk to each other, one shot a line (ADR 0044): profile `dialogue-3d`. Not with your own pictures yet: they have no voice |
 | `...**in full quality**` on such a film | its finals too, at 480x832 |
-| `make a **fully animated** video about X` / `..., **animate everything**` / `... **with no animation**` / `... and **animate the opening**` | the animate level `all` / `all` / `off` / `hero` (ADR 0027); the clause is the brief's, not the topic's. The reply and the run card say the level and its estimated extra time |
+| on a film that can animate a still (no shipped profile can: the reply says so): `make a **fully animated** video about X` / `..., **animate everything**` / `... **with no animation**` / `... and **animate the opening**` | the animate level `all` / `all` / `off` / `hero` (ADR 0027); the clause is the brief's, not the topic's. The reply and the run card say the level and its estimated extra time |
 | `animate shot 3` / `don't animate shot 3` / `animate the opening` / `animate everything` / `no animation` (with a run) | `animate` ops, staged like any edit: one shot, the first shot, or every shot on or off; rendering them makes only the new clips |
 | `make a **10 second** reel about X` | 0.17 minutes; `reel` and `short` imply 30s |
 | `...**with three images**` | three beats, so three images |
@@ -220,8 +213,8 @@ reply as a problem.
 narration: "एक चींटी पहाड़ नहीं हिला सकती। …"` — or, in Devanagari, simply after a colon.
 It is spoken word for word, one sentence a shot; no script is written and qwen only writes
 the English picture prompts. "hindi" or "हिंदी" before the topic makes the run Hindi, and
-so does a Devanagari narration on its own: Kokoro speaks it with `hf_alpha` by Hindi
-rules, whisper times it, and the captions show your words in Noto Sans Devanagari.
+so does a Devanagari narration on its own: Maya 2 speaks it, or Kokoro's
+`hf_alpha` where Maya cannot run; whisper times it, and the captions show your words in Noto Sans Devanagari.
 
 ---
 
@@ -239,8 +232,7 @@ render takes a quarter of an hour.
 before a node is written, with a stable code a UI can branch on — `shorter-than-narration`,
 `no-such-shot`, `would-empty-video`.
 
-**A vague instruction says so**, and names something that would work. A wrong guess
-costs a render and then a bisect to find which instruction caused it.
+**A question instead of a guess.** Where an instruction could mean two things, the agent asks. A wrong guess costs a render.
 
 ---
 
@@ -248,7 +240,6 @@ costs a render and then a bisect to find which instruction caused it.
 
 ```
 #/          the chat
-#/history   every run this machine has made
 #/runs      the status page, for a render started from the CLI
 #/runs/:id/edit   the editor, reachable from a finished run
 ```
@@ -265,12 +256,7 @@ authenticates.
 ## Not built
 
 - **Contact sheets in the chat.** The film-check card names every rule it did not run
-  (`not run: …`), so a clean card is not read as a full one; but `look_film`'s sheets
-  (`artifacts/look/<run>/`) are not shown in the card yet — plan 07 §4.0 wants them there.
-
-- **The model tier.** `make it punchier` has no handler. `JsonSchema` now has `enum`,
-  so constrained output is unblocked; what is missing is the agent that uses it, and
-  the decision about whether a 7B can do it well enough to be worth 6–22 s a turn.
-- **Threads as a table.** One conversation per browser today.
-- **Per-shot render units.** An edit still re-encodes the whole video, which is why
-  the composer says so rather than promising seconds.
+  (`not run: …`), so a clean card is not read as a full one; `look_film`'s sheets
+  (`artifacts/look/<run>/`) are files, not shown in the card.
+- **Continuing a clip** from the chat. `scripts/h3.sh` does it by hand (`docs/08-running.md`).
+- **Per-shot render units.** An edit re-encodes the whole video, and the composer says so.

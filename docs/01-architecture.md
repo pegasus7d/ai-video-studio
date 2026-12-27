@@ -14,7 +14,18 @@ from the rest of the tree. Everything else plugs in.
 | Step | `Stage<K>` — `plan()` units, `reduce()` after | one dir per step in `src/stages/<kind>/` |
 | Renderer | `Timeline` IR (JSON) — renderer-agnostic edit decision list | render providers consume it |
 
-Plus two **data** seams: `profiles/*.yaml` (routing) and `formats/*.yaml` (output shape).
+Plus two **data** seams: `profiles/*.yaml` (routing) and `formats/*.yaml` (output shape). A profile is also a **recipe**
+(ADR 0045): the graph the Workflow panel shows and the chat changes. A saved one lives in `recipes/` and may add `wires`.
+
+## Where work runs
+
+| | |
+|---|---|
+| Server (`src/api/`) | reads the chat, keeps threads and edits, starts runs, serves the page on 127.0.0.1:4321 |
+| Run (`avs run`, a detached child) | the pipeline: the Governor, the manifest, the models. It outlives a server restart |
+| Sidecars | one Python process a batch: Kokoro, Maya 2, Whisper, FLUX, ACE-Step |
+| Ollama | the brain (Qwen3.5 35B), embeddings, and the vision model that looks at pictures |
+| Colab | MiniMax H3, through `scripts/h3.sh`; and the brain, while `scripts/colab/brain.sh` has it up |
 
 ## The open stage set
 
@@ -57,19 +68,16 @@ image 117 and nothing else.
 
 ## Governor — the 16 GB constraint, encoded
 
-One heavy model resident at a time. Light providers are admitted while
-`sum(resident.ramGB) + meta.ramGB <= totalGB - reserveGB` (reserve ~5 GB for macOS, Bun,
-ffmpeg, Chromium headroom).
+One heavy model resident at a time. A provider whose `ramGB` is more than `totalGB - reserveGB` is refused
+(5 GB is kept for macOS, Bun, ffmpeg and Chromium, so the budget is 11 GB on a 16 GB machine).
 
 Consequences that are easy to get wrong:
 
 - **The pipeline batches by model, not by scene.** Transcribe everything → unload →
   generate all images → unload. Per-scene iteration would swap models 180 times.
 - **Ollama is a daemon we do not own.** Its providers' `unload()` sends `keep_alive: 0`,
-  and the governor checks `/api/ps` before granting a heavy MLX lease.
-- **Thermal pacing.** `pmset -g therm` is polled; below a speed-limit threshold the
-  governor sleeps before granting the next lease. The machine is fanless; pacing beats
-  throttle-induced failure.
+  put off while the next lease holds the same model, so the brain loads once a run (ADR 0045).
+- **There is no thermal pacing.** The machine is fanless, and a long GPU batch throttles.
 
 ## Manifest — cache, trace and resume are one thing
 
@@ -169,7 +177,7 @@ Ken Burns rects, word-level caption cues, audio tracks, and an asset map. Render
 consume it and know nothing about each other.
 
 `Timeline` is a union on `version` ([ADR 0017](adr/0017-timeline-ir-v2.md)). v1
-(`core/timeline-v1.ts`) is the above, unchanged, and is still what compose emits. v2
+(`core/timeline-v1.ts`) is the above, and is what compose emits for a film of stills. v2
 (`core/timeline-elements.ts`) keeps the base track of abutting shots and gives each an
 ordered list of elements (image, text, solid, video, block), adds `overlays` that may span
 shots, transitions on the boundary, a caption track with a style, and audio with
@@ -179,19 +187,9 @@ needing nothing) and `downgrade()` (back, for a film that needs nothing). Each r
 refuses, naming the requirement, what it cannot draw. Readers of a recorded film — the
 check, the editor, the tools — read v1 through `timelineFromArtifact`.
 
-This is what makes the renderer swappable by config, and it has now been tested for real.
-
-For months this paragraph claimed the seam was "validated" by the Remotion → HyperFrames
-swap in `adr/0012`. It was not: no second render provider had ever existed,
-`src/providers/render/` held ffmpeg and a mock, and `compositions/` was empty. The claim
-was about a swap that happened on paper.
-
-`browser/hyperframes` is the real second renderer — Chrome driven by `playwright-core`,
-seeking a paused timeline frame by frame and piping JPEGs to ffmpeg (GSAP at first; anime.js
-under our own wrapper since `adr/0028`, a swap that also touched nothing in `core/`). Adding it cost
-one provider, three files under `shared/composition/`, `shared/frame-loop.ts`,
-`shared/browser-page.ts`, `core/spawn-pipe.ts` and two profiles. **Nothing in `core/` or
-`pipeline/` changed.** The seam holds.
+This is what makes the renderer swappable by config. `browser/hyperframes` is the second renderer: Chrome driven by
+`playwright-core`, seeking a paused timeline (anime.js under our own wrapper, ADR 0028) frame by frame and piping JPEGs to
+ffmpeg. Nothing in `core/` or `pipeline/` knows which of the two draws a film.
 
 What the two renderers are for:
 

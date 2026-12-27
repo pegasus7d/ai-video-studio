@@ -1,6 +1,6 @@
 # 09 — Codegen
 
-*Four generators. All plain Bun scripts under `scripts/`, all with a `--check` mode or
+*The generators. All plain Bun scripts under `scripts/`, all with a `--check` mode or
 called by one that has.*
 
 ```bash
@@ -73,16 +73,7 @@ registry, so what is documented is what is registered.
 Templates emit `"not implemented"`, and `scripts/conventions.ts` fails the check while
 one survives. A scaffold cannot be merged unfinished.
 
-Note the literal: AGENTS.md calls this the "`not implemented:` grep" with a colon the
-templates do not emit. Matching the documented string would catch nothing, so the script
-matches the one actually written.
-
 ---
-
-## Not built
-
-`gen:crud` (Phase 2) — the Hono API has no consumer until a UI exists (ADR 0009), and a
-generator for resources nobody serves is ADR 0011's factory with one strategy.
 
 ## `gen:diagram`
 
@@ -90,9 +81,7 @@ Writes the pipeline diagram into `docs/01-architecture.md`, between BEGIN/END
 markers, as Mermaid. Nodes are `allStages()`, edges are each stage's own `upstream`,
 labels are `providersFor()` with heavy providers and their measured RAM called out.
 
-It exists because three docs in this repo drifted from reality in a single evening,
-and a picture rots faster than prose — nobody re-reads a diagram to check it. This
-one cannot drift, because it *is* the registry.
+A picture rots faster than prose, because nobody re-reads one to check it. This one cannot drift: it *is* the registry.
 
 `--check` is a gate. `gen:provider` and `gen:stage` both run it, so a new stage
 cannot ship without appearing in the picture.

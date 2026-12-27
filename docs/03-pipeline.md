@@ -2,8 +2,9 @@
 
 *How a run executes. Read `01-architecture.md` for the seams first.*
 
-`src/pipeline/` is three files: `topo.ts` orders the stages, `resolve.ts` turns a stage
-plus a profile into something runnable, `run.ts` runs the DAG.
+In `src/pipeline/`: `topo.ts` orders the stages, `resolve.ts` turns a stage plus a profile into something runnable, `run.ts`
+runs the DAG, `persist.ts` writes each result, `frozen.ts` keeps an earlier run's work for a redo, and `context.ts` and
+`run-options.ts` say what a run was asked for.
 
 ---
 
@@ -53,10 +54,8 @@ providerId · providerVersion · paramsHash · seed
 A stored **error** is not fresh. Resuming past a failed unit would ship a video with a
 hole in it.
 
-Nor is a row whose **files are gone**. Freshness checks that every recorded path still
-exists: deleting `artifacts/` once left the manifest claiming everything was fresh, and
-a run reported "14 reused, done in 0.1s" having written nothing. Resume is a promise
-about output, not about rows.
+Nor is a row whose **files are gone**: freshness checks that every recorded path still
+exists. Resume is a promise about output, not about rows.
 
 The cascade is Merkle-style and needs no bookkeeping. An artifact id *is* the content
 hash of its identity; regenerate an image and its id changes, so `compose`'s `inputHash`
@@ -76,7 +75,16 @@ before the body and `unload()` always runs after, including when the body throws
 that outlives its lease is the failure the class exists to prevent.
 
 A provider needing more than `totalGB - reserveGB` is refused outright, with the budget
-in the message.
+in the message. The brain is loaded once a run: an unload is put off while the next lease holds the same model (ADR 0045).
+
+---
+
+## A redo
+
+`avs redo <stage> --from-run <id>`, and every edit made in the chat, takes what is above its stage from that run, whatever has
+changed since (ADR 0048). Only what an edit changes is made again. A stage that costs GPU units runs only when it is the one
+named; otherwise the redo stops with one line that says what would be painted and how to ask for it. Clips made by a tool the
+studio does not have are kept.
 
 ---
 
@@ -84,10 +92,6 @@ in the message.
 
 `run()` yields per unit and the pipeline writes each row immediately. A crash costs the
 unit in flight and nothing else.
-
-This is not theoretical. A run that died at `compose` had already persisted 8 TTS and 8
-STT artifacts; the retry reused all 16 and finished in 1.2s instead of re-running two
-models.
 
 Each pass records its own provider in the artifact's identity **and in its paths**, so a
 fallback cannot overwrite the output of the provider before it.
@@ -115,14 +119,10 @@ lineage.
 | `runs` | what the run was ASKED for — topic, sources, length, profile, seed |
 | `llm_calls` | every prompt and response, with its purpose |
 
-`runs` exists because `avs redo` needed it: the topic and sources were hashed into
-`inputHash` but stored nowhere, so no run could be replayed. `stage_runs.seq` records
-execution order rather than deriving it from `startedAt` — mock stages finish inside a
-millisecond and ties broke arbitrarily.
+`runs` is what lets `avs redo` replay a run. `stage_runs.seq` records execution order, because mock stages finish inside a
+millisecond and start times tie.
 
-## What is not here yet
+## What it does not do
 
-Thermal pacing, eviction, budget accounting across concurrent light leases, and Ollama
-`keep_alive: 0` (ADR 0006 — no Ollama provider exists yet to need it). `06-build-order.md`
-defers them on the grounds that one model per stage, sequentially, is already safe on
-16 GB. That reasoning holds exactly as long as nothing overlaps.
+Thermal pacing, eviction, and budget accounting across concurrent light leases. One model
+per stage, one stage at a time, is safe on 16 GB without them.

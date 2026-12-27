@@ -18,11 +18,9 @@ instruction  →  EditOp  →  node in a DAG  →  folded Edits  →  compose  �
 
 Three rules hold the whole thing up.
 
-**An edit is a typed value, never a mutation of the Timeline.** An LLM — when the
-model half lands — reaches the IR only through `EditOp` and the compose fold, so a
-confidently wrong model produces a *rejected op*, not a corrupt video. HyperFrames
-Studio has its agent rewrite the composition's HTML directly; this is the deliberate
-opposite.
+**An edit is a typed value, never a mutation of the Timeline.** A language model
+reaches the IR only through `EditOp` and the compose fold, so a
+confidently wrong model produces a *rejected op*, not a corrupt video.
 
 **Edits are applied inside the fold, not to its output.** `compose/build.ts` walks one
 cursor that keeps shots, narration offsets and caption cues aligned. Lengthening a
@@ -45,7 +43,7 @@ offering fewer.
 | `cut` | `cut shot 4` | removes a shot with its narration and cues, closes the gap |
 | `motion` | `shot 6 zoom in` | Ken Burns, from a fixed preset table |
 | `level` | `shot 2 quieter` | that beat's `gainDb` |
-| `animate` | `animate shot 3`, `don't animate shot 1` | image-to-video on that shot (`on: true`), or keep it a still (`on: false`), whatever the film's animate level (ADR 0027). The one op that makes something upstream of compose: that shot's clip, and no other. Refused in the chat where nothing can animate a still (ADR 0050) |
+| `animate` | `animate shot 3`, `don't animate shot 1` | image-to-video on that shot (`on: true`), or keep it a still (`on: false`), whatever the film's animate level (ADR 0027). The one op that makes something upstream of compose: that shot's clip, and no other. Refused in the chat on a film of stills |
 | `caption` | `in shot 2 change "forgot" to "lost"` | one cue, guarded by `was` |
 | `title` | `{"op":"title","shot":"shot-0002","text":"Camp VI","as":"lower-third"}` | a block over that shot, carried by its retime or cut; `as` is `title-card`, `lower-third` or `quote` |
 | `overlay` | `{"op":"overlay","block":"stat-counter","at":7.2,"seconds":3,"params":{"value":8600}}` | a block in film seconds, above every shot (ADR 0022) |
@@ -55,8 +53,7 @@ and filled with typed values (`avs tool find_block` lists them with their ranges
 film becomes IR v2 and only `browser/hyperframes` draws it. `checkOp` refuses an
 unknown block, an undeclared or out-of-range param (`param-out-of-range`), a length the
 block cannot run for, an overlay past the end, and a block not drawn for the canvas.
-Neither has a sentence form in the deterministic parser, and the local 7B is not
-offered them yet; a host director or `propose_edit` stages them as JSON.
+Neither has a sentence form in the deterministic parser; `propose_edit` stages them as JSON.
 
 `overlay` refuses a block that follows a track (`no-track`): it has no clip to bind
 to — use the clip op `effect` below.
@@ -94,8 +91,7 @@ then the **preserve-set gate** diffs before and after: if the instruction names 
 carry stable codes (`overrun`, `inside-word`, `overlap`, `collateral`, …). The ops are
 stored in the same edit graph; `foldLog` keeps them as an ordered `Edits.clips`, and
 compose replays them on the clips as ingested, so an undo is still a cache hit. A render
-of a run that already carries edits starts from those (`editsBefore`, `core/merge-edits.ts`):
-without that, the second render of a chat undid the first one's edits.
+of a run that already carries edits starts from those (`editsBefore`, `core/merge-edits.ts`).
 
 The base track is a sequence, so a trim cannot overlap a neighbour by construction —
 the overlap a clip op can cause is an overlay outliving its clip, which is refused.
@@ -112,8 +108,7 @@ Every clip is brought to one loudness before the mix, so there is no `match_loud
 measures it (`Measured.lufs`), and `clipGain` turns it to -14 LUFS, never up by more than 10 dB, so a
 quiet room does not become a loud hiss. A level a person sets counts from there.
 
-`effect` is for footage that has measurements: an older film's, or made-up ones (`--profile mock-track`);
-nothing measures a real clip any more (ADR 0050). Its block
+`effect` needs a clip's measurements, and only `--profile mock-track` gives any, made up. Its block
 declares what it `follows`; compose binds the clip's `landmarks` to it after the clip
 ops are folded and, for a `sandwich` block such as `star-particles`, draws it in three
 layers — the stars behind the person, the person again through the clip's matte, the
@@ -137,12 +132,13 @@ absolute.
 `shared/edit-parse.ts` handles anything naming a shot and a number or a quoted string
 — with no model involved. It runs first; the LLM is asked only what is left.
 
-Numbers and quoted text are where a 7B is weakest and a pattern is exact. The repo
+Numbers and quoted text are where a language model is weakest and a pattern is exact. The repo
 already takes this stance in `shared/grounding.ts`, checking a model's claims
 mechanically rather than trusting them; it applies at least as well before the model
 as after.
 
-An instruction the parser cannot handle comes back as `needsModel`. Not a guess.
+An instruction the parser cannot handle goes to an agent: `editor` for a narrated film, `cutter` for clips. It proposes at
+most three typed ops, which are checked the same way, or asks one question.
 
 ---
 
@@ -193,19 +189,11 @@ render   1 to run
 
 Compose plus render. Nothing else — no FLUX, no Whisper, no Kokoro.
 
-Render is still **one unit**, so an edit re-encodes the whole video. Per-shot render
-units would make it seconds; that is not built, and until it is, the UI should say
-"re-encodes the whole video" rather than promise more.
+Render is **one unit**, so an edit re-encodes the whole video, and the chat says so.
 
 ---
 
 ## Not built
 
-- **A deterministic parser for clip ops.** A footage film's instruction always goes to
-  the `cutter` (`/edits/resolve` answers `needsModel`).
-- **The model half.** `JsonSchema` in `shared/ollama.ts` cannot express `enum` or
-  `anyOf`, so an op union cannot be constrained today. That is the prerequisite.
-- **Editing narration text.** `BeatsOut` is read by four separate `plan()` calls, so an
-  override means touching all four or inserting a stage between `beats` and its
-  consumers. Change the script through `fixtures/<dir>/sources.md` instead.
+- **Editing narration text.** Change the script through the fixture's `sources.md` and run again.
 - **Per-shot render units**, which is what would make an edit cost seconds.

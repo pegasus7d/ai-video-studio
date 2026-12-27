@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs one job on a Modal GPU and brings back what it made (docs/08-running.md, "On a Modal GPU").
+# Runs one job on a Modal GPU and brings back what it made (docs/08-running.md, "Other GPUs").
 #
 #   scripts/modal/run.sh <job-dir> <out-dir>        GPU=A100-40GB for a faster card than the L4
 #

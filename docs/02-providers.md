@@ -36,9 +36,7 @@ rather than each provider's problem, and gives crash-safe persistence for free: 
 `kill -9` at image 117 of 180 loses image 117 and nothing else.
 
 Yield as each unit finishes. Do not collect and return at the end — that throws away the
-property the shape exists for. It is not theoretical: a run that died at compose had
-already persisted all 8 TTS and 8 STT artifacts, so the retry reused them and finished in
-1.2s instead of re-running both models.
+property the shape exists for.
 
 An **empty batch must yield nothing and must not load the model**. A fully-reused stage
 should not pay a 4 GB load for zero units; the contract suite enforces this.
@@ -137,9 +135,7 @@ It partitions the batch **once** and runs each group as a single batch, because 
 forbids swapping models per unit.
 
 Its `dir` is the run's own images (`<fixture>/images/`, which `withFixtureImages`
-writes in), never a folder fixed in a general profile: a rocket film matched against
-five Spider-Man portraits found 0 photos, correctly, and was one "young man alone" beat
-away from a Spider-Man face. With no photos it generates every beat and says so once.
+writes in), never a folder fixed in a general profile. With no photos it generates every beat and says so once.
 
 Two matching strategies:
 
@@ -168,14 +164,14 @@ recording as `voicePath`, and cuts the clip to where the line is heard (`src/sha
 
 `comfy/workflow` (ADR 0041) is a `video` provider whose model is a file: `workflow` names an API-format JSON in `workflows/comfy/`,
 and `frames`, `fps` and `size` say what to ask it for. With a workflow for it, it animates a shot's still, makes the clip a seamless loop and
-checks that it moved; with `h3-shot.json`, the default, it paints a series' shots. The workflow file's hash is part of a clip's identity, so editing the file remakes
+checks that it moved; with `h3-shot.json`, the default, it paints a series' shots (**not yet tested** on a GPU). The workflow file's hash is part of a clip's identity, so editing the file remakes
 the clips. No profile names it. `src/shared/comfy.ts` is the client; `docs/08-running.md` has the setup.
 
 ## The finish of a chosen clip
 
 `comfy/finish` (ADR 0042, 0046, 0047) is the `finish` stage's provider. For each clip the film kept it runs two workflow files: `upscale` (default `seedvr2-x2.json`, twice
 the size; or `relayvsr-x2.json`, or `h3r-upscale.json` for a big GPU) and `look` (default `h3r-post.json`). Either can be `false`. The upscale runs only where `AVS_COMFY_URL` names a GPU
-server; the look runs on a CPU. compose plays the finished clip, or the clip as it was. No profile routes it: `docs/08-running.md` says how to turn it on and what it costs.
+server; the look runs on a CPU. compose plays the finished clip, or the clip as it was. No profile routes it, and its upscales are **not yet tested** on a GPU: `docs/08-running.md` says how to turn it on.
 
 ## Generated text is checked against its sources
 
@@ -184,8 +180,7 @@ nowhere in the notes, then the provider makes one targeted revise pass. It is a 
 alarm, not a fact checker: it cannot see a wrong relation between two supported terms.
 
 Every LLM exchange is recorded — `avs trace --llm --full` shows the prompt and response
-for each step. That is how a revise pass was caught rewriting "Four years" as "Three
-years".
+for each step.
 
 ## Registered providers
 

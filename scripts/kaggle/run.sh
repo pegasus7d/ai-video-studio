@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs one job on a free Kaggle T4 and brings back what it made (docs/08-running.md, "On a free Kaggle T4").
+# Runs one job on a free Kaggle T4 and brings back what it made (docs/08-running.md, "Other GPUs").
 #
 #   scripts/kaggle/run.sh <job-dir> <out-dir>
 #   scripts/kaggle/run.sh --check       sends nothing and runs for a minute: does the account get a GPU and the internet?
