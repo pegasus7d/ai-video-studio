@@ -8,6 +8,7 @@ from Hugging Face into the local cache.
 | Maya 2 Native, `maya-research/maya2-native` | `mlx_maya.py` (Hindi voice, ADR 0032) | Apache-2.0 | Maya Research |
 | Mimi audio codec, `kyutai/moshiko-pytorch-bf16` (`tokenizer-e351c8d8-checkpoint125.safetensors`) | Maya 2's codec, loaded by mlx-audio | **CC-BY-4.0** | "Mimi" by Kyutai (https://huggingface.co/kyutai/mimi), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Used unmodified. |
 | Libra-TTS, `Ekam/Libra-TTS` at a29b9e6, and its code, `ekambrar100/Libra-TTS` at b5db690 | `mlx_acted.py` (Hindi voices that show feeling, ADR 0053) | Apache-2.0 | Libra-TTS authors. Its card does not say whose its 8 voices are |
+| ZONOS3-Mini, `Zyphra/ZONOS3-Mini` at 8843977, and its code at 9d9dfaa | the same | weights Apache-2.0, code MIT | Zyphra. Whose its two Hindi voices are was not checked |
 | whisper-large-v3-turbo, `mlx-community/whisper-large-v3-turbo` | `mlx_maya.py`, `mlx_acted.py` (checks each group was spoken whole) | MIT | OpenAI |
 | Qwen3-VL 8B Instruct, Ollama `qwen3-vl:8b` (not a sidecar: `src/providers/judge/ollama-qwen3-vl.ts`) | the picture judge, ADR 0036 | Apache-2.0 | Qwen team, Alibaba |
 

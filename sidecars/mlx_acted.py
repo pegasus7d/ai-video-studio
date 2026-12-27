@@ -1,7 +1,7 @@
-"""The Hindi voices that take a feeling a line (ADR 0053): Libra-TTS.
+"""The Hindi voices that take a feeling a line (ADR 0053): Libra-TTS and ZONOS3-Mini, one a process.
 
 Jobs: {unitId, text, outPath, voice, seed, langCode, control}. `control` is the tool's own: a style and tags for
-Libra. Each result carries the words whisper heard, with no prompt, so a
+Libra, dials for ZONOS3. Each result carries the words whisper heard, with no prompt, so a
 line that was not said is heard as not said. AVS_VOICES is the folder `bun run sidecar:install:voices` fills.
 """
 from __future__ import annotations
@@ -29,12 +29,43 @@ def libra() -> Say:
                                        lang=j["langCode"], seed=j["seed"]), model.sample_rate)
 
 
+def zonos3() -> Say:
+    root = f"{HOME}/src/zonos3"
+    sys.path[:0] = [f"{root}/model/src", f"{root}/servers/mlx/src"]
+    sys.path.append(f"{HOME}/packages")
+    import numpy as np
+    import torch
+    from zonos3.tts.plan import Speaker
+    from zonos3_mlx.engine import Engine
+    from zonos3_mlx.scheduler import Scheduler
+    from zonos3_mlx.tools import _read_audio
+
+    engine = Engine.load(f"{HOME}/zonos3/gguf/backbone-ptq.gguf")
+    if not engine.steer_bundle:
+        raise RuntimeError("steer.gguf is not there: no line could have a feeling")
+    scheduler = Scheduler(engine, batch=2)
+    scheduler.start(warmup=False)
+    speakers: dict[str, Any] = {}
+
+    def say(j: dict[str, Any]) -> tuple[Any, int]:
+        v = j["voice"]
+        if v not in speakers:
+            heard = scheduler.submit(engine.speaker_encoder.embed, _read_audio(f"{root}/assets/default_voices/Hindi/{v}.wav")).result()
+            speakers[v] = Speaker("embedding", embedding=torch.from_numpy(np.asarray(heard, dtype=np.float32).reshape(-1)))
+        ask = {"text": j["text"], "stream": False, "language": j["langCode"], "seed": j["seed"], "speaker_mode": "embedding"}
+        if j["control"].get("controls"):
+            ask["controls"] = j["control"]["controls"]
+        return scheduler.synthesize(ask, speakers[v]).pcm, 44_100
+
+    return say
+
+
 def load() -> Say:
     import mlx_whisper
     import numpy as np
 
     log(f"loading {ENGINE}")
-    say = {"libra": libra}[ENGINE]()
+    say = {"libra": libra, "zonos3": zonos3}[ENGINE]()
     mlx_whisper.transcribe(np.zeros(16_000, dtype=np.float32), path_or_hf_repo=CHECK)
     return say
 
@@ -57,4 +88,6 @@ def handle(say: Say, job: dict[str, Any]) -> dict[str, Any]:
 
 
 if __name__ == "__main__":
-    raise SystemExit(serve(load, handle))
+    code = serve(load, handle)
+    sys.stderr.flush()
+    os._exit(code)  # ZONOS3's scheduler keeps a thread that would keep the process

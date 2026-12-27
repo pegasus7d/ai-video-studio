@@ -110,7 +110,7 @@ flowchart LR
   beats["<b>beats</b><br/>naive<br/>ollama/h3-dialogue (heavy 11GB)<br/>ollama/h3-shots (heavy 11GB)<br/>ollama/qwen-beats (heavy 11GB)"]
   ingest["<b>ingest</b><br/>ffmpeg/probe"]
   camera["<b>camera</b><br/>mock/camera<br/>opencv/planar"]
-  tts["<b>tts</b><br/>mlx/kokoro<br/>mlx/libra (heavy 3.5GB)<br/>mlx/maya2 (heavy 7.5GB)<br/>mock/tts"]
+  tts["<b>tts</b><br/>mlx/kokoro<br/>mlx/libra (heavy 3.5GB)<br/>mlx/maya2 (heavy 7.5GB)<br/>mlx/zonos3 (heavy 6.5GB)<br/>mock/tts"]
   stt["<b>stt</b><br/>mlx/whisper-small<br/>mock/stt"]
   image["<b>image</b><br/>hybrid/photo-or-generate<br/>local/folder<br/>mlx/flux2-klein (heavy 6.5GB)<br/>mock/image<br/>series/place<br/>series/speaker"]
   music["<b>music</b><br/>ffmpeg/bed<br/>mlx/ace-step-1.5 (heavy 13GB)"]

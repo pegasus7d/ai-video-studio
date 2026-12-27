@@ -2,12 +2,13 @@
  * The voices a cast can be made of, in a person's words (ADR 0051). The first ones take a feeling a line (ADR 0053). Maya 2's are the 19 with an hour or more of Hindi
  * in their training, described as its card does (Kayal, the twentieth, has none); Kokoro's are its English and Hindi ones.
  */
-export interface VoiceInfo { readonly id: string; readonly name: string; readonly says: string; readonly language: "en" | "hi"; readonly engine: "libra" | "maya2" | "kokoro" }
+export interface VoiceInfo { readonly id: string; readonly name: string; readonly says: string; readonly language: "en" | "hi"; readonly engine: "libra" | "zonos3" | "maya2" | "kokoro" }
 
 /** Libra's eighth voice is left out: it is called Maya, which is another tool's name here. */
 const ACTED: ReadonlyArray<readonly [string, VoiceInfo["engine"], string]> = [
   ["Bob", "libra", "old man, dramatic"], ["Omar", "libra", "man"], ["Jon", "libra", "man"], ["Sam", "libra", "man"],
   ["Nina", "libra", "woman"], ["Sofia", "libra", "woman"], ["Aliya", "libra", "woman"],
+  ["Arjun", "zonos3", "man, deep and firm"], ["Ananya", "zonos3", "woman"],
 ];
 const MAYA: ReadonlyArray<readonly [string, string]> = [
   ["Ritvik", "man, chatty"], ["Vasant", "mature man, steady"], ["Anirban", "man, steady"], ["Siddhant", "man, clear"], ["Abhay", "man, chatty"],
