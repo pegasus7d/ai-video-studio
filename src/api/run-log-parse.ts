@@ -12,7 +12,7 @@ import * as live from "@api/live.ts";
 /** A line of run.log is an ISO timestamp, a space, then JSON. */
 export type LogRecord =
   | { kind: "event"; event: RunEvent; at?: number }
-  | { kind: "end"; status: "done" | "failed"; outputs: string[]; at?: number };
+  | { kind: "end"; status: "done" | "failed"; outputs: string[]; at?: number; error?: string };
 
 export function parseLogLine(line: string): LogRecord | undefined {
   const brace = line.indexOf("{");
@@ -34,6 +34,7 @@ export function parseLogLine(line: string): LogRecord | undefined {
       kind: "end",
       status: record["status"] === "failed" ? "failed" : "done",
       outputs: Array.isArray(record["outputs"]) ? record["outputs"] as string[] : [],
+      ...(typeof record["error"] === "string" ? { error: record["error"] } : {}),
       ...at,
     };
   }
@@ -48,7 +49,7 @@ export function applyLog(runId: string, text: string): { ended: boolean } {
     const record = parseLogLine(line);
     if (record === undefined) continue;
     if (record.kind === "end") {
-      live.finish(runId, record.status, record.outputs, record.at);
+      live.finish(runId, record.status, record.outputs, record.at, record.error);
       ended = true;
     } else {
       live.apply(runId, record.event, record.at);

@@ -35,8 +35,11 @@ import { TimelineV1 } from "@core/timeline.ts";
  * `captions: on|off` (owner, 2026-12-27: captions only when asked for) is part of compose's
  * input, so switching them is a new film. It moved the artifactId from 6723750f…; the words
  * stay in the timeline and `render` leaves them out, so the timeline hash did not move.
+ *
+ * compose 1.4.0 (a joined clip left at an end of the film takes back the sound it had under its
+ * neighbour) moved the artifactId from a89e5e34…; the demo joins no clips, so its timeline did not.
  */
-const DEMO_COMPOSE_ARTIFACT_ID = "a89e5e34a9045bc66c7ff1ee2688eb1073c7f2bdbdedb5c86f53c38b60ad51d2";
+const DEMO_COMPOSE_ARTIFACT_ID = "0cf8161e10ba527bbf754cca68470fe2640693521107c0a2d8fb6e48de3e0e37";
 const DEMO_TIMELINE_HASH = "0ba921d0376d589565d72d92cacb0e95cbdc80ebd889becc6598dab17ed6fdce";
 
 const dir = mkdtempSync(join(tmpdir(), "avs-compat-"));

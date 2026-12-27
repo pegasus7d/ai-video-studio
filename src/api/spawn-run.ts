@@ -1,10 +1,9 @@
-import { spawn } from "node:child_process";
-import { mkdirSync, openSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createDb } from "@core/db/client.ts";
 import { writeFixtureSync } from "@api/fixture-dir.ts";
 import { copyUploadsInto } from "@api/upload-store.ts";
-import { follow } from "@api/supervise.ts";
+import { startChild } from "@api/start-child.ts";
 import * as live from "@api/live.ts";
 import type { AnimateLevel } from "@core/config/profile.schema.ts";
 import type { Edits } from "@core/edits.ts";
@@ -117,19 +116,5 @@ export function prepareFixture(opts: SpawnOptions): { fixtureDir: string; editsP
 export function spawnRun(opts: SpawnOptions): void {
   live.begin(opts.runId, opts.stages);
   const { fixtureDir, editsPath } = prepareFixture(opts);
-  const child = spawn(
-    "bun",
-    argvForRun(opts, fixtureDir, editsPath),
-    // detached + unref: the render outlives the server. That is the entire point.
-    // stderr goes to a file rather than /dev/null: a child that dies before it can
-    // write its own run.log otherwise leaves NOTHING, and the only symptom is a run
-    // that never starts. That happened.
-    {
-      cwd: process.cwd(), detached: true,
-      stdio: ["ignore", "ignore", openSync(join(resolve("runs", opts.runId), "spawn.err"), "a")],
-    },
-  );
-  child.unref();
-  void follow(opts.runId);
+  startChild(opts.runId, argvForRun(opts, fixtureDir, editsPath));
 }
-

@@ -166,6 +166,9 @@ Once the film is made (`editWhenMade`), what the words settle now that the clips
 an edit that cannot be done is said and does not stop the others. Only the clauses nobody could read go to the cutter,
 on the film that gives. It waits in memory, so a server restart mid-render forgets it.
 
+The chat stands on its last FILM (`api/standing.ts`): a render that was stopped or failed changes nothing, so "render"
+said again renders the same staged edit. A run whose process ends before it wrote a line says why at once (`api/start-child.ts`).
+
 A turn of the editing model always ends: one answer may take 3 minutes, the model's loading included, and then the turn
 says in one line that nothing was changed. `/threads/:id/messages` carries how each turn `ended`, and its `reason`.
 

@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { join } from "node:path";
 import { createDb } from "@core/db/client.ts";
-import { captionsOf, filmAt, timelineOf } from "@api/film-of.ts";
+import { captionsOf, filmAt, filmOf, timelineOf } from "@api/film-of.ts";
 import { shotFacts } from "@api/edit-graph.ts";
 import { replyTo, type ChatContext } from "@api/chat-reply.ts";
 import { uncaptioned } from "@shared/caption-intent.ts";
@@ -14,6 +14,7 @@ import { decideFormat, doCaptions, doGenerate, doRender, doReshape, doStage, thr
 import { editNodesFor } from "@core/edit-store.ts";
 import { consumeUploads, releaseUploads } from "@api/upload-store.ts";
 import { appendMessage, listThreads, renameThread } from "@core/thread-store.ts";
+import { standingOn } from "@api/standing.ts";
 import { threads } from "@api/threads.ts";
 import { recipeReply } from "@api/chat-recipe.ts";
 import * as live from "@api/live.ts";
@@ -50,10 +51,13 @@ export function chat(): Hono {
     const raw = typeof body["text"] === "string" ? body["text"] : "";
     // Notes pasted under the request ground the script; without them a local model invents history.
     const { text, sources } = splitNotes(raw);
-    const runId = typeof body["runId"] === "string" ? body["runId"] : undefined;
-    const head = typeof body["head"] === "string" ? body["head"] : undefined;
-
     const threadId = typeof body["threadId"] === "string" ? body["threadId"] : undefined;
+    const shown = typeof body["runId"] === "string" ? body["runId"] : undefined;
+    const hasFilm = (id: string): boolean => filmOf(id) !== undefined;
+    const { runId, head } = standingOn(db(), threadId, {
+      ...(shown === undefined ? {} : { runId: shown }), ...(typeof body["head"] === "string" ? { head: body["head"] } : {}),
+    }, hasFilm);
+    const making = shown !== undefined && live.get(shown)?.status === "running" && !hasFilm(shown);
     // The files this message carried, as the UI knows them — name, kind and size.
     // Stored whole on the message rather than as bare names, because replaying the
     // conversation has to show the same chips without a second lookup, and the
@@ -107,6 +111,12 @@ export function chat(): Hono {
           .catch((err: unknown) => keep({ kind: "refused", reason: `I could not finish that: ${err instanceof Error ? err.message : String(err)}` } as { kind: unknown }));
       }
       return c.json(out.body, out.status);
+    }
+
+    if (making && (reply.kind === "staged" || reply.kind === "needs-model")) {
+      const wait = { kind: "refused", reason: "The film is still being made. Say that again once it is done." };
+      remember(wait);
+      return c.json(wait);
     }
 
     switch (reply.kind) {
@@ -167,8 +177,11 @@ export function chat(): Hono {
       }
 
       default:
-        remember(reply);
-        return c.json(reply);
+      { // Frames, or why it failed: of the run on screen, film or not.
+        const about = "runId" in reply && shown !== undefined ? { ...reply, runId: shown } : reply;
+        remember(about);
+        return c.json(about);
+      }
     }
   });
 

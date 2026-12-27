@@ -40,12 +40,15 @@ const inScope = (id: string, scope: ReadonlySet<string>): boolean =>
   scope.has(id) || [...scope].some((s) => id.startsWith(`${s}.`));
 
 /** What a clip or overlay IS (a fade made shorter to fit a trimmed clip is still that fade), apart from where it happens to start. */
-function identities(t: TimelineV2, joins: boolean): { order: string[]; what: Map<string, string>; host: Map<string, string> } {
+function identities(t: TimelineV2, joins: boolean): { order: string[]; what: Map<string, string>; heard: Map<string, string>; host: Map<string, string> } {
   const seg = t.segments[0];
   const what = new Map<string, string>();
+  const heard = new Map<string, string>();
   const host = new Map<string, string>();
   for (const s of seg?.shots ?? []) {
-    const gain = t.audio.filter((a) => s.elements.some((e) => e.id === a.linkId)).map((a) => a.gainDb);
+    const sound = t.audio.filter((a) => s.elements.some((e) => e.id === a.linkId));
+    const gain = sound.map((a) => a.gainDb);
+    if (sound.length > 0) heard.set(s.id, hashJson([sound.map((a) => [a.inMs, a.outMs]), joins ? s.transitionIn.kind : null, s.elements.map((e) => ({ ...e, startMs: 0, durationMs: 0, ...(e.kind === "video" ? { inMs: 0 } : {}) })), gain]));
     what.set(s.id, hashJson([s.durationMs, joins ? s.transitionIn.kind : null, s.elements.map(({ startMs: _s, ...e }) => e), gain]));
   }
   for (const { startMs, ...o } of seg?.overlays ?? []) {
@@ -53,7 +56,7 @@ function identities(t: TimelineV2, joins: boolean): { order: string[]; what: Map
     const under = seg?.shots.findLast((s) => startMs >= s.startMs && startMs < s.startMs + s.durationMs);
     if (under !== undefined) host.set(o.id, under.id);
   }
-  return { order: seg?.shots.map((s) => s.id) ?? [], what, host };
+  return { order: seg?.shots.map((s) => s.id) ?? [], what, heard, host };
 }
 
 /** The ids that changed outside the scope, in film order. Empty means the edit kept to its brief. */
@@ -64,7 +67,9 @@ export function collateral(before: TimelineV2, after: TimelineV2, scope: Readonl
   const a = identities(before, joins);
   const b = identities(after, joins);
   const free = (id: string): boolean => !inScope(id, scope) && !inScope(a.host.get(id) ?? "", scope);
-  const changed = [...a.what.keys()].filter((id) => free(id) && a.what.get(id) !== b.what.get(id));
+  // A clip left at the film's end takes back the sound it had under its neighbour (`ownEnds`): the same of it is heard.
+  const atEnd = (id: string): boolean => (id === b.order[0] || id === b.order.at(-1)) && a.heard.has(id) && a.heard.get(id) === b.heard.get(id);
+  const changed = [...a.what.keys()].filter((id) => free(id) && a.what.get(id) !== b.what.get(id) && !atEnd(id));
   const kept = (order: string[]) => order.filter((id) => free(id) && b.what.has(id));
   const was = kept(a.order);
   const now = kept(b.order);

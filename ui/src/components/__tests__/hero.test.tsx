@@ -65,4 +65,9 @@ describe("Hero", () => {
     render(<Hero run={run({ status: "failed" })} />);
     expect(screen.queryByText("Stop")).toBeNull();
   });
+
+  test("before its first step it says a start can be slow, so nobody takes it for dead", () => {
+    render(<Hero run={run()} />);
+    expect(screen.getByText(/starting: this can take a minute/u)).toBeDefined();
+  });
 });

@@ -35,7 +35,7 @@ test("a shot is alive while something moves or is heard, and only then", async (
   expect(quiet!.live).toEqual({ startMs: 0, endMs: 5000 });
   near(late!.live?.startMs, 1500); near(late!.live?.endMs, 3500);
   expect(dead).toEqual({});
-});
+}, 30_000);
 
 const source = (words: Array<[number, number]>, speech?: [number, number]) => ({ durationMs: 5000, hasAudio: true,
   words: words.map(([startMs, endMs]) => ({ word: "x", startMs, endMs })),

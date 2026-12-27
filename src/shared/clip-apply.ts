@@ -2,7 +2,7 @@ import { ClipOp, SLOTS, type ClipOpInput } from "@core/clip-ops.ts";
 import type { TimelineV2 } from "@core/timeline.ts";
 import { clipGain } from "@shared/audio-graph.ts";
 import { lengthOf, MIN_MS, read, refuse, write, type Clip } from "@shared/clip-film.ts";
-import { leadIn } from "@shared/clip-lead.ts";
+import { leadIn, ownEnds } from "@shared/clip-lead.ts";
 import { keptPieces, removalRanges } from "@shared/clip-words.ts";
 
 /**
@@ -125,5 +125,6 @@ export function applyClipOps(t: TimelineV2, ops: ReadonlyArray<ClipOpInput>): Ti
       }
     }
   }
+  ownEnds(clips);
   return write(t, clips, pinned);
 }
