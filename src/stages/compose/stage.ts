@@ -107,11 +107,7 @@ export default defineStage<"compose">({
         return `${imageAsset}-${n + 1}`;
       });
 
-      const talk = lipsync.get(beat.index);
-      const mouth = talk?.mouth;
-      const clipAsset = talk?.clipPath === undefined ? undefined : `narrator-${pad(beat.index)}`;
-      if (clipAsset !== undefined) assets[clipAsset] = relative(ctx.artifactsDir, talk!.clipPath!);
-      if (talk?.stillPath !== undefined) assets["narrator-still"] ??= relative(ctx.artifactsDir, talk.stillPath);
+      const mouth = lipsync.get(beat.index)?.mouth;
       const owner = owners.get(beat.index);
       const moving = owner === undefined ? undefined : video.get(owner);
       const animAsset = `anim-${pad(owner ?? beat.index)}`;
@@ -128,7 +124,6 @@ export default defineStage<"compose">({
         words: !talks ? words : moving?.speech === undefined ? [] : wordsOver(words, moving.speech),
         ...(mouth === undefined ? {} : { mouth }),
         ...(mouth === undefined || beat.gesture === undefined ? {} : { gesture: beat.gesture }),
-        ...(clipAsset === undefined ? {} : { clipAsset }),
         ...(moving === undefined ? {} : { animation: { assetId: animAsset, durationMs: moving.durationMs, ...(moving.frames === undefined ? {} : { frames: moving.frames }) } }),
       };
     });

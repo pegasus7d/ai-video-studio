@@ -16,17 +16,17 @@ import { VideoOut } from "@stages/video/schema.ts";
  * Image-to-video by whatever ComfyUI workflow the profile names (ADR 0041): an API-format JSON with
  * {{image}}, {{prompt}}, {{width}}, {{height}}, {{frames}}, {{fps}} and {{seed}} where the shot goes.
  * A new model is then a file in `workflows/comfy/`, not a provider. The clip is made the same
- * seamless loop, and passes the same check, as sd.cpp's (ADR 0030).
+ * seamless loop, and passes the same check, as any (ADR 0030).
  *
  * One with {{seconds}} and {{shape}} paints a series' shots from their pictures instead (ADR 0043, 0047:
  * `h3-shot.json`): the clip is kept as it was painted, with its sound.
  */
 const Params = z.strictObject({
-  workflow: z.string().min(1).default("workflows/comfy/wan2.2-ti2v.json"),
-  /** What the workflow is asked for; a model has its own rule (Wan 4n+1, H3 17k+5). */
+  workflow: z.string().min(1).default("workflows/comfy/h3-shot.json"),
+  /** What the workflow is asked for; a model has its own rule (H3 17k+5). */
   frames: z.number().int().min(9).default(49),
   fps: z.number().positive().default(24),
-  /** The model's size (Wan2.2 breaks up at 512x288: docs/experiments.md, `comfy`), long side first, turned to the canvas's orientation; a square canvas gets the short side twice. */
+  /** The model's size, long side first, turned to the canvas's orientation; a square canvas gets the short side twice. */
   size: z.tuple([z.number().int().positive(), z.number().int().positive()]).default([832, 480]),
   /** The workflow's own settings, by slot name (ADR 0045): the values on its canvas that are not the shot's. */
   slots: SlotValues.optional(),

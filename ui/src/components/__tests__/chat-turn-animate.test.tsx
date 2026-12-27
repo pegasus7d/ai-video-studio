@@ -19,6 +19,12 @@ describe("a started run says its animate level", () => {
     expect(screen.getByText(/animate everything/u)).toBeDefined();
   });
 
+  test("a film of stills is not told to say “animate everything”: nothing would move", () => {
+    render(<ChatTurn turn={{ role: "studio", reply: { kind: "run", runId: "run_c", topic: "wells", animate: "animation off — stills with camera motion" } }} />);
+    expect(screen.getByText(/stills with camera motion/u)).toBeDefined();
+    expect(screen.queryByText(/animate everything/u)).toBeNull();
+  });
+
   test("a run from before the setting says nothing about it", () => {
     render(<ChatTurn turn={{ role: "studio", reply: { kind: "run", runId: "run_b", topic: "tides" } }} />);
     expect(screen.queryByText(/animat/u)).toBeNull();

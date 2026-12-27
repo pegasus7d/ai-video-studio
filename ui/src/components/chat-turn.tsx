@@ -142,7 +142,7 @@ function RunTurn({ runId, topic, shape, pictures, animate, then, onMade, onFix }
           <Film className="h-3 w-3" /> making “{topic}”
           {shape !== undefined && <span>· {shape} — say “make it {shape.startsWith("9:16") ? "landscape" : "vertical"}” to change</span>}
           {pictures !== undefined && <span>· {pictures}</span>}
-          {animate !== undefined && <span>· {animate} — say “animate everything”, “no animation” or “animate shot 3” to change</span>}
+          {animate !== undefined && <span>· {animate}{animate.startsWith("animating") && " — say “animate everything”, “no animation” or “animate shot 3” to change"}</span>}
           {then !== undefined && <span>· next: “{then}”</span>}
         </p>
       )}

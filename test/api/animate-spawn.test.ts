@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { contextFor } from "@api/tool-context.ts";
 import { argvForRun } from "@api/spawn-run.ts";
 import generateTool from "@tools/generate.ts";
-import { videoMissing } from "@api/chat-actions.ts";
+import { cannotAnimate, videoMissing } from "@api/chat-actions.ts";
 
 /** The animate level said in the chat (ADR 0027) reaches the child as `--animate`. */
 describe("the animate level, chat to child", () => {
@@ -21,14 +21,22 @@ describe("the animate level, chat to child", () => {
   });
 
   test("the chat learns when animation cannot happen, so it does not promise it", async () => {
-    const before = process.env["AVS_SDCPP_BIN"];
-    process.env["AVS_SDCPP_BIN"] = "/nonexistent/sd-cli";
+    const before = process.env["AVS_H3"];
+    process.env["AVS_H3"] = "/nonexistent/h3.sh";
     try {
-      expect(await videoMissing("hybrid-fast")).toContain("/nonexistent/sd-cli");
-      expect(await videoMissing("fast")).toContain("no image-to-video model");
+      expect(await videoMissing("animated-3d")).toContain("/nonexistent/h3.sh");
+      expect(await videoMissing("hybrid-fast")).toContain("no image-to-video model");
     } finally {
-      if (before === undefined) delete process.env["AVS_SDCPP_BIN"];
-      else process.env["AVS_SDCPP_BIN"] = before;
+      if (before === undefined) delete process.env["AVS_H3"];
+      else process.env["AVS_H3"] = before;
     }
+  });
+
+  test("marking a shot to move is refused on a film of stills, rather than staged and quietly not done", async () => {
+    const mark = (on: boolean) => [{ op: "animate", shot: "shot-0002", on }];
+    expect(await cannotAnimate("hybrid-fast", mark(true))).toContain("stay still");
+    expect(await cannotAnimate("hybrid-fast", mark(false))).toBeUndefined();
+    expect(await cannotAnimate("hybrid-fast", [{ op: "cut", shot: "shot-0002" }])).toBeUndefined();
+    expect(await cannotAnimate("animated-3d", mark(true))).toBeUndefined();
   });
 });

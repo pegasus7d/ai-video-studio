@@ -68,9 +68,9 @@ export const NO_MECHANICAL_FIX: Partial<Record<FilmRule, string>> = {
   zoom_off_target: "No demo op yet: the fold already zooms as far as centring needs; a callout is the person's call.",
   cursor_size: "No demo op yet: the fold sets the cursor in range; only a hand-edited Timeline lands outside it.",
   effect_over_face: "Fewer stars in front, or smaller ones, is a param of the effect; which one is the person's call.",
-  track_unresolved: "A measurement, not an edit: run analyze on the clip, or move the effect to where the hand is seen.",
+  track_unresolved: "A measurement, not an edit: move the effect to where the hand is seen, or remove it (nothing measures a clip any more, ADR 0050).",
   caption_over_narrator: "Where the narrator stands is the compose fold's; captions already take the free side when there is one.",
-  matte_flicker: "A measurement, not an edit: the other matte provider (sam2/tiny) is a profile line.",
+  matte_flicker: "A measurement, not an edit: nothing makes a better matte any more (ADR 0050).",
 };
 
 /**

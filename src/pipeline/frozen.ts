@@ -6,6 +6,7 @@ import { chainFor, inputsOf } from "@core/config/load.ts";
 import type { Profile } from "@core/config/profile.schema.ts";
 import { Edits } from "@core/edits.ts";
 import { hashJson } from "@core/hash.ts";
+import { providersFor } from "@core/registry.ts";
 import type { RunContext } from "@core/run-context.ts";
 import type { Stage } from "@core/stage.ts";
 import type { StageIn, StageKind } from "@core/stage-kinds.ts";
@@ -61,6 +62,10 @@ export function freeze(
     return { kept: now.filter(same).map((u) => kept.get(u.unitId)!), left };
   };
 }
+
+/** Whether that run made this stage with a tool the studio no longer has (ADR 0050): its units stay, though the recipe now routes none. */
+export const toolGone = (db: Db, fromRun: string, stage: StageKind): boolean =>
+  artifactsUsedBy(db, fromRun).some((a) => a.stage === stage && !a.providerId.startsWith("pure:") && !providersFor(stage).some((p) => p.meta.id === a.providerId));
 
 /** Why a redo stops at a paid stage nobody named: one line, for all its units. */
 export const refusal = (stage: string, units: ReadonlyArray<{ unitId: string }>, providerId: string, fromRun: string): string =>

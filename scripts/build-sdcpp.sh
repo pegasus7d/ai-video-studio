@@ -1,14 +1,13 @@
 #!/bin/sh
-# Installs stable-diffusion.cpp's sd-cli at the commit whose docs were read for ADR 0027
-# (MIT; Wan2.2 TI2V-5B image-to-video from GGUF, docs/models/wan.md). Heavy: run it as the
-# `i2v` batch row in docs/experiments.md, under the shared lock.
+# Installs stable-diffusion.cpp's sd-cli (MIT) at a pinned commit, for MiniMax H3 on this
+# Mac (scripts/mac/run.sh). Heavy: run it under the shared lock.
 #
 #   scripts/build-sdcpp.sh [dir]            the official release binary (48 MB, Metal, universal)
 #   SDCPP_ZIP=<path> scripts/build-sdcpp.sh [dir]   the same release zip, already downloaded
 #   scripts/build-sdcpp.sh --source [dir]   fallback: depth-1 source at the pinned commit, cmake -DSD_METAL=ON
 #
 # dir defaults to vendor/stable-diffusion.cpp. Either way the binary lands at
-# <dir>/build/bin/sd-cli, where sdcpp/wan2.2-ti2v-5b-q4 looks by default; elsewhere,
+# <dir>/build/bin/sd-cli, where scripts/mac/run.sh looks by default; elsewhere,
 # set AVS_SDCPP_BIN.
 set -eu
 COMMIT=571e42fb77d84edad7a454342fd0526980a1999f

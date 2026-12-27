@@ -103,12 +103,10 @@ export function motionPrompt(description: string, style?: string): string {
 }
 
 /**
- * The model's own clip (ADR 0029): 49 frames at 24 fps, ~2 s, at most 73 (~3 s) whatever
+ * The model's own clip (ADR 0029): 49 frames at 24 fps, ~2 s whatever
  * the shot's length. The provider makes it a loop (`cinemagraph.ts`); compose repeats it.
  */
 export const CLIP_FRAMES = 49;
-export const CLIP_MAX_FRAMES = 73;
-export const CLIP_FPS = 24;
 
 /** Wall-clock seconds measured for one 480p clip on this M4, load included (docs/experiments.md i2v rows 14-15). */
 const MEASURED: ReadonlyArray<readonly [frames: number, seconds: number]> = [[49, 442], [97, 1212]];

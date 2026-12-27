@@ -16,8 +16,8 @@ import type { CaptionTrack, Element } from "@core/timeline-elements.ts";
  * landscape film keeps the 10-90 % column it always had.
  */
 
-/** The narrator: a drawn rig, or a talking presenter's still and clips (ADR 0026). */
-export const isNarrator = (e: Element): boolean => e.kind === "character" || e.id.startsWith("narrator-");
+/** The narrator, a drawn rig. */
+export const isNarrator = (e: Element): boolean => e.kind === "character";
 
 export interface Zone { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
 

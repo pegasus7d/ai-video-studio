@@ -6,7 +6,6 @@
  */
 export const USAGE = `avs run <fixtureDir> [options]   (--profile footage: the clips in <fixtureDir>/video/, end to end,
            transcribed; then edit them in words through the cutter: trim, split, move, cut_words…;
-           --profile track: the same, each clip measured — cuts, hands, matte;
            --profile mock-track: made-up measurements, for the effect op in seconds)
 avs doctor [--profile <id>] [--fetch]
 avs trace  [--run <id>] [--project <id>] [--stage <kind>] [--unit <id>] [--failed] [--json]
@@ -29,8 +28,6 @@ avs diff <a.mp4> <b.mp4> [--threshold 0.98] [--json]   two renders frame by fram
            frames (framemd5), SSIM, and the differing frames as cells with their times
            find_block '{"query":"a name"}'    motion-graphics blocks, with what each lets you fill
 avs diff-prompts --run <idA> --against <idB>
-avs character sheet <id> [--dry-run] [--force]   a portrait presenter's sheet, once per channel:
-           FLUX.2-klein-4B front view from the rig's prompt + seed, then each pose by edit mode
 avs redo <stage> --from-run <id> [--set providers.<id>.<key>=<value> ...]
 
   redo re-runs ONE stage against the frozen upstream of an earlier run, instead of
@@ -46,7 +43,8 @@ avs redo <stage> --from-run <id> [--set providers.<id>.<key>=<value> ...]
   --topic <text>   overrides <fixtureDir>/topic.txt
   --minutes <n>    target length for the script stage (default: 1)
   --seed <n>       default: 0
-  --animate <lvl>  image-to-video: off | hero (the opening shot, the profile default) | all
+  --animate <lvl>  image-to-video, where the profile routes a tool for it (none of ours does):
+                   off | hero (the opening shot) | all
                    (every shot). A shot marked with the \`animate\` edit op moves whatever the level.
   --language <xx>  the film's language, ISO 639-1 (default: the profile's; a Devanagari
                    <fixtureDir>/narration.txt makes it hi). narration.txt, if present, is spoken

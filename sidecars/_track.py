@@ -32,7 +32,7 @@ def frames(path: str, fps: float, long_edge: int) -> Iterator[tuple[int, Any]]:
         if scale < 1.0:
             bgr = cv2.resize(bgr, (round(w * scale), round(h * scale)), interpolation=cv2.INTER_AREA)
         ms = int(round(next_ms))
-        # Timestamps must strictly increase for MediaPipe's VIDEO mode.
+        # Timestamps must strictly increase for whoever tracks across frames.
         if last is None or ms > last[0]:
             last = (ms, cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
             yield last

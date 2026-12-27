@@ -163,6 +163,6 @@ export function checkEffect(op: Extract<ClipOp, { op: "effect" }>, film: Timelin
   const missing = tracksNeeded((facts.blocks ?? loadBlocks()).get(op.block)!.manifest).filter((k) => have?.has(k) !== true);
   return missing.length === 0 ? undefined : {
     code: "no-track",
-    message: `${op.block} follows the clip's ${missing.join(" and ")}, and ${op.clip} has none resolved. Run analyze on it first (profile track), or pick another clip.`,
+    message: `${op.block} follows the clip's ${missing.join(" and ")}, and ${op.clip} has none. Nothing in the studio measures a clip any more (ADR 0050), so this block only works on a film that was measured before.`,
   };
 }

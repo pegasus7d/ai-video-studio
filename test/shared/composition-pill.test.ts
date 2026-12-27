@@ -10,7 +10,7 @@ import { placeCaptions } from "@shared/composition/caption-presets.ts";
 import { stageComposition } from "@shared/composition/stage.ts";
 import { toCompositionV2 } from "@shared/composition/v2.ts";
 import { findChrome, openComposition } from "@shared/browser-page.ts";
-import { presenterFrame } from "@stages/compose/presenter.ts";
+import { NARRATOR_FRAME } from "@stages/compose/character.ts";
 
 /**
  * Pill captions (report youtube-look §1.2): groups of two to four words, the word being
@@ -74,10 +74,10 @@ describe("pill captions", () => {
   });
 
   for (const [w, h] of SHAPES) {
-    test(`${w}x${h}: beside the talking presenter, never across it, still inside the safe area`, () => {
-      const f = presenterFrame({ width: w, height: h });
-      const still = { id: "narrator-still", kind: "image" as const, assetId: "s", fit: "cover" as const, startMs: 0, durationMs: 4000, z: 10, frame: f, motion: [] };
-      const z = captionZone({ width: w, height: h }, "bottom", [still]);
+    test(`${w}x${h}: beside the narrator, never across it, still inside the safe area`, () => {
+      const f = NARRATOR_FRAME;
+      const narrator = { id: "character", kind: "character" as const, characterId: "pip", startMs: 0, durationMs: 4000, z: 10, frame: f, motion: [], poses: [], gestures: [], mouth: [] };
+      const z = captionZone({ width: w, height: h }, "bottom", [narrator]);
       expect(z.x + z.width).toBeLessThanOrEqual(f.x * w);
       expect(z.width).toBeGreaterThanOrEqual(w * 0.4);
       if (h > w) expect(z.y + z.height).toBeLessThanOrEqual(h * 0.75);

@@ -15,10 +15,9 @@ export interface ComposeBeat {
   readonly held?: boolean | undefined;
   /** Word timings relative to the START of this beat's audio; without one, of its clip. */
   readonly words: ReadonlyArray<{ word: string; startMs: number; endMs: number }>;
-  /** A character film only (`character.ts`): this beat's mouth track, the gesture named for it, and a presenter's clip (`presenter.ts`). */
+  /** A character film only (`character.ts`): this beat's mouth track and the gesture named for it. */
   readonly mouth?: ReadonlyArray<readonly [number, number]> | undefined;
   readonly gesture?: Gesture | undefined;
-  readonly clipAsset?: string | undefined;
   /** This beat's image-to-video clip (ADR 0027, `animate.ts`) and how long it runs. */
   readonly animation?: { readonly assetId: string; readonly durationMs: number; /** A painted shot (ADR 0043). */ readonly frames?: number } | undefined;
 }
