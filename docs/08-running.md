@@ -154,7 +154,7 @@ What was painted before the cut stays in `.cache/h3`. By hand, `voice.wav` in th
 
 **Feeling (ADR 0053).** The brain gives each line an emotion (`laughing`, `angry`, `whispering`, `scared`, `sad`, `happy`, `screaming`), a strength from 1 to 3
 and sometimes a sound before the words (`laugh`, `gasp`, `sigh`); say them in `script.txt` to have them. In Hindi these voices show it: Bob, Omar, Jon, Sam, Nina, Sofia and
-Aliya (Libra), Arjun and Ananya (ZONOS3). Run `bun run sidecar:install:voices` once. Any other voice says the line plainly.
+Aliya (Libra), Arjun and Ananya (ZONOS3), Asha (VoxCPM2). Run `bun run sidecar:install:voices` once. Any other voice says the line plainly.
 
 **A long one, without a GPU.** Over 20 shots, the brain writes a part of the film for each paragraph of `script.txt` (an empty line between
 them, 20 shots a part at most), and is told the last lines before it. With `video` off, `series/speaker` puts whoever talks in the place, cut from

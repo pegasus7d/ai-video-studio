@@ -1,5 +1,5 @@
 #!/bin/bash
-# The Hindi voices that show feeling (ADR 0053): Libra-TTS and ZONOS3-Mini, 2.2 GB, into models/voices.
+# The Hindi voices that show feeling (ADR 0053): Libra-TTS, ZONOS3-Mini and VoxCPM2, 5.2 GB, into models/voices.
 # Everything is at a pinned version, so a character sounds the same after a new install. What is there is kept.
 set -euo pipefail
 DIR=${1:-models/voices}
@@ -23,6 +23,7 @@ code() { # github repo, commit, folder
 weights Ekam/Libra-TTS a29b9e64155bffd08966f180502ca412cb358c92 libra
 weights Zyphra/ZONOS3-Mini 8843977b1f3340c2bd8d7082692809ad5189e33c zonos3 tokenizer.json README.md \
   gguf/backbone-ptq.gguf gguf/spk-encoder.gguf gguf/steer.gguf gguf/zac-keep2.gguf
+weights mlx-community/VoxCPM2-8bit d52725898a0675703f7f9ddc5a4d1a3cdbb99032 voxcpm2
 code ekambrar100/Libra-TTS "$LIBRA_CODE" libra
 code Zyphra/ZONOS3-Mini "$ZONOS_CODE" zonos3
 # Beside the sidecars' own packages, not among them: only ZONOS3 needs these.

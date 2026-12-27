@@ -14,14 +14,17 @@ import { pcmWav, readMonoPcm } from "@shared/wav.ts";
 /**
  * The voice tools that take a feeling (ADR 0053), which differ only in what a feeling is to them. One line a
  * call, always with the voice's own seed: a character has to sound the same in every film. Whisper hears each take, and
- * one in which the words are not there is asked again.
+ * one in which the words are not there is asked again:
+ * VoxCPM2 once made 29 s of noise out of a line it later said right,
+ * and once went on after a line for 4 s with words of its own.
  */
 const SCRIPT = resolve("sidecars/mlx_acted.py");
 const python = (): string => process.env["AVS_PYTHON"] ?? resolve("sidecars/.venv/bin/python");
 /** Where `bun run sidecar:install:voices` puts the models. */
 const modelsDir = (): string => resolve(process.env["AVS_VOICES"] ?? "models/voices");
-const TRIES = 3, MIN_COVERAGE = 0.85;
-/** The quietest a line is left, dBFS: a film's mix buries a real whisper. Its peak stops at -1. */
+/** `MAX_EXTRA`: more letters than the line has, by this share, are words the voice made up after it. */
+const TRIES = 3, MIN_COVERAGE = 0.85, MAX_EXTRA = 1.3;
+/** The quietest a line is left, dBFS: a whisper came out at -41, which a film's mix buries. Its peak stops at -1. */
 const QUIETEST_DB = -24, PEAK_DB = -1;
 
 type TtsIn = Feeling & { readonly text: string; readonly voice?: string | undefined; readonly style?: string | undefined };
@@ -35,7 +38,7 @@ export interface ActedVoice {
   readonly seed: number;
 }
 export interface Acting {
-  readonly engine: "libra" | "zonos3";
+  readonly engine: "libra" | "zonos3" | "voxcpm2";
   readonly voices: Readonly<Record<string, ActedVoice>>;
   /** The feeling as this tool's own control, passed to the sidecar as it is; `missing` names a sound it cannot make. */
   readonly control: (voice: string, feeling: Feeling) => { readonly control: Readonly<Record<string, unknown>>; readonly missing?: string };
@@ -96,9 +99,11 @@ export async function* speakActed(tool: Acting, all: ReadonlyArray<WorkUnit<TtsI
       waiting.delete(e.unitId);
       if (!e.ok) { yield { unitId: e.unitId, ok: false, error: e.error }; continue; }
       const take: Take = { audioPath: String(e["audioPath"]), sampleRate: Number(e["sampleRate"]), durationMs: Number(e["audioDurationMs"]), words: e["words"] as Take["words"] };
-      const heard = coverage(spoken(j.job.text), take.words.map((w) => w.word));
-      if (heard < MIN_COVERAGE) {
-        const what = `${Math.round(heard * 100)} % of its words were heard`;
+      const [want, got] = [spoken(j.job.text), spoken(take.words.map((w) => w.word).join(" "))];
+      const heard = coverage(want, [got]);
+      const extra = want !== "" && coverage(got, [want]) < 1 / MAX_EXTRA;
+      if (heard < MIN_COVERAGE || extra) {
+        const what = heard < MIN_COVERAGE ? `${Math.round(heard * 100)} % of its words were heard` : "it has words that are not in the line";
         if (n + 1 < TRIES) { ctx.report(e.unitId, `${what} — asked again`); again.push(j); }
         else yield { unitId: e.unitId, ok: false, error: `${j.said} did not say the line in ${TRIES} tries: ${what}` };
         continue;

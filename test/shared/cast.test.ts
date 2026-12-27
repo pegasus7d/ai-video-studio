@@ -34,7 +34,7 @@ describe("setCast", () => {
   });
   test("a character can have a voice of any tool that shows feeling, by its name", () => {
     fresh();
-    for (const voice of ["Bob", "Arjun"]) {
+    for (const voice of ["Bob", "Arjun", "Asha"]) {
       expect(setCast(id, { who: "Pim", voice }, root)).toEqual({ ok: true, says: `Pim now speaks as ${voice}.` });
       expect(row("Pim")?.voices.hi).toBe(voice);
     }
