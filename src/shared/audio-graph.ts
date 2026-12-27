@@ -61,13 +61,32 @@ export async function mixGain(ffmpeg: string, tracks: Tracks, paths: ReadonlyArr
   return readLoudness(res.stderr);
 }
 
-/** ebur128's summary as the gain to the target. Its floor is -70: silence stays silence. */
+/** ebur128's summary as the gain to the target: silence stays silence. */
 export function readLoudness(log: string): number {
+  const lufs = readLufs(log);
+  return lufs === undefined ? 0 : TARGET_LUFS - lufs;
+}
+
+/** ebur128's summary in LUFS. Its floor is -70, which is silence: undefined. */
+export function readLufs(log: string): number | undefined {
   const said = /Integrated loudness:\s+I:\s+(\S+) LUFS/u.exec(log)?.[1];
   if (said === undefined) throw new Error(`ffmpeg reported no loudness for the mix: ${log.slice(-300)}`);
   const lufs = Number(said);
-  return Number.isFinite(lufs) && lufs > -70 ? TARGET_LUFS - lufs : 0;
+  return Number.isFinite(lufs) && lufs > -70 ? lufs : undefined;
 }
+
+/** How loud one clip is, whole. */
+export async function clipLoudness(ffmpeg: string, path: string, signal?: AbortSignal): Promise<number | undefined> {
+  const res = await runOrThrow(ffmpeg, ["-hide_banner", "-nostdin", "-nostats", "-i", path, "-vn", "-af", "ebur128=framelog=quiet", "-f", "null", "-"],
+    signal === undefined ? {} : { signal });
+  return readLufs(res.stderr);
+}
+
+/** A quiet room turned up more than this is a loud hiss. */
+const MAX_BOOST_DB = 10;
+/** What brings a clip to the loudness of the others, before the mix. */
+export const clipGain = (lufs: number | undefined): number =>
+  (lufs === undefined ? 0 : Math.round(Math.min(MAX_BOOST_DB, TARGET_LUFS - lufs) * 10) / 10);
 
 const s = (ms: number): string => String(ms / 1000);
 

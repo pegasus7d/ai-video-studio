@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Timeline, Word } from "@core/timeline.ts";
+import { Timeline, Measured, Word } from "@core/timeline.ts";
 import { ClipOp } from "@core/clip-ops.ts";
 import { Gesture } from "@core/timeline-character.ts";
 
@@ -69,6 +69,7 @@ export const ComposeIn = z.strictObject({
     hasAudio: z.boolean(),
     /** Its transcript, in source time, when `transcribe` ran (S7). */
     words: z.array(Word).optional(),
+    measured: Measured.optional(),
   })).min(1).optional(),
   /** A footage film's clip edits (S7), replayed in order. Absent when there are none. */
   clipOps: z.array(ClipOp).optional(),

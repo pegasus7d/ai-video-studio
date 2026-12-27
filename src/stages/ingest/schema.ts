@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { Measured } from "@core/timeline.ts";
 
 /**
  * One supplied clip (plan 07 §4.4, ADR 0023): its name in the run's `video/` folder
@@ -26,6 +27,7 @@ export const IngestOut = z.strictObject({
   height: z.number().int().positive(),
   rotation: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]),
   hasAudio: z.boolean(),
+  measured: Measured.optional(),
 });
 
 // Registers the kind. core/stage-kinds.ts stays empty and is never edited.

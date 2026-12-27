@@ -50,7 +50,7 @@ export const CLIP_OPS = [
     op: z.literal("transition"), into: clip, kind: Transition.shape.kind,
     ms: z.number().int().min(80).max(1500).default(500),
   }),
-  /** Keep or drop a clip's own sound, and its level. */
+  /** Keep or drop a clip's own sound, and its level: 0 is as loud as the other clips. */
   z.strictObject({ op: z.literal("audio"), clip, keep: z.boolean(), gainDb: z.number().min(-60).max(12).optional() }),
   /**
    * Cut by the transcript: "fillers" (um, uh…), "silences" (gaps over 0.7 s), the exact

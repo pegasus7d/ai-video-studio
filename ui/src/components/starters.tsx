@@ -16,7 +16,7 @@ export interface Below {
   readonly pick: () => void;
 }
 
-const EDITS = ["trim the first clip to 5 seconds", "put the second clip first", "crossfade into the second clip"];
+const EDITS = ["trim the first clip to 5 seconds", "put the second clip first", "trim the dead air", "crossfade into the second clip"];
 const SUGGESTIONS = [
   { label: "join with a crossfade", text: "join these with a crossfade", clips: 2 },
   { label: "trim to 20 s", text: "trim to 20 seconds", clips: 1 },

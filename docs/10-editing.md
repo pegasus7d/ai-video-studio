@@ -82,7 +82,7 @@ in, so it survives a reorder), `clip-0001.1` after a split, `pip-1` for an overl
 | `speed` | `play clip 2 in slow motion` | rate 0.25–4; kept sound plays at 1x only, so it is dropped |
 | `place` | `show clip 3 in the top left of clip 2` | a silent video overlay in a named slot, over a clip, moving with it |
 | `transition` | `crossfade into the beach clip` | the boundary into a clip; refused if it eats half the clip before |
-| `audio` | `mute the beach clip` | keep or drop a clip's own sound, and its level |
+| `audio` | `mute the beach clip` | keep or drop a clip's own sound, and its level; 0 dB is as loud as the other clips |
 | `effect` | `{"op":"effect","clip":"clip-0001","block":"star-particles","fromMs":1500,"seconds":4,"params":{"count":150}}` | a reactive block on the clip, bound to its measured hands and matte (ADR 0025); changes no clip |
 | `cut_words` | `cut the ums from the intro` | `fillers`, `silences` (> 0.7 s), the exact words, or a source range — never inside a word |
 
@@ -98,7 +98,13 @@ without that, the second render of a chat undid the first one's edits.
 
 The base track is a sequence, so a trim cannot overlap a neighbour by construction —
 the overlap a clip op can cause is an overlay outliving its clip, which is refused.
-`match_loudness` is not built.
+"Trim the dead air" is not an op either: it becomes `trim`s, worked out in code (`dead-time.ts`) from what
+`ingest` measured. A spoken clip keeps 0.3 s each side of its words; one where nobody speaks loses only what
+is both still and silent. The action after a line's last word counts as dead time, so it is done only on request.
+
+Every clip is brought to one loudness before the mix, so there is no `match_loudness` op: `ingest`
+measures it (`Measured.lufs`), and `clipGain` turns it to -14 LUFS, never up by more than 10 dB, so a
+quiet room does not become a loud hiss. A level a person sets counts from there.
 
 `effect` is for footage measured under `--profile track` (or `analyze`). Its block
 declares what it `follows`; compose binds the clip's `landmarks` to it after the clip

@@ -1,4 +1,5 @@
 import type { ClipOpInput } from "@core/clip-ops.ts";
+import { deadAsked, deadOps, type LiveClip } from "@shared/dead-time.ts";
 import { clipsNamed } from "@shared/preserve-set.ts";
 
 /**
@@ -9,7 +10,7 @@ import { clipsNamed } from "@shared/preserve-set.ts";
  * Anything else comes back in `rest`, untouched, for the cutter: a wrong hand-over costs
  * one question, a dropped instruction costs a render.
  */
-export interface ClipWords { readonly ops: ClipOpInput[]; readonly rest: string }
+export interface ClipWords { readonly ops: ClipOpInput[]; readonly rest: string; /** Understood, and there is nothing to do: why. */ readonly nothing?: string }
 
 const CLAUSE = /[,;:!?\n]+|\.(?!\d)|\b(?:and\s+)?then\b|\band\s+(?=(?:add|cut|delete|end|give|keep|make|mute|play|put|remove|show|slow|speed|split|start|trim|turn|use)\b)/iu;
 
@@ -62,8 +63,8 @@ function transitionIn(clause: string, into: ReadonlyArray<string>): { ops: ClipO
   return { ops: into.map((id) => ({ op: "transition" as const, into: id, kind, ms })), left: clause.replace(match, " ").replace(length?.[0] ?? "", " ").replace(FADE, " ") };
 }
 
-/** How long each clip plays, and from where in its source. */
-export interface ClipSpan { readonly inMs: number; readonly durationMs: number; readonly rate: number }
+/** How long each clip plays, from where in its source, and which part of that is alive. */
+export type ClipSpan = LiveClip;
 const WHOLE = /^(?:please\s+)?(?:trim|cut|shorten)\s+(?:(?:it|this|the\s+(?:film|video|whole\s+thing))\s+)?(?:down\s+)?to\s+(\d+(?:\.\d+)?)\s*(?:s|secs?|seconds?)$/iu;
 
 /** The film stopped at a time: the clip playing then ends there, the ones after it go. Undefined: not asked, or lengths unknown. */
@@ -95,12 +96,24 @@ function oneTo(clause: string, ids: ReadonlyArray<string>, words: ReadonlyArray<
   return [{ op: "trim", clip, edge: "end", toMs: span.inMs + Math.round(ms * span.rate) }];
 }
 
+/** The dead time off the clips a clause names, or off all of them. Undefined: not asked, or not measured. */
+function deadIn(clause: string, ids: ReadonlyArray<string>, words: ReadonlyArray<ReadonlyArray<string>>, spans: ReadonlyArray<ClipSpan> | undefined): ClipOpInput[] | undefined {
+  const asked = deadAsked(withoutNames(clause, words));
+  if (asked === undefined || spans === undefined || !nothingIn(asked.rest)) return undefined;
+  const named = new Set([...placesIn(clause, words).flatMap((at, i) => (at < 0 ? [] : [ids[i]!])), ...clipsNamed(asked.where, ids)]);
+  const of = ids.filter((id) => named.size === 0 || named.has(id));
+  return deadOps(of, of.map((id) => spans[ids.indexOf(id)]!), asked);
+}
+
 /** `ids` are the film's clips in order; `names` the files they came from; `spans` how long each plays, once known. */
 export function clipWords(said: string, ids: ReadonlyArray<string>, names: ReadonlyArray<string>, spans?: ReadonlyArray<ClipSpan>): ClipWords {
   const words = wordsOf(names);
   const ops: ClipOpInput[] = [];
   const rest: string[] = [];
+  let nothing: string | undefined;
   for (const clause of clauses(said)) {
+    const dead = deadIn(clause, ids, words, spans);
+    if (dead !== undefined) { ops.push(...dead); if (dead.length === 0) nothing = "There is no dead time to trim there: something is said, heard or moving from end to end."; continue; }
     const whole = wholeTo(clause, ids, spans) ?? oneTo(clause, ids, words, spans);
     if (whole !== undefined) { ops.push(...whole); continue; }
     const read = transitionIn(clause, ids.slice(1)) ?? { ops: [], left: clause };
@@ -110,7 +123,7 @@ export function clipWords(said: string, ids: ReadonlyArray<string>, names: Reado
     if (nothingIn(left.replace(JOIN, " "))) ops.push(...read.ops);
     else rest.push(clause);
   }
-  return { ops, rest: rest.join(", ") };
+  return { ops, rest: rest.join(", "), ...(nothing === undefined ? {} : { nothing }) };
 }
 
 /** The files in the order the words give; the order attached when they give none. */

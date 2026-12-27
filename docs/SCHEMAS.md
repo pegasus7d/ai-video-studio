@@ -293,7 +293,7 @@ here so the next person finds the owner instead of writing a second one.
 | `FootageAsk` | type | `src/api/footage-ask.ts` | what a message with clips attached is: a film, a question or a refusal | defined |
 | `EditTurn` | interface | `src/api/edit-turn.ts` | one instruction on the film a chat stands on | defined |
 | `Below` | interface | `ui/src/components/starters.tsx` | what the composer lends the chips under it | defined |
-| `ClipSpan` | interface | `src/shared/clip-intent.ts` | how long a clip plays, and from where in its source | defined |
+| `ClipSpan` | type | `src/shared/clip-intent.ts` | how long a clip plays, from where in its source, and which part is alive (`LiveClip`) | defined |
 | `TurnReply` | interface | `ui/src/components/turn-stream.tsx` | a director turn's `RUN_FINISHED` result, as the browser reads it | defined |
 | `FootageInput` | interface | `src/stages/compose/footage.ts` | `ComposeIn.clips` from `IngestOut` (ADR 0023) | defined |
 | `DemoInput` | interface | `src/stages/compose/demo.ts` | narration words + `CaptureEvents` steps (plan 07 S8) | defined |
@@ -378,6 +378,8 @@ without an import cycle. Render providers consume these and define none of them.
 | `DriveInput`, `Drive` | interface | `src/shared/character/drive.ts` — a mouth track in, one lip/blink/pitch/yaw/roll value a frame out, for `mlx/liveportrait` | defined |
 | `Requirement` | type | `timeline-upgrade.ts` — what a renderer must draw; computed, never stored | defined |
 | `Source`, `Word` | zod + type | `timeline.ts` — a time-based asset's length, sound and transcript (`TimelineV2.sources`, S7) | defined |
+| `LiveClip` | interface | `src/shared/dead-time.ts` | a clip's place in its source, and the part of it that is not dead time | defined |
+| `Measured` | object | `src/core/timeline.ts` | what `ingest` heard and saw in a clip: its loudness, where it is spoken in, where anything happens | defined |
 | ~~`Overlay`~~ | — | **not a type** — an overlay is an `Element` in `SegmentV2.overlays`; a second name for the same shape is drift |
 | ~~`AssetMap`~~ | — | **not a type** — inline `assets: Record<string,string>` on `Timeline`; build-two-then-generalize (ADR 0011) |
 

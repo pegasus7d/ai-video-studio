@@ -1,4 +1,5 @@
-import type { TimelineV2, Word } from "@core/timeline.ts";
+import type { Measured, TimelineV2, Word } from "@core/timeline.ts";
+import { clipGain } from "@shared/audio-graph.ts";
 import { applyClipOps } from "@shared/clip-apply.ts";
 import type { ClipOp } from "@core/clip-ops.ts";
 
@@ -6,7 +7,7 @@ import type { ClipOp } from "@core/clip-ops.ts";
  * The fold for a footage project (plan 07 §4.4, ADR 0023): clips and no narration.
  *
  * The clips go end to end on the base track, in the order they were ingested, each a
- * full-frame video keeping its own sound as a linked source track, fitted `blur` — whole,
+ * full-frame video keeping its own sound as a linked source track at one loudness (`clipGain`), fitted `blur` — whole,
  * over a blurred fill of itself, as the explainer's stills are — so a 16:9 clip on a
  * 9:16 short has no black bars. Nothing is
  * transcoded and nothing is cut: this is the film before anyone has edited it, and
@@ -14,7 +15,7 @@ import type { ClipOp } from "@core/clip-ops.ts";
  */
 export interface FootageInput {
   readonly canvas: { width: number; height: number; fps: number };
-  readonly clips: ReadonlyArray<{ assetId: string; name?: string | undefined; durationMs: number; hasAudio: boolean; words?: ReadonlyArray<Word> | undefined }>;
+  readonly clips: ReadonlyArray<{ assetId: string; name?: string | undefined; durationMs: number; hasAudio: boolean; words?: ReadonlyArray<Word> | undefined; measured?: Measured | undefined }>;
   readonly assets: Readonly<Record<string, string>>;
   /** The clip edits made since (S7), replayed in order on the film as ingested. */
   readonly clipOps?: ReadonlyArray<ClipOp> | undefined;
@@ -49,12 +50,12 @@ function laidOut(input: FootageInput): TimelineV2 {
       id: "body", kind: "body", startMs: 0, durationMs: cursor, shots, overlays: [],
       captions: { cues: [], style: "plain", groupWords: 4, placement: "bottom" },
     }],
-    audio: shots.flatMap((s) => s.elements.filter((e) => e.keepAudio).map((e) => ({
+    audio: shots.flatMap((s, i) => s.elements.filter((e) => e.keepAudio).map((e) => ({
       id: `${e.id}-audio`, assetId: e.assetId, role: "source" as const, linkId: e.id,
-      startMs: s.startMs, gainDb: 0, inMs: 0, outMs: e.durationMs, fadeInMs: 0, fadeOutMs: 0,
+      startMs: s.startMs, gainDb: clipGain(input.clips[i]!.measured?.lufs), inMs: 0, outMs: e.durationMs, fadeInMs: 0, fadeOutMs: 0,
     }))),
     sources: Object.fromEntries(input.clips.map((c) => [c.assetId, {
-      durationMs: c.durationMs, hasAudio: c.hasAudio, ...(c.name === undefined ? {} : { name: c.name }), ...(c.words === undefined ? {} : { words: [...c.words] }),
+      durationMs: c.durationMs, hasAudio: c.hasAudio, ...(c.name === undefined ? {} : { name: c.name }), ...(c.words === undefined ? {} : { words: [...c.words] }), ...(c.measured === undefined ? {} : { measured: c.measured }),
     }])),
   };
 }
