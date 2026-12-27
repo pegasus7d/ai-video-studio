@@ -137,6 +137,16 @@ bun run src/cli/index.ts recipe edit dialogue-3d --as dialogue-mac-test "off vid
 AVS_BRAIN_URL= bun run src/cli/index.ts recipe run dialogue-mac-test <dir> --format long   # AVS_BRAIN_URL empty: never Colab
 ```
 
+A recipe can hold more than one step of a kind, and a ComfyUI workflow as a step of its own (ADR 0049). The added ones are named `<kind>-2`, `<kind>-3`:
+
+```bash
+avs recipe edit mock --as two-pass "tool video mock/video" "tool finish mock/finish" "add-node like=finish"   # a second Finish after the first
+avs recipe edit two-pass "set mock/finish scale=4 finish-2" "rename finish-2 Big pass"                          # its own setting, its own name
+avs recipe show two-pass          # finish-2 ... <- beats, image, finish
+avs recipe edit two-pass "remove-node finish-2"
+avs recipe edit two-pass "add-workflow workflows/comfy/imported/my-upscale.json after=video"   # a ComfyUI workflow as a step, or why it cannot be one
+```
+
 ### Other GPUs (off)
 
 `scripts/gpu.sh` asks only Colab, then the Mac. Two more are written and **have never painted a shot**:
