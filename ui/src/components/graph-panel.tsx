@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { GraphFlow } from "@/components/graph-flow";
 import { NodeInspector } from "@/components/node-inspector";
 import { StepList } from "@/components/step-list";
-import { plainReason, plainSummary, stepsOf, STEPS } from "@/lib/steps";
+import { plainReason, plainSummary } from "@/lib/plain-words";
+import { plainNode, stepsOf } from "@/lib/steps";
 import { cn } from "@/lib/utils";
 import type { Asked } from "@/lib/workflow-open";
 import type { RecipeOp, RecipeView } from "@/lib/recipe-types";
@@ -50,7 +51,7 @@ export function GraphPanel({ view, recipes, run, focus, error, onOps, onPick, on
     list.current?.querySelector(`[data-step="${focus.step}"]`)?.scrollIntoView({ block: "nearest" });
   }, [focus]);
   const opened = graph.nodes.find((n) => n.id === open);
-  const plain = STEPS.find((s) => s.id === open)?.name ?? open ?? "";
+  const plain = open === undefined ? "" : plainNode(open, opened?.name);
   const field = "h-7 rounded-md border border-border bg-card px-2 text-xs";
 
   return (

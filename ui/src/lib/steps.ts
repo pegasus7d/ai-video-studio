@@ -1,4 +1,4 @@
-import type { OpAbout, RecipeGraph, RecipeNode, RecipeOp } from "@/lib/recipe-types";
+import type { RecipeGraph, RecipeNode } from "@/lib/recipe-types";
 import type { RunView, StageView } from "@/lib/types";
 
 /**
@@ -11,6 +11,8 @@ export type StepStatus = "off" | "waiting" | "running" | "done" | "failed";
 export interface Step {
   /** The node the step is, and is opened as. */
   readonly id: string;
+  /** The stage kind it is: its icon, and its words while it runs. */
+  readonly kind: string;
   readonly name: string;
   readonly status: StepStatus;
   /** One line under the name: "done · 12 s", "painting shot 2 of 4", "waiting". */
@@ -31,11 +33,45 @@ export const STEPS: ReadonlyArray<Kind> = [
   { id: "render", name: "Final film", doing: "making the final film" },
 ];
 
+/** A helper has no card, but turning one off is not turning its card off. */
+const HELPERS: Record<string, string> = {
+  stt: "Captions", lipsync: "Lip sync", motion: "Motion", judge: "Take picker", upscale: "Upscale", ingest: "Reading footage",
+  shots: "Finding shots", transcribe: "Transcript", landmarks: "Face tracking", matte: "Cut-out", camera: "Camera tracking",
+};
+/** A node by the name its card has: "Finish", and "Finish 2" for the second one a recipe adds. */
+export function plainNode(id: string, name?: string): string {
+  if (name !== undefined) return name;
+  const numbered = /^(.+)-(\d+)$/u.exec(id);
+  const kind = (k: string): string | undefined => STEPS.find((s) => s.id === k)?.name ?? HELPERS[k];
+  return kind(id) ?? (numbered === null ? id : `${kind(numbered[1]!) ?? numbered[1]!} ${numbered[2]!}`);
+}
+
 const took = (ms: number): string => {
   const s = Math.round(ms / 1000);
   if (s < 1) return "under 1 s";
   return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 === 0 ? "" : ` ${s % 60} s`}`;
 };
+
+/** One card: a node, and the stages that count as it. */
+function stepOf(kind: Kind, node: RecipeNode, own: ReadonlyArray<string>, stages: ReadonlyMap<string, StageView>, reason?: { node: string; says: string }): Step {
+  const step = { id: node.id, kind: kind.id, name: plainNode(node.id, node.name), node };
+  if (!node.on) return { ...step, status: "off", line: "off" };
+  // The step and the helpers that ran with it, as one.
+  const mine = own.flatMap((id) => stages.get(id) ?? []).filter((s) => s.status !== "skipped" && (s.stage === node.id || s.status !== "pending"));
+  const main = stages.get(node.id);
+  if (mine.some((s) => s.status === "failed")) return { ...step, status: "failed", line: reason !== undefined && mine.some((s) => s.stage === reason.node) ? reason.says : "failed" };
+  const going = mine.find((s) => s.status === "running");
+  if (going !== undefined) {
+    const counted = going.stage === node.id && kind.each !== undefined && going.units > 1;
+    return { ...step, status: "running", line: counted ? `${kind.each} ${Math.min(going.completed + 1, going.units)} of ${going.units}` : kind.doing };
+  }
+  if (main?.status === "done" && mine.every((s) => s.status === "done")) {
+    const times = mine.flatMap((s: StageView) => (s.startedAt === undefined || s.endedAt === undefined ? [] : [[s.startedAt, s.endedAt] as const]));
+    const ms = times.length === 0 ? 0 : Math.max(...times.map((t) => t[1])) - Math.min(...times.map((t) => t[0]));
+    return { ...step, status: "done", line: `done · ${took(ms)}` };
+  }
+  return { ...step, status: "waiting", line: "waiting" };
+}
 
 export function stepsOf(
   graph: RecipeGraph, run: RunView | undefined, all = false,
@@ -46,33 +82,22 @@ export function stepsOf(
   const stages = new Map((run?.stages ?? []).map((s) => [s.stage, s]));
   return STEPS.flatMap((kind): Step[] => {
     const node = nodes.get(kind.id);
-    if (node === undefined || (!node.on && !all)) return [];
-    const step = { id: kind.id, name: kind.name, node };
-    if (!node.on) return [{ ...step, status: "off", line: "off" }];
-    // The step and the helpers that ran with it, as one.
-    const mine = [kind.id, ...(kind.helpers ?? [])].flatMap((id) => stages.get(id) ?? [])
-      .filter((s) => s.status !== "skipped" && (s.stage === kind.id || s.status !== "pending"));
-    const main = stages.get(kind.id);
-    const bad = mine.find((s) => s.status === "failed");
-    if (bad !== undefined) return [{ ...step, status: "failed", line: reason !== undefined && mine.some((s) => s.stage === reason.node) ? reason.says : "failed" }];
-    const going = mine.find((s) => s.status === "running");
-    if (going !== undefined) {
-      const counted = going.stage === kind.id && kind.each !== undefined && going.units > 1;
-      return [{ ...step, status: "running", line: counted ? `${kind.each} ${Math.min(going.completed + 1, going.units)} of ${going.units}` : kind.doing }];
-    }
-    if (main?.status === "done" && mine.every((s) => s.status === "done")) {
-      const times = mine.flatMap((s: StageView) => (s.startedAt === undefined || s.endedAt === undefined ? [] : [[s.startedAt, s.endedAt] as const]));
-      const ms = times.length === 0 ? 0 : Math.max(...times.map((t) => t[1])) - Math.min(...times.map((t) => t[0]));
-      return [{ ...step, status: "done", line: `done · ${took(ms)}` }];
-    }
-    return [{ ...step, status: "waiting", line: "waiting" }];
+    const first = node === undefined || (!node.on && !all) ? [] : [stepOf(kind, node, [kind.id, ...(kind.helpers ?? [])], stages, reason)];
+    // The nodes a recipe adds (ADR 0049): each its own card, after the step of its kind.
+    const added = graph.nodes.filter((n) => n.added === true && (n.kind === kind.id || kind.helpers?.includes(n.kind ?? "") === true) && (n.on || all));
+    return [...first, ...added.map((n) => stepOf(kind, n, [n.id], stages, reason))];
   });
 }
 
 /** The same cards from a run alone: a film in the chat may be older than the recipe beside it. */
 const stepsOfRun = (run: RunView): Step[] => stepsOf({
   id: run.runId, wires: [],
-  nodes: run.stages.map((s) => ({ id: s.stage, on: s.status !== "skipped", pure: false, tools: [], offered: [], settings: [], takes: [] })),
+  // A stage nobody registered a card for is a node the recipe added: `finish-2` is a Finish.
+  nodes: run.stages.map((s) => {
+    const kind = /^(.+)-\d+$/u.exec(s.stage)?.[1];
+    const added = kind !== undefined && !STEPS.some((k) => k.id === s.stage || k.helpers?.includes(s.stage) === true);
+    return { id: s.stage, on: s.status !== "skipped", pure: false, tools: [], offered: [], settings: [], takes: [], ...(added ? { kind, added } : {}) };
+  }),
 }, run);
 
 /** The card a failed film stopped at. */
@@ -107,66 +132,3 @@ export function statusLine(run: RunView, now = Date.now()): string {
   ].join(" · ");
 }
 
-/** Tools by the name a person knows them by. One not listed is its own short name. */
-const TOOLS: Record<string, string> = {
-  "sdcpp/minimax-h3": "MiniMax H3", "comfy/workflow": "a ComfyUI workflow", "comfy/finish": "ComfyUI finish",
-  "ollama/qwen": "Qwen", "mlx/maya2": "Maya", "mlx/kokoro": "Kokoro", "mlx/flux2-klein": "FLUX", "mlx/ace-step-1.5": "ACE-Step",
-  "browser/hyperframes": "the browser renderer", "series/place": "the series' own pictures", "series/speaker": "whoever talks, cut from their sheet", fixture: "a file you gave",
-};
-export const plainTool = (id: string): string => TOOLS[id] ?? id.split("/").at(-1) ?? id;
-
-/** The chat's reason with its node and tool said as the cards say them. A path keeps its slashes. */
-export const plainReason = (says: string): string => says
-  .replace(/\bThe ([a-z]+) node\b/gu, (all, id: string) => {
-    const step = STEPS.find((s) => s.id === id || s.helpers?.includes(id));
-    return step === undefined ? all : `The ${step.name} step`;
-  })
-  .replace(/(?<![\w/.:-])[a-z]\w*\/[a-z0-9][\w.-]*\w(?![\w/])/gu, plainTool);
-
-/** A setting a person would say, in their words. */
-function plainSetting(key: string, v: unknown): string | undefined {
-  if (key === "takes" && typeof v === "number") return `${v} take${v === 1 ? "" : "s"}`;
-  if (key === "quality" && (v === "preview" || v === "final")) return v === "preview" ? "preview size" : "full size";
-  if (key === "steps" && typeof v === "number") return `${v} steps`;
-  if (key === "voice" && typeof v === "string") return `voice ${v}`;
-  return undefined;
-}
-
-/** A helper has no card, but turning one off is not turning its card off. */
-const HELPERS: Record<string, string> = {
-  stt: "Captions", lipsync: "Lip sync", motion: "Motion", judge: "Take picker", upscale: "Upscale", ingest: "Reading footage",
-  shots: "Finding shots", transcribe: "Transcript", landmarks: "Face tracking", matte: "Cut-out", camera: "Camera tracking",
-};
-const plainNode = (id: string): string => STEPS.find((s) => s.id === id)?.name ?? HELPERS[id] ?? id;
-
-function plainOp(op: RecipeOp, about: OpAbout | undefined): string {
-  switch (op.op) {
-    case "set": {
-      const said = plainSetting(op.key, op.value) ?? `${op.key} ${String(op.value)}`;
-      const was = about?.was;
-      // "1 take (was 2)": the noun is said already.
-      const before = op.key === "takes" || typeof was === "object" ? was : plainSetting(op.key, was) ?? was;
-      const old = before === undefined || typeof before === "object" ? "" : ` (was ${String(before)})`;
-      return `${about?.node === undefined ? plainTool(op.provider) : plainNode(about.node)}: ${said}${old}`;
-    }
-    case "tool": return `${plainNode(op.node)}: ${op.tools.filter((t) => t !== "none").map(plainTool).join(", then ") || "off"}`;
-    case "off": case "on": return `${plainNode(op.node)} ${op.op}`;
-    case "wire": return `${plainNode(op.from)} goes into ${plainNode(op.to)}`;
-    case "unwire": return `${plainNode(op.from)} no longer goes into ${plainNode(op.to)}`;
-  }
-}
-
-/** A recipe change as the cards say it: "Video: 1 take (was 2) · next film about 4.7 units a minute". */
-export function plainOps(ops: ReadonlyArray<RecipeOp>, about: ReadonlyArray<OpAbout> | undefined, units: number | undefined): string[] {
-  const cost = units === undefined ? "" : ` · next film ${spent(units)}${units === 0 ? "" : " a minute"}`;
-  return ops.map((op, i) => plainOp(op, about?.[i]) + (i === ops.length - 1 ? cost : ""));
-}
-
-/** "Video: MiniMax H3 · 1 take · preview size". The settings a person would say; the rest are in the form below it. */
-export function plainSummary(name: string, node: RecipeNode): string {
-  if (node.pure) return `${name}: done by the studio itself`;
-  if (!node.on || node.tools[0] === undefined) return `${name}: off`;
-  const v = node.settings[0]?.values ?? {};
-  const said = ["takes", "quality", "steps", "voice"].flatMap((k) => plainSetting(k, v[k]) ?? []);
-  return [`${name}: ${plainTool(node.tools[0])}`, ...said].join(" · ");
-}

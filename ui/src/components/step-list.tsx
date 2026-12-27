@@ -45,7 +45,7 @@ export function StepList({ steps, runId, open, onOpen }: {
   return (
     <ol aria-label="steps" className="mx-auto flex max-w-md flex-col items-stretch px-4 py-4">
       {steps.map((s, i) => {
-        const Icon = ICON[s.id] ?? Film;
+        const Icon = ICON[s.kind] ?? Film;
         return (
           <li key={s.id} className="flex flex-col items-stretch">
             {i > 0 && <span aria-hidden className="mx-auto h-4 w-px bg-border" />}

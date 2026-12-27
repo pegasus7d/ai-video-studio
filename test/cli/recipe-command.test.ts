@@ -80,6 +80,19 @@ describe("avs recipe edit", () => {
     expect(saved.wires?.["compose"]).not.toContain("music");
     expect((await recipe("edit", "quiet", "wire music compose")).code).toBe(0);
   });
+  test("nodes (ADR 0049): add one, set its own setting, name it, see it, remove it", async () => {
+    const made = await recipe("edit", "mock", "--as", "two-pass", "tool video mock/video", "tool finish mock/finish", "add-node like=finish");
+    expect(made.code).toBe(0);
+    expect((await recipe("edit", "two-pass", "set mock/finish scale=4 finish-2", "rename finish-2 Big pass")).code).toBe(0);
+    const saved = await loadRecipe("two-pass", recipesDir);
+    expect(saved.nodes?.["finish-2"]).toEqual({ kind: "finish", tools: ["mock/finish"], settings: { scale: 4 }, name: "Big pass" });
+    expect((await recipe("show", "two-pass")).out).toMatch(/finish-2\s+on\s+mock\/finish\s+scale=4\s+<- beats, image, finish/u);
+    expect((await recipe("check", "two-pass")).out).toMatch(/finish-2\s+ok/u);
+    const refused = await recipe("edit", "two-pass", "add-node finish after=script");
+    expect([refused.code, refused.out]).toEqual([1, expect.stringMatching(/script gives none of those/u)]);
+    expect((await recipe("edit", "two-pass", "remove-node finish-2")).code).toBe(0);
+    expect((await loadRecipe("two-pass", recipesDir)).nodes).toBeUndefined();
+  });
   test("a refused op is the same refusal the chat gives, and nothing is written", async () => {
     const r = await recipe("edit", "one-take", "wire", "tts", "render");
     expect(r.code).toBe(1);

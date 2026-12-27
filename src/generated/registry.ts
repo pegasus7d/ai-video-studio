@@ -61,8 +61,10 @@ import landmarksMockLandmarks from "@providers/landmarks/mock-landmarks.ts";
 import matteMockMatte from "@providers/matte/mock-matte.ts";
 import motionOllamaQwenAmbient from "@providers/motion/ollama-qwen-ambient.ts";
 import videoComfyWorkflow from "@providers/video/comfy-workflow.ts";
+import videoMockVideo from "@providers/video/mock-video.ts";
 import videoSdcppMinimaxH3 from "@providers/video/sdcpp-minimax-h3.ts";
 import finishComfyFinish from "@providers/finish/comfy-finish.ts";
+import finishMockFinish from "@providers/finish/mock-finish.ts";
 import judgeOllamaQwen3Vl from "@providers/judge/ollama-qwen3-vl.ts";
 import renderBrowserHyperframes from "@providers/render/browser-hyperframes.ts";
 import renderFfmpegKenburns from "@providers/render/ffmpeg-kenburns.ts";
@@ -122,8 +124,10 @@ export const PROVIDERS = [
   matteMockMatte,
   motionOllamaQwenAmbient,
   videoComfyWorkflow,
+  videoMockVideo,
   videoSdcppMinimaxH3,
   finishComfyFinish,
+  finishMockFinish,
   judgeOllamaQwen3Vl,
   renderBrowserHyperframes,
   renderFfmpegKenburns,

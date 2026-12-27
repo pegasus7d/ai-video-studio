@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { failedStep, plainOps, plainReason, plainSummary, statusLine, stepsOf } from "@/lib/steps";
+import { failedStep, statusLine, stepsOf } from "@/lib/steps";
+import { plainOps, plainReason, plainSummary } from "@/lib/plain-words";
 import type { RecipeGraph, RecipeNode } from "@/lib/recipe-types";
 import type { RunView, StageView } from "@/lib/types";
 
@@ -135,5 +136,27 @@ describe("plainOps", () => {
   });
   test("a change kept before nodes were: the tool's plain name", () => {
     expect(plainOps([takes], undefined, undefined)).toEqual(["MiniMax H3: 1 take"]);
+  });
+});
+
+describe("nodes a recipe adds (ADR 0049)", () => {
+  const added = (id: string, kind: string, name?: string): RecipeNode => node(id, true, { kind, added: true, ...(name === undefined ? {} : { name }) });
+  const two: RecipeGraph = { ...painted, nodes: [...graph(["script", "beats", "tts", "image", "video", "finish", "render"]).nodes, added("finish-2", "finish"), added("video-2", "video", "Upscale pass")] };
+  test("each is a card of its own, after the step of its kind, numbered or by the name it was given", () => {
+    expect(stepsOf(two, undefined).map((s) => s.name)).toEqual(["Story", "Shots", "Voices", "Pictures", "Video", "Upscale pass", "Finish", "Finish 2", "Edit", "Final film"]);
+    expect(stepsOf(two, undefined).find((s) => s.id === "finish-2")).toMatchObject({ kind: "finish", status: "waiting" });
+  });
+  test("its status is its own, not its kind's", () => {
+    const steps = stepsOf(two, run([stage("finish"), stage("finish-2", { status: "running", units: 4, completed: 1 })]));
+    expect(steps.find((s) => s.id === "finish")).toMatchObject({ status: "done" });
+    expect(steps.find((s) => s.id === "finish-2")).toMatchObject({ status: "running", line: "finishing shot 2 of 4" });
+  });
+  test("a failed film names the added card it stopped at", () => {
+    expect(failedStep(run([stage("finish"), stage("finish-2", { status: "failed" })], "failed"))).toBe("finish-2");
+  });
+  test("adding, removing and naming are said in words", () => {
+    expect(plainOps([{ op: "add-node", like: "finish" }, { op: "remove-node", node: "finish-2" }, { op: "rename", node: "video-2", to: "Upscale pass" }], undefined, undefined))
+      .toEqual(["Added another Finish step", "Removed Finish 2", "Video 2 is now called Upscale pass"]);
+    expect(plainOps([{ op: "set", provider: "mock/finish", key: "scale", value: 4, node: "finish-2" }], [{ node: "finish-2", was: 2 }], undefined)).toEqual(["Finish 2: scale 4 (was 2)"]);
   });
 });

@@ -97,3 +97,40 @@ describe("what the node made", () => {
     expect(screen.getByText(/No film has run/u)).toBeDefined();
   });
 });
+
+describe("plain words (owner, 2026-12-27: no tech labels)", () => {
+  const film: RecipeNode = {
+    id: "render", on: true, pure: false, tools: ["browser/hyperframes"], offered: ["browser/hyperframes", "ffmpeg/kenburns"], takes: ["compose"],
+    settings: [{
+      provider: "browser/hyperframes", values: { crf: 23, chrome: "" },
+      schema: { properties: { crf: { type: "integer", minimum: 0, maximum: 51 }, chrome: { type: "string" } } },
+      plain: { crf: { label: "Quality", help: "Lower = sharper and a bigger file." }, chrome: { label: "Browser to use", help: "Leave empty to use the Chrome already on this Mac." } },
+    }],
+  };
+  test("a setting is its plain label with a line of help, and still sends its real key", () => {
+    const ops = show({ node: film });
+    expect(screen.getByText("Lower = sharper and a bigger file.")).toBeDefined();
+    const quality = screen.getByLabelText("Quality");
+    fireEvent.change(quality, { target: { value: "18" } });
+    fireEvent.blur(quality);
+    expect(ops).toEqual([[{ op: "set", provider: "browser/hyperframes", key: "crf", value: 18 }]]);
+  });
+  test("the real keys and the tool's id are only under show details", () => {
+    show({ node: film });
+    const details = screen.getByText("show details").closest("details")!;
+    expect(details.textContent).toContain("Quality = crf");
+    expect(details.textContent).toContain("browser/hyperframes");
+    const outside = document.body.cloneNode(true) as HTMLElement;
+    outside.querySelectorAll("details").forEach((d) => d.remove());
+    expect(outside.textContent).not.toMatch(/crf|chrome\b|hyperframes/u);
+  });
+  test("a tool is offered by the name a person knows it by", () => {
+    show({ node: film });
+    expect(screen.getByRole("option", { name: "the browser renderer" })).toBeDefined();
+  });
+  test("an added node's setting is its own: the change carries the node", () => {
+    const ops = show({ node: { ...video, id: "video-2", kind: "video", added: true } });
+    fireEvent.change(screen.getByLabelText("quality"), { target: { value: "preview" } });
+    expect(ops).toEqual([[{ op: "set", provider: "sdcpp/minimax-h3", key: "quality", value: "preview", node: "video-2" }]]);
+  });
+});

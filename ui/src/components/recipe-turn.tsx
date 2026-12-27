@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Coins, Workflow, Wrench } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { plainOps, plainReason } from "@/lib/steps";
+import { plainOps, plainReason } from "@/lib/plain-words";
 import type { OpAbout, RecipeOp } from "@/lib/recipe-types";
 
 /** A recipe change, said in the thread whoever made it (ADR 0045): the graph beside it is drawn from the same message. */

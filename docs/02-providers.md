@@ -217,8 +217,10 @@ for each step.
 | `matte` | `mock/matte` | mock | — | no | 0.1 | 1.0.0 |
 | `motion` | `ollama/qwen-ambient` | ollama | 11 GB | **yes** | 0.6 | 1.1.0 |
 | `video` | `comfy/workflow` | comfy | 20 GB | **yes** | 0.6 | 1.1.0 |
+| `video` | `mock/video` | mock | — | no | 0.1 | 1.0.0 |
 | `video` | `sdcpp/minimax-h3` | sdcpp | 11 GB | **yes** | 0.95 | 1.1.0 |
 | `finish` | `comfy/finish` | comfy | 6 GB | **yes** | 0.8 | 3.0.0 |
+| `finish` | `mock/finish` | mock | — | no | 0.1 | 1.0.0 |
 | `compose` | *(pure stage — no provider)* | — | — | — | — | — |
 | `judge` | `ollama/qwen3-vl` | ollama | 7.5 GB | **yes** | 0.8 | 1.1.0 |
 | `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 2.13.0 |
@@ -227,7 +229,7 @@ for each step.
 | `shots` | `ffmpeg/scene` | ffmpeg | — | no | 0.5 | 1.0.0 |
 | `shots` | `pyscenedetect/content` | python | 0.3 GB | no | 0.7 | 1.0.0 |
 
-37 providers across 19 stages.
+39 providers across 19 stages.
 
 RAM is measured, not estimated — see `07-conventions.md`. `heavy` means at
 most one resident at a time, which the Governor enforces.

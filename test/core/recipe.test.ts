@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { Glob } from "bun";
 import { loadProfile } from "@core/config/load.ts";
-import { applyOps, checkRecipe, type RecipeOp } from "@core/recipe.ts";
+import { applyOps, type RecipeOp } from "@core/recipe.ts";
+import { checkRecipe } from "@core/recipe-check.ts";
 import { graphOf } from "@core/recipe-graph.ts";
 
 const mock = () => loadProfile("profiles/mock.yaml");

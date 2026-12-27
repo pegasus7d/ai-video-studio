@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { FIELD, Setting } from "@/components/setting-field";
 import { WorkflowSlots } from "@/components/workflow-slots";
+import { plainTool } from "@/lib/plain-words";
 import type { RecipeNode, GraphSettings, NodeTrace, RecipeOp } from "@/lib/recipe-types";
 import type { StageView } from "@/lib/types";
 
@@ -28,22 +29,29 @@ const fileUrl = (path: string): string => `/api/file?path=${encodeURIComponent(p
 /** The settings a ComfyUI workflow is named by: its own slots are shown under it (ADR 0045, milestone 2). */
 const WORKFLOW_KEYS = ["workflow", "look", "upscale"];
 
-function Settings({ settings, onOps }: { settings: GraphSettings; onOps: Props["onOps"] }) {
+function Settings({ settings, node, onOps }: { settings: GraphSettings; node?: string | undefined; onOps: Props["onOps"] }) {
   // A setting that is itself a list or a set of values (a size, a workflow's slots) is not one field.
   const keys = Object.entries(settings.schema.properties ?? {}).filter(([, p]) => p.type !== "object" && p.type !== "array").map(([k]) => k);
-  if (keys.length === 0) return <p className="text-xs text-muted-foreground">{settings.provider} has no settings.</p>;
-  const set = (key: string, value: string | number | boolean): void => onOps([{ op: "set", provider: settings.provider, key, value }]);
+  if (keys.length === 0) return <p className="text-xs text-muted-foreground">Nothing to set here.</p>;
+  // An added node's settings are its own (ADR 0049): the change says which node.
+  const set = (key: string, value: string | number | boolean): void => onOps([{ op: "set", provider: settings.provider, key, value, ...(node === undefined ? {} : { node }) }]);
+  const label = (key: string): string => settings.plain?.[key]?.label ?? key;
   const file = WORKFLOW_KEYS.map((k) => [k, settings.values[k]] as const).find(([, v]) => typeof v === "string" && v.endsWith(".json"));
   return (
-    <div className="flex flex-col gap-1.5">
-      <p className="mono text-[11px] text-muted-foreground">{settings.provider}</p>
+    <div className="flex flex-col gap-2.5">
       {keys.map((key) => (
-        <Setting key={key} name={key} schema={settings.schema.properties![key]!} value={settings.values[key]} onSet={(value) => set(key, value)} />
+        <Setting key={key} name={key} label={label(key)} help={settings.plain?.[key]?.help} schema={settings.schema.properties![key]!} value={settings.values[key]} onSet={(value) => set(key, value)} />
       ))}
       {file !== undefined && (
         <WorkflowSlots path={file[1] as string} values={(settings.values["slots"] ?? {}) as Record<string, unknown>}
                        onSet={(name, value) => set(`slots.${name}`, value)} onDropped={(path) => set(file[0], path)} />
       )}
+      {/* The real names, for whoever writes a recipe by hand or reads a log (owner, 2026-12-27). */}
+      <details className="text-[11px] text-muted-foreground">
+        <summary className="cursor-pointer select-none">show details</summary>
+        <p className="mono mt-1">{settings.provider}</p>
+        {keys.map((key) => <p key={key} className="mono">{label(key)} = {key}</p>)}
+      </details>
     </div>
   );
 }
@@ -66,7 +74,7 @@ function Outputs({ runId, node }: { runId: string; node: string }) {
     <div className="flex flex-col gap-2 text-xs">
       {s !== undefined && (
         <p className="text-muted-foreground">
-          {s.produced + s.reused} of {s.planned} units{s.reused > 0 && `, ${s.reused} reused`}{s.failed > 0 && `, ${s.failed} failed`} · {seconds(s.durationMs)} · {s.providerId}
+          {s.produced + s.reused} of {s.planned} units{s.reused > 0 && `, ${s.reused} reused`}{s.failed > 0 && `, ${s.failed} failed`} · {seconds(s.durationMs)} · {plainTool(s.providerId)}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
@@ -98,17 +106,17 @@ export function NodeInspector({ node, title: plain, summary, stage, runId, error
       </div>
       {error !== undefined && <p role="alert" className="mt-2 rounded-md border border-destructive/40 px-2 py-1.5 text-xs">{error}</p>}
 
-      {node.pure && <p className="mt-2 text-xs text-muted-foreground">The studio's own code: no tool to pick and nothing to set.</p>}
+      {node.pure && <p className="mt-2 text-xs text-muted-foreground">The studio does this step itself: no tool to pick and nothing to set.</p>}
       {node.on && !node.pure && (
         <>
           <h3 className={title}>Tool</h3>
           <select aria-label="tool" className={FIELD} value={node.tools[0] ?? ""}
                   onChange={(e) => onOps([{ op: "tool", node: node.id, tools: [e.target.value] }])}>
-            {node.offered.map((t) => <option key={t} value={t}>{t}</option>)}
+            {node.offered.map((t) => <option key={t} value={t}>{plainTool(t)}</option>)}
           </select>
-          {node.tools.length > 1 && <p className="mt-1 text-[11px] text-muted-foreground">then {node.tools.slice(1).join(", then ")}</p>}
+          {node.tools.length > 1 && <p className="mt-1 text-[11px] text-muted-foreground">then {node.tools.slice(1).map(plainTool).join(", then ")}</p>}
           <h3 className={title}>Settings</h3>
-          <div className="flex flex-col gap-3">{node.settings.map((s) => <Settings key={s.provider} settings={s} onOps={onOps} />)}</div>
+          <div className="flex flex-col gap-3">{node.settings.map((s) => <Settings key={s.provider} settings={s} node={node.added === true ? node.id : undefined} onOps={onOps} />)}</div>
         </>
       )}
 
