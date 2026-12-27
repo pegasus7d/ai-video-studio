@@ -21,6 +21,7 @@ case "$1" in
   exec) if [ -n "$HANG" ] && [ ! -f "$VM/hung" ]; then touch "$VM/hung"; exec sleep 30; fi
     if [ -n "$DROP" ] && [ ! -f "$VM/dropped" ]; then touch "$VM/dropped"; echo "$DROP" >&2; exit 1; fi
     case "$*" in
+      *STEP=prepare*) [ -z "$NO_RELEASE" ] || [ -f "$VM/has-binary" ] || echo NEED_BINARY ;;
       *STEP=need*) [ -f "$VM/has-binary" ] || { echo NEED_BINARY; (cd "$VM"; ls sd.tgz.*) 2>/dev/null || true; } ;;
       *STEP=binary*) touch "$VM/has-binary" ;;
       *STEP=job*) [ -z "$JOB_SAYS" ] || { echo "$JOB_SAYS"; exit 1; }
@@ -51,32 +52,35 @@ beforeEach(() => {
 });
 
 describe("a job on Colab", () => {
-  test("the first starts a T4, sends the binary and the job, brings the result back and leaves the session up", () => {
+  test("the first starts a T4, sends the job alone, brings the result back and leaves the session up", () => {
     const r = job();
     expect(r.err).toBe("");
     expect(r.code).toBe(0);
     expect(calls()).toContain("new -s avs --gpu T4 --high-mem"); // about 30 GB of weights wait in its RAM
-    for (const s of ["prepare", "binary", "job"]) expect(calls()).toContain(`STEP=${s} `);
+    for (const s of ["prepare", "job"]) expect(calls()).toContain(`STEP=${s} `);
+    expect(calls()).not.toContain("sd.tgz."); // the VM fetches the official build; the Mac's line is slow
     expect(calls()).not.toContain("stop");
     expect(readFileSync(at("got/out.mp4"), "utf8")).toBe("painted\n");
     expect(JSON.parse(readFileSync(at("got/timings.json"), "utf8"))).toMatchObject({ backend: "colab", gpu: "T4" });
   });
 
-  test("the second reuses the session and does not send the binary again", () => {
-    job();
+  test("when the official build does not run there, the saved one is sent, once for the session", () => {
+    expect(job({ NO_RELEASE: "1" }).code).toBe(0);
+    expect(calls()).toContain("sd.tgz.");
+    expect(calls()).toContain("STEP=binary ");
     writeFileSync(at("calls"), "");
-    expect(job().code).toBe(0);
+    expect(job({ NO_RELEASE: "1" }).code).toBe(0);
     expect(calls()).not.toContain("new -s");
     expect(calls()).not.toContain("sd.tgz.");
   });
 
   test("an upload that breaks says why, gives way to the next backend, and the next run sends only what is missing", () => {
-    const broken = job({ NO_UPLINK: "1" });
+    const broken = job({ NO_RELEASE: "1", NO_UPLINK: "1" });
     expect(broken.code).toBe(75);
     expect(broken.err).toContain("timed out");
     expect(broken.err + broken.out).not.toContain("SECRET");
     writeFileSync(at("calls"), "");
-    expect(job().code).toBe(0);
+    expect(job({ NO_RELEASE: "1" }).code).toBe(0);
     expect(calls().match(/upload .*sd\.tgz\./g)).toHaveLength(1);
   });
 
@@ -107,12 +111,12 @@ describe("a job on Colab", () => {
 
   test.each(["WebSocketConnectionClosedException: socket is already closed.", "RuntimeError: Connection was lost."])("a dropped connection is tried again: %s", (DROP) => {
     expect(job({ DROP }).code).toBe(0);
-    expect(calls().match(/STEP=need/g)).toHaveLength(2);
+    expect(calls().match(/STEP=prepare/g)).toHaveLength(2);
   });
 
   test("a CLI that goes silent is killed and tried again", () => {
     expect(job({ HANG: "1", SILENCE: "3" }).code).toBe(0);
-    expect(calls().match(/STEP=need/g)).toHaveLength(2);
+    expect(calls().match(/STEP=prepare/g)).toHaveLength(2);
   });
 
   test("a folder that is no job is refused before a session is started", () => {

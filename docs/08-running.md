@@ -108,11 +108,13 @@ their sound are pinned to the start of the new shot, beside the reference pictur
 and the music carry on. The film is only what is new, `size`'s frames less 22; `<out>-pinned.mp4` keeps the pinned frames, to
 check the seam by. A shot that goes on opens where the clip ends: describe that in the prompt. By hand only: no stage uses it yet.
 
-The first shot sets the VM up: it sends the prebuilt `sd-cli` (`models/colab/sdcpp-cuda-t4.tgz`, or wherever
-`AVS_COLAB_TGZ` points; a worktree points it at the main checkout's) while the VM downloads the weights, each checked by
-sha256. The session `avs` then stays up for the next shot, and gives itself back when it has been idle. Uploads, weights
-and finished shots are kept while it lives, so after a failure the same command goes on from there. Always `--stop`: an
-open T4 with high memory, which it asks for, uses 2.17 compute units an hour (measured). What was painted is kept by content in `.cache/h3` (`AVS_H3_CACHE`).
+The first shot sets the VM up: the VM downloads `sd-cli` (stable-diffusion.cpp's official CUDA build) and the weights at the
+same time, each pinned and checked by sha256. Only when that `sd-cli` does not run there does the Mac send ours
+(`models/colab/sdcpp-cuda-t4.tgz`, or wherever `AVS_COLAB_TGZ` points; a worktree points it at the main checkout's). The
+session `avs` then stays up for the next shot, and gives itself back when it has been idle. Uploads, weights and finished
+shots are kept while it lives, so after a failure the same command goes on from there. Always `--stop`: an open T4 with high
+memory, which it asks for, uses 2.17 compute units an hour (measured). What was painted is kept by content in `.cache/h3`
+(`AVS_H3_CACHE`).
 
 ### Characters who talk to each other (ADR 0044)
 

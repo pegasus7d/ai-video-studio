@@ -7,12 +7,15 @@ T=https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/ff0edf44b7a96e1b1b4a0
 F=https://huggingface.co/VideoRebirthAI/hyperflow-h3-flash/resolve/6834923e1a9ca4d15a2349a622b6677bea1404cb/ref2va_gguf
 MODEL=$(cat in/model 2>/dev/null || echo turbo)
 mkdir -p m
+SHA=sha256sum   # half the time of shasum; the Mac's own knows no --quiet
+echo "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /dev/null" | $SHA -c --quiet >/dev/null 2>&1 || SHA="shasum -a 256"
 fetch() { # url sha256
   local f; f=m/$(basename "$1")
   [ ! -f "$f" ] || return 0
   curl -sSfL --retry 5 -C - -o "$f.part" "$1"
-  echo "$2  $f.part" | shasum -a 256 -c --quiet || { rm "$f.part"; return 1; }
-  mv "$f.part" "$f"; echo "$(basename "$f") here after $SECONDS s"
+  local got=$SECONDS
+  echo "$2  $f.part" | $SHA -c --quiet || { rm "$f.part"; return 1; }
+  mv "$f.part" "$f"; echo "$(basename "$f") here after $SECONDS s, $((SECONDS - got)) of them the check"
 }
 PIDS=()
 fetch $G/qwen3vl_32b_minimax_h3-Q2_K_M.gguf a8ccadccd57ef34c838ffb8a7da8368bb554721b2760274a1d3b0df63960b997 & PIDS+=($!)
