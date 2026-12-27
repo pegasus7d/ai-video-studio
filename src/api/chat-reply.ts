@@ -26,6 +26,8 @@ export interface ChatContext {
   readonly busy: boolean;
   /** Whether the film draws its captions now. */
   readonly captions?: Captions;
+  /** Joined clips: why captions would write nothing on them. */
+  readonly uncaptioned?: string | undefined;
   /** Joined clips: a film that is somebody's footage, with no words of ours on it. */
   readonly footage?: boolean;
 }
@@ -77,11 +79,10 @@ export function replyTo(input: string, ctx: ChatContext): ChatMessage {
 
     case "captions": {
       if (!ctx.hasRun || ctx.runId === undefined) return { kind: "refused", reason: "There is no video yet. Say “with captions” when you ask for one; without it, none are drawn." };
-      if (ctx.footage === true) {
-        return { kind: "refused", reason: intent.show === "off"
-          ? "Nothing is written over your joined clips. Text you see there is part of the picture in the clip itself, so I cannot take it out here."
-          : "I cannot write captions on joined clips yet, only on films I narrate." };
+      if (ctx.footage === true && intent.show === "off" && ctx.captions !== "on") {
+        return { kind: "refused", reason: "I wrote nothing over your joined clips. Text you see there is part of the picture in the clip itself, so I cannot take it out here." };
       }
+      if (intent.show === "on" && ctx.uncaptioned !== undefined) return { kind: "refused", reason: ctx.uncaptioned };
       if (ctx.captions === intent.show) return { kind: "refused", reason: `Captions are already ${intent.show} in this video.` };
       return ctx.busy
         ? { kind: "refused", reason: "A render is already going; one at a time on this machine." }

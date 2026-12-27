@@ -1,4 +1,6 @@
 import type { ClipOpInput } from "@core/clip-ops.ts";
+import type { Captions } from "@core/config/profile.schema.ts";
+import { captionsBeside } from "@shared/caption-intent.ts";
 import { clipWords, orderOf } from "@shared/clip-intent.ts";
 import { orientationIn } from "@shared/shape-intent.ts";
 import { kindOf } from "@api/upload-kinds.ts";
@@ -16,6 +18,7 @@ export type FootageAsk =
       ops: ClipOpInput[];
       /** What they do not: the cutter's first instruction once the film exists. */
       rest: string;
+      captions?: Captions | undefined;
       /** Sounds attached: nothing in a footage film plays them yet. */
       unused: string[];
     }
@@ -39,6 +42,7 @@ export function footageAsk(o: {
   if (o.busy) return { kind: "refused", reason: "A render is already going; one at a time on this machine." };
   const clips = orderOf(o.text, videos);
   // The ids ingest will give them: their number is their place in the order.
-  const { ops, rest } = clipWords(o.text, clips.map((_, i) => `clip-${String(i).padStart(4, "0")}`), clips);
-  return { kind: "film", clips, format: orientationIn(o.text) ?? "auto", ops, rest, unused: of("audio") };
+  const { captions, rest: said } = captionsBeside(o.text);
+  const { ops, rest } = clipWords(said, clips.map((_, i) => `clip-${String(i).padStart(4, "0")}`), clips);
+  return { kind: "film", clips, format: orientationIn(o.text) ?? "auto", ops, rest, ...(captions === undefined ? {} : { captions }), unused: of("audio") };
 }

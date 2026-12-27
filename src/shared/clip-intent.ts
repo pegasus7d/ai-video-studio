@@ -12,7 +12,7 @@ import { clipsNamed } from "@shared/preserve-set.ts";
  */
 export interface ClipWords { readonly ops: ClipOpInput[]; readonly rest: string; /** Understood, and there is nothing to do: why. */ readonly nothing?: string }
 
-const CLAUSE = /[,;:!?\n]+|\.(?!\d)|\b(?:and\s+)?then\b|\band\s+(?=(?:add|cut|delete|end|give|keep|make|mute|play|put|remove|show|slow|speed|split|start|trim|turn|use)\b)/iu;
+const CLAUSE = /[,;:!?\n]+|\.(?!\d)|\b(?:and\s+)?then\b|\band\s+(?=(?:add|cut|delete|end|give|have|hear|keep|let|make|mute|play|put|remove|show|slow|speed|split|start|trim|turn|use)\b)/iu;
 
 const KINDS = [
   [/\bcross[\s-]?fad(?:e|es|ing)\b|\bdissolves?\b|\bfad(?:e|es|ing)\b(?!\s+(?:in|out|to)\b)/iu, "crossfade"],
@@ -27,9 +27,9 @@ const known = (words: string): RegExp => new RegExp(String.raw`\b(?:${words})\b`
 const JOIN = known("please|can|could|you|i|want|would|like|to|join|combine|merge|stitch|concatenate|make|create|build|edit|turn|put|" +
   "these|those|this|them|it|the|my|both|all|two|three|four|five|2|3|4|5|a|an|one|single|new|clips?|videos?|reels?|shorts?|films?|footage|" +
   "together|into|in|from|of|as|with|and|use|using|" +
-  "vertical|portrait|landscape|horizontal|widescreen|9\\s*[:x×]\\s*16|16\\s*[:x×]\\s*9|format|youtube|instagram|tiktok|story");
+  "vertical|portrait|landscape|horizontal|widescreen|9\\s*[:x×]\\s*16|16\\s*[:x×]\\s*9|format|youtube|instagram|tiktok|story|conversation|dialogue");
 const FADE = known("short|quick|long|slow|smooth|simple|nice|between|each|every|transitions?|for|join|add|clip");
-const ORDER = known("first|second|last|next|start|begin|end|order|clip");
+const ORDER = known("first|second|last|next|start|begin|end|order|clip|line|part|question|reply|answer|response");
 
 const squash = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/gu, "");
 
@@ -48,7 +48,7 @@ const placesIn = (clause: string, words: ReadonlyArray<ReadonlyArray<string>>): 
 
 /** A clause with the names of the files it mentions taken out. */
 const withoutNames = (clause: string, words: ReadonlyArray<ReadonlyArray<string>>): string =>
-  words.flat().reduce((s, w) => s.replace(new RegExp([...w].join(String.raw`[\s_-]*`), "giu"), " "), clause);
+  words.flat().reduce((s, w) => s.replace(new RegExp([...w].join(String.raw`[\s_-]*`) + "(?:['’]s\\b)?", "giu"), " "), clause);
 
 const clauses = (said: string): string[] => said.split(CLAUSE).map((c) => (c ?? "").trim()).filter((c) => c !== "");
 const nothingIn = (s: string): boolean => !/[\p{L}\p{N}]/u.test(s);
@@ -116,7 +116,9 @@ function oneTo(clause: string, ids: ReadonlyArray<string>, words: ReadonlyArray<
   return [{ op: "trim", clip, edge: "end", toMs: span.inMs + Math.round(ms * span.rate) }];
 }
 
-const EARLY = /^(?:please\s+)?(?:(?:let\s+(?:me|us)|i\s+want\s+to)\s+)?(?:hear\s+(.+?)\s+before\s+(?:(?:we|i|you)\s+)?see(?:ing)?\s+(?:it|him|her|them|\S+)|start\s+(?:the\s+sound\s+of\s+(.+?)|(.+?)(?:['’]s)?\s+sound)\s+early)$/iu;
+const EARLY = /^(?:please\s+)?(?:(?:let\s+(?:me|us)|i\s+want\s+to)\s+)?(?:hear\s+(.+?)\s+before\s+(?:(?:we|i|you)\s+)?see(?:ing)?\s+(?:it|him|her|them|\S+)|start\s+(?:the\s+(?:sound|voice)\s+of\s+(.+?)|(.+?)(?:['’]s)?\s+(?:sound|voice))\s+early)$/iu;
+/** "let Pim's voice start just before the cut": the same J cut, said by where it falls. */
+const BEFORE_CUT = /^(?:please\s+)?(?:(?:let|have|make)\s+)?(?:start\s+)?(?:the\s+(?:sound|voice|audio)\s+of\s+(.+?)|(.+?)(?:['’]s)?\s+(?:sound|voice|audio|line|words))\s+(?:(?:to\s+)?(?:starts?|begins?|comes?\s+in|(?:is|be)\s+heard)\s+)?(?:(?:just|slightly|right|a\s+(?:bit|little|moment))\s+)?(?:before|ahead\s+of)\s+(?:the\s+)?(?:picture\s+)?(?:cuts?|picture)$/iu;
 const LATE = /^(?:please\s+)?(?:let|keep|make)\s+(?:the\s+sound\s+of\s+(.+?)|(.+?)(?:['’]s)?\s+sound)\s+(?:run(?:ning)?|carry(?:ing)?|go(?:ing)?|play(?:ing)?)(?:\s+on)?\s+(?:in)?to\s+the\s+next(?:\s+(?:clip|one|shot))?$/iu;
 /** Long enough to notice, short enough to stay under one glance. */
 const LEAD_MS = 250;
@@ -125,7 +127,7 @@ const LEAD_MS = 250;
 function leadOf(clause: string, ids: ReadonlyArray<string>, words: ReadonlyArray<ReadonlyArray<string>>): ClipOpInput[] | undefined {
   const length = LENGTH.exec(clause);
   const said = clause.replace(length === null ? "" : new RegExp(String.raw`(?:\b(?:by|for)\s+)?${length[0].replaceAll(".", String.raw`\.`)}`, "u"), " ").replace(/\s+/gu, " ").trim();
-  const [early, late] = [EARLY.exec(said), LATE.exec(said)];
+  const [early, late] = [EARLY.exec(said) ?? BEFORE_CUT.exec(said), LATE.exec(said)];
   const whose = (early ?? late)?.slice(1).find((x) => x !== undefined);
   if (whose === undefined) return undefined;
   const [clip, ...others] = new Set([...placesIn(whose, words).flatMap((at, i) => (at < 0 ? [] : [ids[i]!])), ...clipsNamed(whose, ids)]);
@@ -161,10 +163,12 @@ export function clipWords(said: string, ids: ReadonlyArray<string>, names: Reado
   const ops: ClipOpInput[] = [];
   const rest: string[] = [];
   let nothing: string | undefined;
+  // Where a voice starts is known once ingest has heard it, and not before.
+  const measured = spans?.some((s) => "live" in s) === true;
   for (const clause of clauses(said)) {
     const dead = deadIn(clause, ids, words, spans);
     if (dead !== undefined) { ops.push(...dead); if (dead.length === 0) nothing = "There is no dead time to trim there: something is said, heard or moving from end to end."; continue; }
-    const whole = leadOf(clause, ids, words) ?? (spans !== undefined ? moveOf(clause, ids, words) : undefined) ?? wholeTo(clause, ids, spans) ?? oneTo(clause, ids, words, spans);
+    const whole = (measured ? leadOf(clause, ids, words) : undefined) ?? (spans !== undefined ? moveOf(clause, ids, words) : undefined) ?? wholeTo(clause, ids, spans) ?? oneTo(clause, ids, words, spans);
     if (whole !== undefined) { ops.push(...whole); continue; }
     const fade = transitionIn(clause, ids.slice(1)) ?? { ops: [], left: clause };
     const named = placesIn(clause, words).some((i) => i >= 0);
@@ -175,6 +179,8 @@ export function clipWords(said: string, ids: ReadonlyArray<string>, names: Reado
     if (nothingIn(left.replace(JOIN, " "))) ops.push(...read.ops);
     else rest.push(clause);
   }
+  // A voice is led from where its clip ends up starting: after every trim, wherever it was said.
+  ops.sort((a, b) => Number(a.op === "lead") - Number(b.op === "lead"));
   return { ops, rest: rest.join(", "), ...(nothing === undefined ? {} : { nothing }) };
 }
 

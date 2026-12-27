@@ -71,6 +71,14 @@ describe("a message with clips", () => {
     expect(String(body["pictures"])).toContain("song.mp3 is not used");
   });
 
+  test("“with captions” starts the film with them on, clips edited or not; without the words, nothing is said", async () => {
+    const { body } = await doFootage({ ...film, captions: "on" }, { threadId, spawnWith });
+    expect(started[0]?.edits?.showCaptions).toBe("on");
+    expect(String(body["pictures"])).toContain("captions on");
+    await doFootage(film, { threadId, spawnWith });
+    expect(started[1]?.edits).toBeUndefined();
+  });
+
   test("“trim to 1 second” is measured against the clips and is in the first render too", async () => {
     const { body } = await doFootage({ ...film, clips: NAMES, rest: "trim to 1 second" }, { threadId, spawnWith });
     expect(body["then"]).toBeUndefined();
@@ -151,6 +159,6 @@ describe("one edit after another", () => {
     appendMessage(db(), { threadId: t, role: "studio", payload: JSON.stringify({ kind: "thinking", turnId: "turn_a" }) });
     putToolCall(db(), { turnId: "turn_a", seq: 0, tool: "reply", caller: "cutter", args: {}, ok: true, durationMs: 0, result: { kind: "staged", head: "node_9" } });
     const body = await (await chat().request(`/threads/${t}/messages`)).json() as { messages: Array<{ payload: unknown }> };
-    expect(body.messages[0]?.payload).toEqual({ kind: "thinking", turnId: "turn_a", head: "node_9" });
+    expect(body.messages[0]?.payload).toEqual({ kind: "thinking", turnId: "turn_a", ended: "staged", head: "node_9" });
   });
 });

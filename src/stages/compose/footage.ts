@@ -2,7 +2,7 @@ import type { Measured, TimelineV2, Word } from "@core/timeline.ts";
 import { clipGain } from "@shared/audio-graph.ts";
 import { applyClipOps } from "@shared/clip-apply.ts";
 import type { ClipOp } from "@core/clip-ops.ts";
-import { musicOf, spokenIn } from "@shared/clip-said.ts";
+import { cuesOf, musicOf, spokenIn } from "@shared/clip-said.ts";
 
 /**
  * The fold for a footage project (plan 07 §4.4, ADR 0023): clips and no narration.
@@ -30,10 +30,12 @@ const MUSIC_FADE_MS = 1500;
 const FULL = { x: 0, y: 0, w: 1, h: 1 };
 
 export function buildFootage(input: FootageInput): TimelineV2 {
-  const t = applyClipOps(laidOut(input), input.clipOps ?? []);
+  const cut = applyClipOps(laidOut(input), input.clipOps ?? []);
+  const seg = cut.segments[0]!;
+  const t = { ...cut, segments: [{ ...seg, captions: { ...seg.captions, cues: cuesOf(cut) } }] };
   const asked = musicOf(input.clipOps ?? []);
   if (input.bed === undefined || asked === undefined) return t;
-  const outMs = t.segments[0]!.durationMs;
+  const outMs = seg.durationMs;
   return { ...t, audio: [...t.audio, {
     id: "music", assetId: input.bed.assetId, role: "music", startMs: 0, inMs: 0, outMs, fadeInMs: 0, fadeOutMs: Math.min(MUSIC_FADE_MS, Math.floor(outMs / 2)),
     gainDb: input.bed.gainDb + CLIPS_OVER_VOICE_DB + (asked.gainDb ?? 0), duck: spokenIn(t),

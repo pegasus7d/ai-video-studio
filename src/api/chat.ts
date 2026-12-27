@@ -1,10 +1,11 @@
 import { Hono } from "hono";
 import { join } from "node:path";
 import { createDb } from "@core/db/client.ts";
-import { captionsOf, filmOf, timelineOf } from "@api/film-of.ts";
+import { captionsOf, filmAt, timelineOf } from "@api/film-of.ts";
 import { shotFacts } from "@api/edit-graph.ts";
 import { replyTo, type ChatContext } from "@api/chat-reply.ts";
 import { uncaptioned } from "@shared/caption-intent.ts";
+import { whyUncaptioned } from "@shared/clip-said.ts";
 import { splitNotes } from "@shared/split-notes.ts";
 import { editTurn, editWhenMade } from "@api/edit-turn.ts";
 import { footageAsk } from "@api/footage-ask.ts";
@@ -29,10 +30,11 @@ const db = (): ReturnType<typeof createDb> => createDb(join("artifacts", "manife
 function contextFor(runId: string | undefined, head: string | undefined): ChatContext {
   const timeline = runId === undefined ? undefined : timelineOf(runId);
   const busy = live.list().some((r) => r.status === "running");
-  const footage = timeline === undefined && runId !== undefined && filmOf(runId) !== undefined;
+  const clips = timeline !== undefined || runId === undefined ? undefined : filmAt(runId, head);
+  const footage = clips !== undefined;
   return {
     hasRun: timeline !== undefined || footage,
-    ...(runId === undefined ? {} : { runId, footage, captions: captionsOf(runId) }),
+    ...(runId === undefined ? {} : { runId, footage, captions: captionsOf(runId), ...(clips?.version === 2 ? { uncaptioned: whyUncaptioned(clips) } : {}) }),
     shots: timeline === undefined ? [] : shotFacts(timeline),
     ...(head === undefined ? {} : { head }),
     busy,
@@ -89,16 +91,21 @@ export function chat(): Hono {
     const giveBack = (answer: { kind?: unknown }): void => {
       if (threadId !== undefined && (answer.kind === "refused" || answer.kind === "ask")) releaseUploads(db(), threadId, names);
     };
-    const remember = (payload: { kind?: unknown }): void => {
-      giveBack(payload);
+    const keep = (payload: { kind?: unknown }): void => {
       if (threadId === undefined) return;
       appendMessage(db(), { threadId, role: "studio", payload: JSON.stringify(payload) });
     };
+    const remember = (payload: { kind?: unknown }): void => { giveBack(payload); keep(payload); };
 
     if (clips !== undefined && threadId !== undefined) {
       const out = clips.kind === "film" ? await doFootage(clips, { threadId }).catch(threw) : { status: 200 as const, body: { ...clips } };
       remember(out.body);
-      if (typeof out.body["then"] === "string") void editWhenMade(String(out.body["runId"]), out.body["then"], profile, remember);
+      if (typeof out.body["then"] === "string") {
+        // An edit refused later has not left the clips unused: the film is made of them.
+        const made = String(out.body["runId"]);
+        void editWhenMade(made, out.body["then"], profile, (p) => (live.get(made)?.status === "failed" ? remember : keep)(p))
+          .catch((err: unknown) => keep({ kind: "refused", reason: `I could not finish that: ${err instanceof Error ? err.message : String(err)}` } as { kind: unknown }));
+      }
       return c.json(out.body, out.status);
     }
 

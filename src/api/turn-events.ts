@@ -17,10 +17,12 @@ import { emit, type TurnEvent } from "@api/director-turns.ts";
 /** The pseudo-tool a turn's final answer is recorded as, so a reload can show it. */
 export const REPLY = "reply";
 
-/** The edit node a finished turn staged, if it staged one. */
-export function headOfTurn(db: Db, turnId: string): string | undefined {
-  const r = toolCallsFor(db, turnId).find((c) => c.tool === REPLY)?.result as { kind?: unknown; head?: unknown } | undefined;
-  return r?.kind === "staged" && typeof r.head === "string" ? r.head : undefined;
+/** How a turn ended, for a thread read back: where it left the film, or in one line why it did not. */
+export function endOfTurn(db: Db, turnId: string): { head?: string; ended?: string; reason?: string } {
+  const r = toolCallsFor(db, turnId).find((c) => c.tool === REPLY)?.result as { kind?: string; head?: string; reason?: string; question?: string } | undefined;
+  if (r?.kind === undefined) return {};
+  const reason = r.reason ?? r.question;
+  return { ended: r.kind, ...(r.kind === "staged" && r.head !== undefined ? { head: r.head } : {}), ...(reason === undefined ? {} : { reason }) };
 }
 
 type Head = Pick<ToolCallIn, "turnId" | "seq" | "tool" | "args" | "why">;
