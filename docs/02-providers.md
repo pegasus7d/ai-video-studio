@@ -219,6 +219,8 @@ for each step.
 | `image` | `series/speaker` | ffmpeg | — | no | 0.5 | 1.0.0 |
 | `music` | `ffmpeg/bed` | ffmpeg | — | no | 0.4 | 1.1.0 |
 | `music` | `mlx/ace-step-1.5` | mlx | 13 GB | **yes** | 0.8 | 1.0.0 |
+| `sfx` | `library/cc0` | none | — | no | 0.95 | 1.0.0 |
+| `sfx` | `mlx/stable-audio-3` | mlx | 5 GB | **yes** | 0.7 | 1.0.0 |
 | `transcribe` | `mlx/whisper-asr` | mlx | 1.2 GB | no | 0.8 | 1.1.0 |
 | `transcribe` | `mock/transcribe` | mock | — | no | 0.1 | 1.0.0 |
 | `lipsync` | `envelope/rms` | ffmpeg | — | no | 0.5 | 1.0.0 |
@@ -240,7 +242,7 @@ for each step.
 | `workflow` | `comfy/pass` | comfy | 20 GB | **yes** | 0.6 | 1.0.1 |
 | `workflow` | `mock/pass` | mock | — | no | 0.1 | 1.0.0 |
 
-44 providers across 20 stages.
+46 providers across 21 stages.
 
 RAM is measured, not estimated — see `07-conventions.md`. `heavy` means at
 most one resident at a time, which the Governor enforces.

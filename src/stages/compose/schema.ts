@@ -46,6 +46,11 @@ export const ComposeIn = z.strictObject({
     assetId: z.string().min(1),
     gainDb: z.number(),
   }).optional(),
+  /** The sound effects and where they go (ADR 0055); absent in a film without any, so its inputHash is what it was. */
+  sounds: z.array(z.strictObject({
+    assetId: z.string().min(1), durationMs: z.number().int().positive(), lufs: z.number(), loops: z.boolean(),
+    first: z.number().int().nonnegative(), last: z.number().int().nonnegative(), atMs: z.number().int().nonnegative(), gainDb: z.number(),
+  })).min(1).optional(),
   /**
    * A beat of picture before the first word, and after the last.
    *

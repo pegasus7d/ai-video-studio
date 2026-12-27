@@ -305,6 +305,7 @@ one stage against frozen input.
   legal terminal: the film ships as stills (ADR 0014, 0050).
 - **ingest** and **transcribe** take the place of script, voices and pictures in a film of
   supplied clips: what each clip is, and the words said in it.
+- **sfx** gets the sound effects the film's `sounds.yaml` names, from the library in `sounds/` or from Stable Audio 3.
 - **music** makes one bed for the film, and **finish** can make painted clips larger (off).
 
 The only stage that is pure is `compose`. `--profile mock` proves the whole

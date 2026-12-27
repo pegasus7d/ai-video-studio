@@ -283,6 +283,8 @@ here so the next person finds the owner instead of writing a second one.
 | `RenderArgsOptions` | interface | `src/shared/ffmpeg.ts` | `Timeline` | defined |
 | `BedOptions` | interface | `src/shared/music-bed.ts` | `MusicIn` | defined |
 | `Mood` | Zod enum | `src/shared/mood.ts` | — the words qwen may pick for the music (ADR 0035) | defined |
+| `LibrarySound` / `SoundAsk` / `SoundCue` | type + Zod union + interface | `src/shared/sounds.ts` | — a sound of the library, what a sound is, and where a film wants it (ADR 0055) | defined |
+| `SoundFacts` | interface | `src/shared/sound-check.ts` | — | defined |
 | `FfmpegBin` | interface | `src/shared/ffmpeg-bin.ts` | — | defined |
 | `EmbeddingMatch` / `ReuseOptions` | interface | `src/shared/image-match.ts` | `SuppliedImage` | defined |
 | `Split` | interface | `src/shared/split-notes.ts` | — | defined |
@@ -409,6 +411,7 @@ IO but no provider.
 | `image` | `src/stages/image/schema.ts` | reserved |
 | `compose` | `src/stages/compose/schema.ts` | reserved |
 | `music` | `src/stages/music/schema.ts` | defined |
+| `sfx` (`SfxIn`, `SfxOut`) | `src/stages/sfx/schema.ts` — one sound in (`SoundAsk`); its file, length and measured loudness out (ADR 0055) | defined |
 | `lipsync` (`LipsyncIn`, `LipsyncOut`) | `src/stages/lipsync/schema.ts` — one beat's mouth track and the rig it is for (plan 07 S11) | defined |
 | `render` | `src/stages/render/schema.ts` | reserved |
 | `video` (`VideoIn`, `VideoOut`) | `src/stages/video/schema.ts` — one animated picture's still, locked-camera prompt and longest shot in, or an H3 prompt and its reference pictures; a silent seamless loop, ms/frame and peak GB out, or a painted shot with its sound and its exact `frames` (ADR 0027, 0030, 0043) | defined |

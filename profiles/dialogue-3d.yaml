@@ -16,6 +16,7 @@ route:
   video:  [sdcpp/minimax-h3]
   judge:  [none]
   music: [none]   # the bed is made as long as the recordings, and the cut shots are longer
+  sfx: [library/cc0, mlx/stable-audio-3, none]   # the film's sounds.yaml (ADR 0055)
   render: [browser/hyperframes]
 
 providers:

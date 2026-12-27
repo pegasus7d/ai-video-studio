@@ -1,0 +1,6 @@
+hf-xet==1.2.0
+huggingface-hub==0.36.0
+mlx==0.30.6
+mlx-metal==0.30.6
+numpy==2.3.5
+sentencepiece==0.2.1

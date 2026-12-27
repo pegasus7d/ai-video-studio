@@ -9,6 +9,7 @@ bun install
 uv venv sidecars/.venv --python 3.12
 bun run sidecar:install          # mlx, mlx-whisper, mlx-audio, mflux, misaki[en]
 bun run sidecar:install:ace      # ACE-Step music, in its own venv (~0.8 GB)
+bun run sidecar:install:sa3      # Stable Audio 3, for sound effects the library lacks (5.2 GB of weights)
 brew install ffmpeg-full         # NOT plain ffmpeg — see below
 bun run doctor --fetch           # pull the weights the profile needs
 ```
@@ -41,6 +42,32 @@ qwen picks the mood from the topic: calm, inspiring, tense, playful, epic or sad
 (`avs trace --llm` shows the `mood` call). To choose it yourself, set it in the profile and
 nothing is asked: `providers: { mlx/ace-step-1.5: { mood: tense } }`. The bed is ducked about
 6 dB while the voice speaks (`shared/duck.ts`).
+
+### Sound effects (ADR 0055)
+
+Put a `sounds.yaml` in the film's folder, one line a sound, and run the film. Shots count from 1:
+
+```yaml
+- { shot: 1-6, sound: night-forest }                  # a loop fills its shots
+- { shot: 2, sound: owl-hoot, at: 1.5 }               # heard once, 1.5 s into shot 2
+- { shot: 4, sound: footsteps-dry-leaves, gainDb: -4 } # 4 dB under its usual level
+- { shot: 5, make: a thick rope snapping, seconds: 2, hits: 1 }
+- { shot: 5-6, make: a wide slow river at night, loops: true }
+```
+
+**The library** (`sounds/library.yaml`) has `footsteps-dry-leaves`, `owl-hoot` and `sword-draw`, heard once, and
+`night-forest`, `night-wind-trees` and `torch-fire`, which loop. All are real recordings under CC0: free on a monetised
+channel, no credit owed. To add one, put a `.flac` beside them and fill in every field of its entry; another licence is refused.
+
+**`make:`** is for a sound the library does not have. Stable Audio 3 makes it on this Mac; `seconds` is 4 unless you say (20 for a
+loop), and `hits` is how many times it should be heard. A take that is empty, distorted, one steady noise or heard the wrong
+number of times is made again, three takes in all. Then the film ships without it and the run says which. A good one is kept
+in `sounds/made/` and every film that asks for the same words gets that file; `take: 2` makes another. **Before you sell a film
+with one of these, register with Stability** (free under $1M a year, https://stability.ai/community-license).
+
+Changed the file? Run the film again: the pictures and voices are reused, and moving a sound makes nothing new. Sounds step back
+under the voice like the music. They need `browser/hyperframes`, which every profile with an `sfx:` line has; the chat cannot
+place them, and a film of supplied clips has none.
 
 ## Running
 

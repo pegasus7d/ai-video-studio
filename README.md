@@ -97,6 +97,7 @@ Clips are brought to one loudness when they are joined. An edit that cannot be d
 story ─▶ shots ─┬─▶ voices ─▶ word timings ─┐
                 ├─▶ pictures ───────────────┼─▶ edit ─▶ final film
                 ├─▶ animated shots ─────────┤
+                ├─▶ sound effects ──────────┤
                 └─▶ music ──────────────────┘
 ```
 
@@ -110,6 +111,7 @@ story ─▶ shots ─┬─▶ voices ─▶ word timings ─┐
 | Picture check | Qwen3-VL looks at each picture; a wrong one is drawn again |
 | Animated shots | MiniMax H3 on Colab; it paints small previews, and the picture check picks one |
 | Music | ACE-Step, or a simple synthesised bed where there is no memory for it |
+| Sound effects | Real CC0 recordings in [`sounds/`](sounds/library.yaml), named in the film's `sounds.yaml`; Stable Audio 3 makes what is not there |
 | Final film | ffmpeg for stills; Chrome, frame by frame, for everything else |
 
 One heavy model is in memory at a time. Every result is kept under a hash of what made it, so running again makes only what

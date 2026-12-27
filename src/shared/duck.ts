@@ -1,5 +1,5 @@
 /**
- * The bed steps back while someone speaks and comes back in the pauses (ADR 0035).
+ * The bed, and the sound effects, step back while someone speaks and comes back in the pauses (ADR 0035).
  *
  * The voice keys a compressor on the bed. Raw narration measures about -24 LUFS, so a
  * threshold of -34 dB at 2:1 takes roughly 6 dB off the bed under speech; the slow release
@@ -17,7 +17,8 @@ interface Span { readonly startMs: number; readonly endMs: number }
 
 /** Every placed track summed to one stream, with no output label: the caller levels it. */
 export function mixdown(tracks: ReadonlyArray<{ readonly role: string; readonly duck?: ReadonlyArray<Span> | undefined }>, labels: ReadonlyArray<string>): string {
-  const pick = (music: boolean): string[] => labels.filter((_, i) => (tracks[i]?.role === "music") === music);
+  const steps = (role: string | undefined): boolean => role === "music" || role === "sfx"; // a sound effect steps back like the bed (ADR 0055)
+  const pick = (back: boolean): string[] => labels.filter((_, i) => steps(tracks[i]?.role) === back);
   const amix = (ls: ReadonlyArray<string>): string => `${ls.join("")}amix=inputs=${ls.length}:normalize=0`;
   const [beds, rest] = [pick(true), pick(false)];
   if (beds.length === 0 || rest.length === 0) return amix(labels);

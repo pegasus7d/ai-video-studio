@@ -13,6 +13,7 @@ route:
   video:  [none]   # ADR 0050: the picture stays still under a camera move; animated films are painted by H3 (animated-3d)
   judge:  [none]   # ADR 0037: clips are not looked at (15 min a film, changes nothing); [ollama/qwen3-vl, none] turns it on
   music: [mlx/ace-step-1.5, ffmpeg/bed, none]   # ADR 0035: generated instrumental bed; the drone when it cannot run
+  sfx: [library/cc0, mlx/stable-audio-3, none]   # the film's sounds.yaml (ADR 0055)
   render: [ffmpeg/kenburns, browser/hyperframes]   # an animated film needs the browser
 
 providers:

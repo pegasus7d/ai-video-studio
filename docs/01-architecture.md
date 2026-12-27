@@ -114,6 +114,7 @@ flowchart LR
   stt["<b>stt</b><br/>mlx/whisper-small<br/>mock/stt"]
   image["<b>image</b><br/>hybrid/photo-or-generate<br/>local/folder<br/>mlx/flux2-klein (heavy 6.5GB)<br/>mock/image<br/>series/place<br/>series/speaker"]
   music["<b>music</b><br/>ffmpeg/bed<br/>mlx/ace-step-1.5 (heavy 13GB)"]
+  sfx["<b>sfx</b><br/>library/cc0<br/>mlx/stable-audio-3 (heavy 5GB)"]
   transcribe["<b>transcribe</b><br/>mlx/whisper-asr<br/>mock/transcribe"]
   lipsync["<b>lipsync</b><br/>envelope/rms"]
   landmarks["<b>landmarks</b><br/>mock/landmarks"]
@@ -135,6 +136,7 @@ flowchart LR
   tts --> music
   ingest --> music
   beats --> music
+  beats --> sfx
   ingest --> transcribe
   tts --> lipsync
   stt --> lipsync
@@ -154,6 +156,7 @@ flowchart LR
   stt --> compose
   image --> compose
   music --> compose
+  sfx --> compose
   ingest --> compose
   transcribe --> compose
   lipsync --> compose

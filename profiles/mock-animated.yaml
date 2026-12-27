@@ -11,6 +11,7 @@ route:
   image:  [mock/image]
   video:  [none]
   music: [none]
+  sfx: [library/cc0, none]   # the film's sounds.yaml (ADR 0055)
   render: [browser/hyperframes]
 
 providers:

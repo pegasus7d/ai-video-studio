@@ -3,6 +3,7 @@ node_modules/
 compositions/**/node_modules/
 sidecars/.venv/
 sidecars/.venv-ace/
+sidecars/.venv-sa3/
 sidecars/.venv-hy3d/
 sidecars/.venv-mapanything/
 sidecars/.venv-sharp/
@@ -18,6 +19,9 @@ out/
 !series/*/intro.mp4
 *.m4a
 *.wav
+
+# sounds a model made here, kept for every film (ADR 0055)
+sounds/made/
 
 # local db
 *.db
