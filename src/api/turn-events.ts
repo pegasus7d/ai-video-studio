@@ -1,6 +1,6 @@
 import type { Db } from "@core/db/client.ts";
 import type { ToolCallRecord } from "@core/tool.ts";
-import { nextSeq, putToolCall, type ToolCallIn } from "@core/tool-log.ts";
+import { nextSeq, putToolCall, toolCallsFor, type ToolCallIn } from "@core/tool-log.ts";
 import { emit, type TurnEvent } from "@api/director-turns.ts";
 
 /**
@@ -16,6 +16,12 @@ import { emit, type TurnEvent } from "@api/director-turns.ts";
 
 /** The pseudo-tool a turn's final answer is recorded as, so a reload can show it. */
 export const REPLY = "reply";
+
+/** The edit node a finished turn staged, if it staged one. */
+export function headOfTurn(db: Db, turnId: string): string | undefined {
+  const r = toolCallsFor(db, turnId).find((c) => c.tool === REPLY)?.result as { kind?: unknown; head?: unknown } | undefined;
+  return r?.kind === "staged" && typeof r.head === "string" ? r.head : undefined;
+}
 
 type Head = Pick<ToolCallIn, "turnId" | "seq" | "tool" | "args" | "why">;
 const idOf = (r: Pick<ToolCallIn, "turnId" | "seq">): string => `${r.turnId}#${r.seq}`;

@@ -72,7 +72,7 @@ describe("propose_edit with clip ops", () => {
       run: "run_f", facts: [], film, instruction: "start clip 1 at one second",
       ops: [{ op: "trim", clip: "clip-0000", edge: "start", toMs: 1000 }],
     }));
-    expect(out.described[0]).toContain("clip-0000");
+    expect(out.described[0]).toContain("welcome.mov");
   });
 
   test("refuses collateral before any row is written, naming the code", async () => {

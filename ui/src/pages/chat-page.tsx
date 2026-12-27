@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Clapperboard, Film, Loader2, Pencil, Sparkles } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { ChatTurn } from "@/components/chat-turn";
 import { Composer } from "@/components/composer";
 import { Sidebar } from "@/components/sidebar";
-import { cn } from "@/lib/utils";
+import { HOME_LINE, starters } from "@/components/starters";
 import { useThread } from "@/lib/use-thread";
 import { useUploads } from "@/lib/use-uploads";
 import { waitingFor } from "@/lib/waiting";
@@ -17,13 +17,6 @@ import type { Reply, Turn } from "@/lib/chat-types";
  * conversation starts. Nothing else is on the page, because everything this
  * product does is reachable by typing.
  */
-const STARTERS = [
-  { icon: Film, label: "Make a video", text: "make a video about the Antikythera mechanism" },
-  { icon: Pencil, label: "Edit a shot", text: "make shot 2 seven seconds" },
-  { icon: Clapperboard, label: "Render it", text: "render it" },
-  { icon: Sparkles, label: "See the frames", text: "show me the frames" },
-];
-
 export function ChatPage() {
   const thread = useThread();
   const { threadId, turns, runId, head, threads } = thread;
@@ -69,7 +62,7 @@ export function ChatPage() {
       });
       const reply = await res.json() as Reply;
       thread.record({ role: "studio", reply });
-      if (reply.kind === "refused") uploads.reload();
+      if (reply.kind === "refused" || reply.kind === "ask") uploads.reload();
       if (reply.kind === "run") thread.setPosition({ runId: reply.runId, head: undefined });
       if (reply.kind === "staged") thread.setPosition({ head: reply.head });
       if (reply.kind === "head") thread.setPosition({ head: reply.head ?? undefined });
@@ -121,8 +114,8 @@ export function ChatPage() {
           <h1 className="mb-2 text-center text-[2rem] font-semibold tracking-tight">
             What should we make?
           </h1>
-          <p className="mb-9 text-center text-sm text-muted-foreground">
-            Narrated video, generated on this machine. No API keys, nothing leaves the laptop.
+          <p className="mb-9 max-w-xl text-center text-sm text-muted-foreground">
+            {HOME_LINE}
           </p>
 
           <div className="w-full max-w-2xl">
@@ -134,31 +127,22 @@ export function ChatPage() {
               threadId={threadId}
               onAttach={(f) => void attach(f)}
               onDetach={uploads.detach}
+              below={starters(true)}
             />
           </div>
-
-          <div className="mt-6 flex max-w-2xl flex-wrap justify-center gap-2">
-            {STARTERS.map(({ icon: Icon, label, text }) => (
-              <button
-                key={label}
-                onClick={() => void send(text)}
-                className={cn(
-                  "flex items-center gap-2 rounded-xl border border-border bg-card/60 px-3.5 py-2",
-                  "text-xs text-muted-foreground transition",
-                  "hover:border-primary/40 hover:bg-card hover:text-foreground",
-                )}
-              >
-                <Icon className="h-3.5 w-3.5" /> {label}
-              </button>
-            ))}
-          </div>
-
         </main>
       ) : (
         <>
           <main className="flex-1 px-6">
             <div className="mx-auto flex max-w-3xl flex-col gap-5 py-4">
-              {turns.map((t: Turn, i: number) => <ChatTurn key={i} turn={t} threadId={threadId} />)}
+              {turns.map((t: Turn, i: number) => <ChatTurn key={i} turn={t} threadId={threadId}
+                // The server says what came of the rest a moment after the film ends.
+                onMade={() => setTimeout(thread.reload, 1500)}
+                // Only the newest answer says where the film stands; a replayed older one must not.
+                onReply={i !== turns.findLastIndex((x) => x.role === "studio") ? undefined : (r) => {
+                  if (r.kind === "staged" && r.head !== undefined) thread.setPosition({ head: r.head });
+                  if (r.kind === "refused" || r.kind === "ask") uploads.reload();
+                }} />)}
               {waiting !== undefined && (
                 <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
                   {waiting.on && <Loader2 className="h-4 w-4 animate-spin" />} {waiting.says}
@@ -178,6 +162,7 @@ export function ChatPage() {
                 threadId={threadId}
                 onAttach={(f) => void attach(f)}
                 onDetach={uploads.detach}
+                below={starters(false)}
               />
               <p className="mt-2 text-center text-[11px] text-muted-foreground/70">
                 Renders take minutes and run on this machine. One at a time.

@@ -5,7 +5,7 @@ import { TimelineV2 } from "@core/timeline.ts";
 import { putEditNode } from "@core/edit-store.ts";
 import { defineTool, MANIFEST } from "@core/tool.ts";
 import { hashJson } from "@core/hash.ts";
-import { describeOp } from "@shared/describe-op.ts";
+import { describeOp, inNames } from "@shared/describe-op.ts";
 import { checkClipOps, checkEffect, checkOp } from "@shared/edit-check.ts";
 import { resolvedTracks } from "@shared/effects.ts";
 import { artifactsUsedBy } from "@core/manifest.ts";
@@ -101,7 +101,7 @@ export default defineTool({
     return {
       nodes,
       head: parent ?? "",
-      described: ops.map((op) => describeOp(op)),
+      described: ops.map((op) => inNames(describeOp(op), (id) => (film as TimelineV2 | undefined)?.sources?.[id]?.name)),
       evidence: ctx.caller,
     };
   },

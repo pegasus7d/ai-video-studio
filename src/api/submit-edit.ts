@@ -5,7 +5,8 @@ import { join, resolve } from "node:path";
 import { createDb } from "@core/db/client.ts";
 import { runById } from "@core/manifest.ts";
 import { editNodesFor } from "@core/edit-store.ts";
-import { Edits, foldLog } from "@core/edits.ts";
+import { Edits, foldLog, type EditOp } from "@core/edits.ts";
+import { mergeEdits } from "@core/merge-edits.ts";
 import { pathToNode } from "@api/edit-graph.ts";
 import { argvForRedo } from "@api/render-command.ts";
 import { allStages } from "@core/registry.ts";
@@ -14,6 +15,11 @@ import * as live from "@api/live.ts";
 import { follow } from "@api/supervise.ts";
 
 const db = (): ReturnType<typeof createDb> => createDb(join("artifacts", "manifest.db"));
+
+/** The edits `fromRun` was itself rendered with, then `log`: compose folds from the film as first made. */
+export function editsBefore(d: ReturnType<typeof createDb>, fromRun: string, ...log: EditOp[]): Edits {
+  return mergeEdits(Edits.parse(JSON.parse(runById(d, fromRun)?.edits ?? "{}")), foldLog(log));
+}
 
 /**
  * Submit a re-render of `fromRun` with `edits`.
@@ -47,7 +53,7 @@ export async function submitEdit(
     if (!rows.some((r) => r.id === atNode)) {
       return { status: 404, body: { error: `no edit node ${atNode}` } };
     }
-    parsed = Edits.safeParse(foldLog(pathToNode(rows, atNode)));
+    parsed = Edits.safeParse(editsBefore(db(), fromRun, ...pathToNode(rows, atNode)));
   } else {
     parsed = Edits.safeParse(rawEdits);
   }

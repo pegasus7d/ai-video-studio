@@ -1,4 +1,4 @@
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createDb } from "@core/db/client.ts";
 import { loadFormat, loadProfile } from "@core/config/load.ts";
@@ -7,7 +7,8 @@ import { runPipeline, type RunEvent } from "@pipeline/run.ts";
 import { applyOverrides } from "@cli/redo.ts";
 import { makeRunLog } from "@cli/run-log.ts";
 import { withFixtureImages } from "@cli/fixture-assets.ts";
-import { Edits } from "@core/edits.ts";
+import { editsFlag } from "@cli/edits-flag.ts";
+import { atClipRate } from "@shared/footage-format.ts";
 import { animateFlag } from "@cli/animate-flag.ts";
 
 /**
@@ -53,23 +54,8 @@ export async function redoCommand(
     );
     return 1;
   }
-  // Edits are read and validated BEFORE anything expensive starts. A malformed file
-  // should cost a message, not a render that fails at the compose stage.
-  let edits = Edits.parse({});
-  const editsPath = flags["edits"];
-  if (editsPath !== undefined) {
-    const raw = await readFile(editsPath, "utf8").catch(() => undefined);
-    if (raw === undefined) {
-      process.stderr.write(`cannot read edits file: ${editsPath}\n`);
-      return 2;
-    }
-    const parsed = Edits.safeParse(JSON.parse(raw) as unknown);
-    if (!parsed.success) {
-      process.stderr.write(`invalid edits in ${editsPath}: ${parsed.error.issues[0]?.message}\n`);
-      return 2;
-    }
-    edits = parsed.data;
-  }
+  const edited = await editsFlag(flags["edits"]);
+  if (!edited.ok) { process.stderr.write(`${edited.error}\n`); return 2; }
 
   const loaded = await loadProfile(`profiles/${prior.profileId}.yaml`);
   // Reproduce the injection `avs run` makes, or the fixture provider's params differ
@@ -95,12 +81,12 @@ export async function redoCommand(
   const replayed = animateFlag(prior.animate);
   const result = await runPipeline({
     db, profile,
-    format: await loadFormat(`formats/${prior.formatId}.yaml`),
+    format: await atClipRate(await loadFormat(`formats/${prior.formatId}.yaml`), prior.fixtureDir),
     projectId: prior.projectId, runId, workDir,
     artifactsDir: resolve("artifacts", prior.projectId),
     seed: prior.seed, topic: prior.topic, sources: prior.sources,
     targetMinutes: prior.targetMinutes,
-    edits, fixtureDir: prior.fixtureDir,
+    edits: edited.edits, fixtureDir: prior.fixtureDir,
     // The level the parent rendered at, so a re-render animates the same shots (ADR 0027).
     ...(replayed.ok && replayed.level !== undefined ? { animate: replayed.level } : {}),
     fromRun, ...(flags["at-node"] === undefined ? {} : { fromNode: flags["at-node"] }),

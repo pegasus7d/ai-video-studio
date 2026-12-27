@@ -3,7 +3,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createDb } from "@core/db/client.ts";
 import { loadFormat, loadProfile } from "@core/config/load.ts";
-import { defaultFormat } from "@shared/footage-format.ts";
+import { atClipRate, defaultFormat } from "@shared/footage-format.ts";
 import { runPipeline } from "@pipeline/run.ts";
 import { makeRunLog } from "@cli/run-log.ts";
 import { diagnose, fetchWeights } from "@cli/doctor.ts";
@@ -17,6 +17,7 @@ import { characterCommand } from "@cli/character-command.ts";
 import { USAGE } from "@cli/usage.ts";
 import { parseFlags } from "@cli/flags.ts";
 import { animateFlag } from "@cli/animate-flag.ts";
+import { editsFlag } from "@cli/edits-flag.ts";
 import { brief, recordBriefCalls } from "@cli/brief.ts";
 import { report } from "@cli/report.ts";
 
@@ -30,14 +31,11 @@ async function main(argv: string[]): Promise<number> {
   const agent = await agentVerb(command, tail);
   if (agent !== undefined) return agent;
 
-  if (command === "diff-prompts") {
-    return diffPromptsCommand(parseFlags(tail));
-  }
+  if (command === "diff-prompts") return diffPromptsCommand(parseFlags(tail));
 
   if (command === "trace") {
     // No hand-filtering of bare flags any more: parseFlags understands them.
-    const flags = parseFlags(tail);
-    const db = createDb(join("artifacts", "manifest.db"));
+    const [flags, db] = [parseFlags(tail), createDb(join("artifacts", "manifest.db"))];
     if (flags["tools"] !== undefined) {
       const turnId = flags["turn"];
       if (turnId === undefined) {
@@ -104,9 +102,11 @@ async function main(argv: string[]): Promise<number> {
   const sources = (await readIfPresent(join(fixtureDir, "sources.md"))) ?? "";
 
   const profile = await loadProfile(`profiles/${profileId}.yaml`);
-  const format = await loadFormat(`formats/${formatId}.yaml`);
+  const format = await atClipRate(await loadFormat(`formats/${formatId}.yaml`), fixtureDir);
   const animate = animateFlag(flags["animate"]);
   if (!animate.ok) { process.stderr.write(`${animate.error}\n`); return 2; }
+  const edited = await editsFlag(flags["edits"]);
+  if (!edited.ok) { process.stderr.write(`${edited.error}\n`); return 2; }
 
   // --run-id lets a supervisor name the run before the process starts, so it knows
   // which runs/<id>/run.log to follow without racing the child for the answer.
@@ -159,7 +159,7 @@ async function main(argv: string[]): Promise<number> {
     db, profile, format, projectId, runId, workDir, artifactsDir,
     seed: Number(flags["seed"] ?? 0),
     topic, sources, targetMinutes: Number(flags["minutes"] ?? 1),
-    fixtureDir, ...(animate.level === undefined ? {} : { animate: animate.level }),
+    fixtureDir, edits: edited.edits, ...(animate.level === undefined ? {} : { animate: animate.level }),
     onEvent: (e) => { log.event(e); report(e); },
   });
 

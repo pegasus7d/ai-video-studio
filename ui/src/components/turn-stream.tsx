@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertCircle, ChevronRight, Clapperboard, Lightbulb, Loader2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 
@@ -18,7 +18,7 @@ import { Card } from "@/components/ui/card";
  * would still be ours (docs/experiments.md, `stream`).
  */
 type Event = { type: string } & Record<string, unknown>;
-interface Reply { kind: string; described?: string[]; question?: string; reason?: string }
+export interface TurnReply { kind: string; head?: string; described?: string[]; question?: string; reason?: string }
 interface Call {
   id: string; name: string; why?: string; args?: string;
   result?: { ok: boolean; code?: string; content: string; durationMs: number };
@@ -32,11 +32,11 @@ const SAID: Record<string, string> = {
   render: "starting the render", look: "measuring the result", plan: "planning the steps",
 };
 
-function fold(events: ReadonlyArray<Event>): { calls: Call[]; reply?: Reply } {
+function fold(events: ReadonlyArray<Event>): { calls: Call[]; reply?: TurnReply } {
   const calls: Call[] = [];
   const byId = new Map<string, Call>();
   let why: string | undefined;
-  let reply: Reply | undefined;
+  let reply: TurnReply | undefined;
   for (const e of events) {
     const id = String(e["toolCallId"] ?? "");
     if (e.type === "REASONING_MESSAGE_CONTENT") why = String(e["delta"]);
@@ -57,7 +57,7 @@ function fold(events: ReadonlyArray<Event>): { calls: Call[]; reply?: Reply } {
     } else if (e.type === "CUSTOM" && e["name"] === "run") {
       const runId = (e["value"] as { runId?: unknown } | undefined)?.runId;
       if (typeof runId === "string") calls.at(-1)?.runs.push(runId);
-    } else if (e.type === "RUN_FINISHED") reply = (e["result"] ?? { kind: "refused" }) as Reply;
+    } else if (e.type === "RUN_FINISHED") reply = (e["result"] ?? { kind: "refused" }) as TurnReply;
   }
   return { calls, ...(reply === undefined ? {} : { reply }) };
 }
@@ -67,11 +67,15 @@ const pretty = (text: string): string => {
   try { return JSON.stringify(JSON.parse(text), null, 2); } catch { return text; }
 };
 
-export function TurnStream({ turnId, runCard }: {
+export function TurnStream({ turnId, runCard, onReply }: {
   turnId: string;
   /** The existing run card, for a call that started a run — embedded, not re-made. */
   runCard?: (runId: string) => ReactNode;
+  /** How the turn ended: a staged edit moves where the chat stands. */
+  onReply?: ((reply: TurnReply) => void) | undefined;
 }) {
+  const heard = useRef(onReply);
+  heard.current = onReply;
   const [events, setEvents] = useState<Event[]>([]);
   const [lost, setLost] = useState(false);
 
@@ -83,7 +87,7 @@ export function TurnStream({ turnId, runCard }: {
       // Every stream, first or after a reconnect, starts from RUN_STARTED: begin again
       // rather than append, or a reconnect doubles every row.
       setEvents((prev) => (e.type === "RUN_STARTED" ? [e] : [...prev, e]));
-      if (e.type === "RUN_FINISHED") { finished = true; source.close(); }
+      if (e.type === "RUN_FINISHED") { finished = true; source.close(); heard.current?.((e["result"] ?? { kind: "refused" }) as TurnReply); }
     };
     // ponytail: no retry; a dropped stream is said, and saying it again starts afresh.
     source.onerror = () => { if (!finished) { source.close(); setLost(true); } };
@@ -146,7 +150,7 @@ function CallRow({ call: c, runCard }: { call: Call; runCard?: ((runId: string) 
   );
 }
 
-function ReplyView({ reply: r }: { reply: Reply }) {
+function ReplyView({ reply: r }: { reply: TurnReply }) {
   if (r.kind === "staged") {
     return (
       <div className="mt-2 border-t border-border/60 pt-2">

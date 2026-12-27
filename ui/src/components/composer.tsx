@@ -1,6 +1,7 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { ArrowUp, Film, Loader2, Music, Image as ImageIcon, Paperclip, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { Below } from "@/components/starters";
 
 export interface Attachment {
   name: string;
@@ -29,8 +30,10 @@ function size(bytes: number): string {
  * typing, so anything else beside it would be a second way to do the same thing.
  */
 export function Composer({
-  onSubmit, busy, autoFocus, placeholder, attachments = [], onAttach, onDetach, threadId,
+  onSubmit, busy, autoFocus, placeholder, attachments = [], onAttach, onDetach, threadId, below,
 }: {
+  /** Chips under the box, lent what they need to write in it. */
+  below?: (b: Below) => ReactNode;
   /** With it, an attached image shows as a thumbnail. */
   threadId?: string | undefined;
   onSubmit: (text: string) => void;
@@ -60,7 +63,10 @@ export function Composer({
     if (area.current !== null) area.current.style.height = "auto";
   };
 
+  const fill = (t: string): void => { setText(t); area.current?.focus(); };
+
   return (
+    <>
     <div
       onDragOver={(e) => { e.preventDefault(); setOver(true); }}
       onDragLeave={() => setOver(false)}
@@ -166,5 +172,7 @@ export function Composer({
         <Paperclip className="h-4 w-4" />
       </button>
     </div>
+    {below?.({ attachments, typed: text.trim() !== "", fill, pick: () => picker.current?.click() })}
+    </>
   );
 }

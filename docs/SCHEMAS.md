@@ -253,7 +253,7 @@ persisted: they are the shapes of a run in memory.
 | `TurnCallFact` | interface | `src/cli/timeline-steps.ts` | a director tool call as `avs timeline` shows it | defined |
 | `RunOrigin` | interface | `src/cli/timeline-steps.ts` | where a re-render came from: parent run, edit node, instruction, turn | defined |
 | `TimelineOptions` | interface | `src/cli/timeline.ts` | `avs timeline`'s flags | defined |
-| `Answered` | interface | `src/api/chat-actions.ts` | what an intent DOES, apart from how the route answers | defined |
+| `Answered` | interface | `src/api/answered.ts` | what an intent DOES, apart from how the route answers | defined |
 | `AnyTool` | type | `src/core/tool.ts` | `Tool` with its parameters erased; `erase()` is the one cast | defined |
 
 ## Helpers
@@ -289,6 +289,12 @@ here so the next person finds the owner instead of writing a second one.
 | `Rgb` | interface | `src/shared/png.ts` | — | defined |
 | `WavSpec` | interface | `src/shared/wav.ts` | — | defined |
 | `ComposeBeat` / `ComposeInput` | interface | `src/stages/compose/input.ts` (re-exported by `build.ts`) | upstream artifacts | defined |
+| `ClipWords` | interface | `src/shared/clip-intent.ts` | clip ops read from a sentence without a model, and what was left | defined |
+| `FootageAsk` | type | `src/api/footage-ask.ts` | what a message with clips attached is: a film, a question or a refusal | defined |
+| `EditTurn` | interface | `src/api/edit-turn.ts` | one instruction on the film a chat stands on | defined |
+| `Below` | interface | `ui/src/components/starters.tsx` | what the composer lends the chips under it | defined |
+| `ClipSpan` | interface | `src/shared/clip-intent.ts` | how long a clip plays, and from where in its source | defined |
+| `TurnReply` | interface | `ui/src/components/turn-stream.tsx` | a director turn's `RUN_FINISHED` result, as the browser reads it | defined |
 | `FootageInput` | interface | `src/stages/compose/footage.ts` | `ComposeIn.clips` from `IngestOut` (ADR 0023) | defined |
 | `DemoInput` | interface | `src/stages/compose/demo.ts` | narration words + `CaptureEvents` steps (plan 07 S8) | defined |
 | `Point` | interface | `src/shared/demo-zoom.ts` | a fraction of the frame, as `ElementFrame` | defined |

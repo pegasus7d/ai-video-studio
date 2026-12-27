@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createDb } from "@core/db/client.ts";
@@ -59,15 +59,19 @@ beforeAll(async () => {
   profile.route["render"] = ["mock/render"];
   profile.route["transcribe"] = ["mock/transcribe"];
   const format = await loadFormat("formats/demo.yaml");
-  const run = (runId: string, edits?: Edits) => runPipeline({
+  const run = (runId: string, edits?: Edits, fixtureDir = join(dir, "fixture")) => runPipeline({
     db: createDb(join(dir, "manifest.db")), profile, format,
     projectId: "footage", runId, workDir: join(dir, "work", runId), artifactsDir: join(dir, "artifacts"),
-    seed: 0, topic: "", targetMinutes: 1, fixtureDir: join(dir, "fixture"), ...(edits === undefined ? {} : { edits }),
+    seed: 0, topic: "", targetMinutes: 1, fixtureDir, ...(edits === undefined ? {} : { edits }),
   });
   result = await run("run_footage");
+  await Bun.write(join(dir, "ordered", "video", "order.txt"), "b-second.mov\na-first.mp4\n");
+  for (const n of ["a-first.mp4", "b-second.mov"]) cpSync(join(dir, "fixture", "video", n), join(dir, "ordered", "video", n));
+  ordered = await run("run_ordered", undefined, join(dir, "ordered"));
   edited = await run("run_edited", Edits.parse({ clips: [{ op: "move", clip: "clip-0001", after: "start" }, { op: "trim", clip: "clip-0000", edge: "end", toMs: 1500 }] }));
 }, 60_000);
 let edited: RunResult;
+let ordered: RunResult;
 const film = (r: RunResult) => TimelineV2.parse((r.artifacts.get("compose")?.[0]?.out as { timeline: unknown }).timeline);
 
 describe("a footage run, end to end", () => {
@@ -82,6 +86,14 @@ describe("a footage run, end to end", () => {
     expect(t.segments[0]!.shots).toHaveLength(2);
     expect(t.segments[0]!.durationMs).toBeGreaterThan(2900);
     expect(t.audio.map((a) => a.role)).toEqual(["source", "source"]);
+  });
+});
+
+describe("clips joined from a chat", () => {
+  test("order.txt gives the order the clips were attached in, over their names", () => {
+    expect(ordered.failed).toEqual([]);
+    expect(film(ordered).sources?.["clip-0000"]?.name).toBe("b-second.mov");
+    expect(film(ordered).segments[0]!.shots.map((x) => x.id)).toEqual(["clip-0000", "clip-0001"]);
   });
 });
 

@@ -349,8 +349,12 @@ The `judge` stage records the same verdict for each clip's first and last frame,
 nothing in the film. It is off in `hybrid` and `hybrid-fast` (`judge: [none]`,
 ADR 0037: it cost 15 min on one reel); route `judge: [ollama/qwen3-vl, none]` to turn it on.
 
+`scripts/check-join.sh <clip1> <clip2> [film.mp4]` says whether a join really holds those two clips: it
+compares frames of the FILE with frames of the clips (SSIM), and measures the sound of each. Run it on the
+clips a person sent before saying their join works.
+
 For `--profile footage`, put clips (`.mp4 .mov .m4v .webm`) in `<dir>/video/`; they play
-in name order. Nothing else in the directory is needed. With no `--format` (or
+in name order, or in the order `video/order.txt` lists them (one name a line). Nothing else in the directory is needed. With no `--format` (or
 `--format auto`, which the chat sends) the film takes its first clip's shape: a 16:9
 clip makes a `long`, an upright phone clip a `short`; a named format always wins. A
 clip whose shape is not the canvas's is drawn whole over a blurred fill of itself

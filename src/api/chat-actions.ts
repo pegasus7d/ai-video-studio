@@ -6,9 +6,13 @@ import generateTool from "@tools/generate.ts";
 import proposeEditTool from "@tools/propose_edit.ts";
 import type { ShotFacts } from "@shared/edit-parse.ts";
 import type { Db } from "@core/db/client.ts";
+import type { Timeline } from "@core/timeline.ts";
 import { runById } from "@core/manifest.ts";
 import { formatFor, shapeByModel, shapeLabel, type Shape } from "@shared/shape-intent.ts";
 import { kindOf } from "@api/upload-kinds.ts";
+import { reshapeFootage } from "@api/footage-run.ts";
+import type { Answered } from "@api/answered.ts";
+import type { SpawnOptions } from "@api/spawn-run.ts";
 import { PAINTED, paintedRun } from "@api/painted-run.ts";
 import { animateSaid } from "@shared/animate.ts";
 import type { AnimateLevel } from "@core/config/profile.schema.ts";
@@ -22,11 +26,6 @@ import { providersFor } from "@core/registry.ts";
  * parses a request, keeps the thread's messages and answers over HTTP. This decides
  * what an intent means, which is the part a CLI or a director would want too.
  */
-export interface Answered {
-  readonly status: 200 | 201 | 202 | 400 | 409;
-  readonly body: Record<string, unknown>;
-}
-
 /** A throw, as an answer: a bare 500 leaves the message in the chat with nothing under it. */
 export const threw = (err: unknown): Answered =>
   ({ status: 400, body: { kind: "refused", reason: `That did not start: ${err instanceof Error ? err.message : String(err)}` } });
@@ -50,7 +49,7 @@ export async function doGenerate(opts: {
       ? {} : { threadId: opts.threadId, attachments: opts.attachments }),
     ...(opts.profileId === undefined ? {} : { profileId: opts.profileId }),
     formatId: opts.formatId,
-    ...(painted === undefined ? {} : { ...PAINTED, quality: painted.quality, ...(painted.series === undefined ? {} : { series: painted.series }) }),
+    ...(painted === undefined ? {} : { ...PAINTED, profileId: painted.profileId, quality: painted.quality, ...(painted.series === undefined ? {} : { series: painted.series }) }),
     minutes: opts.minutes,
     ...(opts.sources === undefined ? {} : { sources: opts.sources }),
   });
@@ -121,13 +120,14 @@ export async function decideFormat(
  * A new run, not an edit — the canvas is a run input, and every picture is redrawn for it.
  * ponytail: staged edits and an asked image count do not carry over; a run stores neither.
  */
-export async function doReshape(db: Db, opts: { runId: string; format: Shape; threadId?: string | undefined }): Promise<Answered> {
+export async function doReshape(db: Db, opts: { runId: string; format: Shape; threadId?: string | undefined }, spawnWith?: (o: SpawnOptions) => void): Promise<Answered> {
   const run = runById(db, opts.runId);
   if (run === undefined) return { status: 400, body: { kind: "refused", error: `no run ${opts.runId}` } };
-  if (run.profileId === PAINTED.profileId) return { status: 200, body: { kind: "refused", reason: "A painted 3D film is only made in 9:16 for now." } };
+  if (run.formatId === PAINTED.formatId) return { status: 200, body: { kind: "refused", reason: "A painted 3D film is only made in 9:16 for now." } };
   if (run.formatId === opts.format) {
     return { status: 200, body: { kind: "refused", error: `It is already ${shapeLabel(opts.format)}.` } };
   }
+  if (run.profileId === "footage" || run.profileId === "track") return reshapeFootage(run, opts.format, spawnWith);
   return doGenerate({
     topic: run.topic, animated: run.profileId === "fast-animated", minutes: run.targetMinutes,
     formatId: opts.format, profileId: run.profileId,
@@ -141,11 +141,14 @@ export async function doReshape(db: Db, opts: { runId: string; format: Shape; th
 export async function doStage(opts: {
   runId: string | undefined; shots: ReadonlyArray<ShotFacts>;
   ops: unknown[]; instruction: string; head?: string | undefined;
+  /** A footage film: what clip ops are checked against. */
+  film?: Timeline | undefined;
 }): Promise<Answered> {
   const res = await runTool(proposeEditTool as never, {
     run: opts.runId ?? "", facts: opts.shots, ops: opts.ops,
     instruction: opts.instruction,
     ...(opts.head === undefined ? {} : { head: opts.head }),
+    ...(opts.film === undefined ? {} : { film: opts.film }),
   } as never, toolContext({ caller: "chat" }));
   if (!res.ok) {
     return { status: 400, body: { kind: "refused", error: res.detail, code: res.code } };

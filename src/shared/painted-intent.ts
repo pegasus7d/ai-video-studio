@@ -5,6 +5,8 @@
  */
 const PAINTED = /\b(?:3-?d|cartoons?)\b/iu;
 const ANIMATED = /\b(?:animated|animation)\b/iu;
+/** Characters who speak to each other (ADR 0044). */
+const TALKING = /\b(?:talking|dialogue|conversation)\s+(?:scene|film|video|reel|short|clip)\b/iu;
 const FULL = String.raw`(?:in|at|with)?\s*(?:full|final|best|high)[\s-]+quality`;
 const FULL_BEFORE = new RegExp(String.raw`\b${FULL}\b`, "iu");
 const FULL_TRAILING = new RegExp(String.raw`[\s,]+${FULL}[\s.!]*$`, "iu");
@@ -13,10 +15,13 @@ const FULL_TRAILING = new RegExp(String.raw`[\s,]+${FULL}[\s.!]*$`, "iu");
 export function paintedIn(said: string, topic: string, pictures: boolean): { topic: string; full: boolean } | undefined {
   const at = said.indexOf(topic);
   const before = at < 0 ? "" : said.slice(0, at);
-  if (!PAINTED.test(before) && !(pictures && ANIMATED.test(before))) return undefined;
+  if (!TALKING.test(before) && !PAINTED.test(before) && !(pictures && ANIMATED.test(before))) return undefined;
   const bare = topic.replace(FULL_TRAILING, "").trim();
   return { topic: bare === "" ? topic : bare, full: FULL_BEFORE.test(before) || bare !== topic.trim() };
 }
+
+/** Whether it is the kind of painted film whose characters talk to each other: said before the topic, too. */
+export const talkingIn = (said: string, topic: string): boolean => TALKING.test(said.slice(0, Math.max(0, said.indexOf(topic))));
 
 /**
  * One clip of 175 frames (7.3 s) on a Colab T4, measured 2026-12-27 (docs/experiments.md): 771 s at 352x608, 26 min at 480x832.
@@ -37,3 +42,7 @@ export function paintedSaid(o: { minutes: number; takes: number; full: boolean }
   const time = spoken((o.minutes * 60 / CLIP_S) * (previews + (o.full ? FINAL_S : 0)) / 60);
   return `${o.full ? "full quality" : "small previews"}, about ${time} on a Colab T4 (estimate)${o.full ? "" : " — ask for “full quality” when you like it"}`;
 }
+
+/** A line of 5 s took 9 min at 352x608 (docs/08-running.md); how many lines there are is the writer's. */
+export const talkingSaid = (full: boolean): string =>
+  `one shot a line, about ${full ? Math.round((9 * FINAL_S) / PREVIEW_S) : 9} min a shot on a Colab T4 (estimate)${full ? "" : " — ask for “full quality” when you like it"}`;

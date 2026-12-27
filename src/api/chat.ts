@@ -12,9 +12,10 @@ import { TimelineV1 } from "@core/timeline.ts";
 import { replyTo, type ChatContext } from "@api/chat-reply.ts";
 import { splitNotes } from "@shared/split-notes.ts";
 import { contextFor as toolContext } from "@api/tool-context.ts";
-import { shouldDirect } from "@api/editor-door.ts";
+import { editTurn, editWhenMade } from "@api/edit-turn.ts";
+import { footageAsk } from "@api/footage-ask.ts";
+import { doFootage } from "@api/footage-run.ts";
 import { decideFormat, doGenerate, doReshape, doStage, threw } from "@api/chat-actions.ts";
-import { directorOf, startDirector } from "@api/run-director.ts";
 import { runTool } from "@core/tool-run.ts";
 import renderTool from "@tools/render.ts";
 import { editNodesFor } from "@core/edit-store.ts";
@@ -85,26 +86,42 @@ export function chat(): Hono {
         )
       : [];
     const chatContext = contextFor(runId, head);
+    const names = attachments.map((a) => a.name);
+    const profile = String(body["profile"] ?? "hybrid-fast");
     const reply = replyTo(text, chatContext);
+    // Clips decide what a message is before its verb does (ADR 0023).
+    const clips = threadId === undefined ? undefined : footageAsk({ text, attachments: names, hasRun: chatContext.hasRun, busy: chatContext.busy });
 
     if (threadId !== undefined) {
       appendMessage(db(), {
         threadId, role: "you",
         payload: JSON.stringify(attachments.length === 0 ? { text: raw } : { text: raw, attachments }),
       });
-      // Spent — unless refused: a refused send kept them, so the retry still carries them.
+      // Spent, until the answer turns out to be a refusal or a question (`giveBack`).
       // (The composer asks the server what is pending; clearing chips in the browser alone undid nothing.)
-      if (reply.kind !== "refused") consumeUploads(db(), threadId, attachments.map((a) => a.name));
+      consumeUploads(db(), threadId, names);
       // The first thing asked for is the best title anyone will write.
       const existing = listThreads(db()).find((t) => t.id === threadId);
       if (existing?.title === "") {
         renameThread(db(), threadId, reply.kind === "generate" ? reply.topic : text.slice(0, 60));
       }
     }
-    const remember = (payload: unknown): void => {
+    /** A message that started nothing did not use its files: the retry still carries them. */
+    const giveBack = (answer: { kind?: unknown }): void => {
+      if (threadId !== undefined && (answer.kind === "refused" || answer.kind === "ask")) releaseUploads(db(), threadId, names);
+    };
+    const remember = (payload: { kind?: unknown }): void => {
+      giveBack(payload);
       if (threadId === undefined) return;
       appendMessage(db(), { threadId, role: "studio", payload: JSON.stringify(payload) });
     };
+
+    if (clips !== undefined && threadId !== undefined) {
+      const out = clips.kind === "film" ? await doFootage(clips, { threadId }).catch(threw) : { status: 200 as const, body: { ...clips } };
+      remember(out.body);
+      if (typeof out.body["then"] === "string") void editWhenMade(String(out.body["runId"]), out.body["then"], profile, remember);
+      return c.json(out.body, out.status);
+    }
 
     switch (reply.kind) {
       case "generate": {
@@ -115,13 +132,12 @@ export function chat(): Hono {
           ...(reply.animate === undefined ? {} : { animate: reply.animate }),
           language: reply.language, narration: reply.narration,
           minutes: reply.minutes ?? Number(body["minutes"] ?? 4),
-          formatId: await decideFormat(body["format"], reply.format, text, attachments.map((a) => a.name)),
+          formatId: await decideFormat(body["format"], reply.format, text, names),
           ...(typeof body["profile"] === "string" ? { profileId: body["profile"] } : {}),
           ...(sources === undefined ? {} : { sources }),
           ...(threadId === undefined ? {} : { threadId }),
-          attachments: attachments.map((a) => a.name), said: text,
+          attachments: names, said: text,
         }).catch(threw);
-        if (threadId !== undefined && out.body["kind"] === "refused") releaseUploads(db(), threadId, attachments.map((a) => a.name));
         remember(out.body);
         return c.json(out.body, out.status);
       }
@@ -161,33 +177,12 @@ export function chat(): Hono {
       }
 
       case "needs-model": {
-        // The one place a local model decides anything in this product. In the
-        // CONVERSATION, never in the render path: it changes an input, and the
-        // pipeline cannot tell an agent's edit from a person's.
-        const named = await directorOf(String(body["profile"] ?? "hybrid-fast"));
-        const door = shouldDirect({
-          hasRun: chatContext.hasRun,
-          busy: chatContext.busy,
-          ...(named === undefined ? {} : { director: named.pack }),
+        const out = await editTurn({
+          instruction: reply.instruction, runId, head, shots: chatContext.shots,
+          hasRun: chatContext.hasRun, busy: chatContext.busy, profile, onReply: giveBack,
         });
-        if (!door.run) {
-          const out = { kind: "refused", reason: door.why };
-          remember(out);
-          return c.json(out);
-        }
-        // Answered at once with an id; the work goes on behind it and the browser
-        // watches. Eight seconds of a blank screen is the whole complaint.
-        const film = filmOf(runId as string);
-        const turnId = startDirector({
-          director: door.director as string,
-          ...(named?.model === undefined ? {} : { model: named.model }),
-          request: reply.instruction,
-          runId: runId as string,
-          shots: chatContext.shots,
-          ...(film === undefined ? {} : { film }),
-          ...(head === undefined ? {} : { head }),
-        });
-        return c.json({ kind: "thinking", turnId }, 202);
+        remember(out.body);
+        return c.json(out.body, out.status);
       }
 
       default:
