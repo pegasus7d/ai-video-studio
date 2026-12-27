@@ -1,7 +1,9 @@
 # The series bible (ADR 0043): who is who and where, in the words every H3 prompt uses. A picture named here is given to
 # the model as a reference. `look` is what is locked; `ignore` is what the picture shows that the film must not.
-# `voice` is the Kokoro voice a character speaks in, in a film where they talk (ADR 0044). Both are women's voices: Kokoro has no
-# children, and its men speak at 120 Hz.
+# `voice` is who a character speaks as, in a film where they talk (ADR 0044): one voice, or one for each language. English is
+# Kokoro's, Hindi is Maya 2's (or Kokoro's hf_ and hm_). Both English ones are women's voices: Kokoro has no children, and its men
+# speak at 120 Hz. `voiceStyle` (deep, high, eerie, slow, fast) changes how it sounds, and `narrator:` takes the same two. The Cast
+# panel, the chat and `avs cast` write here (ADR 0051).
 # A new series is a folder like this one, and `series:` in a profile.
 id: juno-and-pim
 style: >-
@@ -11,7 +13,7 @@ characters:
   Juno:
     picture: juno.jpg
     kind: girl
-    voice: af_bella
+    voice: { en: af_bella, hi: Ishwari }
     role: the bold one; jumps, then looks. Never mean about it
     look: >-
       one small girl, drawn there from three angles, with bright copper red hair in two round buns on top, light freckled skin,
@@ -20,7 +22,7 @@ characters:
   Pim:
     picture: pim.jpg
     kind: boy
-    voice: af_sky
+    voice: { en: af_sky, hi: Nakul }
     role: the careful one; thinks first, then thinks again. Wants to be brave, and is by the end
     look: >-
       one small boy, drawn there from three angles, with short dark brown curly hair, warm brown skin, thick eyebrows, big dark

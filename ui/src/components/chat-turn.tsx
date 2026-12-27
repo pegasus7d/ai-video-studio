@@ -10,6 +10,7 @@ import { FilmCheck, type EvidenceState, type Finding } from "@/components/film-c
 import { FrameGrid } from "@/components/frame-grid";
 import { Hero } from "@/components/hero";
 import { FilmStatus } from "@/components/film-status";
+import { CastTurn } from "@/components/cast-panel";
 import { EstimateTurn, RecipeTurn } from "@/components/recipe-turn";
 import { useFrames } from "@/lib/use-frames";
 import { useRun } from "@/lib/use-run";
@@ -91,6 +92,7 @@ export function ChatTurn({ turn, threadId, onReply, onMade, onSay }: {
       </Card>
     );
     case "recipe": return <RecipeTurn described={r.described} ops={r.ops} about={r.about} units={r.units} by={r.by} next={r.next} />;
+    case "cast": return <CastTurn says={r.says} voice={r.voice} style={r.style} />;
     case "estimate": return <EstimateTurn says={r.says} onConfirm={onSay === undefined ? undefined : () => onSay(r.text, true)} />;
     case "frames": return <FramesTurn runId={r.runId} />;
     case "check": return <CheckTurn runId={r.runId} />;

@@ -4,7 +4,7 @@ import { compose } from "@core/prompt.ts";
 import { defineProvider } from "@core/provider.ts";
 import { aboutShot, h3Prompt, shotProblem, type PlannedShot } from "@shared/h3-prompt.ts";
 import { chat, evict, hasModel, isUp, NUM_PREDICT, tuned, type JsonSchema } from "@shared/ollama.ts";
-import { bibleOf, loadSeries, storedRefs, type Series } from "@shared/series.ts";
+import { bibleOf, loadSeries, narratorOf, storedRefs, type Series } from "@shared/series.ts";
 import { splitIntoBeats } from "@stages/beats/split.ts";
 import "@stages/beats/schema.ts";
 
@@ -92,9 +92,10 @@ export default defineProvider<"beats", { series: string; model: string; temperat
           shots.push(shot);
         }
 
+        const narrator = narratorOf(series, ctx.request.language);
         const beats = await Promise.all(sentences.map(async (s, i) => {
           const { prompt, refs } = h3Prompt(series, shots[i]!, shots[i - 1]);
-          return { index: s.index, text: s.text, shot: { prompt, about: aboutShot(series, shots[i]!), refs: await storedRefs(refs, ctx.artifactsDir) } };
+          return { index: s.index, text: s.text, shot: { prompt, about: aboutShot(series, shots[i]!), refs: await storedRefs(refs, ctx.artifactsDir), ...(narrator === undefined ? {} : { narrator }) } };
         }));
         yield { unitId: unit.unitId, ok: true, paths: [], out: { beats } };
       } catch (err) {
