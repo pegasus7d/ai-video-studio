@@ -2,7 +2,7 @@
 # ComfyUI on a paid Colab GPU, answered on this Mac at http://127.0.0.1:8189 through ssh (docs/08-running.md).
 #
 #   scripts/colab/comfy.sh up [A100|L4|T4] [node ...]   session `comfy`: installs and starts the server
-#   scripts/colab/comfy.sh fetch h3|ltx                 weights onto the VM; ltx wants HF_TOKEN
+#   scripts/colab/comfy.sh fetch relayvsr|h3|ltx        weights onto the VM; ltx wants HF_TOKEN
 #   scripts/colab/comfy.sh tunnel                       stays in the foreground; then AVS_COMFY_URL=http://127.0.0.1:8189
 #   scripts/colab/comfy.sh log | stop
 #
@@ -40,7 +40,7 @@ case ${1:-} in
     vm 'cd /content/avs/vendor/ComfyUI; curl -sf 127.0.0.1:8188/api/system_stats >/dev/null || { nohup python3 main.py --listen 127.0.0.1 --port 8188 --offline --disable-auto-launch > /content/avs/server.log 2>&1 < /dev/null & }
         for _ in $(seq 50); do curl -sf 127.0.0.1:8188/api/system_stats >/dev/null && exit 0; sleep 1; done; tail -n 20 /content/avs/server.log; exit 1' ;;
   fetch)
-    case ${2:-} in h3) ;; ltx) : "${HF_TOKEN:?a Hugging Face read token, from an account that accepted the LTX licence}" ;; *) die "fetch what? h3 or ltx" ;; esac
+    case ${2:-} in relayvsr | h3) ;; ltx) : "${HF_TOKEN:?a Hugging Face read token, from an account that accepted the LTX licence}" ;; *) die "fetch what? relayvsr, h3 or ltx" ;; esac
     tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT; printf %s "${HF_TOKEN:-}" > "$tmp"
     send "$tmp" /content/avs/.hf
     job fetch "HF_TOKEN=\$(cat .hf) bash scripts/comfy/fetch.sh $2 models" || { vm 'rm -f /content/avs/.hf'; exit 1; }

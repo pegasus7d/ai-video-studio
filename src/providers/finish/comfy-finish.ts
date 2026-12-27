@@ -9,15 +9,13 @@ import { probeFile } from "@shared/video-probe.ts";
 import { FinishOut } from "@stages/finish/schema.ts";
 
 /**
- * The finish of a chosen take in ComfyUI (ADR 0042): MiniMax H3 draws it again larger, then the film look
- * (colour, halation, grain) goes over it. The upscale needs a GPU server (AVS_COMFY_URL); the look runs on a CPU.
+ * The finish of a chosen take in ComfyUI (ADR 0042, 0046): it is made larger, by RelayVSR or, on a big GPU, by MiniMax H3
+ * drawing it again, then the film look goes over it. The upscale needs a GPU server (AVS_COMFY_URL); the look runs on a CPU.
  */
 const Params = z.strictObject({
-  /** The re-draw, or false for the look alone. */
-  upscale: z.union([z.literal(false), z.string().min(1)]).default("workflows/comfy/h3-upscale.json"),
-  look: z.union([z.literal(false), z.string().min(1)]).default("workflows/comfy/film-look.json"),
-  /** The upscaled picture's size in millions of pixels; the take keeps its shape. */
-  megapixels: z.number().min(0.2).max(2).default(0.8),
+  /** What makes it larger, or false for the look alone. `h3r-upscale.json` is the one for a big GPU. Each file sets its own size. */
+  upscale: z.union([z.literal(false), z.string().min(1)]).default("workflows/comfy/relayvsr-x2.json"),
+  look: z.union([z.literal(false), z.string().min(1)]).default("workflows/comfy/h3r-post.json"),
   /** A dropped-in workflow's own settings, by slot name (ADR 0045). */
   slots: SlotValues.optional(),
 }).superRefine((p, ctx) => {
@@ -30,11 +28,12 @@ const Params = z.strictObject({
 const hashOf = (file: string | false) => (file !== false && existsSync(resolve(file)) ? hashBytes(readFileSync(resolve(file))) : "none");
 const read = (file: string) => JSON.parse(readFileSync(resolve(file), "utf8")) as Record<string, { inputs: Record<string, unknown> }>;
 
-/** The workflow without the pictures nobody gave: `picture3` and every link to it. */
-function withPictures(graph: ReturnType<typeof read>, count: number) {
-  const gone = (id: unknown) => typeof id === "string" && Number(/^picture(\d)$/u.exec(id)?.[1] ?? 0) > count;
-  return Object.fromEntries(Object.entries(graph).filter(([id]) => !gone(id)).map(([id, node]) => [id, {
-    ...node, inputs: Object.fromEntries(Object.entries(node.inputs).filter(([, v]) => !(Array.isArray(v) && gone(v[0])))),
+/** The workflow without the pictures nobody gave: every node with an `{{image3}}` left over, and every link to it. */
+function withPictures(graph: ReturnType<typeof read>, pictures: Record<string, string>) {
+  const left = (v: unknown) => typeof v === "string" && /^\{\{image\d?\}\}$/u.test(v) && !(v.slice(2, -2) in pictures);
+  const gone = new Set(Object.entries(graph).filter(([, n]) => Object.values(n.inputs).some(left)).map(([id]) => id));
+  return Object.fromEntries(Object.entries(graph).filter(([id]) => !gone.has(id)).map(([id, node]) => [id, {
+    ...node, inputs: Object.fromEntries(Object.entries(node.inputs).filter(([, v]) => !(Array.isArray(v) && gone.has(String(v[0]))))),
   }]));
 }
 
@@ -47,7 +46,7 @@ export default defineProvider<"finish", z.infer<typeof Params>>({
   meta: {
     id: "comfy/finish", stage: "finish", backend: "comfy",
     // ponytail: a guess until a look run on this Mac is measured; the upscale never runs here.
-    ramGB: 6, heavy: true, costPerUnit: 0, quality: 0.8, version: "1.0.0",
+    ramGB: 6, heavy: true, costPerUnit: 0, quality: 0.8, version: "2.0.0",
   },
   params: Params,
   identity: (params) => ({ upscale: hashOf(params.upscale), look: hashOf(params.look) }),
@@ -71,10 +70,12 @@ export default defineProvider<"finish", z.infer<typeof Params>>({
           try {
             const given = forShot(graph, { clip, pictures: u.input.references, prompt: u.input.prompt, seed: u.seed },
               { files: { clip, ...files }, values: { ...values, seed: u.seed } }, params.slots);
-            const [made] = await comfy.run({ graph, ...given, outDir: `${out}.${name}`, signal: ctx.signal });
-            const got = await look(made!);
+            const saved = await comfy.run({ graph, ...given, outDir: `${out}.${name}`, signal: ctx.signal });
+            const made = saved.find((p) => /\.(?:mp4|mov|webm|mkv)$/u.test(p)); // H3R-UPSCALE saves its first frame too
+            if (made === undefined) throw new Error("the workflow saved no video");
+            const got = await look(made);
             if (got.frames !== take.frames) throw new Error(`${got.frames} frames, not ${take.frames}`);
-            [clip, now] = [made!, got];
+            [clip, now] = [made, got];
             done.push(name);
             report(`${u.unitId}: ${name} ${got.width}x${got.height} in ${Math.round((performance.now() - t0) / 1000)}s`);
           } catch (err) {
@@ -83,11 +84,11 @@ export default defineProvider<"finish", z.infer<typeof Params>>({
           }
         };
         if (params.upscale !== false && gpu) {
-          const scale = Math.sqrt((params.megapixels * 1e6) / (take.width * take.height));
-          const side = (n: number) => Math.round((n * scale) / 32) * 32;
-          const pictures = u.input.references.map((p, i) => [i === 0 ? "image" : `image${i + 1}`, p] as const);
-          await step("upscale", withPictures(read(params.upscale), pictures.length), Object.fromEntries(pictures),
-            { prompt: u.input.prompt, width: side(take.width), height: side(take.height), frames: take.frames });
+          const graph = read(params.upscale);
+          const text = JSON.stringify(graph);
+          // Only what the file has a slot for is sent: RelayVSR looks at the clip alone.
+          const pictures = Object.fromEntries(u.input.references.map((p, i) => [i === 0 ? "image" : `image${i + 1}`, p] as const).filter(([name]) => text.includes(`{{${name}}}`)));
+          await step("upscale", withPictures(graph, pictures), pictures, { prompt: u.input.prompt });
         }
         if (params.look !== false) await step("look", read(params.look), {}, {});
         if (done.length === 0) { yield { unitId: u.unitId, ok: false, error: "nothing could be done: the film keeps the clip as it was" }; continue; }

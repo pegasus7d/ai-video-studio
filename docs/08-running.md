@@ -293,8 +293,9 @@ bun scripts/comfy/run.ts workflows/comfy/wan2.1-vace-repaint.json out \
 | `wan2.1-vace-repaint` | depth frames painted over | those of `fetch-vace.sh` | the Mac |
 | `h3-reference` | MiniMax H3: 3 pictures and a blockout video as references, with sound | `fetch h3`, 50 GB | Colab; **not run yet** |
 | `h3-depth` | the same pictures, with Blender's depth frames as a ControlNet instead of the blockout video | `fetch h3` | Colab; **not run yet** |
-| `h3-upscale` | a finished clip drawn again larger, with its own prompt and pictures (ADR 0042) | `fetch h3`; node pack `h3-upscale` | Colab |
-| `film-look` | colour, halation and grain over a clip (ADR 0042) | none; node pack `looks` | the Mac, on its CPU |
+| `relayvsr-x2` | a finished clip at twice its size, from the clip alone; the finish stage's default (ADR 0046) | `fetch relayvsr`, 5.3 GB | Colab, T4; **not run yet** |
+| `h3r-upscale` | a finished clip drawn again by MiniMax H3 at a short side of 1536, with its own prompt and pictures (ADR 0042) | `fetch h3`; node pack `h3-upscale` | Colab, A100; **not run yet** |
+| `h3r-post` | film look over a clip: colour, halation, pro-mist, grain (ADR 0042) | none; node pack `looks` | the Mac, on its CPU; **not run yet** |
 | `ltx2.5-layout-to-render` | LTX-2.5: a 24 fps layout and one styled still, at twice the asked size | `fetch ltx`, 41 GB; node pack `ltx` | Colab; **not run yet** |
 
 To add one: in ComfyUI choose *Export (API)*, save it in `workflows/comfy/`, and write `{{image}}`, `{{prompt}}`, `{{seed}}` and so on where the values go.
@@ -310,13 +311,45 @@ A node pack it needs is read, then pinned in `install.sh`.
 On a paid Colab GPU (**the pictures, clips and prompt go to that Google account's VM**):
 
 ```bash
-scripts/colab/comfy.sh up L4 looks h3-upscale   # or T4, A100; refuses while another session holds the account's GPU
-scripts/colab/comfy.sh fetch h3          # or: HF_TOKEN=... scripts/colab/comfy.sh fetch ltx
+scripts/colab/comfy.sh up T4 looks       # or L4, A100; refuses while another session holds the account's GPU
+scripts/colab/comfy.sh fetch relayvsr    # or: fetch h3; HF_TOKEN=... scripts/colab/comfy.sh fetch ltx
 scripts/colab/comfy.sh tunnel &          # then AVS_COMFY_URL=http://127.0.0.1:8189 bun scripts/comfy/run.ts ...
 scripts/colab/comfy.sh stop              # always: an open session costs compute units
 ```
 
-Lightricks' LTX repositories are gated: accept the licence on both pages first, with the account the token belongs to. These Colab steps are tested against a stand-in, not yet on a VM.
+Lightricks' LTX repositories are gated: accept the licence on both pages first, with the account the token belongs to. On a VM, `up`, `fetch h3` and `tunnel` have worked (2026-12-27, a T4); no workflow has finished on one yet.
+
+#### Making a film's clips larger (the `finish` stage)
+
+Off in every profile. To turn it on, add this to the film's profile:
+
+```yaml
+route:
+  finish: [comfy/finish, none]
+# only for the high-quality one, on a big GPU:
+providers:
+  comfy/finish: { upscale: workflows/comfy/h3r-upscale.json }
+```
+
+Start the server as above and leave the tunnel open. Then run the film, or finish one that is already made, with the server's address:
+
+```bash
+AVS_COMFY_URL=http://127.0.0.1:8189 bun run src/cli/index.ts redo compose --from-run <id>
+```
+
+`redo compose` makes the finished clips it is missing and puts the film together again. Without `AVS_COMFY_URL` the clips get the film look only. `upscale: false` or `look: false` leaves that step out.
+A clip finished without a server counts as done, so connecting one later does not make it larger by itself: `redo finish --from-run <that run>` does.
+
+| | `relayvsr-x2` (default) | `h3r-upscale` |
+|---|---|---|
+| Bring up | `up T4 looks`, `fetch relayvsr` | `up A100 looks h3-upscale`, `fetch h3` |
+| 352x608 becomes | 704x1216 | 1536x2656 |
+| Download to the VM | 5.3 GB | about 50 GB |
+| Time and units | **not known**: never run, and nothing to estimate from | **estimated, not measured**: on a T4 about 2.7 h (6 units) for a 6 s clip and 9 h (20 units) for a 20 s film; on an A100 not known |
+| Card memory | not known; if it runs out, split the clip | its author: about 50 GB at 2688x1536. A T4 has 15 GB |
+
+The estimate scales our own H3 run on a T4 (sd.cpp, 480x832, 177.7 s a step) by pixels and frames, sampling only; ComfyUI may be faster or slower.
+A T4 with high memory costs 2.17 units an hour (measured), from the moment `up` starts until `stop`.
 
 A fixture directory may hold `topic.txt`, `script.txt` and `sources.md`. Source notes are
 hashed into the script unit, so editing them regenerates the script and nothing else.

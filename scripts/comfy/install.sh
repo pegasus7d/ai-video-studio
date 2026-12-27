@@ -35,8 +35,9 @@ for node in "$@"; do case $node in
     pin "$DIR/packs/mickmumpitz" https://github.com/mickmumpitz/ComfyUI-Mickmumpitz-Nodes 0440974bf48571dc18e04d301232e54b348cdc7c
     ln -sfn "$DIR/packs/mickmumpitz/nodes/looks" "$DIR/custom_nodes/H3R-Looks"
     WANT+=(opencv-python-headless) ;;
-  h3-upscale) # MiniMax H3 re-draw of a finished clip in pieces (MIT). Read 2026-12-27: no network, no processes, no install hook; .safetensors only.
-    pin "$DIR/custom_nodes/Comfyui-MMH3-UltimateUpscale" https://github.com/bbaudio-2025/Comfyui-MMH3-UltimateUpscale c10e114aedd74cde458adcca43ed53dd47f7bd69 ;;
+  h3-upscale) # MiniMax H3 re-draw of a finished clip in pieces (MIT), at the commit h3r-upscale.json's author pins: later ones want more settings.
+    # Read 2026-12-27: no network, no processes, no install hook. Its latent upscaler, which we do not use, unpickles a .pth: never give it one.
+    pin "$DIR/custom_nodes/Comfyui-MMH3-UltimateUpscale" https://github.com/bbaudio-2025/Comfyui-MMH3-UltimateUpscale 6db8fa5a4e4ca0718d2ea8d08002ea899fe27721 ;;
   ltx) # LTX-2.5 IC-LoRA guides. Read 2026-12-27: no install hook; one node, GemmaAPITextEncode, posts the prompt to api.ltx.video and unpickles the answer. Never use it.
     pin "$DIR/custom_nodes/ComfyUI-LTXVideo" https://github.com/Lightricks/ComfyUI-LTXVideo ced6bad92b82f90028e1e1fd5a37527302550fc5
     WANT+=(-r "$DIR/custom_nodes/ComfyUI-LTXVideo/requirements.txt") ;;
