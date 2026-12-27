@@ -1,14 +1,10 @@
-import { copyFile, mkdir } from "node:fs/promises";
-import { existsSync, readFileSync } from "node:fs";
-import { extname, join } from "node:path";
 import { z } from "zod";
 import { loadPack } from "@core/agent-pack.ts";
-import { hashBytes } from "@core/hash.ts";
 import { compose } from "@core/prompt.ts";
 import { defineProvider } from "@core/provider.ts";
 import { aboutShot, h3Prompt, shotProblem, type PlannedShot } from "@shared/h3-prompt.ts";
 import { chat, evict, hasModel, isUp, NUM_PREDICT, tuned, type JsonSchema } from "@shared/ollama.ts";
-import { loadSeries, type Series } from "@shared/series.ts";
+import { bibleOf, loadSeries, storedRefs, type Series } from "@shared/series.ts";
 import { splitIntoBeats } from "@stages/beats/split.ts";
 import "@stages/beats/schema.ts";
 
@@ -36,22 +32,6 @@ const shotSchema = (series: Series): JsonSchema => {
   };
   return { type: "object", properties, required: Object.keys(properties) };
 };
-
-const bibleOf = (s: Series) => [
-  "The characters:", ...Object.entries(s.characters).map(([name, c]) => `- ${name}: ${c.role}. A ${c.kind}.`),
-  "", "The places:", ...Object.entries(s.places).map(([name, p]) => `- ${name}: ${p.what}; ${p.layout}.`),
-].join("\n");
-
-/** The pictures by content in the store: a finished run must not change with the bible, and a changed face is a new shot. */
-async function stored(refs: readonly string[], artifactsDir: string): Promise<string[]> {
-  const dir = join(artifactsDir, "refs");
-  await mkdir(dir, { recursive: true });
-  return await Promise.all(refs.map(async (from) => {
-    const to = join(dir, `${hashBytes(readFileSync(from)).slice(0, 16)}${extname(from)}`);
-    if (!existsSync(to)) await copyFile(from, to);
-    return to;
-  }));
-}
 
 let loaded: string | undefined;
 
@@ -113,7 +93,7 @@ export default defineProvider<"beats", { series: string; model: string; temperat
 
         const beats = await Promise.all(sentences.map(async (s, i) => {
           const { prompt, refs } = h3Prompt(series, shots[i]!, shots[i - 1]);
-          return { index: s.index, text: s.text, shot: { prompt, about: aboutShot(series, shots[i]!), refs: await stored(refs, ctx.artifactsDir) } };
+          return { index: s.index, text: s.text, shot: { prompt, about: aboutShot(series, shots[i]!), refs: await storedRefs(refs, ctx.artifactsDir) } };
         }));
         yield { unitId: unit.unitId, ok: true, paths: [], out: { beats } };
       } catch (err) {

@@ -1,0 +1,70 @@
+import { z } from "zod";
+import { aboutShot, h3Prompt, type PlannedShot, shotProblem } from "@shared/h3-prompt.ts";
+import { type Series, voiceOf } from "@shared/series.ts";
+
+/**
+ * Characters who talk to each other (ADR 0044): scenes, each in one place, cut from one speaker to
+ * the other. A shot has one character and at most one line, because H3 is given one recording.
+ */
+const words = z.string();
+export const DialogueScript = z.object({
+  scenes: z.array(z.object({
+    place: words,
+    shots: z.array(z.object({ who: words, line: words, opens: words, action: words, ends: words, camera: words, sounds: words })),
+  })),
+});
+export type DialogueScript = z.infer<typeof DialogueScript>;
+type Shot = DialogueScript["scenes"][number]["shots"][number];
+
+/** About 9 s of Kokoro: with the seconds H3 waits before it speaks, near the longest clip it paints. */
+const MAX_LINE_WORDS = 20;
+
+/** The other characters are not in the picture, and H3 does not know a name it was given no picture for. */
+function planned(series: Series, place: string, s: Shot): PlannedShot {
+  const others = Object.keys(series.characters).filter((name) => name !== s.who);
+  const alone = (text: string) => others.reduce((t, name) => t.replaceAll(new RegExp(`\\b${name}\\b`, "gu"), "somebody out of the picture"), text);
+  return { cast: [s.who], place, opens: alone(s.opens), action: alone(s.action), ends: alone(s.ends), camera: alone(s.camera), sounds: alone(s.sounds), once: "" };
+}
+
+/** What is wrong with a script, and where, in words the brain can be asked again with. */
+export function scriptProblem(series: Series, script: DialogueScript, maxShots: number): string | undefined {
+  const all = script.scenes.flatMap((scene, i) => scene.shots.map((shot, n) => ({ shot, place: scene.place, at: `scene ${i + 1}, shot ${n + 1}` })));
+  if (all.length === 0) return "it has no shots";
+  if (all.length > maxShots) return `it has ${all.length} shots: at most ${maxShots}`;
+  for (const { shot, place, at } of all) {
+    const line = shot.line.trim();
+    const names = Object.keys(series.characters).join("|");
+    const problem = shotProblem(series, planned(series, place, shot))
+      ?? (line.split(/\s+/u).length > MAX_LINE_WORDS ? `its line is longer than ${MAX_LINE_WORDS} words` : undefined)
+      ?? (new RegExp(`\\b(?:${names})\\s*:`, "u").test(line) ? "its line has a name and a colon: two speakers, or a label; give only the words one character says" : undefined)
+      ?? (/[<>[\]*]/u.test(line) ? "its line has signs nobody can say" : undefined);
+    if (problem !== undefined) return `${at}: ${problem}`;
+  }
+  return all.some(({ shot }) => shot.line.trim() !== "") ? undefined : "nobody says anything in it";
+}
+
+/** One shot, ready to be a beat: `text` is the line, or without one what is seen. */
+export interface DialogueShot {
+  readonly text: string;
+  readonly prompt: string;
+  readonly about: string;
+  readonly refs: readonly string[];
+  /** The speaker's Kokoro voice; absent when nobody speaks. */
+  readonly voice?: string;
+}
+
+export function dialogueShots(series: Series, script: DialogueScript): DialogueShot[] {
+  return script.scenes.flatMap((scene) => {
+    // Shot and reverse shot: whoever comes first in the scene looks right all through it, and the other left.
+    const order = [...new Set(scene.shots.map((s) => s.who))];
+    return scene.shots.map((s, i) => {
+      const shot = planned(series, scene.place, s);
+      const before = scene.shots.slice(0, i).findLast((b) => b.who === s.who);
+      const line = s.line.trim().replaceAll(/^["“”]+|["“”]+$/gu, "");
+      const looks = `past the camera to the ${order.indexOf(s.who) % 2 === 0 ? "right" : "left"}, at somebody out of the picture`;
+      const { prompt, refs } = h3Prompt(series, shot, before && planned(series, scene.place, before), { looks, ...(line === "" ? {} : { line }) });
+      const about = aboutShot(series, shot);
+      return line === "" ? { text: about, prompt, about, refs } : { text: line, prompt, about, refs, voice: voiceOf(series, s.who) };
+    });
+  });
+}

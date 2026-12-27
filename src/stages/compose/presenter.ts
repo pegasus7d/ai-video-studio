@@ -27,7 +27,7 @@ export function presenterOverlays(input: ComposeInput, voiceAt: ReadonlyMap<stri
     if (at === undefined || beat.clipAsset === undefined || at >= durationMs) continue;
     clips.push({
       id: beat.clipAsset, kind: "video", assetId: beat.clipAsset, inMs: 0, rate: 1, fit: "cover", keepAudio: false,
-      startMs: at, durationMs: Math.min(beat.audioDurationMs, durationMs - at), z: 11, frame: { ...frame }, motion: [],
+      startMs: at, durationMs: Math.min(beat.audioDurationMs ?? 0, durationMs - at), z: 11, frame: { ...frame }, motion: [],
     });
   }
   const still: Element = {

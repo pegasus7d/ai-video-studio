@@ -5,6 +5,7 @@
 #
 # The shot holds prompt.txt, the pictures as ref-1.png, ref-2.png... in the prompt's <Picture N> order, and `size`:
 # "W H FRAMES", sides multiples of 32 and frames 17k+5, at 24 a second. timings.json and the log land beside the film.
+# `voice.wav`, if it is there, is the line somebody says: the prompt's <Audio 1>.
 # A file `model` holds turbo (the default: full H3 and its 8-step LoRA) or flash (HyperFlow).
 # Exit 75: no GPU anywhere. The machine's half is h3/.
 set -euo pipefail
@@ -23,7 +24,7 @@ trap 'rm -rf "$TMP"' EXIT
 mkdir "$TMP/job" "$TMP/job/in"
 cp "$HERE"/h3/*.sh "$TMP/job/"
 cp "$1/prompt.txt" "$1/size" "$1"/ref-*.png "$TMP/job/in/"
-for f in model seed; do [ ! -f "$1/$f" ] || cp "$1/$f" "$TMP/job/in/"; done
+for f in model seed voice.wav; do [ ! -f "$1/$f" ] || cp "$1/$f" "$TMP/job/in/"; done
 echo "$MODEL" > "$TMP/job/in/model"
 "$HERE/gpu.sh" "$TMP/job" "$TMP/got"
 mkdir -p "$(dirname "$2")"

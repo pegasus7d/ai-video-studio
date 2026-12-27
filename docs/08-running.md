@@ -178,6 +178,19 @@ sha256. The session `avs` then stays up for the next shot, and gives itself back
 and finished shots are kept while it lives, so after a failure the same command goes on from there. Always `--stop`: an
 open T4 uses 1.32 compute units an hour. What was painted is kept by content in `.cache/h3` (`AVS_H3_CACHE`).
 
+### Characters who talk to each other (ADR 0044)
+
+```bash
+bun run src/cli/index.ts run fixtures/dialogue --profile dialogue-3d --format animated
+scripts/colab/run.sh --stop
+```
+
+`script.txt` is the story, with any lines that must be said word for word. Each line is one shot of whoever says it. A
+character needs a `voice` in `series/<id>/series.yaml`: a Kokoro voice, such as `af_bella`. A shot is painted 3.3 s longer
+than its line, because H3 starts late, and then cut to the line: about 9 minutes of a T4 for a 5 s shot at 352x608.
+`quality.txt` in the folder (`preview` or `final`) picks the size. `maxShots` on `ollama/h3-dialogue` caps the film.
+What was painted before the cut stays in `.cache/h3`. By hand, `voice.wav` in the folder for `scripts/h3.sh` is the line.
+
 ### On a Modal GPU (off)
 
 `scripts/gpu.sh` asks it only when `BACKENDS` names it, as it does Kaggle below.

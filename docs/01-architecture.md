@@ -99,7 +99,7 @@ because it is the code. `bun run gen:diagram --check` is a gate.
 ```mermaid
 flowchart LR
   script["<b>script</b><br/>fixture<br/>ollama/qwen (heavy 4.8GB)"]
-  beats["<b>beats</b><br/>naive<br/>ollama/h3-shots (heavy 11GB)<br/>ollama/qwen-beats (heavy 4.8GB)"]
+  beats["<b>beats</b><br/>naive<br/>ollama/h3-dialogue (heavy 11GB)<br/>ollama/h3-shots (heavy 11GB)<br/>ollama/qwen-beats (heavy 4.8GB)"]
   ingest["<b>ingest</b><br/>ffmpeg/probe"]
   camera["<b>camera</b><br/>mock/camera<br/>opencv/planar"]
   tts["<b>tts</b><br/>mlx/kokoro<br/>mlx/maya2 (heavy 7.5GB)<br/>mock/tts"]

@@ -1,0 +1,70 @@
+import { runOrThrow } from "@core/sidecar.ts";
+import { H3_FPS } from "@shared/h3-prompt.ts";
+import { readMonoPcm } from "@shared/wav.ts";
+
+/**
+ * Where a line is spoken in an H3 shot's own sound, and the shot cut to it (ADR 0044). H3 speaks
+ * 2 to 3.4 s in, wherever it is asked to, so what comes before is somebody waiting.
+ */
+export interface Span { readonly startMs: number; readonly endMs: number }
+
+const RATE = 16_000;
+const BLOCK_MS = 20;
+/** Speech stood 50 dB over the room in both clips measured; its quietest ends were 25 dB under its peak. */
+const UNDER_PEAK_DB = 30;
+/** Nothing as loud as this: there is no voice, only a room (-68 dB in the loudest one measured). */
+const FAINT_DB = -50;
+/** The pause after "Pim," was 0.45 s. ponytail: a pause over 0.9 s in a line cuts it in two, and a loud noise this near is kept; the stt words are the upgrade. */
+const PAUSE_MS = 900;
+const PAD_MS = 300;
+
+/** The loudest stretch of sound with no long pause in it; undefined when nobody speaks. */
+export function speechSpan(pcm: Float32Array, sampleRate: number): Span | undefined {
+  const size = Math.round((BLOCK_MS / 1000) * sampleRate);
+  const power = Array.from({ length: Math.floor(pcm.length / size) }, (_, b) => {
+    let sum = 0;
+    for (let i = b * size; i < (b + 1) * size; i++) sum += pcm[i]! * pcm[i]!;
+    return sum / size;
+  });
+  const db = power.map((p) => 10 * Math.log10(p + 1e-12));
+  const peak = db.reduce((a, b) => Math.max(a, b), -Infinity);
+  if (peak < FAINT_DB) return undefined;
+  const runs: Array<{ from: number; to: number; energy: number }> = [];
+  for (const [b, level] of db.entries()) {
+    if (level < peak - UNDER_PEAK_DB) continue;
+    const last = runs.at(-1);
+    if (last !== undefined && (b - last.to) * BLOCK_MS <= PAUSE_MS) { last.to = b + 1; last.energy += power[b]!; }
+    else runs.push({ from: b, to: b + 1, energy: power[b]! });
+  }
+  const best = runs.reduce((a, r) => (r.energy > a.energy ? r : a));
+  return { startMs: best.from * BLOCK_MS, endMs: best.to * BLOCK_MS };
+}
+
+/** The frames that hold the line and a breath each side. */
+export function framesAround(span: Span, frames: number): { first: number; count: number } {
+  const first = Math.max(0, Math.floor(((span.startMs - PAD_MS) * H3_FPS) / 1000));
+  const end = Math.min(frames, Math.ceil(((span.endMs + PAD_MS) * H3_FPS) / 1000));
+  return { first, count: end - first };
+}
+
+/** The clip cut to its line, picture and sound on the same frames, and where the line is in it. Undefined: nobody speaks. */
+export async function cutToSpeech(ffmpeg: string, clip: string, out: string, frames: number, signal?: AbortSignal): Promise<{ frames: number; speech: Span } | undefined> {
+  const span = speechSpan(await readMonoPcm(ffmpeg, clip, RATE), RATE);
+  if (span === undefined) return undefined;
+  const { first, count } = framesAround(span, frames);
+  const [from, to] = [first / H3_FPS, (first + count) / H3_FPS];
+  await runOrThrow(ffmpeg, ["-v", "error", "-y", "-i", clip,
+    "-vf", `trim=start_frame=${first}:end_frame=${first + count},setpts=PTS-STARTPTS`, "-af", `atrim=start=${from}:end=${to},asetpts=PTS-STARTPTS`,
+    "-c:v", "libx264", "-crf", "12", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", out], signal === undefined ? {} : { signal });
+  const lengthMs = Math.floor((count * 1000) / H3_FPS);
+  const at = (ms: number) => Math.min(lengthMs, Math.max(0, Math.round(ms - from * 1000)));
+  return { frames: count, speech: { startMs: at(span.startMs), endMs: at(span.endMs) } };
+}
+
+/** Words timed on the recording H3 was given, laid over the line as H3 spoke it: the same words, at its own pace. */
+export function wordsOver<W extends Span>(words: readonly W[], span: Span): W[] {
+  const [from, to] = [words[0]?.startMs ?? 0, words.at(-1)?.endMs ?? 0];
+  if (to <= from) return [];
+  const at = (ms: number) => Math.round(span.startMs + ((ms - from) / (to - from)) * (span.endMs - span.startMs));
+  return words.map((w) => ({ ...w, startMs: at(w.startMs), endMs: at(w.endMs) }));
+}

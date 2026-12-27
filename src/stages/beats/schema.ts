@@ -23,7 +23,14 @@ export const BeatsOut = z.strictObject({
      * A shot of a series, painted whole by MiniMax H3 (ADR 0043): its prompt, what it should show in a plain
      * sentence, and its reference pictures in the prompt's <Picture N> order: the cast, then the place.
      */
-    shot: z.strictObject({ prompt: z.string().min(1), about: z.string().min(1), refs: z.array(z.string().min(1)).min(1).max(3) }).optional(),
+    shot: z.strictObject({
+      prompt: z.string().min(1), about: z.string().min(1), refs: z.array(z.string().min(1)).min(1).max(3),
+      /**
+       * A shot of a film whose characters talk (ADR 0044): nobody narrates over it. With `voice`, `text` is the line said in
+       * the picture, in that Kokoro voice; without, nobody speaks and `text` is what is seen.
+       */
+      talk: z.strictObject({ voice: z.string().min(1).optional() }).optional(),
+    }).optional(),
   })).min(1),
 });
 

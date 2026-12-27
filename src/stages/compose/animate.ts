@@ -13,6 +13,7 @@ const OWN_SOUND_DB = -6;
  * stays underneath, making the same move, as the fallback layer. Never a rewind, never a
  * handoff from the clip back to the still.
  * A painted shot (ADR 0043) is not that: its clip plays once, unmoved, with its own sound under the voice.
+ * Where nobody narrates, its own sound is the voice (ADR 0044), and plays as it is.
  * Nothing animated, and the film is returned as it was: still, v1, ffmpeg-renderable.
  *
  * An overlong animated beat was split into moves (`sub-shots.ts`); they fold back into one
@@ -23,6 +24,7 @@ export function withAnimation(film: Timeline, input: ComposeInput): Timeline {
   const clips = new Map(input.beats.filter((b) => b.animation !== undefined)
     .map((b) => [`shot-${String(b.index).padStart(4, "0")}`, b.animation!.assetId]));
   const painted = new Set(input.beats.filter((b) => b.animation?.frames !== undefined).map((b) => `shot-${String(b.index).padStart(4, "0")}`));
+  const narrated = new Set(input.beats.filter((b) => b.audioAsset !== undefined).map((b) => `shot-${String(b.index).padStart(4, "0")}`));
   const t = upgrade(film);
   if (!t.segments.some((seg) => seg.shots.some((s) => clips.has(s.id)))) return film;
 
@@ -31,7 +33,7 @@ export function withAnimation(film: Timeline, input: ComposeInput): Timeline {
     ...t,
     audio: [...t.audio, ...segments.flatMap((seg) => seg.shots).filter((s) => painted.has(s.id)).map((s) => ({
       id: `${s.id}-anim-audio`, assetId: clips.get(s.id)!, role: "source" as const, linkId: `${s.id}-anim`,
-      startMs: s.startMs, gainDb: OWN_SOUND_DB, inMs: 0, outMs: s.durationMs,
+      startMs: s.startMs, gainDb: narrated.has(s.id) ? OWN_SOUND_DB : 0, inMs: 0, outMs: s.durationMs,
     }))],
     segments: segments.map((seg) => ({
       ...seg,

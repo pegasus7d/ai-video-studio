@@ -48,14 +48,17 @@ export default defineProvider<"tts", { voice: string; speed: number; model: stri
     if (warning !== "") ctx.report("-", warning);
 
     const voice = voiceFor(ctx.request.language, params.voice);
-    const langCode = langCodeFor(voice);
-    const jobs = units.map((unit) => ({
-      unitId: unit.unitId,
-      text: ttsText(unit.input.text, langCode),
-      outPath: ctx.artifactPath("tts", unit.unitId, unit.inputHash, "wav"),
-      voice, langCode,
-      speed: params.speed,
-    }));
+    const jobs = units.map((unit) => {
+      const own = unit.input.voice ?? voice; // a character's, in a film where they talk (ADR 0044)
+      const langCode = langCodeFor(own);
+      return {
+        unitId: unit.unitId,
+        text: ttsText(unit.input.text, langCode),
+        outPath: ctx.artifactPath("tts", unit.unitId, unit.inputHash, "wav"),
+        voice: own, langCode,
+        speed: params.speed,
+      };
+    });
 
     const events = streamJsonl(PYTHON, ["-I", SCRIPT], jobs, {
       env: { AVS_TTS_MODEL: params.model, AVS_TTS_VOICE: voice },

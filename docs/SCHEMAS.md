@@ -328,6 +328,10 @@ here so the next person finds the owner instead of writing a second one.
 | `AttachedSeries` | type | `src/api/attached-series.ts` | a chat message's pictures as a `Series` file, or why they cannot be one | defined |
 | `PaintedRun` | type | `src/api/painted-run.ts` | a chat request for a painted film, ready to start, or why not | defined |
 | `PlannedShot` | interface | `src/shared/h3-prompt.ts` | one shot as the brain plans it, before it is an H3 prompt (ADR 0043) | defined |
+| `Spoken` | interface | `src/shared/h3-prompt.ts` | what an H3 shot says and where its speaker looks, in a film whose characters talk (ADR 0044) | defined |
+| `DialogueScript` | zod + type | `src/shared/dialogue.ts` | the brain's scenes of shots, one character and at most one line each (ADR 0044) | defined |
+| `DialogueShot` | interface | `src/shared/dialogue.ts` | one of them as an H3 prompt, its pictures and its speaker's voice | defined |
+| `Span` | interface | `src/shared/speech.ts` | from when to when a line is heard in a clip | defined |
 | `PromptItem` | type | `src/shared/image-prompt-reply.ts` | one line's picture description in the shot designer's reply | defined |
 | `Format` | zod + type | `src/core/config/format.schema.ts` | — | reserved |
 

@@ -160,6 +160,10 @@ the GPU (`scripts/gpu.sh`: Colab, then the Mac). Exit 75 means none had one, and
 for either. What it painted is kept by content in `.cache/h3/`, so a film that fails late does not pay twice.
 `series/place` gives such a shot its still, the picture of its place, because the clip covers it.
 
+`ollama/h3-dialogue` (ADR 0044) writes the same kind of shot for characters who talk to each other: one speaker and one
+line in each. `mlx/kokoro` records the line in the voice the bible gives that character, `sdcpp/minimax-h3` gets the
+recording as `voicePath`, and cuts the clip to where the line is heard (`src/shared/speech.ts`).
+
 ## A ComfyUI workflow
 
 `comfy/workflow` (ADR 0041) is a `video` provider whose model is a file: `workflow` names an API-format JSON in `workflows/comfy/`,
@@ -192,6 +196,7 @@ years".
 | `script` | `fixture` | fixture | — | no | 0.5 | 1.1.0 |
 | `script` | `ollama/qwen` | ollama | 4.8 GB | **yes** | 0.7 | 1.8.0 |
 | `beats` | `naive` | fixture | — | no | 0.4 | 1.1.0 |
+| `beats` | `ollama/h3-dialogue` | ollama | 11 GB | **yes** | 0.8 | 1.0.0 |
 | `beats` | `ollama/h3-shots` | ollama | 11 GB | **yes** | 0.8 | 1.0.0 |
 | `beats` | `ollama/qwen-beats` | ollama | 4.8 GB | **yes** | 0.7 | 1.12.0 |
 | `ingest` | `ffmpeg/probe` | ffmpeg | — | no | 1 | 1.1.0 |
@@ -231,7 +236,7 @@ years".
 | `shots` | `ffmpeg/scene` | ffmpeg | — | no | 0.5 | 1.0.0 |
 | `shots` | `pyscenedetect/content` | python | 0.3 GB | no | 0.7 | 1.0.0 |
 
-40 providers across 19 stages.
+41 providers across 19 stages.
 
 RAM is measured, not estimated — see `07-conventions.md`. `heavy` means at
 most one resident at a time, which the Governor enforces.
