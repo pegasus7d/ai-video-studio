@@ -50,6 +50,8 @@ export default defineProvider<"finish", z.infer<typeof Params>>({
   },
   params: Params,
   identity: (params) => ({ upscale: hashOf(params.upscale), look: hashOf(params.look) }),
+  /** Only the upscale needs the server: the look runs here. */
+  paid: (params) => params.upscale !== false && process.env["AVS_COMFY_URL"] !== undefined,
   isAvailable: comfyReady,
 
   async *run(units, params, ctx) {

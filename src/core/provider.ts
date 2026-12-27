@@ -72,6 +72,8 @@ export interface Provider<K extends StageKind, P> {
    * survived the fix that removed it.
    */
   identity?(params: P): unknown;
+  /** With these settings it runs on a GPU paid by the hour. A redo never runs it unless its own stage is the one named. */
+  paid?(params: P): boolean;
   load?(ctx: RunContext): Promise<void>;
   unload?(): Promise<void>;
   /**
