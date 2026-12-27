@@ -16,7 +16,7 @@ export function GraphSide({ threadId, runId, version, ensureThread, onChanged }:
 }) {
   const asked = useAsked(runId);
   const run = useRun(asked?.runId ?? runId);
-  const { open, set } = useWorkflowOpen(run);
+  const { open, set } = useWorkflowOpen(run, threadId === undefined);
   // Asked again as the film moves: which recipe a run took is only on record once it has started.
   const moved = run === undefined ? 0 : 1 + run.stages.filter((s) => s.status !== "pending").length;
   const recipe = useRecipe(threadId, version + moved, { ensureThread, onChanged });

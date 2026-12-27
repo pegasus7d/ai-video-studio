@@ -3,12 +3,27 @@ import { act, renderHook } from "@testing-library/react";
 import { openWorkflow, useAsked, useWorkflowOpen, workflowSaid } from "@/lib/workflow-open";
 
 /** Owner, 2026-12-27: the start page is the chat alone. The workflow opens on its button, on a film starting, or on being asked. */
-beforeEach(() => localStorage.clear());
-const hook = (run?: { runId: string; status: string }) =>
-  renderHook((r: { runId: string; status: string } | undefined) => useWorkflowOpen(r), { initialProps: run });
+type Run = { runId: string; status: string };
+const hook = (run?: Run, start = false) =>
+  renderHook((p: { run: Run | undefined; start: boolean }) => useWorkflowOpen(p.run, p.start), { initialProps: { run, start } });
+// The choice lives as long as the page does: put it back to closed, as a page that has just loaded has it.
+beforeEach(() => { localStorage.clear(); const h = hook(); act(() => h.result.current.set(false)); h.unmount(); });
 
 describe("useWorkflowOpen", () => {
-  test("closed until somebody opens it, and the choice is remembered", () => {
+  test("a page that has just loaded shows it closed, even where an older version left it open in this browser", () => {
+    localStorage.setItem("avs.workflow.open", "1");
+    expect(hook().result.current.open).toBe(false);
+  });
+  test("the start page is the chat alone: going back to it closes the panel, and its button still opens it there", () => {
+    const h = hook(undefined, false);
+    act(() => h.result.current.set(true));
+    h.rerender({ run: undefined, start: true });
+    expect(h.result.current.open).toBe(false);
+    expect(hook(undefined, true).result.current.open).toBe(false);
+    act(() => h.result.current.set(true));
+    expect(h.result.current.open).toBe(true);
+  });
+  test("closed until somebody opens it, and the choice is kept while the page is open", () => {
     const first = hook();
     expect(first.result.current.open).toBe(false);
     act(() => first.result.current.set(true));
@@ -19,12 +34,12 @@ describe("useWorkflowOpen", () => {
   });
   test("it opens by itself when a film starts running, once: closing it during the film keeps it closed", () => {
     const h = hook();
-    h.rerender({ runId: "run_a", status: "running" });
+    h.rerender({ run: { runId: "run_a", status: "running" }, start: false });
     expect(h.result.current.open).toBe(true);
     act(() => h.result.current.set(false));
-    h.rerender({ runId: "run_a", status: "running" });
+    h.rerender({ run: { runId: "run_a", status: "running" }, start: false });
     expect(h.result.current.open).toBe(false);
-    h.rerender({ runId: "run_b", status: "running" });
+    h.rerender({ run: { runId: "run_b", status: "running" }, start: false });
     expect(h.result.current.open).toBe(true);
   });
   test("a film that is already finished does not open it", () => {

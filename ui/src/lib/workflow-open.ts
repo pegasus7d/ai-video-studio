@@ -3,9 +3,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 /**
  * Whether the workflow panel is open (owner, 2026-12-27). Closed until asked for: the start page
  * is the chat alone. It opens on its button, by itself when a film starts running, and when the
- * chat is asked to show it; the last choice is remembered.
+ * chat is asked to show it. The last choice is kept only while the page is open: it used to be
+ * kept in the browser, and then a restart showed the start page with the panel already open.
  */
-const KEY = "avs.workflow.open";
+let kept = false;
 const EVENT = "avs:workflow";
 
 /** One film's steps, on one card of them: a film in the chat may not be the newest. */
@@ -29,9 +30,14 @@ export function useAsked(runId: string | undefined): Asked | undefined {
   return asked;
 }
 
-export function useWorkflowOpen(run: { runId: string; status: string } | undefined): { open: boolean; set: (open: boolean) => void } {
-  const [open, setOpen] = useState(() => localStorage.getItem(KEY) === "1");
-  const set = useCallback((next: boolean) => { localStorage.setItem(KEY, next ? "1" : "0"); setOpen(next); }, []);
+export function useWorkflowOpen(
+  run: { runId: string; status: string } | undefined,
+  /** The start page, with no chat open: arriving there closes the panel. */
+  start = false,
+): { open: boolean; set: (open: boolean) => void } {
+  const [open, setOpen] = useState(() => kept && !start);
+  const set = useCallback((next: boolean) => { kept = next; setOpen(next); }, []);
+  useEffect(() => { if (start) set(false); }, [start, set]);
 
   // Once a film: closing the panel while it runs is a choice, and the next tick must not undo it.
   const shown = useRef<string>(undefined);
