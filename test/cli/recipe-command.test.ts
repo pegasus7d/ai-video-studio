@@ -90,7 +90,7 @@ describe("avs recipe edit", () => {
 
 describe("avs recipe estimate / run", () => {
   test("estimate: the Colab units for a film this long", async () => {
-    expect((await recipe("estimate", "animated-3d", "--minutes", "0.5")).out).toMatch(/about 4\.\d units/u);
+    expect((await recipe("estimate", "animated-3d", "--minutes", "0.5")).out).toMatch(/about 7\.\d units/u);
     expect((await recipe("estimate", "mock")).out).toMatch(/no Colab units/u);
   });
   test("run is `avs run` with that recipe", async () => {
@@ -132,4 +132,10 @@ describe("avs graph --run", () => {
     expect(r.out).toContain("fixture script.txt unreadable");
   });
   test("no such run", async () => expect((await graph("--run", "run_nope")).code).toBe(2));
+});
+
+test("show prints a setting that is a list of values as JSON, not [object Object]", async () => {
+  const out = (await Promise.all(["hybrid", "animated-3d", "fast", "voiced"].map((id) => recipeCommand(["show", id])))).map((s) => s.out).join("");
+  expect(out).not.toContain("[object Object]");
+  expect(out).toMatch(/modelFor=\{/u);
 });

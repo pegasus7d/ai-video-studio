@@ -176,7 +176,7 @@ The first shot sets the VM up: it sends the prebuilt `sd-cli` (`models/colab/sdc
 `AVS_COLAB_TGZ` points; a worktree points it at the main checkout's) while the VM downloads the weights, each checked by
 sha256. The session `avs` then stays up for the next shot, and gives itself back when it has been idle. Uploads, weights
 and finished shots are kept while it lives, so after a failure the same command goes on from there. Always `--stop`: an
-open T4 uses 1.32 compute units an hour. What was painted is kept by content in `.cache/h3` (`AVS_H3_CACHE`).
+open T4 with high memory, which it asks for, uses 2.17 compute units an hour (measured). What was painted is kept by content in `.cache/h3` (`AVS_H3_CACHE`).
 
 ### Characters who talk to each other (ADR 0044)
 
@@ -255,7 +255,7 @@ Measured on 2026-12-26 with the two prompts of `docs/experiments.md` (`colab-bra
 | | speed | first answer | cost |
 |---|---|---|---|
 | Mac M4 | 24 tokens/s | 40 s, with a cold load | nothing |
-| Colab T4 | 12.7 tokens/s | 10 minutes after `up` | 1.32 units an hour |
+| Colab T4 | 12.7 tokens/s | 10 minutes after `up` | 1.32 units an hour (an ordinary T4) |
 | Colab L4 | not measured: Google had none | | |
 
 A T4 holds only 79% of the model, so **it is half as fast as the Mac**: worth it to keep the Mac's memory free for a

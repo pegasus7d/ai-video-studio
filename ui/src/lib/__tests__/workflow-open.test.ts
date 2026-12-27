@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { act, renderHook } from "@testing-library/react";
-import { useWorkflowOpen, workflowSaid } from "@/lib/workflow-open";
+import { openWorkflow, useAsked, useWorkflowOpen, workflowSaid } from "@/lib/workflow-open";
 
 /** Owner, 2026-12-27: the start page is the chat alone. The workflow opens on its button, on a film starting, or on being asked. */
 beforeEach(() => localStorage.clear());
@@ -37,5 +37,18 @@ describe("useWorkflowOpen", () => {
     act(() => { expect(workflowSaid("Hide the workflow.")).toBe(true); });
     expect(h.result.current.open).toBe(false);
     expect(workflowSaid("make a video about workflows")).toBe(false);
+  });
+  test("a film can ask for its own steps, on one card; closing the panel or a new film forgets it", () => {
+    const panel = hook();
+    const asked = renderHook((id: string) => useAsked(id), { initialProps: "run_b" });
+    act(() => openWorkflow(true, { runId: "run_a", step: "video" }));
+    expect(panel.result.current.open).toBe(true);
+    expect(asked.result.current).toEqual({ runId: "run_a", step: "video" });
+    act(() => openWorkflow(false));
+    expect(panel.result.current.open).toBe(false);
+    expect(asked.result.current).toBeUndefined();
+    act(() => openWorkflow(true, { runId: "run_a", step: "video" }));
+    asked.rerender("run_c");
+    expect(asked.result.current).toBeUndefined();
   });
 });

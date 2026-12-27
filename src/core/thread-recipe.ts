@@ -7,6 +7,7 @@ import type { Profile } from "@core/config/profile.schema.ts";
 import { hashJson } from "@core/hash.ts";
 import { runById } from "@core/manifest.ts";
 import { applyOps, RecipeOp } from "@core/recipe.ts";
+import { graphOf } from "@core/recipe-graph.ts";
 import { appendMessage, messagesFor } from "@core/thread-store.ts";
 
 /**
@@ -62,13 +63,26 @@ export const describeOp = (op: RecipeOp): string => {
   }
 };
 
+/** What a line about an op needs beside it: the node a setting's tool works for, and what the setting was. */
+export interface OpAbout { readonly node?: string; readonly was?: unknown }
+function aboutOp(op: RecipeOp, before: Profile): OpAbout {
+  if (op.op !== "set") return {};
+  const node = graphOf(before).nodes.find((n) => n.settings.some((s) => s.provider === op.provider));
+  const [head, sub] = op.key.split(".") as [string, string | undefined];
+  const now = node?.settings.find((s) => s.provider === op.provider)?.values[head];
+  const was = sub === undefined ? now : (now as Record<string, unknown> | undefined)?.[sub];
+  return { ...(node === undefined ? {} : { node: node.id }), ...(was === undefined ? {} : { was }) };
+}
+
 export type Recorded =
-  | { readonly ok: true; readonly described: string[]; readonly working: Working }
+  | { readonly ok: true; readonly described: string[]; readonly about: OpAbout[]; readonly units?: number; readonly working: Working }
   | { readonly ok: false; readonly message: string };
 
 /** Check ops against the thread's recipe and keep them as one message, or keep nothing. */
 export async function recordOps(
   db: Db, threadId: string, raw: unknown, by: string, recipesDir = "recipes",
+  /** Units a minute of film costs on a recipe, kept with the change so the line about it stays true. */
+  cost?: (recipe: Profile) => number,
 ): Promise<Recorded> {
   const parsed = RecipeOp.array().min(1).max(3).safeParse(raw);
   if (!parsed.success) return { ok: false, message: `not recipe ops: ${parsed.error.issues[0]?.message ?? "bad input"}` };
@@ -76,11 +90,13 @@ export async function recordOps(
   const folded = applyOps(now.recipe, parsed.data);
   if (!folded.ok) return { ok: false, message: folded.message };
   const described = parsed.data.map(describeOp);
+  const about = parsed.data.map((op) => aboutOp(op, now.recipe));
+  const units = cost === undefined ? {} : { units: cost(folded.recipe) };
   appendMessage(db, {
     threadId, role: "studio",
-    payload: JSON.stringify({ kind: "recipe", base: now.base, ops: parsed.data, described, by }),
+    payload: JSON.stringify({ kind: "recipe", base: now.base, ops: parsed.data, described, about, ...units, by }),
   });
-  return { ok: true, described, working: await workingRecipe(db, threadId, recipesDir) };
+  return { ok: true, described, about, ...units, working: await workingRecipe(db, threadId, recipesDir) };
 }
 
 /** Stand the thread on a recipe. Its earlier ops belong to the recipe it stood on before. */

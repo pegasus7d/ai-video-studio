@@ -1,4 +1,5 @@
 import type { RunEvent } from "@pipeline/run.ts";
+import { unitsSpent } from "@shared/estimate.ts";
 
 /**
  * The live view of a run, as the browser needs it.
@@ -27,6 +28,8 @@ export interface StageView {
   notes: string[];
   errors: string[];
   startedAt?: number;
+  /** When its newest unit landed: what the time left is reckoned from. */
+  lastUnitAt?: number;
   endedAt?: number;
   skipReason?: string;
 }
@@ -39,6 +42,8 @@ export interface RunView {
   readonly stages: StageView[];
   /** Served file paths produced by the run, newest last. */
   readonly outputs: string[];
+  /** Colab units it spent, once it is over; absent when that is not known. */
+  units?: number;
 }
 
 type Listener = (event: LiveEvent) => void;
@@ -106,6 +111,7 @@ export function apply(runId: string, event: RunEvent, at = Date.now()): void {
       }
       case "unit:done": {
         stage.completed += 1;
+        stage.lastUnitAt = at;
         if (stage.completed >= stage.units && stage.status === "running") {
           stage.status = "done";
           stage.endedAt = at;
@@ -148,6 +154,8 @@ export function finish(runId: string, status: "done" | "failed", outputs: Readon
       stage.endedAt = at;
     }
   }
+  const units = unitsSpent(run.stages);
+  if (units !== undefined) run.units = units;
   emit(runId, { kind: "end", status, outputs: [...outputs] });
 }
 

@@ -9,8 +9,8 @@ import { TurnStream, type TurnReply } from "@/components/turn-stream";
 import { FilmCheck, type EvidenceState, type Finding } from "@/components/film-check";
 import { FrameGrid } from "@/components/frame-grid";
 import { Hero } from "@/components/hero";
-import { StageRow } from "@/components/stage-row";
-import { EstimateTurn, FailedTurn, RecipeTurn } from "@/components/recipe-turn";
+import { FilmStatus } from "@/components/film-status";
+import { EstimateTurn, RecipeTurn } from "@/components/recipe-turn";
 import { useFrames } from "@/lib/use-frames";
 import { useRun } from "@/lib/use-run";
 import type { Turn } from "@/lib/chat-types";
@@ -90,7 +90,7 @@ export function ChatTurn({ turn, threadId, onReply, onMade, onSay }: {
         {r.turnId !== undefined && <TurnTrace turnId={r.turnId} />}
       </Card>
     );
-    case "recipe": return <RecipeTurn described={r.described} by={r.by} next={r.next} />;
+    case "recipe": return <RecipeTurn described={r.described} ops={r.ops} about={r.about} units={r.units} by={r.by} next={r.next} />;
     case "estimate": return <EstimateTurn says={r.says} onConfirm={onSay === undefined ? undefined : () => onSay(r.text, true)} />;
     case "frames": return <FramesTurn runId={r.runId} />;
     case "check": return <CheckTurn runId={r.runId} />;
@@ -122,15 +122,6 @@ export function ChatTurn({ turn, threadId, onReply, onMade, onSay }: {
   }
 }
 
-/**
- * The stages worth a row. A stage this profile never routes (ingest on a narrated
- * film, matte without footage) is skipped by design; six rows of "routed to none"
- * buried the stages that ran.
- */
-export function shownStages<T extends { status: string; skipReason?: string | undefined }>(stages: readonly T[]): T[] {
-  return stages.filter((s) => !(s.status === "skipped" && s.skipReason === "routed to none or unrouted"));
-}
-
 /** Live: subscribes to the run rather than snapshotting it. */
 function RunTurn({ runId, topic, shape, pictures, animate, then, onMade, onFix }: { then?: string | undefined; onMade?: (() => void) | undefined; runId: string; topic?: string | undefined; shape?: string | undefined; pictures?: string | undefined; animate?: string | undefined; onFix?: (() => void) | undefined }) {
   const run = useRun(runId);
@@ -158,11 +149,8 @@ function RunTurn({ runId, topic, shape, pictures, animate, then, onMade, onFix }
       {run !== undefined && (
         <>
           <Hero run={run} {...(frames.at(-1) !== undefined ? { poster: frames.at(-1)!.path } : {})} />
-          {run.status === "failed" && <FailedTurn runId={runId} onFix={onFix} />}
+          <FilmStatus run={run} onFix={onFix} />
           <FrameGrid frames={frames} expected={expected} />
-          <div className="flex flex-col gap-1">
-            {shownStages(run.stages).map((s) => <StageRow key={s.stage} stage={s} />)}
-          </div>
         </>
       )}
     </div>

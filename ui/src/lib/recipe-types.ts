@@ -8,6 +8,9 @@ export type RecipeOp =
   | { op: "off" | "on"; node: string }
   | { op: "wire" | "unwire"; from: string; to: string };
 
+/** Kept beside a `set`: the node its tool works for, and what the setting was. */
+export interface OpAbout { node?: string; was?: unknown }
+
 export interface SettingSchema {
   type?: string;
   enum?: Array<string | number>;

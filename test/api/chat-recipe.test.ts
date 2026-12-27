@@ -20,7 +20,8 @@ describe("recipeReply", () => {
   test("use 1 take: kept in the thread as the chat's, and the reply says what changed", async () => {
     const id = createThread(db, "t");
     const out = await say(id, "use 1 take");
-    expect(out?.body).toMatchObject({ kind: "recipe", by: "chat", described: ["sdcpp/minimax-h3: takes = 1"] });
+    expect(out?.body).toMatchObject({ kind: "recipe", by: "chat", described: ["sdcpp/minimax-h3: takes = 1"], about: [{ node: "video", was: 2 }] });
+    expect(out?.body["units"]).toBeGreaterThan(0);
     expect(last(id)).toMatchObject({ kind: "recipe", by: "chat" });
     expect((await workingRecipe(db, id, recipesDir)).recipe.providers["sdcpp/minimax-h3"]?.["takes"]).toBe(1);
   });

@@ -8,6 +8,27 @@ import { useCallback, useEffect, useRef, useState } from "react";
 const KEY = "avs.workflow.open";
 const EVENT = "avs:workflow";
 
+/** One film's steps, on one card of them: a film in the chat may not be the newest. */
+export interface Asked { readonly runId: string; readonly step?: string | undefined }
+interface Said { readonly open: boolean; readonly asked?: Asked | undefined }
+
+/** Open or close the panel from anywhere on the page. */
+export function openWorkflow(open: boolean, asked?: Asked): void {
+  window.dispatchEvent(new CustomEvent<Said>(EVENT, { detail: { open, asked } }));
+}
+
+/** The film somebody asked to see, until the panel is closed or the chat's own film (`runId`) changes. */
+export function useAsked(runId: string | undefined): Asked | undefined {
+  const [asked, setAsked] = useState<Asked>();
+  useEffect(() => setAsked(undefined), [runId]);
+  useEffect(() => {
+    const on = (e: Event): void => setAsked((e as CustomEvent<Said>).detail.asked);
+    window.addEventListener(EVENT, on);
+    return () => window.removeEventListener(EVENT, on);
+  }, []);
+  return asked;
+}
+
 export function useWorkflowOpen(run: { runId: string; status: string } | undefined): { open: boolean; set: (open: boolean) => void } {
   const [open, setOpen] = useState(() => localStorage.getItem(KEY) === "1");
   const set = useCallback((next: boolean) => { localStorage.setItem(KEY, next ? "1" : "0"); setOpen(next); }, []);
@@ -22,7 +43,7 @@ export function useWorkflowOpen(run: { runId: string; status: string } | undefin
   }, [running, set]);
 
   useEffect(() => {
-    const on = (e: Event): void => set((e as CustomEvent<boolean>).detail);
+    const on = (e: Event): void => set((e as CustomEvent<Said>).detail.open);
     window.addEventListener(EVENT, on);
     return () => window.removeEventListener(EVENT, on);
   }, [set]);
@@ -33,6 +54,6 @@ export function useWorkflowOpen(run: { runId: string; status: string } | undefin
 export function workflowSaid(text: string): boolean {
   const m = /^(show|open|hide|close)\s+(?:me\s+)?(?:the\s+)?(?:workflow|graph|pipeline|steps)[.!]?$/iu.exec(text.trim());
   if (m === null) return false;
-  window.dispatchEvent(new CustomEvent(EVENT, { detail: /^(?:show|open)$/iu.test(m[1]!) }));
+  openWorkflow(/^(?:show|open)$/iu.test(m[1]!));
   return true;
 }
