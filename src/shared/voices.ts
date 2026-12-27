@@ -1,4 +1,5 @@
 import { splitSentences } from "@shared/sentences.ts";
+import { VOICES } from "@shared/voice-list.ts";
 
 /**
  * Kokoro voice selection by language.
@@ -55,15 +56,13 @@ export function ttsText(text: string, langCode: string): string {
   return langCode === "a" || langCode === "b" ? text : splitSentences(text).join("\n");
 }
 
-/** Maya 2's voices with an hour or more of Hindi in their training, as its card names them; Kayal, the twentieth, has none. */
-const MAYA_HINDI = new Set(["Ahana", "Vaidehi", "Malini", "Charvi", "Jahnavi", "Anirban", "Nakul", "Vasant", "Siddhant", "Satvik",
-  "Abhay", "Nivedita", "Ishwari", "Ritvik", "Vrinda", "Sreekar", "Shaunak", "Akshat", "Tanushree"]);
-export const isMayaVoice = (voice: string): boolean => MAYA_HINDI.has(voice);
+export const isMayaVoice = (voice: string): boolean => VOICES.some((v) => v.id === voice && v.engine === "maya2");
 
-const KOKORO_LANGUAGE: Record<string, string> = { a: "en", b: "en", e: "es", f: "fr", h: "hi", i: "it", j: "ja", p: "pt", z: "zh" };
+/** Kokoro's other languages, by the first letter of a voice; its English and Hindi voices are in the list by name. */
+const KOKORO_LANGUAGE: Record<string, string> = { e: "es", f: "fr", i: "it", j: "ja", p: "pt", z: "zh" };
 /** The language a voice speaks here, ISO 639-1; undefined for a name that is neither Kokoro's nor Maya's. */
 export const languageOfVoice = (voice: string): string | undefined =>
-  (isMayaVoice(voice) ? "hi" : /^[a-z][fm]_[a-z]+$/u.test(voice) ? KOKORO_LANGUAGE[voice[0]!] : undefined);
+  VOICES.find((v) => v.id === voice)?.language ?? (/^[a-z][fm]_[a-z]+$/u.test(voice) ? KOKORO_LANGUAGE[voice[0]!] : undefined);
 
 /** The languages this pipeline can actually speak, for a UI or `avs doctor`. */
 export function spokenLanguages(): string[] {

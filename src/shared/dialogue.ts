@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { aboutShot, h3Prompt, type PlannedShot, shotProblem } from "@shared/h3-prompt.ts";
 import { type Series, voiceOf } from "@shared/series.ts";
+import { styleWords } from "@shared/voice-style.ts";
 
 /**
  * Characters who talk to each other (ADR 0044): scenes, each in one place, cut from one speaker to
@@ -69,6 +70,9 @@ export interface DialogueShot {
   readonly refs: readonly string[];
   /** The speaker's voice, Kokoro's or Maya's; absent when nobody speaks. */
   readonly voice?: string;
+  readonly who?: string;
+  /** The words of their style that change the sound. */
+  readonly style?: string;
 }
 
 export function dialogueShots(series: Series, script: DialogueScript, language = "en"): DialogueShot[] {
@@ -84,7 +88,8 @@ export function dialogueShots(series: Series, script: DialogueScript, language =
       const looks = `past the camera to the ${order.indexOf(s.who) % 2 === 0 ? "right" : "left"}, at somebody out of the picture`;
       const { prompt, refs } = h3Prompt(series, shot, before && planned(series, scene.place, before), { looks, language: said, ...(line === "" ? {} : { line }) });
       const about = aboutShot(series, shot);
-      return line === "" ? { text: about, prompt, about, refs } : { text: line, prompt, about, refs, voice: voiceOf(series, s.who, language) };
+      const style = styleWords(series.characters[s.who]?.voiceStyle ?? "");
+      return line === "" ? { text: about, prompt, about, refs } : { text: line, prompt, about, refs, who: s.who, voice: voiceOf(series, s.who, language), ...(style === "" ? {} : { style }) };
     });
   });
 }

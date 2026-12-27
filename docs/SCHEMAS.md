@@ -334,6 +334,12 @@ here so the next person finds the owner instead of writing a second one.
 | `PictureToAnimate` | interface | `src/shared/animate.ts` | a picture the animate level would animate: its clip's owner beat, number, beats, and whether a mark forces it (ADR 0030) | defined |
 | `Series` | type | `src/shared/series.ts` | `series/<id>/series.yaml` checked, its pictures as absolute paths, and a hash of all of it (ADR 0043) | defined |
 | `AttachedSeries` | type | `src/api/attached-series.ts` | a chat message's pictures as a `Series` file, or why they cannot be one | defined |
+| `VoiceInfo` | interface | `src/shared/voice-list.ts` | a voice on offer: its name, what it sounds like, its language and its tool (ADR 0051) | defined |
+| `CastOp` / `CastRow` | interface | `src/shared/cast.ts` | one change to the cast, and one character's or the narrator's voices and style, from `Series` (ADR 0051) | defined |
+| `CastSaid` | type | `src/shared/cast-intent.ts` | a change to the cast in plain words, as a `CastOp` or a refusal | defined |
+| `CastLine` | interface | `src/cli/cast-check.ts` | one line of a film: the voice from `BeatsOut` against the one in `TtsOut` | defined |
+| `CastOptions` | interface | `src/api/cast.ts` | where the cast routes read and keep: temp folders in tests | defined |
+| `CastView` / `CastVoice` / `Language` | interface + type | `ui/src/lib/cast-types.ts` | mirrors `CastRow` and `VoiceInfo` as `GET /api/cast` answers them | defined |
 | `PaintedRun` | type | `src/api/painted-run.ts` | a chat request for a painted film, ready to start, or why not | defined |
 | `PlannedShot` | interface | `src/shared/h3-prompt.ts` | one shot as the brain plans it, before it is an H3 prompt (ADR 0043) | defined |
 | `Spoken` | interface | `src/shared/h3-prompt.ts` | what an H3 shot says and where its speaker looks, in a film whose characters talk (ADR 0044) | defined |

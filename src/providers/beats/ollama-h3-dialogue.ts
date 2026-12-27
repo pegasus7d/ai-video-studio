@@ -3,6 +3,7 @@ import { loadPack } from "@core/agent-pack.ts";
 import { compose } from "@core/prompt.ts";
 import { defineProvider } from "@core/provider.ts";
 import { dialogueParts, DialogueScript, dialogueShots, scriptProblem, TALKS_IN } from "@shared/dialogue.ts";
+import { castProblem } from "@shared/cast.ts";
 import { chat, evict, hasModel, isUp, NUM_PREDICT, tuned, type JsonSchema } from "@shared/ollama.ts";
 import { bibleOf, loadSeries, storedRefs, type Series } from "@shared/series.ts";
 import "@stages/beats/schema.ts";
@@ -41,7 +42,7 @@ export default defineProvider<"beats", { series: string; model: string; temperat
   meta: {
     id: "ollama/h3-dialogue", stage: "beats", backend: "ollama",
     // The brain is 17.5 GB of weights, mapped: what the Mac can give it is its whole budget.
-    ramGB: 11, heavy: true, costPerUnit: 0, quality: 0.8, version: "1.1.0",
+    ramGB: 11, heavy: true, costPerUnit: 0, quality: 0.8, version: "1.2.0",
   },
   params: z.strictObject({
     /** The bible the film is about: a folder of `series/`. Whoever speaks needs a `voice` in it. */
@@ -96,8 +97,12 @@ export default defineProvider<"beats", { series: string; model: string; temperat
           script.scenes.push(...written.scenes);
         }
 
-        const beats = await Promise.all(dialogueShots(series, script, ctx.request.language).map(async ({ text, prompt, about, refs, voice }, index) => ({
-          index, text, shot: { prompt, about, refs: await storedRefs(refs, ctx.artifactsDir), talk: voice === undefined ? {} : { voice } },
+        // Before anything is painted: two characters in one voice, or one with none, is a film to throw away.
+        const clash = castProblem(series, script.scenes.flatMap((s) => s.shots).filter((s) => s.line.trim() !== "").map((s) => s.who), ctx.request.language);
+        if (clash !== undefined) throw new Error(clash);
+
+        const beats = await Promise.all(dialogueShots(series, script, ctx.request.language).map(async ({ text, prompt, about, refs, who, voice, style }, index) => ({
+          index, text, shot: { prompt, about, refs: await storedRefs(refs, ctx.artifactsDir), talk: voice === undefined ? {} : { ...(who === undefined ? {} : { who }), voice, ...(style === undefined ? {} : { style }) } },
         })));
         yield { unitId: unit.unitId, ok: true, paths: [], out: { beats } };
       } catch (err) {

@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chat } from "@api/chat.ts";
@@ -92,5 +92,18 @@ describe("a talking scene (ADR 0044)", () => {
 
   test("a film about talking is not one", async () => {
     expect(await paintedRun({ said: "make a video about talking parrots", topic: "talking parrots", minutes: 0.5, attachments: [] })).toBeUndefined();
+  });
+
+  test("two characters with one voice stop it before anything is started, in one line", async () => {
+    const work = join(dir, "same-voice");
+    for (const d of ["profiles", "series"]) cpSync(join(home, d), join(work, d), { recursive: true });
+    const yaml = join(work, "series/juno-and-pim/series.yaml");
+    writeFileSync(yaml, readFileSync(yaml, "utf8").replace("hi: Nakul", "hi: Ishwari"));
+    process.chdir(work);
+    try {
+      const o = { said, topic, minutes: 0.5, attachments: [] };
+      expect(await paintedRun({ ...o, language: "hi" })).toEqual({ ok: false, reason: "Juno and Pim have the same voice (Ishwari). Give one of them another in Cast." });
+      expect(await paintedRun({ ...o, language: "en" })).toMatchObject({ ok: true });
+    } finally { process.chdir(home); }
   });
 });

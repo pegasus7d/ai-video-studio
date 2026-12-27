@@ -39,7 +39,7 @@ describe("ollama/h3-dialogue", () => {
     if (!r.ok) throw new Error(r.error);
     const { beats } = r.out;
     expect(beats.map((b) => [b.index, b.text, b.shot!.talk])).toEqual([
-      [0, "Pim, watch this!", { voice: "af_bella" }], [1, "Please be careful.", { voice: "af_sky" }], [2, "The girl grins in an indoor soft-play hall", {}],
+      [0, "Pim, watch this!", { who: "Juno", voice: "af_bella" }], [1, "Please be careful.", { who: "Pim", voice: "af_sky" }], [2, "The girl grins in an indoor soft-play hall", {}],
     ]);
     expect(beats.every((b) => b.shot!.refs.length === 2 && b.shot!.refs[1] === beats[0]!.shot!.refs[1])).toBe(true);
     expect(beats[0]!.shot!.refs[0]).toBe(beats[2]!.shot!.refs[0]!);

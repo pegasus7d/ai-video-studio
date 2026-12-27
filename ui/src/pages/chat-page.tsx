@@ -4,6 +4,7 @@ import { ChatTurn } from "@/components/chat-turn";
 import { Composer } from "@/components/composer";
 import { Sidebar } from "@/components/sidebar";
 import { HOME_LINE, starters } from "@/components/starters";
+import { CastPanel } from "@/components/cast-panel";
 import { GraphSide } from "@/components/graph-side";
 import { workflowSaid } from "@/lib/workflow-open";
 import { useThread } from "@/lib/use-thread";
@@ -101,7 +102,9 @@ export function ChatPage() {
         onDelete={thread.remove}
       />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <header className="flex items-center justify-end py-4 pl-6 pr-32">
+      {/* Stays beside the Workflow button while the chat scrolls, and takes no room of its own. */}
+      <div className="sticky top-3 z-10 mr-32 h-0 self-end"><CastPanel version={turns.length} /></div>
+      <header className="flex items-center justify-end py-4 pl-6 pr-56">
         <nav className="flex items-center gap-4">
           {runId !== undefined && (
             <span className="mono text-[11px] text-muted-foreground">

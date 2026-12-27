@@ -1,5 +1,8 @@
-import { access } from "node:fs/promises";
+import { access, writeFile } from "node:fs/promises";
+import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
+import { styled } from "@shared/voice-style.ts";
 import { isMayaVoice, langCodeFor, ttsText, voiceFor, voiceWarning } from "@shared/voices.ts";
+import { pcmWav, readMonoPcm } from "@shared/wav.ts";
 import { resolve } from "node:path";
 import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
@@ -48,17 +51,21 @@ export default defineProvider<"tts", { voice: string; speed: number; model: stri
     if (warning !== "") ctx.report("-", warning);
 
     const voice = voiceFor(ctx.request.language, params.voice);
+    const theirs = (u: (typeof units)[number]) => u.input.voice ?? voice; // a character's, in a film where they talk (ADR 0044)
+    const own = (u: (typeof units)[number]) => (isMayaVoice(theirs(u)) ? voice : theirs(u));
+    // One stand-in for two characters would paint a whole film in which they sound the same.
+    if (new Set(units.map(own)).size < new Set(units.map(theirs)).size) {
+      for (const u of units) yield { unitId: u.unitId, ok: false, error: `${[...new Set(units.map(theirs).filter(isMayaVoice))].join(" and ")} could not speak, and two characters would get the same voice` };
+      return;
+    }
     const jobs = units.map((unit) => {
-      const theirs = unit.input.voice; // a character's, in a film where they talk (ADR 0044)
-      const maya = theirs !== undefined && isMayaVoice(theirs);
-      if (maya) ctx.report(unit.unitId, `Maya did not speak it, and Kokoro has no ${theirs}: spoken by ${voice}`);
-      const own = maya ? voice : theirs ?? voice;
-      const langCode = langCodeFor(own);
+      if (own(unit) !== theirs(unit)) ctx.report(unit.unitId, `Maya did not speak it, and Kokoro has no ${theirs(unit)}: spoken by ${voice}`);
+      const langCode = langCodeFor(own(unit));
       return {
         unitId: unit.unitId,
         text: ttsText(unit.input.text, langCode),
         outPath: ctx.artifactPath("tts", unit.unitId, unit.inputHash, "wav"),
-        voice: own, langCode,
+        voice: own(unit), langCode,
         speed: params.speed,
       };
     });
@@ -77,15 +84,15 @@ export default defineProvider<"tts", { voice: string; speed: number; model: stri
         yield { unitId: event.unitId, ok: false, error: event.error };
         continue;
       }
-      const audioPath = String(event["audioPath"]);
-      yield {
-        unitId: event.unitId, ok: true, paths: [audioPath],
-        out: {
-          audioPath,
-          durationMs: Number(event["audioDurationMs"]),
-          sampleRate: Number(event["sampleRate"]),
-        },
-      };
+      const [audioPath, sampleRate] = [String(event["audioPath"]), Number(event["sampleRate"])];
+      let durationMs = Number(event["audioDurationMs"]);
+      const unit = units.find((u) => u.unitId === event.unitId)!;
+      if (unit.input.style !== undefined) {
+        const spoken = await styled(await readMonoPcm((await resolveFfmpeg()).path, audioPath, sampleRate), sampleRate, unit.input.style);
+        await writeFile(audioPath, pcmWav(spoken, sampleRate));
+        durationMs = Math.round((spoken.length / sampleRate) * 1000);
+      }
+      yield { unitId: event.unitId, ok: true, paths: [audioPath], out: { audioPath, durationMs, sampleRate, voice: own(unit) } };
     }
   },
 });

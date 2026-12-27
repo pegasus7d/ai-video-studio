@@ -20,6 +20,8 @@ export type Reply =
   /** A recipe change (ADR 0045), by the hand or the chat; and a run waiting for a yes to its Colab units. */
   | { kind: "recipe"; base: string; ops?: RecipeOp[]; described: string[]; about?: OpAbout[]; units?: number; by: string; next?: string }
   | { kind: "estimate"; says: string; units: number; minutes: number; text: string }
+  /** Who speaks as whom, changed (ADR 0051), with the voice to hear. */
+  | { kind: "cast"; says: string; voice: string; style: string }
   | { kind: "refused"; reason?: string; /** What a tool said, when it was a tool that refused. */ error?: string }
   | { kind: "ignored" };
 

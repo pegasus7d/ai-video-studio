@@ -6,6 +6,7 @@ import { streamJsonl } from "@core/sidecar.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
 import { coverage, cutPoints, groupLines } from "@shared/tts-groups.ts";
 import { isMayaVoice } from "@shared/voices.ts";
+import { styled } from "@shared/voice-style.ts";
 import { pcmWav, readMonoPcm } from "@shared/wav.ts";
 import "@stages/tts/schema.ts";
 
@@ -122,8 +123,9 @@ export default defineProvider<"tts", { voice: string; languages: string[]; model
         const [from, to] = [bounds[k]!, bounds[k + 1]!].map((ms) => Math.round((ms / 1000) * take.sampleRate));
         const audioPath = ctx.artifactPath("tts", unit.unitId, unit.inputHash, "wav");
         await mkdir(dirname(audioPath), { recursive: true });
-        await writeFile(audioPath, pcmWav(pcm.subarray(from, to), take.sampleRate));
-        yield { unitId: unit.unitId, ok: true, paths: [audioPath], out: { audioPath, durationMs: Math.round(((to! - from!) / take.sampleRate) * 1000), sampleRate: take.sampleRate } };
+        const spoken = await styled(pcm.subarray(from, to), take.sampleRate, unit.input.style ?? "");
+        await writeFile(audioPath, pcmWav(spoken, take.sampleRate));
+        yield { unitId: unit.unitId, ok: true, paths: [audioPath], out: { audioPath, durationMs: Math.round((spoken.length / take.sampleRate) * 1000), sampleRate: take.sampleRate, voice: job.voice } };
       }
     }
   },

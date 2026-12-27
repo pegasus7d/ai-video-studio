@@ -114,6 +114,13 @@ describe("mlx/maya2", () => {
     expect(out.find((r) => r.unitId === "talk-1")).toMatchObject({ ok: true });
   });
 
+  test("the record of a line says who spoke it, and a style is heard: a slow line is longer", async () => {
+    const plain = (await sentFor(talk(["Vasant", LINES[0]!]))).out[0]!;
+    const slow = (await sentFor(talk(["Vasant", LINES[0]!]).map((u) => ({ ...u, inputHash: "slow", input: { ...u.input, style: "slow" } })))).out[0]!;
+    expect(plain.out).toMatchObject({ voice: "Vasant" });
+    expect(slow.out!.durationMs).toBeGreaterThan(plain.out!.durationMs * 1.08);
+  });
+
   test("the weights doctor checks: the model, its Mimi codec, and the whisper that checks it", () => {
     expect(provider.weights?.(provider.params.parse({}))).toEqual([
       "maya-research/maya2-native", "kyutai/moshiko-pytorch-bf16", "mlx-community/whisper-large-v3-turbo",

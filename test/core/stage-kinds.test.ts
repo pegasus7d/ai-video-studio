@@ -34,7 +34,7 @@ type Equals<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B 
 const KINDS_MATCH: Equals<StageKind, Expected> = true;
 
 // Each kind resolves to its own IO types, which is what makes `route("tts")` typed.
-const TTS_IN_IS_TEXT: Equals<StageIn<"tts">, { text: string; voice?: string | undefined }> = true;
+const TTS_IN_IS_TEXT: Equals<StageIn<"tts">, { text: string; voice?: string | undefined; style?: string | undefined }> = true;
 const STT_OUT_HAS_WORDS: Equals<
   StageOut<"stt">,
   { words: { word: string; startMs: number; endMs: number }[] }

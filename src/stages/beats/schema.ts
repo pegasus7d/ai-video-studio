@@ -27,9 +27,11 @@ export const BeatsOut = z.strictObject({
       prompt: z.string().min(1), about: z.string().min(1), refs: z.array(z.string().min(1)).min(1).max(3),
       /**
        * A shot of a film whose characters talk (ADR 0044): nobody narrates over it. With `voice`, `text` is the line said in
-       * the picture, in that Kokoro voice; without, nobody speaks and `text` is what is seen.
+       * the picture, in that voice, by `who`, changed as `style` says; without, nobody speaks and `text` is what is seen.
        */
-      talk: z.strictObject({ voice: z.string().min(1).optional() }).optional(),
+      talk: z.strictObject({ who: z.string().min(1).optional(), voice: z.string().min(1).optional(), style: z.string().min(1).optional() }).optional(),
+      /** The series' own narrator (ADR 0051), when its cast names a voice or a style for them. */
+      narrator: z.strictObject({ voice: z.string().min(1).optional(), style: z.string().min(1).optional() }).optional(),
     }).optional(),
   })).min(1),
 });

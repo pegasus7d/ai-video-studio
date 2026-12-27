@@ -16,6 +16,7 @@ import { consumeUploads, releaseUploads } from "@api/upload-store.ts";
 import { appendMessage, listThreads, renameThread } from "@core/thread-store.ts";
 import { standingOn } from "@api/standing.ts";
 import { threads } from "@api/threads.ts";
+import { castReply } from "@api/chat-cast.ts";
 import { recipeReply } from "@api/chat-recipe.ts";
 import * as live from "@api/live.ts";
 
@@ -88,8 +89,8 @@ export function chat(): Hono {
         renameThread(db(), threadId, reply.kind === "generate" ? reply.topic : text.slice(0, 60));
       }
     }
-    // The recipe first (ADR 0045): it answers only words that name something in this thread's graph.
-    const recipe = threadId === undefined ? undefined : await recipeReply(db(), threadId, text).catch(() => undefined);
+    // The cast and the recipe first (ADR 0051, 0045): they answer only words that name a character, or something in this thread's graph.
+    const recipe = threadId === undefined ? undefined : castReply(db(), threadId, text) ?? await recipeReply(db(), threadId, text).catch(() => undefined);
     if (recipe !== undefined) return c.json(recipe.body, recipe.status);
     /** A message that started nothing did not use its files: the retry still carries them. */
     const giveBack = (answer: { kind?: unknown }): void => {

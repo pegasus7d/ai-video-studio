@@ -11,6 +11,7 @@ import * as live from "@api/live.ts";
 import { stopRun } from "@api/stop-run.ts";
 import { spawnRun } from "@api/spawn-run.ts";
 import { editor } from "@api/editor.ts";
+import { cast } from "@api/cast.ts";
 import { chat } from "@api/chat.ts";
 import { uploads } from "@api/uploads.ts";
 import { submitEdit } from "@api/submit-edit.ts";
@@ -184,6 +185,7 @@ export function createServer(): Hono {
 
   app.route("/api", editor());
   app.route("/api", chat());
+  app.route("/api", cast());
   app.route("/api", recipes());
   app.route("/api", workflows());
   app.route("/api", uploads());

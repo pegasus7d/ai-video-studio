@@ -25,7 +25,7 @@ export default defineProvider<"tts", { wordsPerMinute: number; sampleRate: numbe
       await writeFile(audioPath, silentWav({ durationMs, sampleRate: params.sampleRate, channels: 1 }));
       yield {
         unitId: unit.unitId, ok: true, paths: [audioPath],
-        out: { audioPath, durationMs, sampleRate: params.sampleRate },
+        out: { audioPath, durationMs, sampleRate: params.sampleRate, ...(unit.input.voice === undefined ? {} : { voice: unit.input.voice }) },
       };
     }
   },
