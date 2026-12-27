@@ -56,18 +56,40 @@ export function framesAround(span: Span, frames: number): { first: number; count
   return { first, count: end - first };
 }
 
-/** The clip cut to its line, picture and sound on the same frames, and where the line is in it. Undefined: nobody speaks. */
-export async function cutToSpeech(ffmpeg: string, clip: string, out: string, frames: number, signal?: AbortSignal): Promise<{ frames: number; speech: Span } | undefined> {
-  const span = speechSpan(await readMonoPcm(ffmpeg, clip, RATE), RATE);
-  if (span === undefined) return undefined;
-  const { first, count } = framesAround(span, frames);
+/** How much longer or shorter than our recording H3 may say the line before the lips no longer fit it: the one measured pair differed by 20 ms. */
+const MAX_OFF_MS = 350;
+/** What is cut out of H3's own sound around its voice, so none of it is heard under ours. */
+const EDGE_MS = 80;
+
+/** `voice`: whose is heard. `offByMs`: how much H3's line and ours differ in length. */
+export interface Cut { readonly frames: number; readonly speech: Span; readonly voice: "ours" | "h3"; readonly offByMs: number }
+
+/**
+ * The clip cut to its line, picture and sound on the same frames, and where the line is in it. Undefined: nobody speaks.
+ * With `voicePath`, the recording H3 was given is laid where H3 says it, over H3's own room (ADR 0054); one of another pace is not.
+ */
+export async function cutToSpeech(ffmpeg: string, clip: string, out: string, frames: number, o: { signal?: AbortSignal; voicePath?: string } = {}): Promise<Cut | undefined> {
+  const theirs = speechSpan(await readMonoPcm(ffmpeg, clip, RATE), RATE);
+  if (theirs === undefined) return undefined;
+  const own = o.voicePath === undefined ? undefined : speechSpan(await readMonoPcm(ffmpeg, o.voicePath, RATE), RATE);
+  const offByMs = own === undefined ? 0 : Math.abs((own.endMs - own.startMs) - (theirs.endMs - theirs.startMs));
+  const ours = own !== undefined && offByMs <= MAX_OFF_MS ? own : undefined;
+  const span = ours === undefined ? theirs : { startMs: theirs.startMs, endMs: theirs.startMs + ours.endMs - ours.startMs };
+  const { first, count } = framesAround({ startMs: span.startMs, endMs: Math.max(span.endMs, theirs.endMs) }, frames);
   const [from, to] = [first / H3_FPS, (first + count) / H3_FPS];
-  await runOrThrow(ffmpeg, ["-v", "error", "-y", "-i", clip,
-    "-vf", `trim=start_frame=${first}:end_frame=${first + count},setpts=PTS-STARTPTS`, "-af", `atrim=start=${from}:end=${to},asetpts=PTS-STARTPTS`,
-    "-c:v", "libx264", "-crf", "12", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", out], signal === undefined ? {} : { signal });
+  const room = `atrim=start=${from}:end=${to},asetpts=PTS-STARTPTS`;
+  const quiet = `volume=0:enable='between(t,${Math.max(0, (theirs.startMs - EDGE_MS) / 1000 - from)},${(theirs.endMs + EDGE_MS) / 1000 - from})'`;
+  const sound = ours === undefined ? `[0:a]${room}[a]` : [
+    `[0:a]${room},${quiet},aresample=48000,aformat=channel_layouts=stereo[room]`,
+    `[1:a]atrim=start=${ours.startMs / 1000}:end=${ours.endMs / 1000},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,adelay=${Math.round(span.startMs - from * 1000)}:all=1[voice]`,
+    "[room][voice]amix=inputs=2:duration=first:normalize=0[a]",
+  ].join(";");
+  await runOrThrow(ffmpeg, ["-v", "error", "-y", "-i", clip, ...(ours === undefined ? [] : ["-i", o.voicePath!]),
+    "-filter_complex", `[0:v]trim=start_frame=${first}:end_frame=${first + count},setpts=PTS-STARTPTS[v];${sound}`, "-map", "[v]", "-map", "[a]",
+    "-c:v", "libx264", "-crf", "12", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", out], o.signal === undefined ? {} : { signal: o.signal });
   const lengthMs = Math.floor((count * 1000) / H3_FPS);
   const at = (ms: number) => Math.min(lengthMs, Math.max(0, Math.round(ms - from * 1000)));
-  return { frames: count, speech: { startMs: at(span.startMs), endMs: at(span.endMs) } };
+  return { frames: count, speech: { startMs: at(span.startMs), endMs: at(span.endMs) }, voice: ours === undefined ? "h3" : "ours", offByMs };
 }
 
 /** Words timed on the recording H3 was given, laid over the line as H3 spoke it: the same words, at its own pace. */

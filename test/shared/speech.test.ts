@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { runOrThrow } from "@core/sidecar.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
 import { cutToSpeech, framesAround, speechSpan, wordsOver } from "@shared/speech.ts";
+import { readMonoPcm } from "@shared/wav.ts";
 
 /** Where a line is spoken in an H3 shot's own sound, and the cut around it (ADR 0044). Levels are those of the two clips measured on 2026-12-27. */
 const SR = 16_000;
@@ -52,6 +53,35 @@ test("a real clip is cut to its line, picture and sound together", async () => {
   expect(Math.abs(Number(streams.find((s) => s.codec_type === "audio")!.duration) - cut!.frames / 24)).toBeLessThan(0.06);
   await make(quiet, "0");
   expect(await cutToSpeech(ffmpeg, quiet, out, 124)).toBeUndefined();
+}, 30_000);
+test("our recording is what is heard, where H3 said the line; the room stays around it, and one paced differently is refused", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "speech-"));
+  const { path: ffmpeg } = await resolveFfmpeg();
+  const [clip, out] = [join(dir, "clip.mp4"), join(dir, "out.mp4")];
+  // H3 speaks at 300 Hz from 3 to 4 s, over a quiet room at 100 Hz; our recording speaks at 1200 Hz after half a second.
+  await runOrThrow(ffmpeg, ["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=64x64:rate=24", "-f", "lavfi", "-i", "aevalsrc=0.2*sin(2*PI*300*t)*between(t\\,3\\,4)+0.002*sin(2*PI*100*t):s=32000", "-frames:v", "124", "-t", "5.1667", "-pix_fmt", "yuv420p", clip]);
+  const recorded = async (seconds: number) => {
+    const file = join(dir, `voice-${seconds}.wav`);
+    await runOrThrow(ffmpeg, ["-v", "error", "-y", "-f", "lavfi", "-i", `aevalsrc=0.2*sin(2*PI*1200*t)*between(t\\,0.5\\,${0.5 + seconds}):s=24000`, "-t", String(seconds + 1), file]);
+    return file;
+  };
+  const crossings = (pcm: Float32Array, from: number, to: number) => {
+    let n = 0;
+    for (let i = Math.round(from * SR) + 1; i < to * SR; i++) if (pcm[i - 1]! < 0 && pcm[i]! >= 0) n++;
+    return n / (to - from);
+  };
+  const cut = await cutToSpeech(ffmpeg, clip, out, 124, { voicePath: await recorded(1.2) });
+  expect(cut!.voice).toBe("ours");
+  near(cut!.speech, 300, 1500);
+  const pcm = await readMonoPcm(ffmpeg, out, SR);
+  near(speechSpan(pcm, SR), 300, 1500);
+  expect(crossings(pcm, 0.4, 1.4)).toBeGreaterThan(1100); // ours, and none of H3's
+  expect(crossings(pcm, 0.4, 1.4)).toBeLessThan(1300);
+  expect(crossings(pcm, 0.05, 0.2)).toBeLessThan(150); // the room
+  const slow = await cutToSpeech(ffmpeg, clip, out, 124, { voicePath: await recorded(2) });
+  expect(slow).toMatchObject({ voice: "h3" });
+  expect(slow!.offByMs).toBeGreaterThan(900);
+  near(slow!.speech, 300, 1300);
 }, 30_000);
 test("a click after the line is not part of it (Pim's shot, 2026-12-27); a last consonant is", () => {
   near(speechSpan(sound([1, -85], [1.3, -18], [0.4, -90], [0.05, -30]), SR), 1000, 2300);

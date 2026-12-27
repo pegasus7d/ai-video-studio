@@ -158,7 +158,7 @@ for either. What it painted is kept by content in `.cache/h3/`, so a film that f
 
 `ollama/h3-dialogue` (ADR 0044) writes the same kind of shot for characters who talk to each other: one speaker and one
 line in each. The line is recorded in the voice the bible gives that character, by the tool that voice belongs to, `sdcpp/minimax-h3` gets the
-recording as `voicePath`, and cuts the clip to where the line is heard (`src/shared/speech.ts`).
+recording as `voicePath`, cuts the clip to where the line is heard, and lays the recording there in place of H3's own voice (ADR 0054, `src/shared/speech.ts`).
 
 ## Voices that show feeling
 
@@ -227,7 +227,7 @@ for each step.
 | `motion` | `ollama/qwen-ambient` | ollama | 11 GB | **yes** | 0.6 | 1.1.0 |
 | `video` | `comfy/workflow` | comfy | 20 GB | **yes** | 0.6 | 1.1.0 |
 | `video` | `mock/video` | mock | — | no | 0.1 | 1.0.0 |
-| `video` | `sdcpp/minimax-h3` | sdcpp | 11 GB | **yes** | 0.95 | 1.1.0 |
+| `video` | `sdcpp/minimax-h3` | sdcpp | 11 GB | **yes** | 0.95 | 1.2.0 |
 | `finish` | `comfy/finish` | comfy | 6 GB | **yes** | 0.8 | 3.0.0 |
 | `finish` | `mock/finish` | mock | — | no | 0.1 | 1.0.0 |
 | `compose` | *(pure stage — no provider)* | — | — | — | — | — |

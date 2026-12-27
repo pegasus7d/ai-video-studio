@@ -17,7 +17,7 @@ export const VideoIn = z.strictObject({
   /** A painted shot's reference pictures (ADR 0043); `prompt` is then a whole H3 prompt and `about` the shot in a plain sentence. */
   refs: z.array(z.string().min(1)).min(1).max(3).optional(),
   about: z.string().min(1).optional(),
-  /** The line somebody says in the shot, recorded (ADR 0044): the model speaks it again in that voice, and the clip is cut to it. */
+  /** The line somebody says in the shot, recorded (ADR 0044): the model moves the lips to it, and the clip is cut to it and carries it (ADR 0054). */
   voicePath: z.string().min(1).optional(),
 });
 

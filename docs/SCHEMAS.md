@@ -348,6 +348,7 @@ here so the next person finds the owner instead of writing a second one.
 | `Spoken` | interface | `src/shared/h3-prompt.ts` | what an H3 shot says and where its speaker looks, in a film whose characters talk (ADR 0044) | defined |
 | `DialogueScript` | zod + type | `src/shared/dialogue.ts` | the brain's scenes of shots, one character and at most one line each (ADR 0044) | defined |
 | `DialogueShot` | interface | `src/shared/dialogue.ts` | one of them as an H3 prompt, its pictures and its speaker's voice | defined |
+| `Cut` | interface | `src/shared/speech.ts` | a talking clip cut to its line: its frames, its `Span`, and whose voice is heard (ADR 0054) | defined |
 | `Span` | interface | `src/shared/speech.ts` | from when to when a line is heard in a clip | defined |
 | `PromptItem` | type | `src/shared/image-prompt-reply.ts` | one line's picture description in the shot designer's reply | defined |
 | `Format` | zod + type | `src/core/config/format.schema.ts` | — | reserved |
