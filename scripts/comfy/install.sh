@@ -55,18 +55,14 @@ studio:
   base_path: $MODELS
   diffusion_models: |
     wan2.1-vace-1.3b-gguf
-    wan2.2-ti2v-5b-gguf
     comfy/diffusion_models
   text_encoders: |
-    wan2.2-ti2v-5b-gguf/umt5
     comfy/text_encoders
   loras: |
     wan2.1-vace-1.3b-gguf/loras
     comfy/loras
   vae: |
     wan2.1-vace-1.3b-gguf
-    wan2.2-ti2v-5b-gguf
-    wan2.2-ti2v-5b-gguf/VAE
     comfy/vae
   latent_upscale_models: comfy/latent_upscale_models
   model_patches: comfy/model_patches

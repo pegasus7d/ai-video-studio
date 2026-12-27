@@ -49,16 +49,10 @@ script → beats → tts → stt → image → (lipsync) → compose → render
   a clip from frames ffmpeg extracts, never from the browser's own seek, so a frame of
   footage is as repeatable as a still. `avs diff a.mp4 b.mp4` compares two renders frame
   by frame.
-- **shots, landmarks, matte, camera** — for a footage project run under `--profile track` (or
-  the `analyze` tool): each clip's cuts (PySceneDetect), its hands and body pose
-  (MediaPipe Tasks) and a matte of the person (MediaPipe's selfie segmenter; SAM 2.1
-  tiny is there and far slower), and — once a profile routes it, which `track` does
-  not yet, pending its spike — the camera's path (a planar homography per frame, CPU
-  OpenCV, no model), measured once per clip and cached, so restyling a film never re-measures
-  it. A frame where no hand was found says so (`unresolved`) instead of guessing.
-  `read_tracks` summarises them: when the hands are in view, when an arm reaches out,
-  how much of the clip the camera was locked and where it was lost and why.
-  Measurement, not generation; every model is open (Apache-2.0 / BSD-3-Clause).
+- **shots, landmarks, matte, camera** — analysis of a clip. The tools that found hands, pose and
+  a person's matte were removed with their models ([ADR 0050](docs/adr/0050-old-local-animation-styles-removed.md)),
+  so no profile measures a real clip; `--profile mock-track` makes the measurements up.
+  `read_tracks` still summarises a film that was measured before.
 - **transcribe** — for a footage project: each clip's own words, by Whisper on MLX in
   transcription mode, in source time. Then edit the clips in plain words, across two or
   more videos — "put the drone shot first", "cut the ums from the intro", "show clip 3
@@ -67,7 +61,7 @@ script → beats → tts → stt → image → (lipsync) → compose → render
   clip's sound, and `cut_words` (fillers, silences, or the exact words). Every edit is
   applied to the film before it is staged, and refused if it changes a clip the
   instruction did not name (the preserve-set gate).
-- **effects** — on a measured clip, the `effect` op places a reactive block: stars that
+- **effects** — on a measured clip (above: only made-up measurements, or an older film's), the `effect` op places a reactive block: stars that
   scatter when the person reaches into them, some behind the person and some in front
   (the clip's matte is drawn between them). The motion is a seeded, fixed-step bake of
   our own, so a frame renders the same every time; the block only draws it
@@ -77,7 +71,6 @@ script → beats → tts → stt → image → (lipsync) → compose → render
   With a camera path the stars stay put in the scene as the camera pans or shakes; a
   homography is not a 3D solve, so past strong parallax the path says `unresolved` and
   the stars hold still there, with a finding that says so.
-  How well it reacts and locks on real phone footage is not measured yet.
 - **render** — ffmpeg turns the Timeline into an MP4; or, for an animated film, a
   browser draws it frame by frame. The Timeline has two versions
   ([ADR 0017](docs/adr/0017-timeline-ir-v2.md)): v1 is stills, and what compose emits
@@ -92,31 +85,8 @@ script → beats → tts → stt → image → (lipsync) → compose → render
   `lipsync` in a profile (`character`, `mock-character`) to get one. Captions take the
   column beside the narrator, on a dark plate, on every canvas shape; the image prompts
   never describe the narrator (it is drawn over the picture, not in it).
-  **Opt-in: a talking 3D presenter** (`--profile presenter`, [ADR 0026](docs/adr/0026-talking-presenter-liveportrait.md)):
-  a neutral Pixar-style presenter made once per channel by `avs character sheet presenter`
-  (FLUX.2-klein-4B, then edit mode for the other poses), animated per beat by LivePortrait
-  on MLX (`mlx/liveportrait`, MIT code and weights) from the narration's own mouth track —
-  head sway, blinks, lips. It sits square, low right, beside the captions on 16:9 and 9:16.
-  Off by default until its batch eval passes; falls back to the drawn `pip`.
-- **video** — **image-to-video: motion inside the picture** ([ADR 0027](docs/adr/0027-image-to-video-wan22-ti2v.md), settings [ADR 0029](docs/adr/0029-i2v-sdcpp-wan-q4-tiny-decoder.md), loop [ADR 0030](docs/adr/0030-i2v-loop-cinemagraph.md), quality [ADR 0031](docs/adr/0031-quality-plan-2.md)).
-  Wan2.2-TI2V-5B as pre-quantized GGUF with the tiny `taew2_2` decoder through stable-diffusion.cpp
-  (`sdcpp/wan2.2-ti2v-5b-q4`; weights Apache-2.0 + MIT, ~7.1 GB by `scripts/fetch-wan-gguf.sh`;
-  sd.cpp MIT, by `scripts/build-sdcpp.sh`) turns a beat's still — generated or yours — into a
-  ~2 s 480p clip (~6–9 min on this M4) with a **locked camera**, then makes it a **seamless
-  cinemagraph loop** (pops softened, flicker evened, colour matched to the still, tail crossfaded
-  into head, slowed 2× for long shots — never played backwards). The loop fills the **whole
-  shot** and the shot's camera move is drawn on it. **One clip per picture**: beats that reuse a
-  picture reuse its clip, consecutive ones merge into one shot. Before animating, qwen asks of
-  each picture's description whether something **moves on its own** (smoke, fire, water,
-  clouds, leaves…); after, a clip that barely moves or drifts is dropped — either way the shot
-  keeps its still and camera move. The motion prompt carries no event ("lifts off") and no
-  image look, since an event makes the model invent the scene after it. How much moves is yours to set:
-  `--animate hero` (default — the opening shot), `all` (every shot) or `off`; in the chat,
-  "animate everything", "no animation", "animate the opening", "animate shot 3" — and on a
-  finished film that last one makes only that clip. Any shot the model cannot make keeps its
-  still and camera move. Routed in the photo/generate profiles (`hybrid`, `hybrid-fast`,
-  `fast-animated`, `vertical`, `supplied`, `character`, `presenter`); an animated film renders
-  in the browser. Measured runs: [`docs/experiments.md`](docs/experiments.md).
+- **video** — MiniMax H3 is the animator ([ADR 0050](docs/adr/0050-old-local-animation-styles-removed.md)). A narrated
+  film is stills under a camera move; its pictures are not animated.
   An animated series (`--profile animated-3d --format animated`) has every shot **painted whole, with its sound, by
   MiniMax H3** on a Colab GPU, from a prompt and the pictures in [`series/`](series/juno-and-pim/series.yaml)
   ([ADR 0043](docs/adr/0043-minimax-h3-paints-animated-shots.md), [how to run it](docs/08-running.md)).
@@ -191,7 +161,6 @@ A render takes minutes; wanting one shot longer should not cost another one.
 make shot 2 seven seconds      →  retime
 cut shot 4                     →  removes it, closes the gap
 shot 6 zoom in                 →  Ken Burns preset
-animate shot 3                 →  image-to-video on that shot only
 in shot 2 change "forgot" to "lost"
 ```
 
@@ -262,7 +231,7 @@ that always wants them says `captions: on`. The neutral kit's captions are **whi
 in heavy black-outlined type, the word being spoken growing to 110 %; `pill` (a rounded pill
 behind the spoken word) and `plate` (a dark plate behind the line) are the other presets, and `bun run caption:preview`
 burns all three onto real frames in seconds. On a 9:16 canvas they stay above a
-Short's bottom quarter and left of its button rail, and beside a narrator or presenter,
+Short's bottom quarter and left of its button rail, and beside a narrator,
 never across it — on both render paths, from one layout: `browser/hyperframes` draws them,
 `ffmpeg/kenburns` burns the same through libass (its `captionMode` overrides the kit's).
 A picture whose shape is not the canvas's — a supplied 4:3 photo, a landscape still in a

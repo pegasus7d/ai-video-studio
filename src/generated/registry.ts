@@ -57,16 +57,11 @@ import musicMlxAceStep15 from "@providers/music/mlx-ace-step-1.5.ts";
 import transcribeMlxWhisperAsr from "@providers/transcribe/mlx-whisper-asr.ts";
 import transcribeMockTranscribe from "@providers/transcribe/mock-transcribe.ts";
 import lipsyncEnvelopeRms from "@providers/lipsync/envelope-rms.ts";
-import lipsyncMlxLiveportrait from "@providers/lipsync/mlx-liveportrait.ts";
-import landmarksMediapipeTasks from "@providers/landmarks/mediapipe-tasks.ts";
 import landmarksMockLandmarks from "@providers/landmarks/mock-landmarks.ts";
-import matteMediapipeSelfie from "@providers/matte/mediapipe-selfie.ts";
 import matteMockMatte from "@providers/matte/mock-matte.ts";
-import matteSam2Tiny from "@providers/matte/sam2-tiny.ts";
 import motionOllamaQwenAmbient from "@providers/motion/ollama-qwen-ambient.ts";
 import videoComfyWorkflow from "@providers/video/comfy-workflow.ts";
 import videoSdcppMinimaxH3 from "@providers/video/sdcpp-minimax-h3.ts";
-import videoSdcppWan22Ti2v5bQ4 from "@providers/video/sdcpp-wan2.2-ti2v-5b-q4.ts";
 import finishComfyFinish from "@providers/finish/comfy-finish.ts";
 import judgeOllamaQwen3Vl from "@providers/judge/ollama-qwen3-vl.ts";
 import renderBrowserHyperframes from "@providers/render/browser-hyperframes.ts";
@@ -123,16 +118,11 @@ export const PROVIDERS = [
   transcribeMlxWhisperAsr,
   transcribeMockTranscribe,
   lipsyncEnvelopeRms,
-  lipsyncMlxLiveportrait,
-  landmarksMediapipeTasks,
   landmarksMockLandmarks,
-  matteMediapipeSelfie,
   matteMockMatte,
-  matteSam2Tiny,
   motionOllamaQwenAmbient,
   videoComfyWorkflow,
   videoSdcppMinimaxH3,
-  videoSdcppWan22Ti2v5bQ4,
   finishComfyFinish,
   judgeOllamaQwen3Vl,
   renderBrowserHyperframes,

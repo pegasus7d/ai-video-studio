@@ -115,7 +115,7 @@ describe("typed by what goes in and out", () => {
   });
   test("a file that is not a workflow says so; one written for the studio, with {{slots}}, is left to its provider", () => {
     expect(workflowProblem("package.json", { makes: "clip" })).toMatch(/not a ComfyUI workflow/u);
-    expect(workflowProblem("workflows/comfy/wan2.2-ti2v.json", { makes: "picture" })).toBeUndefined();
+    expect(workflowProblem("test/fixtures/comfy/still-to-clip.json", { makes: "picture" })).toBeUndefined();
     expect(workflowProblem("workflows/comfy/nope.json", { makes: "clip" })).toMatch(/is not there/u);
   });
 });

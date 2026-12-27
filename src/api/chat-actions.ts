@@ -87,17 +87,23 @@ export async function doGenerate(opts: {
       kind: "run", runId, topic,
       // Said back, so a wrong reading costs one word to correct ("make it landscape").
       shape: shapeLabel(opts.formatId),
-      // ponytail: unset is `hero`, both chat profiles' default; read the profile if one ever differs.
-      animate: animateSaid(opts.animate ?? "hero", opts.images, await videoMissing(opts.profileId ?? (opts.animated ? "fast-animated" : "hybrid-fast")).catch(() => undefined)),
+      animate: await saysAnimate(opts.profileId ?? (opts.animated ? "fast-animated" : "hybrid-fast"), opts),
       ...pictures(picturesSaid(opts.attachments, opts.images)),
     },
   };
 }
 
-/**
- * Why the profile's image-to-video cannot run (no sd-cli, a missing Wan file), or undefined
- * when it can: the chat must not promise animation the machine cannot make (i2v #8).
- */
+const saysAnimate = async (id: string, o: { animate?: AnimateLevel | undefined; images?: number | undefined }): Promise<string> =>
+  animateSaid(o.animate ?? await loadRecipe(id).then((r) => r.animate, () => "off" as const), o.images, await videoMissing(id).catch(() => undefined));
+
+/** Why a shot cannot be marked to move: staged, the mark would change nothing (ADR 0050). */
+export async function cannotAnimate(profileId: string | undefined, ops: ReadonlyArray<unknown>): Promise<string | undefined> {
+  if (profileId === undefined || !(ops as ReadonlyArray<{ op?: unknown; on?: unknown }>).some((o) => o.op === "animate" && o.on !== false)) return undefined;
+  return (await videoMissing(profileId).catch(() => undefined)) === undefined ? undefined : "The pictures of this film stay still: nothing here animates one any more. Ask for a 3D animated film to see things move.";
+}
+
+/** Why the profile's image-to-video cannot run (none routed, or its tool is not there), or undefined
+ *  when it can: the chat must not promise animation the machine cannot make (i2v #8). */
 export async function videoMissing(profileId: string): Promise<string | undefined> {
   const id = routeFor(await loadRecipe(profileId), "video");
   if (id === undefined || id === "none") return `no image-to-video model in the ${profileId} profile`;
@@ -140,7 +146,7 @@ export async function doReshape(db: Db, opts: { runId: string; format: Shape; th
   if (run.formatId === opts.format) {
     return { status: 200, body: { kind: "refused", error: `It is already ${shapeLabel(opts.format)}.` } };
   }
-  if (run.profileId === "footage" || run.profileId === "track") return reshapeFootage(run, opts.format, spawnWith);
+  if (run.profileId === "footage") return reshapeFootage(run, opts.format, spawnWith);
   return doGenerate({
     topic: run.topic, animated: run.profileId === "fast-animated", minutes: run.targetMinutes,
     formatId: opts.format, profileId: run.profileId,
@@ -174,6 +180,8 @@ export async function doStage(opts: {
   /** A footage film: what clip ops are checked against. */
   film?: Timeline | undefined;
 }, ctx = toolContext({ caller: "chat" })): Promise<Answered> {
+  const still = await cannotAnimate(runById(createDb(MANIFEST), opts.runId ?? "")?.profileId, opts.ops);
+  if (still !== undefined) return { status: 200, body: { kind: "refused", reason: still } };
   const res = await runTool(proposeEditTool as never, {
     run: opts.runId ?? "", facts: opts.shots, ops: opts.ops,
     instruction: opts.instruction,

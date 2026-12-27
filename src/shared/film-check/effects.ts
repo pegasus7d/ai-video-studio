@@ -55,13 +55,13 @@ export function checkEffects(t: TimelineV2, tracks: (assetId: string) => unknown
     const slot = Object.keys(m.follows)[0];
     const asset = slot === undefined ? undefined : e.tracks[slot];
     if (e.layer !== "front") {
-      if (slot !== undefined && asset === undefined) find("track_unresolved", { unresolved: 1 }, { max: 0 }, "the clip has no hand track, so the effect never reacts", "run analyze on the clip");
-      if (m.sandwich && e.layer === undefined) find("track_unresolved", { matte: 0 }, { matte: 1 }, "the clip has no matte, so nothing goes behind the person", "run analyze on the clip");
+      if (slot !== undefined && asset === undefined) find("track_unresolved", { unresolved: 1 }, { max: 0 }, "the clip has no hand track, so the effect never reacts", "remove the effect: nothing measures a clip any more");
+      if (m.sandwich && e.layer === undefined) find("track_unresolved", { matte: 0 }, { matte: 1 }, "the clip has no matte, so nothing goes behind the person", "remove the effect: nothing measures a clip any more");
     }
     const camSlot = Object.entries(m.follows).find(([, f]) => f.of === "camera")?.[0];
     if (camSlot !== undefined && e.layer !== "front") {
       const cam = e.tracks[camSlot] === undefined ? undefined : tracks(e.tracks[camSlot]!);
-      if (cam === undefined) find("track_unresolved", { camera: 0 }, { camera: 1 }, "the clip has no camera path, so the effect is drawn in screen space and slides with any pan", "run analyze on the clip");
+      if (cam === undefined) find("track_unresolved", { camera: 0 }, { camera: 1 }, "the clip has no camera path, so the effect is drawn in screen space and slides with any pan", "remove the effect: nothing measures a clip any more");
       else {
         const path = CameraPath.parse(cam);
         const win = path.frames.filter((f) => f.tMs >= fromMs && f.tMs < fromMs + e.durationMs);

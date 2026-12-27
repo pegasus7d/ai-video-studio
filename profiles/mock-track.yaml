@@ -1,4 +1,4 @@
-# The `track` profile with made-up analysis (plan 07 S13): a hand that reaches out once
+# A footage film with made-up analysis (plan 07 S13; nothing real measures a clip since ADR 0050): a hand that reaches out once
 # a still ellipse for the person and a slow pan for the camera, so an `effect` and its matte sandwich render in
 # seconds with no model. What the effect tests run; not a measurement of anything.
 #   avs run <dir-with-video/> --profile mock-track

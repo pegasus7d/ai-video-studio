@@ -66,11 +66,9 @@ avs run <dir> --profile <id> --format <id> [--topic "..."] [--minutes n] [--seed
 | `vertical` | LLM | **photo or generated, per beat** | real, 9:16 with blurred fill |
 | `base` | LLM | FLUX | real |
 | `footage` | — | **your clips**, end to end, with their sound | browser, from extracted frames (ADR 0023), stepped evenly: a clip whose fps or speed is not a whole step is interpolated, which is slow (ADR 0040) |
-| `track` | — | `footage`, plus each clip **measured**: cuts, hands + pose, a person matte (the camera's path is off until its spike runs, plan 07 S14) | browser, as `footage` |
 | `mock-track` | — | `footage`, with **made-up** hands (one reach), a still ellipse for a matte and a slow pan for the camera — the `effect` path in seconds, no model | browser, as `footage` |
 | `mock-character` | fixture | mock | browser, with a drawn narrator — silent mock voice, so the mouth stays shut |
 | `character` | LLM | photo or generated | browser, with a narrator who talks and gestures (`lipsync: [envelope/rms]`) |
-| `presenter` | LLM | photo or generated | browser, with a generated 3D presenter who talks (`lipsync: [mlx/liveportrait, envelope/rms]`, ADR 0026) — **opt-in**, pending its batch eval |
 
 A character film is any profile that routes `lipsync`; the rig is named on its provider
 (`envelope/rms: { character: pip }`) and the shot designer is told to pick gestures by
@@ -78,79 +76,17 @@ A character film is any profile that routes `lipsync`; the rig is named on its p
 rules: `characters/pip/rig.yaml`); `loadRig` refuses a rig whose drawing lacks a part
 it names.
 
-The `presenter` profile's narrator is a `portrait` rig (`characters/presenter/rig.yaml`:
-a generic prompt, a seed, pose edits). Make its sheet once per channel, under the shared
-heavy lock — it is one FLUX.2-klein image per pose:
+### Stills, and what animates (ADR 0050)
 
-```bash
-avs character sheet presenter --dry-run   # the mflux commands, nothing loaded
-avs character sheet presenter             # -> characters/presenter/sheet/{front,<pose>}.png + sheet.json (timings)
-avs character sheet presenter --force     # remake images already there
-```
+A narrated film (`hybrid`, `hybrid-fast`, `fast-animated`, `vertical`, `supplied`, `character`) is stills
+under a camera move: `video: [none]`, `animate: off`. The chat says so when somebody asks to animate one.
+A film made while they had clips keeps them when it is edited: a redo uses that run's own.
+Animated films are painted by H3, below.
 
-`mlx/liveportrait` needs `mlx-liveportrait` in the sidecar venv (`bun run sidecar:install`,
-pinned in `sidecars/requirements.txt`) and its weights (`avs doctor --profile presenter --fetch`).
-Without either, or without the sheet, each beat falls back to `envelope/rms` and the drawn `pip`.
-Its knobs: `lipOpen` (mouth at level 3, default 100 of LivePortrait's 120), `blink`, `swayDeg`.
-
-### Image-to-video (ADR 0027)
-
-`--animate hero` (the default: the opening shot), `all` (every shot) or `off`, over the
-profile's `animate:`; the run line prints the level and `runs.animate` records it, so a
-re-render keeps it. `animate shot 3` (the `animate` op) marks one shot on a finished film;
-its re-render makes that clip and reuses every other. The profiles that route
-`video: [sdcpp/wan2.2-ti2v-5b-q4, none]` are `hybrid`, `hybrid-fast`, `fast-animated`,
-`vertical`, `supplied`, `character` and `presenter`; `base` and the mocks do not.
-
-The model is Wan2.2-TI2V-5B as pre-quantized GGUF, run by stable-diffusion.cpp's `sd-cli`,
-with the tiny `taew2_2` encoder/decoder in place of the full Wan2.2 VAE (ADR 0027; settings
-ADR 0029). Install once, each under the shared lock:
-
-```bash
-scripts/build-sdcpp.sh     # release master-1233-571e42f zip, sha256-checked (SDCPP_ZIP=<zip> for one already fetched)
-scripts/fetch-wan-gguf.sh  # ~7.1 GB, each file pinned by revision + sha256 (WAN_GGUF_FROM=<dir> to copy)
-```
-
-- The binary lands at `vendor/stable-diffusion.cpp/build/bin/sd-cli`; elsewhere, set
-  `AVS_SDCPP_BIN`. `build-sdcpp.sh --source` builds the same commit with Metal instead.
-- The weights land in `models/wan2.2-ti2v-5b-gguf/`, or wherever `AVS_WAN_GGUF_DIR` points:
-  `Wan2.2-TI2V-5B-Q4_K_M.gguf` (`QuantStack/Wan2.2-TI2V-5B-GGUF` 57437632dd, Apache-2.0),
-  `umt5/umt5-xxl-encoder-Q4_K_M.gguf` (`city96/umt5-xxl-encoder-gguf` b535255bee,
-  Apache-2.0) and `taew2_2.safetensors` (`madebyollin/taehv` 9055eee, MIT). The full
-  `VAE/Wan2.2_VAE.safetensors` is not read at runtime.
-- `avs doctor --profile hybrid-fast` names every missing binary or file on its
-  `video sdcpp/wan2.2-ti2v-5b-q4` line (a warning: the chain ends in `none`, so the film
-  ships with stills).
-
-What the provider runs, per animated shot (measured on this 32 GB M4: 442 s, 5.0 GB peak —
-about 3.7 min per second of clip, so `hero` adds ~8 min):
-
-```bash
-sd-cli -M vid_gen --diffusion-model <Wan Q4> --tae <taew2_2> --t5xxl <umt5> -i <still> \
-  -p "<picture description>. The main subject stays in place. Static camera, locked-off tripod shot. Same scene throughout." \
-  -n "<Wan's own negative>" --sampling-method euler --steps 10 --flow-shift 3 --cfg-scale 6 \
-  --extra-sample-args "guidance_schedule=6x4+1x6" --cache-mode easycache --flash-attn auto \
-  -W 480 -H 832 --video-frames 49 --fps 24 --seed <run seed + beat>   # 832x480 for 16:9
-```
-
-One clip per picture (shots reusing a picture reuse its clip), and only for a picture where something moves on its own: the `motion` stage asks qwen first (ADR 0030 addendum; `avs trace --llm` shows the `ambient` calls). The ~2 s clip (49 frames;
-`frames` allows up to 73) becomes a seamless loop (ADR 0030, 0031, `shared/cinemagraph.ts`): the
-first 5 frames dropped, a pop softened, deflickered, colour-matched to the still, the last 11
-frames crossfaded into the first (33 frames), slowed 2x to 66 for a shot over 3 s. A clip that
-barely moved (under 5 % of the frame varying by over 1.5 grey levels), turned into another
-picture (drift over 25) or changed colour (colour drift over 7) is dropped with a note and the
-shot keeps its still (ADR 0031 and its addendum; `bun run scripts/clip-check-set.ts <dir>`
-prints the check on a folder of labelled clips). Compose loops it across the whole
-shot with the shot's camera move on the clip; never backwards. A 97-frame clip took 1212 s and broke the picture
-(experiments row 15), so longer clips are refused. The prompt describes the picture and asks
-for a locked camera only: an event ("lifts off") makes the model invent a new scene. Without the install each
-animated beat keeps its still and camera move (`avs timeline` shows `video` "shipping
-without"). Knobs on `sdcpp/wan2.2-ti2v-5b-q4`, defaults as above: `frames` (4n+1), `fps`,
-`steps`, `cfgScale`, `flowShift`, `guidanceSchedule`, `cacheMode`, `flashAttn` and
-`extraArgs` (appended to `sd-cli`). Do not use docs' `--flash-attn off,diffusion=on`: 4x
-slower here. An animated film needs the
-browser renderer, so those profiles
-route `render: [ffmpeg/kenburns, browser/hyperframes]` — a still film still renders in ffmpeg.
+`--animate hero | all` and the `animate` op act only where `video` routes a tool that animates a still, which today
+is `comfy/workflow` with a workflow that takes `{{image}}`. Its clip becomes a seamless loop (ADR 0030, 0031,
+`shared/cinemagraph.ts`); one that barely moved or turned into another picture is dropped with a note.
+`bun run scripts/clip-check-set.ts <dir>` prints that check on a folder of labelled clips.
 
 ### An animated series, painted by MiniMax H3 (ADR 0043)
 
@@ -305,8 +241,7 @@ bun scripts/comfy/run.ts workflows/comfy/wan2.1-vace-repaint.json out \
 
 | Workflow | Makes | Weights | Runs on |
 |---|---|---|---|
-| `wan2.2-ti2v` | a clip from a still | those of `fetch-wan-gguf.sh` | the Mac |
-| `wan2.1-vace-repaint` | depth frames painted over | those of `fetch-vace.sh` | the Mac |
+| `wan2.1-vace-repaint` | depth frames painted over | VACE 1.3B, and the umt5 encoder in `models/comfy/text_encoders/` (its old copy went with Wan 2.2, ADR 0050) | the Mac |
 | `h3-reference` | MiniMax H3: 3 pictures and a blockout video as references, with sound | `fetch h3`, 50 GB | Colab; **not run yet** |
 | `h3-depth` | the same pictures, with Blender's depth frames as a ControlNet instead of the blockout video | `fetch h3` | Colab; **not run yet** |
 | `h3-shot` | Comfy-Org's own MiniMax H3 shot from up to 2 pictures, with sound; it can upscale inside the shot (ADR 0047) | `fetch h3-shot`, 42.7 GB | Colab; **not run yet** |
@@ -443,21 +378,10 @@ clip whose shape is not the canvas's is drawn whole over a blurred fill of itsel
 frames were extracted and how long that took; extraction writes about 120 KB a frame at
 1080p into `runs/<id>/frames/`, scratch like the rest of `runs/`.
 
-`--profile track` runs the same film and adds the analysis stages: `shots`
-(`pyscenedetect/content`, else `ffmpeg/scene`), `landmarks` (`mediapipe/tasks`) and
-`matte` (`mediapipe/selfie`; `sam2/tiny` is routed second, as it measured 31–39 s a
-second of footage here, see `docs/experiments.md`). One more stage exists and no
-profile routes it yet: `camera` (`opencv/planar`: ORB +
-RANSAC homography per sampled frame against the shot's anchor, through keyframes, CPU
-only; a frame that does not fit one plane is `unresolved` with the reason, and the
-next steady stretch starts a new anchor; on once the `camera` spike row passes). Add `camera: [opencv/planar]`
-to a profile's `route` to run it (results in `docs/experiments.md`). Each is one unit per clip, cached on the
-clip, so only the first run pays; `--set providers.mediapipe/tasks.fps=30` samples
-denser (the default is 15 a second, at 720p long edge). The `analyze` tool does the same
-for an existing footage run (`avs tool read_tracks '{}'` summarises the result). The
-sidecars need `bun run sidecar:install` (MediaPipe, SAM 2, PySceneDetect); weights come
-from Hugging Face on first use (`avs doctor --fetch`). Their accuracy and speed per
-provider are in `docs/experiments.md` (`track`).
+Nothing measures a real clip any more (ADR 0050): hands, pose and the person's matte came from models that
+were removed. The stages stay (`shots`: `pyscenedetect/content`, else `ffmpeg/scene`; `camera`: `opencv/planar`,
+CPU only; `landmarks` and `matte`: made up, `mock-track`), and no profile routes the real ones.
+`avs tool read_tracks '{}'` summarises a film that was measured.
 
 On a measured footage film, an `effect` op (docs/10-editing.md) puts a reactive block on
 a clip: `star-particles` scatters from the hand and is drawn either side of the person

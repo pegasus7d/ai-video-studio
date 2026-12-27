@@ -31,8 +31,8 @@ export interface Runner<K extends StageKind> {
  * Every provider in a stage's chain, in profile order.
  *
  * `none` TERMINATES the chain rather than being skipped. ADR 0014 makes it a legal
- * terminal, so `[mlx/wan2.1-1.3b, none]` means "try wan, otherwise ship without video" —
- * not "try wan, then try whatever is listed after none".
+ * terminal, so `[comfy/workflow, none]` means "try it, otherwise ship without video" —
+ * not "try it, then try whatever is listed after none".
  */
 export function resolveChain<K extends StageKind>(
   stage: Stage<K>,

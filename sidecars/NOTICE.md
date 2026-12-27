@@ -16,7 +16,7 @@ from Hugging Face into the local cache.
 | `scripts/h3/continue.dgl` is adapted from two templates of stable-diffusion.cpp, `leejet/stable-diffusion.cpp` at bebb0a4 | an H3 shot that goes on from a clip | MIT | Copyright (c) 2023 leejet |
 | **SHARP, `apple/Sharp` at 50753d9** (`sharp_2572gikvuh.pt`), and its code, `apple/ml-sharp` at aed6527 | an experiment, its script removed 2026-12-27 | **RESEARCH ONLY: the weights are under the Apple Machine Learning Research Model License (non-commercial scientific research; no product or service). Never for paid use, and never for a published or monetised video.** The code has its own Apple licence (`LICENSE` in that repo) | Apple Inc. "Apple Machine Learning Research Model is licensed under the Apple Machine Learning Research Model License Agreement." |
 | ComfyUI v0.50.0, `comfyanonymous/ComfyUI` at 908b255 (not a sidecar: `scripts/comfy/install.sh`, ADR 0041) | `comfy/workflow`, as a separate program over HTTP | GPL-3.0; not redistributed | ComfyUI authors |
-| ComfyUI-GGUF, `city96/ComfyUI-GGUF` at 6ea2651, a ComfyUI node pack | the two Wan workflows | Apache-2.0 | city96 |
+| ComfyUI-GGUF, `city96/ComfyUI-GGUF` at 6ea2651, a ComfyUI node pack | `wan2.1-vace-repaint` | Apache-2.0 | city96 |
 | MiniMax-H3-Combined, `entropicnoise/MiniMax-H3-Combined-Image-And-Reference-to-Video` at 40c7496, a node pack | nothing yet; `install.sh h3-combined` | GPL-3.0 | entropicnoise |
 | ComfyUI-Mickmumpitz-Nodes, `mickmumpitz/ComfyUI-Mickmumpitz-Nodes` at 0440974: only its `nodes/looks` folder is loaded | `film-look` | MIT | Copyright (c) 2025 MickMumpitz |
 | Comfyui-MMH3-UltimateUpscale, `bbaudio-2025/Comfyui-MMH3-UltimateUpscale` at c10e114, a node pack | `h3-upscale` | MIT | Copyright (c) 2026 bbaudio-2025 |

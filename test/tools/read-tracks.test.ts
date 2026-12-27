@@ -6,7 +6,6 @@ import { createDb } from "@core/db/client.ts";
 import { linkRunArtifact, put } from "@core/manifest.ts";
 import { budgetOf, type ToolContext } from "@core/tool.ts";
 import { runTool } from "@core/tool-run.ts";
-import analyze from "@tools/analyze.ts";
 import readTracks from "@tools/read_tracks.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "read-tracks-"));
@@ -24,8 +23,8 @@ const row = (stage: string, providerId: string, out: unknown) => put(db, {
   parents: [], durationMs: 1, costUsd: 0, error: null,
 });
 const measured = { fps: 10, frames: 5, measured: 2, width: 720, height: 405, loadMs: 900, peakMemoryGB: 0.3 };
-linkRunArtifact(db, "run_t", row("landmarks", "mediapipe/tasks", { tracksPath, ...measured }), false);
-linkRunArtifact(db, "run_t", row("matte", "mediapipe/selfie",
+linkRunArtifact(db, "run_t", row("landmarks", "mock/landmarks", { tracksPath, ...measured }), false);
+linkRunArtifact(db, "run_t", row("matte", "mock/matte",
   { maskPath: "/m.mkv", coverage: [0.2, 0.4, 0, 0, 0], ...measured }), true);
 
 const cameraPath = join(dir, "c.json");
@@ -42,8 +41,8 @@ describe("read_tracks", () => {
     const res = await runTool(readTracks as never, { run: "run_t" } as never, ctx());
     if (!res.ok) throw new Error(res.detail);
     const clip = (res.value as { clips: Array<Record<string, unknown>> }).clips[0]!;
-    expect(clip["hands"]).toMatchObject({ provider: "mediapipe/tasks", measured: 0.4, spans: [{ fromMs: 0, toMs: 200 }] });
-    expect(clip["matte"]).toMatchObject({ provider: "mediapipe/selfie", measured: 0.4, meanCoverage: 0.3 });
+    expect(clip["hands"]).toMatchObject({ provider: "mock/landmarks", measured: 0.4, spans: [{ fromMs: 0, toMs: 200 }] });
+    expect(clip["matte"]).toMatchObject({ provider: "mock/matte", measured: 0.4, meanCoverage: 0.3 });
   });
 
   test("says how much of the clip the camera was locked, and where and why it was lost (S14)", async () => {
@@ -58,20 +57,5 @@ describe("read_tracks", () => {
     const res = await runTool(readTracks as never, { run: "run_t" } as never, ctx());
     if (!res.ok) throw new Error(res.detail);
     expect((res.value as { notRun: string[] }).notRun).toEqual(["shots"]);
-  });
-});
-
-describe("analyze", () => {
-  test("starts the measuring of an existing footage run, and costs minutes", async () => {
-    const started: unknown[] = [];
-    const res = await runTool(analyze as never, { run: "run_t" } as never,
-      ctx({ spawn: async (req) => { started.push(req); return "run_m"; } }));
-    expect(res.ok).toBe(true);
-    expect(started).toEqual([{ kind: "analyze", fromRun: "run_t" }]);
-    expect(analyze.meta.costs).toBe("minutes");
-  });
-
-  test("a caller that cannot start runs is refused", async () => {
-    expect((await runTool(analyze as never, { run: "run_t" } as never, ctx())).ok).toBe(false);
   });
 });

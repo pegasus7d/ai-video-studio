@@ -1,8 +1,8 @@
 # A character explainer (plan 07 §4.3): `fast-animated`, plus a drawn narrator who
 # talks with the narration and gestures where the shot designer says. Routing
 # `lipsync` is what makes a film a character film; the rig is named on its provider.
-# `presenter` is this with a generated 3D presenter instead (ADR 0026), opt-in.
 id: character
+animate: off
 
 route:
   script: [ollama/qwen, fixture]
@@ -10,9 +10,8 @@ route:
   tts:    [mlx/maya2, mlx/kokoro, mock/tts]
   stt:    [mlx/whisper-small, mock/stt]
   image:  [hybrid/photo-or-generate]
-  motion: [ollama/qwen-ambient, none]   # ADR 0030: only a picture where something moves on its own gets a clip
-  video:  [sdcpp/wan2.2-ti2v-5b-q4, none]   # ADR 0027: image-to-video (GGUF via sd.cpp), `animate` picks the shots
-  judge:  [ollama/qwen3-vl, none]   # ADR 0036: the clips' first and last frames, recorded
+  video:  [none]   # ADR 0050: the picture stays still under a camera move; animated films are painted by H3 (animated-3d)
+  judge:  [ollama/qwen3-vl, none]   # ADR 0036: any generated still the image step did not have looked at, recorded
   music: [ffmpeg/bed, none]
   lipsync: [envelope/rms]
   render: [browser/hyperframes]

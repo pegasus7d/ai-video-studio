@@ -39,7 +39,9 @@ afterAll(async () => {
 });
 const ctx = { artifactPath: (_s: string, u: string, _h: string, ext: string) => join(dir, `${u}.${ext}`), report: () => {}, signal: new AbortController().signal };
 const unit = (unitId: string, over = {}) => ({ unitId, inputHash: "h", seed: 11, input: { imagePath: still, prompt: "a harbour", durationMs: 2000, width: 1080, height: 1920, ...over } });
-const run = async (units: unknown[], params = {}) => {
+/** A workflow with {{slots}} that animates a still. */
+const STILL = { workflow: "test/fixtures/comfy/still-to-clip.json" };
+const run = async (units: unknown[], params: object = STILL) => {
   const out = [];
   for await (const r of provider.run(units as never, provider.params.parse(params), ctx as never)) out.push(r);
   return out;

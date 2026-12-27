@@ -45,7 +45,7 @@ describe("GET /workflows/slots", () => {
     expect(d.settings.map((s) => s.name)).toEqual(expect.arrayContaining(["seed", "style", "world", "this_shot"]));
   });
   test("one written for the studio, with {{slots}}, has none to show; a path outside the repo is refused", async () => {
-    expect(await (await app.request("/workflows/slots?path=workflows/comfy/wan2.2-ti2v.json")).json()).toMatchObject({ inputs: [], settings: [] });
+    expect(await (await app.request("/workflows/slots?path=test/fixtures/comfy/still-to-clip.json")).json()).toMatchObject({ inputs: [], settings: [] });
     expect((await app.request("/workflows/slots?path=/etc/passwd")).status).toBe(400);
     expect((await app.request("/workflows/slots?path=../x.json")).status).toBe(400);
   });

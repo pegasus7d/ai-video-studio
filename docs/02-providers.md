@@ -167,9 +167,9 @@ recording as `voicePath`, and cuts the clip to where the line is heard (`src/sha
 ## A ComfyUI workflow
 
 `comfy/workflow` (ADR 0041) is a `video` provider whose model is a file: `workflow` names an API-format JSON in `workflows/comfy/`,
-and `frames`, `fps` and `size` say what to ask it for. It animates a shot's still, as `sdcpp/wan2.2-ti2v-5b` does, makes the same seamless loop and
-applies the same check; it declines 3D shots. The workflow file's hash is part of a clip's identity, so editing the file remakes
-the clips. No profile names it, and its Wan2.2 clips have not yet passed the check (`docs/experiments.md`, `comfy`). `src/shared/comfy.ts` is the client; `docs/08-running.md` has the setup.
+and `frames`, `fps` and `size` say what to ask it for. With a workflow for it, it animates a shot's still, makes the clip a seamless loop and
+checks that it moved; with `h3-shot.json`, the default, it paints a series' shots. The workflow file's hash is part of a clip's identity, so editing the file remakes
+the clips. No profile names it. `src/shared/comfy.ts` is the client; `docs/08-running.md` has the setup.
 
 ## The finish of a chosen clip
 
@@ -218,16 +218,11 @@ years".
 | `transcribe` | `mlx/whisper-asr` | mlx | 1.2 GB | no | 0.8 | 1.1.0 |
 | `transcribe` | `mock/transcribe` | mock | — | no | 0.1 | 1.0.0 |
 | `lipsync` | `envelope/rms` | ffmpeg | — | no | 0.5 | 1.0.0 |
-| `lipsync` | `mlx/liveportrait` | mlx | 2.5 GB | **yes** | 0.7 | 1.0.0 |
-| `landmarks` | `mediapipe/tasks` | python | 0.4 GB | no | 0.7 | 1.0.0 |
 | `landmarks` | `mock/landmarks` | mock | — | no | 0.1 | 1.0.0 |
-| `matte` | `mediapipe/selfie` | python | 0.4 GB | no | 0.5 | 1.0.0 |
 | `matte` | `mock/matte` | mock | — | no | 0.1 | 1.0.0 |
-| `matte` | `sam2/tiny` | python | 4.5 GB | **yes** | 0.8 | 1.1.0 |
 | `motion` | `ollama/qwen-ambient` | ollama | 11 GB | **yes** | 0.6 | 1.1.0 |
 | `video` | `comfy/workflow` | comfy | 20 GB | **yes** | 0.6 | 1.1.0 |
 | `video` | `sdcpp/minimax-h3` | sdcpp | 11 GB | **yes** | 0.95 | 1.1.0 |
-| `video` | `sdcpp/wan2.2-ti2v-5b-q4` | sdcpp | 6 GB | **yes** | 0.7 | 2.5.0 |
 | `finish` | `comfy/finish` | comfy | 6 GB | **yes** | 0.8 | 3.0.0 |
 | `compose` | *(pure stage — no provider)* | — | — | — | — | — |
 | `judge` | `ollama/qwen3-vl` | ollama | 7.5 GB | **yes** | 0.8 | 1.1.0 |
@@ -237,7 +232,7 @@ years".
 | `shots` | `ffmpeg/scene` | ffmpeg | — | no | 0.5 | 1.0.0 |
 | `shots` | `pyscenedetect/content` | python | 0.3 GB | no | 0.7 | 1.0.0 |
 
-42 providers across 19 stages.
+37 providers across 19 stages.
 
 RAM is measured, not estimated — see `07-conventions.md`. `heavy` means at
 most one resident at a time, which the Governor enforces.

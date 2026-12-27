@@ -1,6 +1,6 @@
 id: star-particles
 title: Star particles
-description: A field of small stars over a clip of a person that scatters away from their hand when they reach into it, and drifts back; some stars sit behind the person, some in front. Placed with the `effect` op on a clip whose hands and matte were measured (analyze), never with `overlay`.
+description: A field of small stars over a clip of a person that scatters away from their hand when they reach into it, and drifts back; some stars sit behind the person, some in front. Placed with the `effect` op on a clip whose hands and matte were measured, never with `overlay`.
 tags: [vfx, particles, stars, sparkle, magic, reach, hand, footage, reactive]
 canvas: any
 duration: { min: 1, max: 30 }

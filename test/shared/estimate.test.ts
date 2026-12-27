@@ -56,7 +56,7 @@ test("shots painted by the H3 template are asked about too, its upscale dearer; 
   expect(plain.says).toContain("not measured");
   // Half its 20 steps again, at 1.5 times each side.
   expect((await via({ workflow: "workflows/comfy/h3-shot.json", slots: { boolean_162: true } })).units / plain.units).toBeCloseTo(2.125, 2);
-  expect((await via({ workflow: "workflows/comfy/wan2.2-ti2v.json" })).units).toBe(0);
+  expect((await via({ workflow: "test/fixtures/comfy/still-to-clip.json" })).units).toBe(0);
 });
 
 test("an upscale's cost is said to be unknown, not nothing", async () => {

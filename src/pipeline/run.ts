@@ -6,7 +6,7 @@ import type { StageIn, StageKind } from "@core/stage-kinds.ts";
 import type { WorkUnit } from "@core/provider.ts";
 import { topoSort } from "@pipeline/topo.ts";
 import { makeContext } from "@pipeline/context.ts";
-import { freeze, refusal } from "@pipeline/frozen.ts";
+import { freeze, refusal, toolGone } from "@pipeline/frozen.ts";
 import { pathsFor, persist } from "@pipeline/persist.ts";
 import type { RunFailure, RunOptions, RunResult } from "@pipeline/run-options.ts";
 import { resolveChain } from "@pipeline/resolve.ts";
@@ -47,7 +47,8 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
   for (const [seq, stage] of topoSort(allStages()).entries()) {
     current = stage.kind;
     const chain = resolveChain(stage, opts.profile);
-    if (chain.length === 0) {
+    const orphaned = chain.length === 0 && redo !== undefined && toolGone(opts.db, redo.fromRun, stage.kind);
+    if (chain.length === 0 && !orphaned) {
       emit({ kind: "stage:skip", stage: stage.kind, reason: "routed to none or unrouted" });
       continue;
     }
@@ -58,10 +59,10 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
     let [plannedCount, reusedCount] = [0, 0];
     let lastProvider = chain[0]?.id ?? "-";
     // Units not yet satisfied. Each provider in the chain gets a pass at what is left.
-    const planCtx: RunContext = { ...ctx, ...pathsFor(opts, chain[0]!.id) };
+    const planCtx: RunContext = { ...ctx, ...pathsFor(opts, lastProvider) };
     const { kept, left } = redo === undefined ? { kept: [], left: await stage.plan(upstream, planCtx) }
       : await redo.split(stage, upstream, planCtx, chain.some((r) => r.paid));
-    let outstanding = left;
+    let outstanding = orphaned ? [] : left; // nothing can make another
     let [lastError, refused]: [string | undefined, boolean] = [undefined, false];
     const reuse = (row: Artifact): void => {
       rows.push(row);
@@ -70,7 +71,7 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
       emit({ kind: "unit:done", stage: stage.kind, unitId: row.unitId, reused: true });
     };
     kept.forEach(reuse);
-    if (kept.length > 0 && left.length === 0) {
+    if (kept.length > 0 && outstanding.length === 0) {
       [plannedCount, lastProvider] = [kept.length, kept[0]!.providerId];
       emit({ kind: "stage:start", stage: stage.kind, units: 0, reused: kept.length, providerId: lastProvider });
     }
@@ -165,7 +166,7 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
 
     if (stage.reduce !== undefined) {
       await stage.reduce(rows.map((r) => ({ unitId: r.unitId, ok: true as const, paths: r.paths, out: outOf(r, stage.io.out) })),
-        { ...ctx, ...pathsFor(opts, chain[0]!.id) });
+        planCtx);
     }
   }
 

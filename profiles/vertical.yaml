@@ -1,6 +1,7 @@
 # 9:16 short. Photographs where a beat names a person, generated images elsewhere,
 # and blurred fill so a landscape source is never cropped to a chin.
 id: vertical
+animate: off
 
 route:
   script: [ollama/qwen, fixture]
@@ -8,8 +9,8 @@ route:
   tts:    [mlx/maya2, mlx/kokoro, mock/tts]
   stt:    [mlx/whisper-small, mock/stt]
   image:  [hybrid/photo-or-generate]
-  video:  [sdcpp/wan2.2-ti2v-5b-q4, none]   # ADR 0027: image-to-video (GGUF via sd.cpp), `animate` picks the shots
-  judge:  [ollama/qwen3-vl, none]   # ADR 0036: the clips' first and last frames, recorded
+  video:  [none]   # ADR 0050: the picture stays still under a camera move; animated films are painted by H3 (animated-3d)
+  judge:  [ollama/qwen3-vl, none]   # ADR 0036: any generated still the image step did not have looked at, recorded
   music: [ffmpeg/bed, none]
   render: [ffmpeg/kenburns, browser/hyperframes]   # an animated film needs the browser
 

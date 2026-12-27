@@ -5,7 +5,6 @@
  */
 import type { Tool } from "@core/tool.ts";
 
-import analyze from "@tools/analyze.ts";
 import capture from "@tools/capture.ts";
 import checkFilm from "@tools/check_film.ts";
 import editRecipe from "@tools/edit_recipe.ts";
@@ -25,7 +24,6 @@ import render from "@tools/render.ts";
 import verifyRender from "@tools/verify_render.ts";
 
 export const TOOLS: ReadonlyArray<Tool<never, unknown>> = [
-  analyze as unknown as Tool<never, unknown>,
   capture as unknown as Tool<never, unknown>,
   checkFilm as unknown as Tool<never, unknown>,
   editRecipe as unknown as Tool<never, unknown>,

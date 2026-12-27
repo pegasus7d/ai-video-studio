@@ -110,6 +110,18 @@ describe("redo", () => {
     expect(ids(r.artifacts.get("tts"))).toEqual(ids(first.artifacts.get("tts")));
   });
 
+  test("a clip whose tool was removed from the studio since stays in the film; one the recipe turned off does not", async () => {
+    const off = { ...upgraded, route: { ...upgraded.route, video: ["none"] } };
+    expect((await redo("compose", { profile: off })).artifacts.get("video") ?? []).toEqual([]);
+    const id = painter.meta.id;
+    painter.meta.id = "sdcpp/no-longer-named-so";
+    try {
+      const r = await redo("compose", { profile: off });
+      expect([r.failed, painted]).toEqual([[], []]);
+      expect(ids(r.artifacts.get("video"))).toEqual(ids(first.artifacts.get("video")));
+    } finally { painter.meta.id = id; }
+  });
+
   test("a new run is not a redo: it paints", async () => {
     expect((await go("new", { projectId: "r" })).failed).toEqual([]);
     expect(painted.length).toBeGreaterThan(0);

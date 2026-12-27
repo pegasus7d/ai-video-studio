@@ -34,7 +34,7 @@ export function unitsSpent(stages: ReadonlyArray<{ providerId: string; units: nu
 function templateMinutes(recipe: Profile, filmMinutes: number): number | undefined {
   if (routeFor(recipe, "video") !== "comfy/workflow") return undefined;
   const set = paramsFor(recipe, "comfy/workflow");
-  if (!String(set["workflow"]).endsWith("/h3-shot.json")) return undefined;
+  if (!String(set["workflow"] ?? "workflows/comfy/h3-shot.json").endsWith("/h3-shot.json")) return undefined;
   const steps = 20 + ((set["slots"] as Record<string, unknown> | undefined)?.["boolean_162"] === true ? 10 * 1.5 ** 2 : 0);
   return filmMinutes * 24 * (177.7 / 175) * steps;
 }
