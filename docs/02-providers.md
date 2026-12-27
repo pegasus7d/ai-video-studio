@@ -162,9 +162,9 @@ recording as `voicePath`, and cuts the clip to where the line is heard (`src/sha
 
 ## Voices that show feeling
 
-`mlx/libra` and `mlx/zonos3` (ADR 0053) speak Hindi lines with an `emotion`, an `intensity` and a `sound`. Each file holds only its voices and what a
-feeling is to that tool, a style and tags or a dial; `src/shared/acted-voice.ts` does the rest, with `sidecars/mlx_acted.py`. Each passes on every line whose voice is not its own, so they
-stand in the chain before Maya 2 and Kokoro, which say a line plainly. `bun run sidecar:install:voices` fetches them, 2.2 GB; without it they are skipped.
+`mlx/libra`, `mlx/zonos3` and `mlx/voxcpm2` (ADR 0053) speak Hindi lines with an `emotion`, an `intensity` and a `sound`. Each file holds only its voices and what a
+feeling is to that tool, a style and tags, a dial, or a description; `src/shared/acted-voice.ts` does the rest, with `sidecars/mlx_acted.py`. Each passes on every line whose voice is not its own, so they
+stand in the chain before Maya 2 and Kokoro, which say a line plainly. `bun run sidecar:install:voices` fetches them, 5.2 GB; without it they are skipped.
 
 ## A ComfyUI workflow
 
@@ -206,6 +206,7 @@ for each step.
 | `tts` | `mlx/kokoro` | mlx | 0.6 GB | no | 0.75 | 1.1.0 |
 | `tts` | `mlx/libra` | mlx | 3.5 GB | **yes** | 0.9 | 1.0.0 |
 | `tts` | `mlx/maya2` | mlx | 7.5 GB | **yes** | 0.9 | 1.2.0 |
+| `tts` | `mlx/voxcpm2` | mlx | 8 GB | **yes** | 0.85 | 1.0.0 |
 | `tts` | `mlx/zonos3` | mlx | 6.5 GB | **yes** | 0.9 | 1.0.0 |
 | `tts` | `mock/tts` | mock | — | no | 0.1 | 1.0.0 |
 | `stt` | `mlx/whisper-small` | mlx | 2 GB | no | 0.8 | 1.2.0 |
@@ -239,7 +240,7 @@ for each step.
 | `workflow` | `comfy/pass` | comfy | 20 GB | **yes** | 0.6 | 1.0.1 |
 | `workflow` | `mock/pass` | mock | — | no | 0.1 | 1.0.0 |
 
-43 providers across 20 stages.
+44 providers across 20 stages.
 
 RAM is measured, not estimated — see `07-conventions.md`. `heavy` means at
 most one resident at a time, which the Governor enforces.

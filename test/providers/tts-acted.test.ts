@@ -18,7 +18,9 @@ for raw in sys.stdin:
     open(${JSON.stringify(jobs)}, "a").write(json.dumps({**job, "engine": os.environ["AVS_VOICE_ENGINE"]}) + "\\n")
     bad = "गड़बड़" in job["text"] and job["seed"] < 1000 or "कभी नहीं" in job["text"]
     words = [] if bad else [{"word": w, "startMs": i * 250, "endMs": i * 250 + 250} for i, w in enumerate(job["text"].split())]
-    ms = 29000 if bad else 250 * len(words)
+    if "मानी" in job["text"] and job["seed"] < 1000:  # Asha's angry line, 28 Dec 2026: said right, and then four seconds of invented words
+        words += [{"word": w, "startMs": 3000 + i * 250, "endMs": 3250 + i * 250} for i, w in enumerate("मेरे पीद अट गए थी मालते मैं होगी".split())]
+    ms = 29000 if bad else words[-1]["endMs"]
     with wave.open(job["outPath"], "wb") as f:
         f.setnchannels(1); f.setsampwidth(2); f.setframerate(24000)
         f.writeframes((b"\\x40\\x00\\xc0\\xff") * int(12 * ms))
@@ -32,7 +34,7 @@ afterAll(() => { if (before === undefined) delete process.env["AVS_PYTHON"]; els
 
 type Sent = { unitId: string; engine: string; text: string; voice: string; seed: number; control: Record<string, unknown> };
 type Got = { unitId: string; ok: boolean; declined?: boolean; error?: string; out?: { durationMs: number; voice: string; audioPath: string } };
-async function speak(engine: "libra" | "zonos3", lines: ReadonlyArray<Record<string, unknown>>, language = "hi") {
+async function speak(engine: "libra" | "zonos3" | "voxcpm2", lines: ReadonlyArray<Record<string, unknown>>, language = "hi") {
   const { default: provider } = await import(`@providers/tts/mlx-${engine}.ts`);
   writeFileSync(jobs, "");
   const notes: string[] = [];
@@ -78,6 +80,13 @@ test("a take in which the words are not heard is asked again; one that never say
   expect(never.out[0]).toMatchObject({ ok: false });
 });
 
+test("a take that goes on with words of its own after the line is asked again", async () => {
+  const { sent, out, notes } = await speak("voxcpm2", [{ text: "तुमने मेरी बात क्यों नहीं मानी?", voice: "Asha", emotion: "angry" }]);
+  expect(sent.map((s) => s.seed)).toEqual([1, 1001]);
+  expect(out[0]!.out!.durationMs).toBe(1500);
+  expect(notes.join(" ")).toMatch(/words that are not in the line/u);
+});
+
 test("a laugh or a scream has no words to be heard, so it is not asked again", async () => {
   const { sent, out } = await speak("libra", [{ text: "हा हा हा हा हा!", voice: "Bob", emotion: "laughing" }]);
   expect(sent).toHaveLength(1);
@@ -112,4 +121,14 @@ test("a sound the tool cannot make is said to be missing, and the line is spoken
   expect(sent[0]!.control).toEqual({ controls: {} });
   expect(notes.join(" ")).toMatch(/cannot gasp/u);
   expect(out[0]?.ok).toBe(true);
+});
+
+test("the village woman is asked of VoxCPM2 as she was picked; a gasp it cannot make is said to be missing", async () => {
+  const { sent, notes } = await speak("voxcpm2", [{ text: WOMAN, voice: "Asha", emotion: "scared" }, { text: WOMAN, voice: "Asha", sound: "gasp" }, { text: WOMAN, voice: "Asha", emotion: "laughing" }]);
+  expect(sent.map((s) => [s.voice, s.seed])).toEqual([["asha", 1], ["asha", 1], ["asha", 1]]);
+  expect(sent.map((s) => s.control)).toEqual([
+    { instruct: "Village woman in her 30s, terrified, whispering very quietly, trembling breathy voice" }, { instruct: "Village woman in her 30s, natural, calm voice" },
+    { instruct: "Village woman in her 30s, laughing out loud, playful voice", before: "[laughing] " },
+  ]);
+  expect(notes.join(" ")).toMatch(/cannot gasp/u);
 });

@@ -1,7 +1,7 @@
-"""The Hindi voices that take a feeling a line (ADR 0053): Libra-TTS and ZONOS3-Mini, one a process.
+"""The Hindi voices that take a feeling a line (ADR 0053): Libra-TTS, ZONOS3-Mini and VoxCPM2, one a process.
 
 Jobs: {unitId, text, outPath, voice, seed, langCode, control}. `control` is the tool's own: a style and tags for
-Libra, dials for ZONOS3. Each result carries the words whisper heard, with no prompt, so a
+Libra, dials for ZONOS3, a description for VoxCPM2. Each result carries the words whisper heard, with no prompt, so a
 line that was not said is heard as not said. AVS_VOICES is the folder `bun run sidecar:install:voices` fills.
 """
 from __future__ import annotations
@@ -60,12 +60,31 @@ def zonos3() -> Say:
     return say
 
 
+def voxcpm2() -> Say:
+    import mlx.core as mx
+    import numpy as np
+    from mlx_audio.tts.utils import load_model
+
+    mx.set_cache_limit(1 << 30)  # without it the program grew to 26 GB over 13 lines
+    model = load_model(f"{HOME}/voxcpm2")
+
+    def say(j: dict[str, Any]) -> tuple[Any, int]:
+        mx.random.seed(j["seed"])
+        # A slow whisper took 0.13 s a letter, and a step is 0.16 s: twice that is a voice that has lost its line.
+        steps = min(200, 25 + 2 * len(j["text"]))
+        out = model.generate(text=j["control"].get("before", "") + j["text"], instruct=j["control"]["instruct"], max_tokens=steps,
+                             ref_audio=f"{HERE}/voices/{j['voice']}.flac")
+        return np.concatenate([np.asarray(r.audio, dtype=np.float32).reshape(-1) for r in out]), model.sample_rate
+
+    return say
+
+
 def load() -> Say:
     import mlx_whisper
     import numpy as np
 
     log(f"loading {ENGINE}")
-    say = {"libra": libra, "zonos3": zonos3}[ENGINE]()
+    say = {"libra": libra, "zonos3": zonos3, "voxcpm2": voxcpm2}[ENGINE]()
     mlx_whisper.transcribe(np.zeros(16_000, dtype=np.float32), path_or_hf_repo=CHECK)
     return say
 
