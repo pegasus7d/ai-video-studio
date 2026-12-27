@@ -81,7 +81,7 @@ describe("the chat", () => {
     expect(castReply(db, createThread(db, "t"), "Pim uses Ishwari", root)?.body["says"]).toBe("Pim now speaks as Ishwari. Juno and Pim have the same voice (Ishwari). Give one of them another in Cast.");
   });
   test("somebody who is not in any series is refused; other words are not answered here", () => {
-    expect(castReply(db, createThread(db, "t"), "Vikram uses Vasant", root)?.body).toMatchObject({ kind: "refused", reason: expect.stringContaining("nobody called Vikram") });
+    expect(castReply(db, createThread(db, "t"), "Zorawar uses Vasant", root)?.body).toMatchObject({ kind: "refused", reason: expect.stringContaining("nobody called Zorawar") });
     expect(castReply(db, createThread(db, "t"), "make a film about Pim", root)).toBeUndefined();
   });
 });
