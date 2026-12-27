@@ -23,6 +23,7 @@ interface Props {
   onOps: (ops: RecipeOp[]) => void;
 }
 
+const BUTTON = "rounded-md border border-border px-2 py-1 text-xs hover:border-primary/50";
 const seconds = (ms: number): string => (ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`);
 const fileUrl = (path: string): string => `/api/file?path=${encodeURIComponent(path)}`;
 
@@ -98,12 +99,18 @@ export function NodeInspector({ node, title: plain, summary, stage, runId, error
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">{summary ?? plain ?? node.id}</h2>
         {!node.pure && (
-          <button type="button" onClick={() => onOps([{ op: node.on ? "off" : "on", node: node.id }])}
-                  className="rounded-md border border-border px-2 py-1 text-xs hover:border-primary/50">
-            {node.on ? "Turn off" : "Turn on"}
-          </button>
+          <span className="flex shrink-0 gap-1">
+            <button type="button" className={BUTTON} onClick={() => onOps([{ op: "add-node", like: node.id, after: node.id }])}>Duplicate</button>
+            {node.added === true && <button type="button" className={BUTTON} onClick={() => onOps([{ op: "remove-node", node: node.id }])}>Remove</button>}
+            <button type="button" className={BUTTON} onClick={() => onOps([{ op: node.on ? "off" : "on", node: node.id }])}>{node.on ? "Turn off" : "Turn on"}</button>
+          </span>
         )}
       </div>
+      {node.added === true && (
+        <div className="mt-2">
+          <Setting name="name" label="Name" schema={{ type: "string" }} value={plain ?? node.id} onSet={(to) => onOps([{ op: "rename", node: node.id, to: String(to) }])} />
+        </div>
+      )}
       {error !== undefined && <p role="alert" className="mt-2 rounded-md border border-destructive/40 px-2 py-1.5 text-xs">{error}</p>}
 
       {node.pure && <p className="mt-2 text-xs text-muted-foreground">The studio does this step itself: no tool to pick and nothing to set.</p>}

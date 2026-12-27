@@ -73,7 +73,7 @@ export function GraphPanel({ view, recipes, run, focus, error, onOps, onPick, on
       <div ref={list} className="min-h-0 flex-1 overflow-y-auto">
         {all
           ? <GraphFlow graph={graph} stages={stages} open={open} onOpen={setOpen} onOps={onOps} />
-          : <StepList steps={stepsOf(graph, run, false, reason)} runId={run?.runId} open={open} onOpen={(id) => setOpen(id === open ? undefined : id)} />}
+          : <StepList steps={stepsOf(graph, run, false, reason)} runId={run?.runId} open={open} onOpen={(id) => setOpen(id === open ? undefined : id)} onOps={onOps} />}
       </div>
       {opened !== undefined && (
         <div className="max-h-[48%] overflow-y-auto border-t border-border">

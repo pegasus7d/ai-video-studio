@@ -159,4 +159,7 @@ describe("nodes a recipe adds (ADR 0049)", () => {
       .toEqual(["Added another Finish step", "Removed Finish 2", "Video 2 is now called Upscale pass"]);
     expect(plainOps([{ op: "set", provider: "mock/finish", key: "scale", value: 4, node: "finish-2" }], [{ node: "finish-2", was: 2 }], undefined)).toEqual(["Finish 2: scale 4 (was 2)"]);
   });
+  test("the chat's reason names an added step as its card does", () => {
+    expect(plainReason("The finish-2 node's tool, comfy/finish, is not set up on this machine.")).toBe("The Finish 2 step's tool, ComfyUI finish, is not set up on this machine.");
+  });
 });

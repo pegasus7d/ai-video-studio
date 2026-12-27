@@ -3,7 +3,7 @@
  * A picture of the workflow panel on a mock film (ADR 0049: every milestone is shown, not described).
  *
  *   AVS_PORT=4399 bun run src/api/index.ts &          # this checkout's server, built UI in public/
- *   bun run scripts/panel-shot.ts out/panel.png [card] ["op words" ...]
+ *   [PLUS=<card>] bun run scripts/panel-shot.ts out/panel.png [card] ["op words" ...]
  *
  * It makes a thread on the `mock` recipe, folds the ops (default: two Finish passes), runs a
  * mock film from it, opens the thread in Chrome with the panel open on `card`, and saves the picture.
@@ -46,6 +46,9 @@ const panel = page.getByRole("list", { name: "steps" });
 if (!(await panel.isVisible().catch(() => false))) await page.getByRole("button", { name: "Workflow" }).first().click();
 await panel.waitFor();
 if (card !== "-") await page.locator(`[data-step="${card}"]`).click();
+// PLUS=<card>: the + under that card, pressed, so what it offers is in the picture.
+const plus = process.env["PLUS"];
+if (plus !== undefined) await page.locator(`li:has([data-step="${plus}"]) button[aria-label^="Add a step after"]`).click();
 await page.waitForTimeout(800);
 await page.screenshot({ path: out });
 await browser.close();

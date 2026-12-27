@@ -132,3 +132,16 @@ describe("in the chat", () => {
     expect(screen.getByText(/Ask for the film again/u)).toBeDefined();
   });
 });
+
+describe("adding a step by hand (ADR 0049)", () => {
+  test("a + after a card offers another step like it, and sends the op", () => {
+    const calls = show();
+    fireEvent.click(screen.getByRole("button", { name: "Add a step after Shots" }));
+    fireEvent.click(screen.getByRole("button", { name: "Another Shots step" }));
+    expect(calls.ops).toEqual([[{ op: "add-node", like: "beats", after: "beats" }]]);
+  });
+  test("no + after a step the studio does itself: there is one of it", () => {
+    show();
+    expect(screen.queryByRole("button", { name: "Add a step after Edit" })).toBeNull();
+  });
+});

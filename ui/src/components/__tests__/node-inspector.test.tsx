@@ -134,3 +134,26 @@ describe("plain words (owner, 2026-12-27: no tech labels)", () => {
     expect(ops).toEqual([[{ op: "set", provider: "sdcpp/minimax-h3", key: "quality", value: "preview", node: "video-2" }]]);
   });
 });
+
+describe("a node of the recipe's own (ADR 0049)", () => {
+  const second: RecipeNode = { ...video, id: "video-2", kind: "video", added: true };
+  test("any step with a tool can be duplicated: a copy goes after it", () => {
+    const ops = show();
+    fireEvent.click(screen.getByRole("button", { name: "Duplicate" }));
+    expect(ops).toEqual([[{ op: "add-node", like: "video", after: "video" }]]);
+  });
+  test("an added step can be removed and named; a step the recipe starts with cannot", () => {
+    show();
+    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+    expect(screen.queryByLabelText("Name")).toBeNull();
+  });
+  test("remove and rename send their ops", () => {
+    const ops = show({ node: second, title: "Video 2" });
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    const name = screen.getByLabelText("Name");
+    expect((name as HTMLInputElement).value).toBe("Video 2");
+    fireEvent.change(name, { target: { value: "Upscale pass" } });
+    fireEvent.blur(name);
+    expect(ops).toEqual([[{ op: "remove-node", node: "video-2" }], [{ op: "rename", node: "video-2", to: "Upscale pass" }]]);
+  });
+});

@@ -1,5 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { diagnose } from "@shared/diagnose.ts";
+import { afterAll } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { loadFormat, loadProfile } from "@core/config/load.ts";
+import { createDb } from "@core/db/client.ts";
+import { applyOps } from "@core/recipe.ts";
+import { writeRecipe } from "@core/thread-recipe.ts";
+import { runPipeline } from "@pipeline/run.ts";
+import { diagnose, diagnosisOf } from "@shared/diagnose.ts";
 
 /** Owner, 2026-12-27: logs are for the chat to read. A failed node is said in one plain line, with the fix when there is one. */
 const node = (over: Partial<Parameters<typeof diagnose>[0]> = {}) =>
@@ -29,5 +38,35 @@ describe("diagnose", () => {
   test("a mock tool is never offered as the fix", () => {
     const d = diagnose(node({ node: "tts", tools: ["mlx/kokoro"], offered: ["mlx/kokoro", "mock/tts"], errors: ["-: mlx/kokoro: sidecars/.venv is not there"] }));
     expect(d.fix).toBeUndefined();
+  });
+});
+
+describe("a failed node the recipe added (ADR 0049)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "diag-node-"));
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  test("is named by its own id, with its own errors and a fix that changes that node", async () => {
+    const folded = applyOps({ ...(await loadProfile("profiles/mock.yaml")), animate: "all" }, [
+      { op: "tool", node: "video", tools: ["mock/video"] }, { op: "tool", node: "finish", tools: ["mock/finish"] },
+      { op: "add-node", like: "finish", tools: ["comfy/finish"] },
+    ]);
+    if (!folded.ok) throw new Error(folded.message);
+    writeRecipe(join(dir, "recipes", "broken.yaml"), "broken", folded.recipe);
+    const db = createDb(join(dir, "m.db"));
+    mkdirSync(join(dir, "runs", "run_bad"), { recursive: true });
+    const lines: string[] = [];
+    const had = process.env["AVS_COMFY_URL"];
+    delete process.env["AVS_COMFY_URL"];
+    const result = await runPipeline({
+      db, profile: folded.recipe, profileId: "broken", format: await loadFormat("formats/demo.yaml"),
+      projectId: "p", runId: "run_bad", workDir: join(dir, "run_bad"), artifactsDir: join(dir, "art"), seed: 0, topic: "t", targetMinutes: 1,
+      onEvent: (e) => lines.push(JSON.stringify(e)),
+    });
+    if (had !== undefined) process.env["AVS_COMFY_URL"] = had;
+    expect(result.failed[0]?.stage).toBe("finish-2");
+    writeFileSync(join(dir, "runs", "run_bad", "run.log"), [...lines, JSON.stringify({ kind: "run:end", status: "failed" })].join("\n"));
+    const d = await diagnosisOf(db, "run_bad", { runsDir: join(dir, "runs"), recipesDir: join(dir, "recipes") });
+    expect(d?.node).toBe("finish-2");
+    expect(d?.says).toBe("The finish-2 node's tool, comfy/finish, is not set up on this machine.");
+    expect(d?.fix).toBeUndefined(); // the only other Finish tool is a mock
   });
 });

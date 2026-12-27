@@ -56,7 +56,7 @@ wires:
 ## Milestones (each: test first, mock only, full check once, commit on `workflow-graph-m3`, screenshot)
 
 1. Nodes in the file, the checks, the three ops, the engine keyed by node, `avs recipe edit add-node|remove-node|rename`; cards for added nodes; plain labels and "show details" (moved up by the owner, 2026-12-27). **Built.**
-2. "+", Duplicate / Remove / Rename by hand; the chat phrases; a failed added node in the chat.
+2. "+", Duplicate / Remove / Rename by hand; the chat phrases (`src/shared/node-intent.ts`); a failed added node said and fixed in the chat by its own name. **Built.**
 3. The `workflow` kind and drop-in on a "+", with the refusals.
 
 ## Limits, said plainly

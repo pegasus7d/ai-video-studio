@@ -14,9 +14,11 @@ export const plainTool = (id: string): string => TOOLS[id] ?? id.split("/").at(-
 
 /** The chat's reason with its node and tool said as the cards say them. A path keeps its slashes. */
 export const plainReason = (says: string): string => says
-  .replace(/\bThe ([a-z]+) node\b/gu, (all, id: string) => {
-    const step = STEPS.find((s) => s.id === id || s.helpers?.includes(id));
-    return step === undefined ? all : `The ${step.name} step`;
+  .replace(/\bThe ([a-z][a-z0-9-]*) node\b/gu, (all, id: string) => {
+    // `finish-2` is the second Finish card; a helper (`stt`) is said as the card it belongs to.
+    const kind = /^(.+)-\d+$/u.exec(id)?.[1] ?? id;
+    const step = STEPS.find((s) => s.id === kind || s.helpers?.includes(kind));
+    return step === undefined ? all : `The ${kind === id ? step.name : plainNode(id)} step`;
   })
   .replace(/(?<![\w/.:-])[a-z]\w*\/[a-z0-9][\w.-]*\w(?![\w/])/gu, plainTool);
 

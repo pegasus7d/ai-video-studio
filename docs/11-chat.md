@@ -45,6 +45,7 @@ database, no model — so the decision is testable without a render.
 | `undo` | steps back one edit; nothing is deleted |
 | `show me the frames` | the grid, live if the run is going |
 | `use 1 take`, `turn on upscale`, `use kokoro for the voice` | the thread's recipe changes (ADR 0045); the next film made here uses it |
+| `add another finish step`, `add a finish step after video`, `remove the second finish step`, `rename finish 2 to Sharper` | a step is added, removed or named (ADR 0049); `finish 2`, `the second finish` and the name it was given all mean it |
 | `save this as one-take`, `use the one-take recipe` | the recipe is written to `recipes/`, or the thread stands on a saved one |
 | `make it punchier` | the `editor` agent proposes typed edits, or asks one question; its steps show as it works |
 | `why did it fail` / `fix it` | the reason in one line, and the change that fixes it |
