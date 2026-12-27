@@ -76,7 +76,11 @@ describe("tool, off, on", () => {
     expect(r.ok && r.recipe.route["finish"]).toEqual(["comfy/finish"]);
   });
   test("on, with several tools to pick from, asks which", async () => {
-    expect(await refusal([{ op: "on", node: "matte" }])).toMatch(/which/u);
+    // Music, not matte: matte's only tool is a mock, and its refusal said "which" by accident ("needs ingest, which is off").
+    expect(await refusal([{ op: "on", node: "music" }])).toMatch(/which tool for music/u);
+  });
+  test("on never picks a mock by itself: a node with nothing else has no tool yet", async () => {
+    expect(await refusal([{ op: "on", node: "matte" }])).toMatch(/matte has no tool yet/u);
   });
   test("a node something needs cannot be switched off", async () => {
     expect(await refusal([{ op: "off", node: "beats" }])).toMatch(/needs/u);

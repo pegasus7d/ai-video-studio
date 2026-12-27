@@ -22,6 +22,7 @@ const BY_KEY: Readonly<Record<string, PlainSetting>> = {
   check: s("Voice checker", "The listening model that checks each line was spoken whole."),
   chrome: s("Browser to use", "Leave empty to use the Chrome already on this Mac."),
   clear: s("Empty top of the picture", "How much of the place picture, from the top, has nobody in it."),
+  colorMatch: s("Keep the colours", "Bring the enlarged clip's colours back to the original's. \"lab\" is the closest; \"none\" leaves them."),
   crf: s("Quality", "Lower = sharper and a bigger file. 18 is very good, 28 is small."),
   cycle: s("Repeat pictures", "Start again from the first picture when there are fewer pictures than shots."),
   dir: s("Pictures folder", "The folder your own pictures are in."),
