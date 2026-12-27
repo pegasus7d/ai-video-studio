@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import type { Medium } from "@core/medium.ts";
 import { resolve } from "node:path";
 import { z } from "zod";
 
@@ -10,7 +11,6 @@ import { z } from "zod";
  * Works on both of ComfyUI's formats without a server. Running a UI-format file needs it turned
  * into the API format first (`comfy-ui-to-api.ts`), which needs the server's node list.
  */
-export type Medium = "picture" | "clip" | "sound";
 export interface Slot {
   /** The name a value is given by: the node's title, lower-case, words joined by `_`. */
   readonly name: string;

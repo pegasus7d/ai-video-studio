@@ -21,8 +21,18 @@ export const Profile = z.strictObject({
   id: z.string().min(1),
   route: z.record(z.string().min(1), z.array(z.string().min(1)).min(1)),
   providers: z.record(z.string().min(1), z.record(z.string(), z.unknown())).default({}),
-  /** A recipe's wires (ADR 0045): for a stage named here, the inputs it reads, a subset of its `upstream`. A stage not named reads all of them. */
+  /** A recipe's wires (ADR 0045): for a node named here, the nodes it reads, each filling one input of its stage (ADR 0049). A node not named reads the node named for each input. */
   wires: z.record(z.string().min(1), z.array(z.string().min(1))).optional(),
+  /**
+   * The nodes a recipe adds (ADR 0049), by id: a second Finish, a ComfyUI workflow between two steps. The node named for
+   * each kind is not here: `route` is that. `settings` sit over the first tool's block in `providers`; `name` is what its card says.
+   */
+  nodes: z.record(z.string().min(1), z.strictObject({
+    kind: z.string().min(1),
+    tools: z.array(z.string().min(1)).min(1),
+    settings: z.record(z.string(), z.unknown()).default({}),
+    name: z.string().min(1).max(40).optional(),
+  })).optional(),
   /**
    * The language of the finished video, as ISO 639-1.
    *

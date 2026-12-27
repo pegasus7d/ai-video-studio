@@ -13,6 +13,8 @@ export interface UseRecipe {
   apply: (ops: RecipeOp[]) => void;
   pick: (id: string) => void;
   save: (id: string) => void;
+  /** A ComfyUI workflow file as a step after a card: saved as it came, then put in the recipe if it fits there. */
+  addWorkflow: (file: File, after: string) => void;
 }
 
 export function useRecipe(
@@ -52,8 +54,23 @@ export function useRecipe(
     if (res.ok) { onChanged(); listRecipes(); }
   }, [threadId, ensureThread, onChanged, listRecipes]);
 
+  const addWorkflow = useCallback(async (file: File, after: string) => {
+    try {
+      const res = await fetch("/api/workflows", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: file.name, workflow: JSON.parse(await file.text()) as unknown }),
+      });
+      const out = await res.json() as { path?: string; error?: string };
+      if (!res.ok || out.path === undefined) { setError(out.error ?? "That file was refused."); return; }
+      await post("workflow", { path: out.path, after });
+    } catch {
+      setError("That file is not a ComfyUI workflow.");
+    }
+  }, [post]);
+
   return {
     view, recipes, error,
+    addWorkflow: (file, after) => void addWorkflow(file, after),
     apply: (ops) => void post("ops", { ops }),
     pick: (id) => void post("base", { id }),
     save: (id) => void post("save", { id }),

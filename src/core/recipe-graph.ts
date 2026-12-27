@@ -1,19 +1,26 @@
 import { z } from "zod";
 import type { Profile } from "@core/config/profile.schema.ts";
-import { inputsOf, paramsFor } from "@core/config/load.ts";
-import { allStages, NONE, providerById, providersFor } from "@core/registry.ts";
-import { isOn } from "@core/recipe.ts";
+import { plainSetting, type PlainSetting } from "@core/plain-settings.ts";
+import { inputsOfNode, isOn, nodesOf, paramsOf } from "@core/recipe-nodes.ts";
+import { NONE, providerById, providersFor } from "@core/registry.ts";
 
-/** A recipe as the page draws it (ADR 0045): a node a stage, a wire an input. Read from the registry, kept nowhere. */
+/** A recipe as the page draws it (ADR 0045, 0049): a node a stage kind, a wire an input. Read from the registry, kept nowhere. */
 export interface GraphSettings {
   readonly provider: string;
   /** The recipe's values with the provider's defaults filled in. */
   readonly values: Record<string, unknown>;
   /** JSON Schema of the provider's params: what the form is drawn from. */
   readonly schema: unknown;
+  /** Each setting in a person's words: what the form says in place of the key. */
+  readonly plain: Record<string, PlainSetting>;
 }
 export interface RecipeNode {
   readonly id: string;
+  /** The stage kind it is. For a node the recipe starts with, the same as its id. */
+  readonly kind: string;
+  /** Added by the recipe (ADR 0049): it can be removed and renamed, and its settings are its own. */
+  readonly added: boolean;
+  readonly name?: string;
   readonly on: boolean;
   readonly pure: boolean;
   /** The chain in use, without the `none` that ends it. */
@@ -31,32 +38,34 @@ export interface RecipeGraph {
   readonly wires: ReadonlyArray<GraphWire>;
 }
 
-function settingsOf(recipe: Profile, id: string): GraphSettings | undefined {
+function settingsOf(raw: Record<string, unknown>, id: string): GraphSettings | undefined {
   const provider = providerById(id);
   if (provider === undefined) return undefined;
-  const raw = paramsFor(recipe, id);
   const parsed = provider.params.safeParse(raw);
+  const schema = z.toJSONSchema(provider.params, { unrepresentable: "any", io: "input" });
   return {
     provider: id,
     values: parsed.success && typeof parsed.data === "object" && parsed.data !== null ? parsed.data as Record<string, unknown> : raw,
-    schema: z.toJSONSchema(provider.params, { unrepresentable: "any", io: "input" }),
+    schema,
+    plain: Object.fromEntries(Object.keys((schema as { properties?: object }).properties ?? {}).map((k) => [k, plainSetting(id, k)])),
   };
 }
 
 export function graphOf(recipe: Profile): RecipeGraph {
-  const stages = allStages();
+  const all = nodesOf(recipe);
   return {
     id: recipe.id,
-    nodes: stages.map((s) => {
-      const tools = (recipe.route[s.kind] ?? []).filter((t) => t !== NONE);
+    nodes: all.map((n) => {
+      const tools = n.tools.filter((t) => t !== NONE);
       return {
-        id: s.kind, on: isOn(recipe, s), pure: s.pure === true, tools,
-        offered: providersFor(s.kind).map((p) => p.meta.id),
-        settings: tools.flatMap((t) => settingsOf(recipe, t) ?? []),
-        takes: s.upstream,
+        id: n.id, kind: n.kind, added: n.added, ...(n.name === undefined ? {} : { name: n.name }),
+        on: isOn(n), pure: n.stage.pure === true, tools,
+        offered: providersFor(n.kind).map((p) => p.meta.id),
+        settings: tools.flatMap((t) => settingsOf(paramsOf(recipe, n, t), t) ?? []),
+        takes: n.stage.upstream,
       };
     }),
-    wires: stages.flatMap((s) => inputsOf(recipe, s).map((from) =>
-      ({ from, to: s.kind, optional: (s.optional ?? []).includes(from) }))),
+    wires: all.flatMap((n) => inputsOfNode(recipe, n, all).map((i) =>
+      ({ from: i.from.id, to: n.id, optional: (n.stage.optional ?? []).includes(i.as) }))),
   };
 }

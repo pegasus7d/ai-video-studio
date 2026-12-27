@@ -418,13 +418,18 @@ IO but no provider.
 
 | Name | Kind | Owning file | Derived from | Status |
 |---|---|---|---|---|
-| `RecipeOp` | zod + type | `src/core/recipe.ts` | what the chat and the hand can change about a recipe: `set`, `tool`, `off`, `on`, `wire`, `unwire`. A recipe itself is a `Profile` | defined |
+| `RecipeOp` | zod + type | `src/core/recipe.ts` | what the chat and the hand can change about a recipe: `set`, `tool`, `off`, `on`, `wire`, `unwire`, and for nodes `add-node`, `remove-node`, `rename` (ADR 0049). A recipe itself is a `Profile` | defined |
 | `Folded` | type | `src/core/recipe.ts` | `Profile` after ops, or the op refused and why | defined |
+| `RunNode` / `NodeInput` | interface | `src/core/recipe-nodes.ts` | a recipe's node (one a kind from `route`, plus the ones under `nodes:`) and one resolved wire: where it comes from and the input it fills (ADR 0049) | defined |
+| `AddNode` | interface | `src/core/recipe-node-ops.ts` | what `add-node` is given: a kind or a node to copy, the node to go after, a name, tools | defined |
+| `Medium` | type | `src/core/medium.ts` | what flows along a wire: picture, clip or sound. The same word a dropped-in workflow's slots are typed by | defined |
+| `PlainSetting` | interface | `src/core/plain-settings.ts` | a tool setting in a person's words: label and one line of help | defined |
+| `WorkflowIn` / `WorkflowOut` | zod | `src/stages/workflow/schema.ts` | one thing for a dropped-in workflow to work on (a file and its medium), and the same kind of thing back under its kind's own field name (ADR 0049) | defined |
 | `RecipeGraph` / `RecipeNode` / `GraphWire` / `GraphSettings` | interface | `src/core/recipe-graph.ts` | a `Profile` and the registry, as the page draws them; kept nowhere | defined |
 | `Working` / `Recorded` / `Done` | interface + type | `src/core/thread-recipe.ts` | a thread's base recipe with its `RecipeOp` messages folded; the answer to keeping ops, and to saving or picking | defined |
 | `OpAbout` | interface | `src/core/thread-recipe.ts` | kept beside each `RecipeOp`: the node a setting's tool works for, and what the setting was | defined |
 | `Asked` | interface | `ui/src/lib/workflow-open.ts` | the run, and the step of it, a film in the chat asked the Workflow panel to show | defined |
-| `RecipeSaid` | type | `src/shared/recipe-intent.ts` | `RecipeOp`s, a save or a pick, read from plain words | defined |
+| `RecipeSaid` | type | `src/shared/recipe-intent.ts` | `RecipeOp`s, a save or a pick, read from plain words; or a recipe change that cannot be made, with the reason | defined |
 | `Estimate` | interface | `src/shared/estimate.ts` | a `Profile`'s Colab minutes and units for a film's length, and whether to ask | defined |
 | `RecipeAnswer` / `ForRun` | interface + type | `src/api/chat-recipe.ts` | the chat's reply to a recipe change; the recipe a run from a thread takes, or the `Estimate` to ask about | defined |
 | `Diagnosis` | interface | `src/shared/diagnose.ts` | a failed node in one plain line, and the `RecipeOp`s that would fix it | defined |
@@ -434,5 +439,5 @@ IO but no provider.
 | `UseRecipe` | interface | `ui/src/lib/use-recipe.ts` | `RecipeView` and the three things the hand can do to it | defined |
 | `Step` / `StepStatus` | interface + type | `ui/src/lib/steps.ts` | a `RecipeNode` and its helpers' `StageView`s as one plain-named step with one line of status | defined |
 | `Said` | interface | `src/cli/recipe-command.ts` | what `avs recipe` and `avs graph` print, and their exit code | defined |
-| `Slot` / `WorkflowSlots` / `Medium` / `Shot` / `ApiGraph` / `SlotValues` | interface + type + zod | `src/shared/comfy-import.ts` | a dropped-in ComfyUI workflow's places for a film's things, typed picture, clip or sound; what a shot brings to them (ADR 0045, milestone 2) | defined |
+| `Slot` / `WorkflowSlots` / `Shot` / `ApiGraph` / `SlotValues` | interface + type + zod | `src/shared/comfy-import.ts` | a dropped-in ComfyUI workflow's places for a film's things, typed picture, clip or sound; what a shot brings to them (ADR 0045, milestone 2) | defined |
 | `ObjectInfo` | type | `src/shared/comfy-ui-to-api.ts` | a ComfyUI server's node list, as `GET /object_info` answers | defined |

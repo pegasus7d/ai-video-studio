@@ -45,6 +45,8 @@ database, no model — so the decision is testable without a render.
 | `undo` | steps back one edit; nothing is deleted |
 | `show me the frames` | the grid, live if the run is going |
 | `use 1 take`, `turn on upscale`, `use kokoro for the voice` | the thread's recipe changes (ADR 0045); the next film made here uses it |
+| `add another finish step`, `add a finish step after video`, `remove the second finish step`, `rename finish 2 to Sharper` | a step is added, removed or named (ADR 0049); `finish 2`, `the second finish` and the name it was given all mean it |
+| `add the upscale workflow after video`, `add a second video step that uses the upscale workflow` | a ComfyUI workflow becomes a step there, found by the words in its file's name; refused in words where it does not fit (ADR 0049) |
 | `save this as one-take`, `use the one-take recipe` | the recipe is written to `recipes/`, or the thread stands on a saved one |
 | `make it punchier` | the `editor` agent proposes typed edits, or asks one question; its steps show as it works |
 | `why did it fail` / `fix it` | the reason in one line, and the change that fixes it |
@@ -53,7 +55,7 @@ database, no model — so the decision is testable without a render.
 
 The right half of the page is the open thread's recipe as a graph (ADR 0045): a node a stage,
 lit by the run, a wire an input. A click opens a node: its tool and settings, which can be
-changed there, and what it made. There is no log on the page: when a film fails, the run's
+changed there, and what it made. Settings are in plain words with a line of help, and the real key is under "show details". A small + under a card adds another step like it, or a ComfyUI workflow dropped in as a step of its own; an added step can be duplicated, removed and named (ADR 0049). There is no log on the page: when a film fails, the run's
 card says in one line what went wrong and offers the fix, and `fix it` makes it. A change made by hand is a message in
 the thread like one made by words, so each side shows the other's at once. Above three Colab
 units a film waits for a yes.

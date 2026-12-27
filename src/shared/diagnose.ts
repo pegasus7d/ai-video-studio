@@ -26,7 +26,7 @@ interface Failed {
   readonly errors: ReadonlyArray<string>;
 }
 
-const NOT_SET_UP = /is not there|not installed|not found|ECONNREFUSED|not running|unavailable|no such file/iu;
+const NOT_SET_UP = /is not there|not installed|not found|ECONNREFUSED|not running|unavailable|no such file|no ComfyUI/iu;
 
 export function diagnose(f: Failed): Diagnosis {
   const raw = f.errors[0] ?? "";

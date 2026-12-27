@@ -7,6 +7,7 @@ import type { Availability, Provider, ProviderMeta, UnitResult, WorkUnit } from 
 import type { LeaseHooks } from "@core/governor.ts";
 import { chainFor, paramsFor } from "@core/config/load.ts";
 import type { Profile } from "@core/config/profile.schema.ts";
+import { paramsOf, type RunNode } from "@core/recipe-nodes.ts";
 
 /**
  * A stage's work, with its provider's params already bound. Binding happens inside a
@@ -37,6 +38,8 @@ export interface Runner<K extends StageKind> {
 export function resolveChain<K extends StageKind>(
   stage: Stage<K>,
   profile: Profile,
+  /** The node of this kind to resolve (ADR 0049). Without one, the node named for the kind. */
+  node?: RunNode,
 ): ReadonlyArray<Runner<K>> {
   if (stage.pure === true) {
     const only = pureRunner(stage);
@@ -44,7 +47,7 @@ export function resolveChain<K extends StageKind>(
   }
 
   const runners: Runner<K>[] = [];
-  for (const id of chainFor(profile, stage.kind)) {
+  for (const id of node?.tools ?? chainFor(profile, stage.kind)) {
     if (id === "none") break;
     const provider = providersFor(stage.kind).find((p) => p.meta.id === id);
     if (provider === undefined) {
@@ -52,7 +55,7 @@ export function resolveChain<K extends StageKind>(
         `profile routes ${stage.kind} to ${id}, which is not a registered ${stage.kind} provider`,
       );
     }
-    runners.push(bind(provider, paramsFor(profile, id)));
+    runners.push(bind(provider, node === undefined ? paramsFor(profile, id) : paramsOf(profile, node, id)));
   }
   return runners;
 }

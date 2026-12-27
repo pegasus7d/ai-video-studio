@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { GraphFlow } from "@/components/graph-flow";
 import { NodeInspector } from "@/components/node-inspector";
 import { StepList } from "@/components/step-list";
-import { plainReason, plainSummary, stepsOf, STEPS } from "@/lib/steps";
+import { plainReason, plainSummary } from "@/lib/plain-words";
+import { plainNode, stepsOf } from "@/lib/steps";
 import { cn } from "@/lib/utils";
 import type { Asked } from "@/lib/workflow-open";
 import type { RecipeOp, RecipeView } from "@/lib/recipe-types";
@@ -22,11 +23,13 @@ interface Props {
   focus?: Asked | undefined;
   error?: string | undefined;
   onOps: (ops: RecipeOp[]) => void;
+  /** A ComfyUI workflow file dropped on the + under a card (ADR 0049). */
+  onWorkflow?: ((file: File, after: string) => void) | undefined;
   onPick: (id: string) => void;
   onSave: (id: string) => void;
 }
 
-export function GraphPanel({ view, recipes, run, focus, error, onOps, onPick, onSave }: Props) {
+export function GraphPanel({ view, recipes, run, focus, error, onOps, onWorkflow, onPick, onSave }: Props) {
   const [open, setOpen] = useState<string>();
   const [all, setAll] = useState(false);
   const [name, setName] = useState("");
@@ -50,7 +53,7 @@ export function GraphPanel({ view, recipes, run, focus, error, onOps, onPick, on
     list.current?.querySelector(`[data-step="${focus.step}"]`)?.scrollIntoView({ block: "nearest" });
   }, [focus]);
   const opened = graph.nodes.find((n) => n.id === open);
-  const plain = STEPS.find((s) => s.id === open)?.name ?? open ?? "";
+  const plain = open === undefined ? "" : plainNode(open, opened?.name);
   const field = "h-7 rounded-md border border-border bg-card px-2 text-xs";
 
   return (
@@ -69,10 +72,12 @@ export function GraphPanel({ view, recipes, run, focus, error, onOps, onPick, on
           <button type="submit" className={cn(field, "hover:border-primary/50")}>Save</button>
         </form>
       </header>
+      {/* With a card open the refusal is beside the change; with none, here, or a refused + would say nothing. */}
+      {error !== undefined && opened === undefined && <p role="alert" className="mx-3 mt-2 rounded-md border border-destructive/40 px-2 py-1.5 text-xs">{error}</p>}
       <div ref={list} className="min-h-0 flex-1 overflow-y-auto">
         {all
           ? <GraphFlow graph={graph} stages={stages} open={open} onOpen={setOpen} onOps={onOps} />
-          : <StepList steps={stepsOf(graph, run, false, reason)} runId={run?.runId} open={open} onOpen={(id) => setOpen(id === open ? undefined : id)} />}
+          : <StepList steps={stepsOf(graph, run, false, reason)} runId={run?.runId} open={open} onOpen={(id) => setOpen(id === open ? undefined : id)} onOps={onOps} onWorkflow={onWorkflow} />}
       </div>
       {opened !== undefined && (
         <div className="max-h-[48%] overflow-y-auto border-t border-border">

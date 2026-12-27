@@ -44,7 +44,7 @@ export function nodeTrace(db: Db, runId: string, stage: string, runsDir = "runs"
     stage,
     summary: stageRunsFor(db, runId).find((r) => r.stage === stage),
     inputs: (stageFor(stage)?.upstream ?? []).map((from) => ({ from, units: used.filter((a) => a.stage === from).length })).filter((i) => i.units > 0),
-    units: used.filter((a) => a.stage === stage).map((a) => ({
+    units: used.filter((a) => a.node === stage).map((a) => ({
       unitId: a.unitId, providerId: a.providerId, providerVersion: a.providerVersion, status: a.status,
       durationMs: a.durationMs, reused: a.reused, paths: a.paths, words: wordsIn(a.out), out: a.out, error: a.error,
     })),

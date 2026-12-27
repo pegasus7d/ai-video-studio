@@ -38,6 +38,7 @@ export async function recipeReply(db: Db, threadId: string, text: string, recipe
     appendMessage(db, { threadId, role: "studio", payload: JSON.stringify({ kind: "refused", reason }) });
     return { status, body: { kind: "refused", reason } };
   };
+  if (said.kind === "refused") return refused(said.reason);
   if (said.kind === "ops") {
     const done = await recordOps(db, threadId, said.ops, "chat", recipesDir, unitsAMinute);
     return done.ok

@@ -93,7 +93,12 @@ export function list(): RunView[] {
 export function apply(runId: string, event: RunEvent, at = Date.now()): void {
   const run = runs.get(runId);
   if (run === undefined) return;
-  const stage = run.stages.find((s) => s.stage === event.stage);
+  let stage = run.stages.find((s) => s.stage === event.stage);
+  // A node the recipe added (ADR 0049) is not among the kinds a run begins with: it joins when it first speaks.
+  if (stage === undefined) {
+    stage = { stage: event.stage, status: "pending", providerId: "", units: 0, reused: 0, completed: 0, notes: [], errors: [] };
+    run.stages.push(stage);
+  }
 
   if (stage !== undefined) {
     switch (event.kind) {

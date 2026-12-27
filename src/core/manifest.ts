@@ -139,9 +139,11 @@ export function byId(db: Db, id: string): Artifact | undefined {
 /** Record that a run used an artifact, whether it produced it or reused it. */
 export function linkRunArtifact(
   db: Db, runId: string, artifact: Artifact, reused: boolean,
+  /** The node that used it (ADR 0049); for a node named for its kind, the artifact's own stage. */
+  node: string = artifact.stage,
 ): void {
   db.insert(runArtifacts)
-    .values({ runId, artifactId: artifact.id, stage: artifact.stage, unitId: artifact.unitId, reused })
+    .values({ runId, artifactId: artifact.id, stage: node, unitId: artifact.unitId, reused })
     .onConflictDoNothing()
     .run();
 }
@@ -153,12 +155,12 @@ export function putStageRun(db: Db, row: StageRun): void {
 }
 
 /** Every artifact a run USED — the honest answer, unlike filtering artifacts by runId. */
-export function artifactsUsedBy(db: Db, runId: string): Array<Artifact & { reused: boolean }> {
+export function artifactsUsedBy(db: Db, runId: string): Array<Artifact & { reused: boolean; node: string }> {
   const links = db.select().from(runArtifacts).where(eq(runArtifacts.runId, runId)).all();
-  const out: Array<Artifact & { reused: boolean }> = [];
+  const out: Array<Artifact & { reused: boolean; node: string }> = [];
   for (const link of links) {
     const artifact = db.select().from(artifacts).where(eq(artifacts.id, link.artifactId)).get();
-    if (artifact !== undefined) out.push({ ...artifact, reused: link.reused });
+    if (artifact !== undefined) out.push({ ...artifact, reused: link.reused, node: link.stage }); // the node that used it (ADR 0049)
   }
   return out;
 }

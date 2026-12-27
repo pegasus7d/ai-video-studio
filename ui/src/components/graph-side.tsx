@@ -39,7 +39,7 @@ export function GraphSide({ threadId, runId, version, ensureThread, onChanged }:
       </div>
       <div className="min-h-0 flex-1">
         <GraphPanel view={recipe.view} recipes={recipe.recipes} run={run} focus={asked} error={recipe.error}
-                    onOps={recipe.apply} onPick={recipe.pick} onSave={recipe.save} />
+                    onOps={recipe.apply} onWorkflow={recipe.addWorkflow} onPick={recipe.pick} onSave={recipe.save} />
       </div>
     </aside>
   );

@@ -135,3 +135,14 @@ describe("unknown ids", () => {
     expect(live.get("nope")).toBeUndefined();
   });
 });
+
+describe("a node the recipe added (ADR 0049)", () => {
+  test("is not in the list a run begins with, and joins it when it first speaks", () => {
+    const runId = fresh();
+    live.apply(runId, start("image-2", 3));
+    live.apply(runId, { kind: "unit:done", stage: "image-2", unitId: "image-2-000", reused: false });
+    const run = live.get(runId)!;
+    expect(run.stages.map((s) => s.stage)).toEqual([...STAGES, "image-2"]);
+    expect(run.stages.at(-1)).toMatchObject({ status: "running", units: 3, completed: 1 });
+  });
+});

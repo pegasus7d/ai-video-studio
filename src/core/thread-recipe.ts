@@ -54,7 +54,10 @@ export async function workingRecipe(db: Db, threadId: string, recipesDir = "reci
 /** An op in a line a person reads; said the same in the chat and on the command line. */
 export const describeOp = (op: RecipeOp): string => {
   switch (op.op) {
-    case "set": return `${op.provider}: ${op.key} = ${String(op.value)}`;
+    case "set": return `${op.node ?? op.provider}: ${op.key} = ${String(op.value)}`;
+    case "add-node": return `a new ${op.kind ?? `copy of ${op.like ?? "a"}`} node${op.after === undefined ? "" : ` after ${op.after}`}`;
+    case "remove-node": return `${op.node} is removed`;
+    case "rename": return `${op.node} is now called ${op.to}`;
     case "tool": return `${op.node} uses ${op.tools.join(", then ")}`;
     case "off": return `${op.node} is off`;
     case "on": return `${op.node} is on`;
@@ -67,7 +70,7 @@ export const describeOp = (op: RecipeOp): string => {
 export interface OpAbout { readonly node?: string; readonly was?: unknown }
 function aboutOp(op: RecipeOp, before: Profile): OpAbout {
   if (op.op !== "set") return {};
-  const node = graphOf(before).nodes.find((n) => n.settings.some((s) => s.provider === op.provider));
+  const node = graphOf(before).nodes.find((n) => (op.node === undefined || n.id === op.node) && n.settings.some((s) => s.provider === op.provider));
   const [head, sub] = op.key.split(".") as [string, string | undefined];
   const now = node?.settings.find((s) => s.provider === op.provider)?.values[head];
   const was = sub === undefined ? now : (now as Record<string, unknown> | undefined)?.[sub];
