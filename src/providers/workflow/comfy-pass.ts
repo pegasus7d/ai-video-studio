@@ -14,10 +14,12 @@ import { passOfFile } from "@shared/workflow-pass.ts";
  * The file runs as it came (ADR 0045, milestone 2); its slots are this node's settings.
  */
 const Params = z.strictObject({
-  workflow: z.string().min(1),
+  /** The dropped-in file. Empty until one is set: a node with none works on nothing, and says so when it is run. */
+  workflow: z.string().default(""),
   /** The workflow's own settings, by slot name. */
   slots: SlotValues.optional(),
 }).superRefine((p, ctx) => {
+  if (p.workflow === "") return;
   const medium = passOfFile(p.workflow);
   const wrong = !existsSync(resolve(p.workflow)) ? `${p.workflow} is not there`
     : medium === undefined ? "this workflow does not give back the kind of thing it takes, so it cannot stand between two steps"
@@ -30,17 +32,21 @@ export default defineProvider<"workflow", z.infer<typeof Params>>({
   meta: {
     id: "comfy/pass", stage: "workflow", backend: "comfy",
     // ponytail: leased as `comfy/workflow` is (19.4 GB measured for Wan VACE); a pass's own model may need less.
-    ramGB: 20, heavy: true, costPerUnit: 0, quality: 0.6, version: "1.0.0",
+    ramGB: 20, heavy: true, costPerUnit: 0, quality: 0.6, version: "1.0.1",
   },
   params: Params,
-  identity: (params) => ({ workflow: existsSync(resolve(params.workflow)) ? hashBytes(readFileSync(resolve(params.workflow))) : "none" }),
+  identity: (params) => ({ workflow: params.workflow !== "" && existsSync(resolve(params.workflow)) ? hashBytes(readFileSync(resolve(params.workflow))) : "none" }),
   /** A server elsewhere is a rented GPU, as far as anybody here can tell. */
   paid: () => process.env["AVS_COMFY_URL"] !== undefined,
-  passes: (params) => passOfFile(params.workflow),
+  passes: (params) => (params.workflow === "" ? undefined : passOfFile(params.workflow)),
   isAvailable: comfyReady,
 
   async *run(units, params, ctx) {
     if (units.length === 0) return;
+    if (params.workflow === "") {
+      for (const u of units) yield { unitId: u.unitId, ok: false, error: "no workflow file is set on this step: drop one on it in the workflow panel" };
+      return;
+    }
     const graph: unknown = JSON.parse(readFileSync(resolve(params.workflow), "utf8"));
     const slots = slotsOf(graph);
     const comfy = await openComfy({ signal: ctx.signal, report: (m) => ctx.report("workflow", m) }); // one server for the batch

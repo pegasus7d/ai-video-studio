@@ -48,6 +48,14 @@ describe("comfy/pass", () => {
     expect(r.out).toEqual({ clipPath: join(dir, "workflow-1-000.mp4") });
     expect(readFileSync(r.out.clipPath!, "utf8")).toBe("REPAINTED");
   });
+  test("with no file set it parses, passes nothing, and a unit given to it fails in words", async () => {
+    const none = provider.params.parse({});
+    expect(provider.passes?.(none)).toBeUndefined();
+    expect(provider.identity?.(none)).toEqual({ workflow: "none" });
+    const out = [];
+    for await (const r of provider.run([{ unitId: "workflow-1-000", inputHash: "h", seed: 3, input: { file: join(dir, "take.mp4"), medium: "clip" } }], none, ctx as never)) out.push(r);
+    expect(out).toEqual([{ unitId: "workflow-1-000", ok: false, error: "no workflow file is set on this step: drop one on it in the workflow panel" }]);
+  });
   test("a workflow that saved no clip fails that unit in words", async () => {
     saves = "frame.png";
     const r = await run();

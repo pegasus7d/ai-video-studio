@@ -54,14 +54,17 @@ describe("a failed node the recipe added (ADR 0049)", () => {
     const db = createDb(join(dir, "m.db"));
     mkdirSync(join(dir, "runs", "run_bad"), { recursive: true });
     const lines: string[] = [];
-    const had = process.env["AVS_COMFY_URL"];
+    // No ComfyUI anywhere, whatever this machine has: a checkout with one installed would start it, and wait on the heavy lock.
+    const had = { url: process.env["AVS_COMFY_URL"], dir: process.env["AVS_COMFY_DIR"] };
     delete process.env["AVS_COMFY_URL"];
+    process.env["AVS_COMFY_DIR"] = join(dir, "no-comfy");
     const result = await runPipeline({
       db, profile: folded.recipe, profileId: "broken", format: await loadFormat("formats/demo.yaml"),
       projectId: "p", runId: "run_bad", workDir: join(dir, "run_bad"), artifactsDir: join(dir, "art"), seed: 0, topic: "t", targetMinutes: 1,
       onEvent: (e) => lines.push(JSON.stringify(e)),
     });
-    if (had !== undefined) process.env["AVS_COMFY_URL"] = had;
+    if (had.url !== undefined) process.env["AVS_COMFY_URL"] = had.url;
+    if (had.dir === undefined) delete process.env["AVS_COMFY_DIR"]; else process.env["AVS_COMFY_DIR"] = had.dir;
     expect(result.failed[0]?.stage).toBe("finish-2");
     writeFileSync(join(dir, "runs", "run_bad", "run.log"), [...lines, JSON.stringify({ kind: "run:end", status: "failed" })].join("\n"));
     const d = await diagnosisOf(db, "run_bad", { runsDir: join(dir, "runs"), recipesDir: join(dir, "recipes") });
