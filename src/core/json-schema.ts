@@ -10,6 +10,7 @@ export type JsonSchema =
   | {
       type: "string" | "number" | "integer" | "boolean";
       description?: string;
+      minLength?: number;
       /**
        * A closed set of permitted values.
        *
