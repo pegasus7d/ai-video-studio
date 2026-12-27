@@ -72,6 +72,9 @@ describe("ollama/h3-dialogue", () => {
     expect(asked).toHaveLength(2);
     expect(asked[0]!.prompt).toContain("At most 12 shots");
     expect(asked[1]!.prompt).toContain("Pim: Up 11");
+    // Shown what comes later, the brain told it at once: part 2 of 18 had the events of parts 3 to 5.
+    expect(asked[0]!.prompt).not.toContain("They come down.");
+    expect(asked[1]!.prompt).toContain("They climb up.");
   });
   test("a part has to be about as long as its share, by the grammar of its answer; a short film has no least length", async () => {
     const two = scene(shot("Juno", "Hi."), shot("Pim", "Hello."));
