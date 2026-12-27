@@ -33,7 +33,8 @@ loop is for: change one thing, re-render one stage, compare.
 ```
 topic → script → beats → ┬→ tts → stt ────────┐
                          ├→ image → (video) ──┼→ compose → render → <film>.mp4
-                         └→ (music) ──────────┘   (Timeline IR)
+                         ├→ (sfx) ────────────┤   (Timeline IR)
+                         └→ (music) ──────────┘
 clips → ingest → transcribe ──────────────────┘
 ```
 

@@ -1,0 +1,49 @@
+# The sounds every film can use by name, in its sounds.yaml (docs/08-running.md). Every one is a real recording from
+# Freesound under CC0 1.0: free for any use, a monetised channel too, with no credit owed. Whose it is, is kept all the same.
+# To add one: the file here, an entry with all of these fields, and a licence that was read on the sound's own page.
+# `loops: true` is a sound that lies under a whole shot; without it, it is heard once.
+footsteps-dry-leaves:
+  file: footsteps-dry-leaves.flac
+  what: seven slow steps on dry leaves
+  title: Walking through leaves
+  by: markbolden
+  source: https://freesound.org/people/markbolden/sounds/421791/
+  licence: CC0-1.0
+night-forest:
+  file: night-forest.flac
+  what: a night in Kerala, crickets and insects
+  loops: true
+  title: KOLLAM.WAV (a night in Kerala)
+  by: aumguy
+  source: https://freesound.org/people/aumguy/sounds/162438/
+  licence: CC0-1.0
+night-wind-trees:
+  file: night-wind-trees.flac
+  what: wind in the leaves, in gusts
+  loops: true
+  title: 20131204_leaves2_H2nextXY.wav
+  by: Soundscape_Leuphana
+  source: https://freesound.org/people/Soundscape_Leuphana/sounds/209620/
+  licence: CC0-1.0
+owl-hoot:
+  file: owl-hoot.flac
+  what: an owl hooting close by
+  title: Owl Hooting.mp3
+  by: howebzar
+  source: https://freesound.org/people/howebzar/sounds/415153/
+  licence: CC0-1.0
+sword-draw:
+  file: sword-draw.flac
+  what: one blade drawn from its sheath, cut from a longer recording
+  title: Machette drawn from a sheath
+  by: Mafon2
+  source: https://freesound.org/people/Mafon2/sounds/245204/
+  licence: CC0-1.0
+torch-fire:
+  file: torch-fire.flac
+  what: a fire crackling and popping
+  loops: true
+  title: oheň_v_lese_v_noci-flame_in_night_in_woods2.wav
+  by: speedyrce
+  source: https://freesound.org/people/speedyrce/sounds/400409/
+  licence: CC0-1.0

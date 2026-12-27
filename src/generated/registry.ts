@@ -20,6 +20,7 @@ import ttsStage from "@stages/tts/stage.ts";
 import sttStage from "@stages/stt/stage.ts";
 import imageStage from "@stages/image/stage.ts";
 import musicStage from "@stages/music/stage.ts";
+import sfxStage from "@stages/sfx/stage.ts";
 import transcribeStage from "@stages/transcribe/stage.ts";
 import lipsyncStage from "@stages/lipsync/stage.ts";
 import landmarksStage from "@stages/landmarks/stage.ts";
@@ -58,6 +59,8 @@ import imageSeriesPlace from "@providers/image/series-place.ts";
 import imageSeriesSpeaker from "@providers/image/series-speaker.ts";
 import musicFfmpegBed from "@providers/music/ffmpeg-bed.ts";
 import musicMlxAceStep15 from "@providers/music/mlx-ace-step-1.5.ts";
+import sfxLibraryCc0 from "@providers/sfx/library-cc0.ts";
+import sfxMlxStableAudio3 from "@providers/sfx/mlx-stable-audio-3.ts";
 import transcribeMlxWhisperAsr from "@providers/transcribe/mlx-whisper-asr.ts";
 import transcribeMockTranscribe from "@providers/transcribe/mock-transcribe.ts";
 import lipsyncEnvelopeRms from "@providers/lipsync/envelope-rms.ts";
@@ -87,6 +90,7 @@ export const STAGES: ReadonlyArray<Stage<StageKind>> = [
   sttStage,
   imageStage,
   musicStage,
+  sfxStage,
   transcribeStage,
   lipsyncStage,
   landmarksStage,
@@ -127,6 +131,8 @@ export const PROVIDERS = [
   imageSeriesSpeaker,
   musicFfmpegBed,
   musicMlxAceStep15,
+  sfxLibraryCc0,
+  sfxMlxStableAudio3,
   transcribeMlxWhisperAsr,
   transcribeMockTranscribe,
   lipsyncEnvelopeRms,

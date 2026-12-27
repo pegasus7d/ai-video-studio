@@ -67,6 +67,11 @@ export interface ComposeInput {
    * ms and then cut to black.
    */
   readonly tailMs?: number;
+  /** The sound effects (ADR 0055, `sounds.ts`), in the order they were asked for; shots count from 0. */
+  readonly sounds?: ReadonlyArray<{
+    readonly assetId: string; readonly durationMs: number; readonly lufs: number; readonly loops: boolean;
+    readonly first: number; readonly last: number; readonly atMs: number; readonly gainDb: number;
+  }> | undefined;
   /** The rig the narrator is drawn as; absent, the film has no character and stays v1. */
   readonly character?: string | undefined;
 }

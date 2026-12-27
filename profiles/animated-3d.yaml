@@ -17,6 +17,7 @@ route:
   video:  [sdcpp/minimax-h3]   # no `none`: without its clip a shot is a picture of an empty room
   judge:  [none]
   music: [mlx/ace-step-1.5, ffmpeg/bed, none]   # ADR 0035
+  sfx: [library/cc0, mlx/stable-audio-3, none]   # the film's sounds.yaml (ADR 0055)
   render: [browser/hyperframes]
 
 providers:

@@ -22,6 +22,7 @@ import { checkNarrator } from "@shared/film-check/narrator.ts";
 import { FinishOut } from "@stages/finish/schema.ts";
 import { ImageOut } from "@stages/image/schema.ts";
 import { MusicOut } from "@stages/music/schema.ts";
+import { soundsOf, withSounds } from "@stages/compose/sounds.ts";
 import { SttOut } from "@stages/stt/schema.ts";
 import { TtsOut } from "@stages/tts/schema.ts";
 import { focusOf } from "@shared/saliency.ts";
@@ -37,8 +38,8 @@ export default defineStage<"compose">({
   // 1.5.0: a pause cut out of a clip goes to 0.25 s, by what is heard, and fades. 1.4.0: a joined clip left at an end of the film takes back the sound it had under its neighbour. 1.3.0: an i2v clip plays once at speed, then the still makes its camera move (ADR 0029).
   // 1.2.0: every shot over 4 s is split, not only an overlong one. 1.1.0: an overlong shot is several moves over its picture (sub-shots.ts).
   version: "1.5.0",
-  upstream: ["beats", "tts", "stt", "image", "music", "ingest", "transcribe", "lipsync", "landmarks", "matte", "camera", "video", "finish"],
-  optional: ["beats", "tts", "stt", "image", "music", "ingest", "transcribe", "lipsync", "landmarks", "matte", "camera", "video", "finish"], // a narrated film has no footage, a footage film no beats
+  upstream: ["beats", "tts", "stt", "image", "music", "sfx", "ingest", "transcribe", "lipsync", "landmarks", "matte", "camera", "video", "finish"],
+  optional: ["beats", "tts", "stt", "image", "music", "sfx", "ingest", "transcribe", "lipsync", "landmarks", "matte", "camera", "video", "finish"], // a narrated film has no footage, a footage film no beats
   io: { in: ComposeIn, out: ComposeOut },
 
   async plan(upstream, ctx) {
@@ -135,6 +136,7 @@ export default defineStage<"compose">({
     const bedOut = bedArtifact === undefined ? undefined : outOf(bedArtifact, MusicOut);
     if (bedOut !== undefined) assets["bed"] = relative(ctx.artifactsDir, bedOut.audioPath);
 
+    const sounds = soundsOf(upstream, ctx, assets);
     return [unit("compose-0000",
       {
         canvas: ctx.request.canvas, beats, assets, edits: ctx.request.edits,
@@ -146,6 +148,7 @@ export default defineStage<"compose">({
         tailMs: 2000,
         ...(ctx.request.captions === undefined ? {} : { captions: ctx.request.captions }),
         ...(bedOut === undefined ? {} : { bed: { assetId: "bed", gainDb: bedOut.gainDb } }),
+        ...(sounds === undefined ? {} : { sounds }),
       },
       ctx.seed)];
   },
@@ -157,7 +160,8 @@ export default defineStage<"compose">({
         const input: ComposeInput = u.input;
         // A footage film is built from its clips; a still film may carry a narrator.
         const still = clips === undefined ? await stillFilm(input, ctx.artifactsDir) : undefined;
-        const base = still === undefined ? buildFootage({ ...u.input, clips: clips! }) : withAnimation(withCharacter(still, input), input);
+        const base = still === undefined ? buildFootage({ ...u.input, clips: clips! })
+          : withSounds(withAnimation(withCharacter(still, input), input), still, input.sounds, (m) => ctx.report(u.unitId, m));
         // Blocks go on last, above a cursor they do not move; none, and this is the film it was.
         const timeline = withEffects(withBlocks(base, input.edits), u.input.clipOps, u.input.analysis);
         const timelinePath = ctx.artifactPath("compose", u.unitId, u.inputHash, "json");

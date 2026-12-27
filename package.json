@@ -19,6 +19,7 @@
     "sidecar:install:ace": "uv venv --allow-existing sidecars/.venv-ace --python 3.12 && uv pip install --python sidecars/.venv-ace --no-deps -r sidecars/requirements-ace.txt",
     "sidecar:install:mapanything": "uv venv --allow-existing sidecars/.venv-mapanything --python 3.12 && uv pip install --python sidecars/.venv-mapanything --no-deps -r sidecars/requirements-mapanything.txt && uvx --from huggingface_hub hf download facebook/map-anything-apache --revision 00f9c245bbcb60522d1ed7f9e9d88462c6e3f38a --local-dir models/map-anything",
     "sidecar:install:sharp": "uv venv --allow-existing sidecars/.venv-sharp --python 3.12 && uv pip install --python sidecars/.venv-sharp --no-deps -r sidecars/requirements-sharp.txt && uvx --from huggingface_hub hf download apple/Sharp sharp_2572gikvuh.pt --revision 50753d96c1f7ad0bae4184ddfb6aa98bca975f29 --local-dir models/sharp",
+    "sidecar:install:sa3": "bash scripts/install-sa3.sh",
     "sidecar:install:voices": "bash scripts/install-voices.sh",
     "sidecar:freeze": "uv pip freeze --python sidecars/.venv > sidecars/requirements.txt",
     "db:generate": "drizzle-kit generate",

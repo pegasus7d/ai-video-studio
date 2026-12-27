@@ -53,3 +53,4 @@ One file a decision, with its reasoning. To change one, write a new ADR that sup
 | [0047](0047-seedvr2-by-default-and-h3s-own-template.md) | SeedVR2 is the default upscale; H3's official template paints a shot and can upscale inside it | in force |
 | [0048](0048-a-redo-uses-its-runs-own-upstream.md) | A redo uses its run's own upstream, and pays for nothing it was not asked for | in force |
 | [0050](0050-old-local-animation-styles-removed.md) | The old local animation styles are removed; H3 is the animator | in force |
+| [0055](0055-sound-effects.md) | Sound effects: real recordings first, a Mac model for the rest, and nothing made twice | in force |

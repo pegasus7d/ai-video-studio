@@ -28,6 +28,7 @@ export const STEPS: ReadonlyArray<Kind> = [
   { id: "image", name: "Pictures", doing: "making pictures", each: "making picture" },
   { id: "video", name: "Video", doing: "painting the shots", each: "painting shot", helpers: ["motion", "judge"] },
   { id: "music", name: "Music", doing: "writing the music" },
+  { id: "sfx", name: "Sounds", doing: "adding the sounds" },
   { id: "finish", name: "Finish", doing: "finishing the shots", each: "finishing shot", helpers: ["upscale"] },
   { id: "compose", name: "Edit", doing: "editing the film", helpers: ["ingest", "shots", "transcribe", "landmarks", "matte", "camera"] },
   { id: "render", name: "Final film", doing: "making the final film" },

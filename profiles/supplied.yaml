@@ -9,6 +9,7 @@ route:
   image:  [local/folder]
   video:  [none]   # ADR 0050: the picture stays still under a camera move; animated films are painted by H3 (animated-3d)
   music: [ffmpeg/bed, none]
+  sfx: [library/cc0, mlx/stable-audio-3, none]   # the film's sounds.yaml (ADR 0055)
   render: [ffmpeg/kenburns, browser/hyperframes]   # an animated film needs the browser
 providers:
   # The images attached to this run (fixture images/); none attached fails each unit.
