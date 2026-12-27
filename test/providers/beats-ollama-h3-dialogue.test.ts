@@ -95,4 +95,12 @@ describe("ollama/h3-dialogue", () => {
     await run();
     expect(asked[2]!.prompt).not.toContain("minItems");
   });
+  test("in a part of a long film every shot has a line: held to a length, the brain filled 12 of 18 with silence", async () => {
+    const two = scene(shot("Juno", "Hi."), shot("Pim", "Hello."));
+    answers = [two, two, two];
+    await run("en", 24, "They climb up.\n\nThey come down.");
+    expect(asked[0]!.prompt).toContain('"line":{"type":"string","minLength":2}');
+    await run();
+    expect(asked[2]!.prompt).toContain('"line":{"type":"string"}'); // a short one may have a reaction
+  });
 });

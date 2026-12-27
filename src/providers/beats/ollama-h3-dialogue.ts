@@ -14,13 +14,13 @@ import "@stages/beats/schema.ts";
  */
 const WRITER = loadPack("agents", "dialogue-writer");
 
-/** `share`: a part of a long film is one scene of about that many shots. Asked in words alone, the brain wrote 6 of 12. */
+/** `share`: a part of a long film is one scene of about that many shots, with a line in each. Asked in words alone, the brain wrote 6 of 12, or filled 12 of 18 with silence. */
 const scriptSchema = (series: Series, share?: number): JsonSchema => {
   const words = { type: "string" } as const;
   const object = (properties: Record<string, JsonSchema>): JsonSchema => ({ type: "object", properties, required: Object.keys(properties) });
   const list = (items: JsonSchema, count: { minItems?: number; maxItems?: number }): JsonSchema => ({ type: "array", items, ...count });
   const shot = object({
-    who: { type: "string", enum: Object.keys(series.characters) }, line: words, opens: words, action: words, ends: words, camera: words, sounds: words,
+    who: { type: "string", enum: Object.keys(series.characters) }, line: share === undefined ? words : { ...words, minLength: 2 }, opens: words, action: words, ends: words, camera: words, sounds: words,
   });
   const [scenes, shots] = share === undefined ? [{}, {}] : [{ minItems: 1, maxItems: 1 }, { minItems: Math.ceil(share * 0.8), maxItems: share }];
   return object({ scenes: list(object({ place: { type: "string", enum: Object.keys(series.places) }, shots: list(shot, shots) }), scenes) });
@@ -42,7 +42,7 @@ export default defineProvider<"beats", { series: string; model: string; temperat
   meta: {
     id: "ollama/h3-dialogue", stage: "beats", backend: "ollama",
     // The brain is 17.5 GB of weights, mapped: what the Mac can give it is its whole budget.
-    ramGB: 11, heavy: true, costPerUnit: 0, quality: 0.8, version: "1.2.0",
+    ramGB: 11, heavy: true, costPerUnit: 0, quality: 0.8, version: "1.3.0",
   },
   params: z.strictObject({
     /** The bible the film is about: a folder of `series/`. Whoever speaks needs a `voice` in it. */
