@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runCommand } from "@core/sidecar.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
+import { pcmWav } from "@shared/wav.ts";
 import provider from "@providers/video/sdcpp-minimax-h3.ts";
 
 /**
@@ -15,7 +16,7 @@ const { path: ffmpeg } = await resolveFfmpeg();
 const log = join(dir, "log"), h3 = join(dir, "h3.sh");
 writeFileSync(h3, `#!/bin/bash
 read -r W H N < "$1/size"
-echo "$W $H $N $(cat "$1/seed") $(cat "$1/model") $(ls "$1" | grep -c ref-) $(head -1 "$1/prompt.txt")$([ ! -f "$1/voice.wav" ] || echo " voice $(cat "$1/voice.wav")")" >> ${log}
+echo "$W $H $N $(cat "$1/seed") $(cat "$1/model") $(ls "$1" | grep -c ref-) $(head -1 "$1/prompt.txt")$([ ! -f "$1/voice.wav" ] || echo " voice $(wc -c < "$1/voice.wav" | tr -d " ")")" >> ${log}
 grep -q no-gpu "$1/prompt.txt" && { echo "no T4 for us" >&2; exit 75; }
 grep -q broken "$1/prompt.txt" && { echo "out of memory" >&2; exit 1; }
 grep -q short "$1/prompt.txt" && N=9
@@ -44,8 +45,10 @@ const judge = { meta: { id: "ollama/qwen3-vl" }, isAvailable: async () => ({ ok:
     looked.push(u!.input);
     yield { unitId: u!.unitId, ok: true, out: { seen: "", problems: u!.unitId.includes("take1") ? ["another girl"] : [] } };
   } };
+const notes: string[] = [];
 const run = async (params: object = {}, input: object = {}, judges: unknown[] = [judge], units = 1) => {
-  const ctx = { workDir: dir, artifactPath: (_s: string, u: string, _h: string, ext: string) => join(dir, "video", `${u}.${ext}`), report: () => {}, recordLlm: () => {},
+  notes.length = 0;
+  const ctx = { workDir: dir, artifactPath: (_s: string, u: string, _h: string, ext: string) => join(dir, "video", `${u}.${ext}`), report: (_u: string, m: string) => notes.push(m), recordLlm: () => {},
     providersFor: () => judges, paramsFor: () => ({}), signal: new AbortController().signal, request: { topic: "the jump" } } as never;
   const unit = (i: number) => ({ unitId: `video-000${i}`, inputHash: "h", seed: 11, input: { imagePath: ref, prompt: "the prompt", about: "the girl jumps", refs: [ref, ref], durationMs: 5000, width: 1080, height: 1920, ...input } });
   const out = [];
@@ -97,18 +100,22 @@ describe("sdcpp/minimax-h3", () => {
   });
   describe("a shot in which somebody speaks (ADR 0044)", () => {
     const voicePath = join(dir, "voice.wav");
-    writeFileSync(voicePath, "PIM");
+    /** A recording that says something for that long. */
+    const record = (seconds: number) => writeFileSync(voicePath, pcmWav(Float32Array.from({ length: seconds * 8000 }, (_, i) => 0.3 * Math.sin(i / 2)), 8000));
+    record(1);
     test("the recording goes with the shot, and the clip is cut to where the line is heard", async () => {
       const [r] = await run({ takes: 1 }, { voicePath });
       if (r?.ok !== true) throw new Error(JSON.stringify(r));
-      expect(painted()).toEqual(["480 832 124 11 turbo 2 the prompt voice PIM"]);
+      expect(painted()).toEqual(["480 832 124 11 turbo 2 the prompt voice 16044"]);
       expect(r.out.frames).toBeGreaterThanOrEqual(38);
       expect(r.out.frames).toBeLessThanOrEqual(41); // 1 s of line and 0.3 s each side
       expect(r.out.durationMs).toBe(Math.floor((r.out.frames! * 1000) / 24));
       expect(Math.abs(r.out.speech!.startMs - 300)).toBeLessThan(70);
-      writeFileSync(voicePath, "JUNO");
+      expect(notes.join(" ")).not.toContain("its own voice");
+      record(3); // H3 said it in 1 s: our voice would go on over a closed mouth
       await run({ takes: 1 }, { voicePath });
       expect(painted()).toHaveLength(2); // another voice is another painting
+      expect(notes.join(" ")).toContain("so its own voice is heard: look at this shot");
     }, 30_000);
     test("a take in which nobody is heard loses to one that speaks, and alone it is a failure", async () => {
       const quiet = { ...judge, async *run([u]: Array<{ unitId: string }>) { yield { unitId: u!.unitId, ok: true, out: { seen: "", problems: [] } }; } };

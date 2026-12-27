@@ -65,7 +65,7 @@ export default defineProvider<"video", { model: "turbo" | "flash"; quality: "pre
   meta: {
     id: "sdcpp/minimax-h3", stage: "video", backend: "sdcpp",
     // It runs on another machine. On this one, the last resort, it wants all there is: nothing else may be loaded.
-    ramGB: 11, heavy: true, costPerUnit: 0, quality: 0.95, version: "1.1.0",
+    ramGB: 11, heavy: true, costPerUnit: 0, quality: 0.95, version: "1.2.0",
   },
   params: z.strictObject({
     /** turbo: the full model with its 8-step LoRA. flash: HyperFlow, smaller and weaker. */
@@ -122,9 +122,10 @@ export default defineProvider<"video", { model: "turbo" | "flash"; quality: "pre
           const from = await painted(sized(preview ? params.preview : params.final), picked, preview ? "the picked preview" : "final");
           const clipPath = ctx.artifactPath("video", u.unitId, u.inputHash, "mp4");
           await mkdir(dirname(clipPath), { recursive: true });
-          const cut = voicePath === undefined ? undefined : await cutToSpeech(ffmpeg, from, clipPath, shot.frames, ctx.signal);
+          const cut = voicePath === undefined ? undefined : await cutToSpeech(ffmpeg, from, clipPath, shot.frames, { signal: ctx.signal, voicePath });
           if (voicePath === undefined) await copyFile(from, clipPath);
           else if (cut === undefined) throw new Error(`${SAYS_NOTHING}: paint it again with another --seed`);
+          if (cut?.voice === "h3") ctx.report(u.unitId, `H3 said the line ${cut.offByMs} ms longer or shorter than the recording, so its own voice is heard: look at this shot`);
           const { frames } = cut ?? shot;
           yield { unitId: u.unitId, ok: true, paths: [clipPath], out: { clipPath, durationMs: Math.floor((frames * 1000) / H3_FPS), frames, ...(cut === undefined ? {} : { speech: cut.speech }) } };
         } catch (err) {

@@ -117,7 +117,7 @@ export default defineStage<"compose">({
       const words = ctx.request.language === "en" ? heard : onScript(beat.text, heard);
       return {
         index: beat.index, text: beat.text, imageAsset,
-        // Where characters talk, the clip has the voice (ADR 0044): the recording H3 was given is not heard, and times only the words.
+        // Where characters talk, the clip has the voice already (ADR 0044, 0054): the recording is not laid again, and times only the words.
         ...(audio === undefined || talks ? {} : { audioAsset, audioDurationMs: audio.durationMs }),
         ...(moreImageAssets.length === 0 ? {} : { moreImageAssets }),
         ...(picture.source !== undefined && picture.source === image.get(beat.index - 1)?.source ? { held: true } : {}),

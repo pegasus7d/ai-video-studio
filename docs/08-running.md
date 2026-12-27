@@ -152,7 +152,8 @@ character needs a `voice` in `series/<id>/series.yaml`: a voice of `src/shared/v
 tool speaks it. Two characters may not
 have the same voice. Change it in the page's Cast panel, in the chat ("Pim uses Vasant", "make Pim's voice deeper"), or with
 `avs cast set Pim Vasant --style deep`; `avs cast check --run <id>` says whether a film kept to it (ADR 0051). A shot is painted 3.3 s longer
-than its line, because H3 starts late, and then cut to the line: about 9 minutes of a T4 for a 5 s shot at 352x608.
+than its line, because H3 starts late, and then cut to the line, with the recording
+laid over it (ADR 0054). A shot in which H3 took another time to say it keeps H3's voice, and the run says to look at it: about 9 minutes of a T4 for a 5 s shot at 352x608.
 `quality.txt` in the folder (`preview` or `final`) picks the size. `maxShots` on `ollama/h3-dialogue` caps the film.
 What was painted before the cut stays in `.cache/h3`. By hand, `voice.wav` in the folder for `scripts/h3.sh` is the line.
 
