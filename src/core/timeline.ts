@@ -20,12 +20,18 @@ export * from "@core/timeline-v1.ts";
  * checked — an overrun, a cut inside a word — from the Timeline alone.
  */
 export const Word = z.strictObject({ word: z.string().min(1), startMs: z.number().int().nonnegative(), endMs: z.number().int().nonnegative() });
+/** What was heard and seen in a clip when it was ingested. Each is absent when there is none. */
+export const Measured = z.strictObject({
+  /** Integrated loudness. */
+  lufs: z.number().optional(),
+});
 export const Source = z.strictObject({
   /** The file it was supplied as: what a person calls it. */
   name: z.string().min(1).optional(),
   durationMs: z.number().int().positive(),
   hasAudio: z.boolean(),
   words: z.array(Word).optional(),
+  measured: Measured.optional(),
 });
 
 export const TimelineV2 = z
@@ -81,6 +87,7 @@ export const Timeline = z.discriminatedUnion("version", [TimelineV1, TimelineV2]
 
 export type TimelineV2 = z.infer<typeof TimelineV2>;
 export type Source = z.infer<typeof Source>;
+export type Measured = z.infer<typeof Measured>;
 export type Word = z.infer<typeof Word>;
 export type Timeline = z.infer<typeof Timeline>;
 

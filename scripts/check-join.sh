@@ -3,9 +3,10 @@
 # clips' own, in order, and that both are heard. A length and a green test say neither.
 #   scripts/check-join.sh <clip1> <clip2>              renders the join: about a minute, so take the heavy lock
 #   scripts/check-join.sh <clip1> <clip2> <film.mp4>   checks a film already made, such as the chat's
+#   AT=2: compare clip2 at 2 s, for one trimmed shorter than 5
 set -euo pipefail
 cd "$(dirname "$0")/.."
-A=$(realpath "$1"); B=$(realpath "$2"); MIN=0.85
+A=$(realpath "$1"); B=$(realpath "$2"); MIN=0.85; AT=${AT:-5}
 echo "clip1  $A  $(shasum -a 256 "$A" | cut -c1-12)"
 echo "clip2  $B  $(shasum -a 256 "$B" | cut -c1-12)"
 if [ $# -ge 3 ]; then [ -f "$3" ] || { echo "FAIL no such film: '$3'"; exit 1; }; OUT=$(realpath "$3"); else
@@ -31,11 +32,11 @@ ssim() {
   ffmpeg -hide_banner -nostdin -ss "$1" -i "$OUT" -ss "$3" -i "$2" -frames:v 1 -filter_complex \
     "[0:v]crop='min(iw,ih*$w/$h)':'min(ih,iw*$h/$w)',scale=$w:$h,format=yuv420p,setpts=0[a];[1:v]format=yuv420p,setpts=0[b];[a][b]ssim" -f null - 2>&1 | sed -n 's/.*SSIM.*All:\([0-9.]*\).*/\1/p'
 }
-T2=$(at "$D1+5")
+T2=$(at "$D1+$AT")
 s1=$(ssim 1 "$A" 1); say "$(yes "$s1>=$MIN")" "film at 1 s is clip1 at 1 s: SSIM $s1 (>= $MIN)"
-s2=$(ssim "$T2" "$B" 5); say "$(yes "$s2>=$MIN")" "film at $T2 s is clip2 at 5 s: SSIM $s2 (>= $MIN)"
+s2=$(ssim "$T2" "$B" "$AT"); say "$(yes "$s2>=$MIN")" "film at $T2 s is clip2 at $AT s: SSIM $s2 (>= $MIN)"
 # The measure itself: the wrong clip must fail it.
-x1=$(ssim 1 "$B" 1); x2=$(ssim "$T2" "$A" 5); say "$(yes "$x1<$MIN && $x2<$MIN")" "and is not the other clip: SSIM $x1, $x2 (< $MIN)"
+x1=$(ssim 1 "$B" 1); x2=$(ssim "$T2" "$A" "$AT"); say "$(yes "$x1<$MIN && $x2<$MIN")" "and is not the other clip: SSIM $x1, $x2 (< $MIN)"
 v=$(len "$OUT" v:0); a=$(len "$OUT" a:0); say "$(yes "${a:-0}>0 && ($v-${a:-0})^2<0.01")" "sound runs as long as the picture: $a s, $v s (clips: $(at "$D1+$D2") s)"
 lufs() { ffmpeg -hide_banner -nostdin -nostats -ss "$2" -t "$3" -i "$1" -vn -af ebur128=framelog=quiet -f null - 2>&1 | awk '/^ +I:/{print $2}' | tail -1; }
 l1=$(lufs "$OUT" 0 "$D1"); l2=$(lufs "$OUT" "$D1" "$D2")

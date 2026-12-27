@@ -52,7 +52,8 @@ export default defineStage<"compose">({
         const assetId = `clip-${pad(indexOf(a.unitId))}`;
         assets[assetId] = relative(ctx.artifactsDir, o.clipPath);
         const words = said.get(indexOf(a.unitId));
-        return { assetId, name: o.name, durationMs: o.durationMs, hasAudio: o.hasAudio, ...(words === undefined ? {} : { words }) };
+        return { assetId, name: o.name, durationMs: o.durationMs, hasAudio: o.hasAudio,
+          ...(o.measured === undefined ? {} : { measured: o.measured }), ...(words === undefined ? {} : { words }) };
       });
       // Clip ops only when there are some, and the analysis only when one is an effect, so a plain cut's input hash is what it was.
       const clipOps = ctx.request.edits.clips;

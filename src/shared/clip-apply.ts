@@ -1,6 +1,7 @@
 import { ClipOp, SLOTS, type ClipOpInput } from "@core/clip-ops.ts";
 import { TimelineV2 } from "@core/timeline.ts";
 import type { Element, Transition } from "@core/timeline-elements.ts";
+import { clipGain } from "@shared/audio-graph.ts";
 import { keptPieces, removalRanges } from "@shared/clip-words.ts";
 
 /**
@@ -146,7 +147,7 @@ export function applyClipOps(t: TimelineV2, ops: ReadonlyArray<ClipOpInput>): Ti
         const c = find(op.clip);
         if (op.keep && source(c.assetId)?.hasAudio === false) refuse("no-sound", `${c.id} was recorded without sound.`);
         if (op.keep && c.rate !== 1) refuse("no-sound", `${c.id} plays at ${c.rate}x, and its sound can only play at 1x.`);
-        Object.assign(c, { keepAudio: op.keep, ...(op.gainDb === undefined ? {} : { gainDb: op.gainDb }) });
+        Object.assign(c, { keepAudio: op.keep, ...(op.gainDb === undefined ? {} : { gainDb: clipGain(source(c.assetId)?.measured?.lufs) + op.gainDb }) });
         break;
       }
       case "transition": {

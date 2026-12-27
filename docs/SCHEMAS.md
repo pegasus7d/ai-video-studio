@@ -378,6 +378,7 @@ without an import cycle. Render providers consume these and define none of them.
 | `DriveInput`, `Drive` | interface | `src/shared/character/drive.ts` — a mouth track in, one lip/blink/pitch/yaw/roll value a frame out, for `mlx/liveportrait` | defined |
 | `Requirement` | type | `timeline-upgrade.ts` — what a renderer must draw; computed, never stored | defined |
 | `Source`, `Word` | zod + type | `timeline.ts` — a time-based asset's length, sound and transcript (`TimelineV2.sources`, S7) | defined |
+| `Measured` | object | `src/core/timeline.ts` | what `ingest` heard and saw in a clip: its loudness | defined |
 | ~~`Overlay`~~ | — | **not a type** — an overlay is an `Element` in `SegmentV2.overlays`; a second name for the same shape is drift |
 | ~~`AssetMap`~~ | — | **not a type** — inline `assets: Record<string,string>` on `Timeline`; build-two-then-generalize (ADR 0011) |
 
