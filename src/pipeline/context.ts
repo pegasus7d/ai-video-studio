@@ -59,6 +59,7 @@ export function makeContext(opts: ContextInput, hooks: ContextHooks): RunContext
       language: opts.profile.language,
       edits: opts.edits ?? Edits.parse({}),
       animate: opts.animate ?? opts.profile.animate,
+      captions: opts.edits?.showCaptions ?? opts.profile.captions,
       canvas: opts.format.canvas,
       fixtureDir: opts.fixtureDir ?? "",
     },

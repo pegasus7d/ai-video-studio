@@ -32,6 +32,7 @@ const MOTION_WORDS: Record<string, string> = {
  */
 export function describeOp(op: EditOp): string {
   if (isClipOp(op)) return describeClipOp(op);
+  if (op.op === "captions") return `Captions ${op.show}`;
   if (op.op === "overlay") return `${op.block} at ${op.at}s for ${op.seconds}s`;
   const n = shotNumber(op.shot) ?? op.shot;
   switch (op.op) {

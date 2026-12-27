@@ -153,7 +153,7 @@ what it is doing; finished ones fold away behind *"thought for 64.1s"*. Frames a
 the grid as they are made.
 
 ```bash
-bun run ui:build && bun run ui     # http://127.0.0.1:4321
+bun run ui     # http://127.0.0.1:4321; builds the page first when it is out of date
 ```
 
 Renders launched from the UI run as **detached child processes** followed through their
@@ -241,7 +241,7 @@ route:
   render: [ffmpeg/kenburns]
 providers:
   mlx/flux2-klein: { steps: 4, genScale: 0.67 }
-  ffmpeg/kenburns: { crf: 28, captions: true, fit: blur }
+  ffmpeg/kenburns: { crf: 28, fit: blur }
 ```
 
 | Profile | What it is |
@@ -256,7 +256,9 @@ Formats: `long` 1920×1080 · `short` 1080×1920 · `demo` 960×540.
 
 A channel's look is one file, `brands/<id>.yaml` — name, colours, faces (vendored OFL
 Poppins and Inter), caption style — named by a profile as `browser/hyperframes: { brand: <id> }`.
-The neutral kit's captions are **white words, no box** (`pop`): two to four Shorts-sized words
+**Captions are off unless you ask.** "make a reel about … with captions" makes it with them;
+"add captions" and "remove captions" later render it again and reuse everything else. A recipe
+that always wants them says `captions: on`. The neutral kit's captions are **white words, no box** (`pop`): two to four Shorts-sized words
 in heavy black-outlined type, the word being spoken growing to 110 %; `pill` (a rounded pill
 behind the spoken word) and `plate` (a dark plate behind the line) are the other presets, and `bun run caption:preview`
 burns all three onto real frames in seconds. On a 9:16 canvas they stay above a

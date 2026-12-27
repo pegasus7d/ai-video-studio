@@ -179,6 +179,13 @@ there are more. Only a count above what was attached generates: five attached an
 so does the image stage's note. "using these images", "with the photos I uploaded" and
 the like are dropped from the topic.
 
+**Captions are drawn only when asked for.** "with captions" in the request, or "add captions" /
+"remove captions" about the finished film, is read without a model (`src/shared/caption-intent.ts`).
+The second kind is the op `captions {show: on|off}`, rendered at once: only `compose` and `render`
+run again. The film keeps its words either way (the checks and the edits read them); `render`
+hands the renderer none when they are off. Text inside a joined clip is part of its picture and
+stays. `scripts/check-captions.sh <on> <off> "<what it says>"` reads two renders and checks it.
+
 **In a painted film the pictures are who and where (ADR 0043).** Each is a character or a
 place, and the film needs at least one of both. The file's name is what it is called, so
 `juno.jpg` is Juno and `play-park.jpg` the play park; `agents/series-reader` (qwen3-vl, on
@@ -230,7 +237,7 @@ costs a render and then a bisect to find which instruction caused it.
 ```
 
 ```bash
-bun run ui:build && bun run ui     # http://127.0.0.1:4321
+bun run ui     # http://127.0.0.1:4321; builds the page first when it is out of date
 ```
 
 Bound to `127.0.0.1`: starting a render is a ten-to-thirty-minute GPU job and nothing

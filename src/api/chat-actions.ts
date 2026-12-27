@@ -2,11 +2,13 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { runTool } from "@core/tool-run.ts";
 import { contextFor as toolContext } from "@api/tool-context.ts";
+import renderTool from "@tools/render.ts";
 import generateTool from "@tools/generate.ts";
 import proposeEditTool from "@tools/propose_edit.ts";
 import type { ShotFacts } from "@shared/edit-parse.ts";
 import type { Db } from "@core/db/client.ts";
 import type { Timeline } from "@core/timeline.ts";
+import type { Edits } from "@core/edits.ts";
 import { runById } from "@core/manifest.ts";
 import { formatFor, shapeByModel, shapeLabel, type Shape } from "@shared/shape-intent.ts";
 import { kindOf } from "@api/upload-kinds.ts";
@@ -15,7 +17,7 @@ import type { Answered } from "@api/answered.ts";
 import type { SpawnOptions } from "@api/spawn-run.ts";
 import { PAINTED, paintedRun } from "@api/painted-run.ts";
 import { animateSaid } from "@shared/animate.ts";
-import type { AnimateLevel } from "@core/config/profile.schema.ts";
+import type { AnimateLevel, Captions } from "@core/config/profile.schema.ts";
 import { loadRecipe, routeFor } from "@core/config/load.ts";
 import { createDb } from "@core/db/client.ts";
 import { MANIFEST } from "@core/tool.ts";
@@ -35,7 +37,7 @@ export const threw = (err: unknown): Answered =>
 
 export async function doGenerate(opts: {
   topic: string; animated: boolean; images?: number | undefined;
-  animate?: AnimateLevel | undefined;
+  animate?: AnimateLevel | undefined; captions?: Captions | undefined;
   language?: string | undefined; narration?: string | undefined;
   minutes: number; formatId: string; profileId?: string | undefined;
   sources?: string | undefined; threadId?: string | undefined;
@@ -67,6 +69,7 @@ export async function doGenerate(opts: {
     topic, animated: opts.animated,
     ...(opts.images === undefined ? {} : { images: opts.images }),
     ...(opts.animate === undefined ? {} : { animate: opts.animate }),
+    ...(opts.captions === undefined ? {} : { captions: opts.captions }),
     ...(opts.language === undefined ? {} : { language: opts.language }),
     ...(opts.narration === undefined ? {} : { narration: opts.narration }),
   } as never, ctx);
@@ -142,10 +145,27 @@ export async function doReshape(db: Db, opts: { runId: string; format: Shape; th
     topic: run.topic, animated: run.profileId === "fast-animated", minutes: run.targetMinutes,
     formatId: opts.format, profileId: run.profileId,
     ...(run.sources === "" ? {} : { sources: run.sources }),
+    captions: (JSON.parse(run.edits) as Edits).showCaptions,
     // The owner's narration travels with the film (ADR 0032); its language is read off it again.
     narration: existsSync(join(run.fixtureDir, "narration.txt")) ? readFileSync(join(run.fixtureDir, "narration.txt"), "utf8") : undefined,
     threadId: opts.threadId, attachments: [],
   });
+}
+
+/** Render `runId` as it stands at `atNode`. */
+export async function doRender(runId: string, atNode: string, ctx = toolContext({ caller: "chat" })): Promise<Answered> {
+  const res = await runTool(renderTool as never, { run: runId, head: atNode } as never, ctx);
+  return res.ok ? { status: 202, body: { kind: "run", ...(res.value as Record<string, unknown>) } }
+    : { status: res.code === "busy" ? 409 : 400, body: { kind: "refused", error: res.detail, code: res.code } };
+}
+
+/**
+ * "add captions": the switch, rendered at once, because a card that says "captions on" is
+ * nothing to look at. Whatever is staged under it renders with it.
+ */
+export async function doCaptions(o: { runId: string; show: Captions; said: string; head?: string | undefined }, ctx = toolContext({ caller: "chat" })): Promise<Answered> {
+  const staged = await doStage({ runId: o.runId, shots: [], ops: [{ op: "captions", show: o.show }], instruction: o.said, head: o.head }, ctx);
+  return staged.status === 201 ? doRender(o.runId, String(staged.body["head"]), ctx) : staged;
 }
 
 export async function doStage(opts: {
@@ -153,13 +173,13 @@ export async function doStage(opts: {
   ops: unknown[]; instruction: string; head?: string | undefined;
   /** A footage film: what clip ops are checked against. */
   film?: Timeline | undefined;
-}): Promise<Answered> {
+}, ctx = toolContext({ caller: "chat" })): Promise<Answered> {
   const res = await runTool(proposeEditTool as never, {
     run: opts.runId ?? "", facts: opts.shots, ops: opts.ops,
     instruction: opts.instruction,
     ...(opts.head === undefined ? {} : { head: opts.head }),
     ...(opts.film === undefined ? {} : { film: opts.film }),
-  } as never, toolContext({ caller: "chat" }));
+  } as never, ctx);
   if (!res.ok) {
     return { status: 400, body: { kind: "refused", error: res.detail, code: res.code } };
   }

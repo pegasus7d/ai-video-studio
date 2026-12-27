@@ -22,6 +22,7 @@ const MOTION_WORDS: Record<string, string> = {
  * a thing you can agree or disagree with at a glance.
  */
 export function describeOp(op: EditOp): string {
+  if (op.op === "captions") return `Captions ${op.show}`;
   // The server's own sentence for a clip op is on the staged card; the history needs only the gist.
   if (!("shot" in op)) return `${op.op} ${op.clip ?? op.into ?? op.over ?? ""}`.trim();
   const n = shotNumber(op.shot) ?? op.shot;

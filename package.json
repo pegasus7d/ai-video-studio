@@ -34,7 +34,7 @@
     "trace": "bun run src/cli/index.ts trace",
     "gen:stage": "bun run scripts/gen-stage.ts",
     "gen:docs": "bun run scripts/gen-docs.ts",
-    "ui": "bun run src/api/index.ts",
+    "ui": "bash scripts/ui-fresh.sh && bun run src/api/index.ts",
     "ui:build": "cd ui && bun run build",
     "ui:dev": "cd ui && bun run dev",
     "ui:check": "cd ui && bun run check",

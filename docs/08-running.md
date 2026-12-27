@@ -536,7 +536,8 @@ A profile names it: `browser/hyperframes: { brand: my-channel }`, and the same `
 in `compositions/fonts/` (OFL, licences and sources in its `README.md`). Editing a kit,
 a face or `compositions/runtime/timeline.js` changes every browser render's key.
 
-The kit's `captions.style` is `plain`, `karaoke` or one of three presets both renderers draw
+Whether captions are drawn is the profile's `captions: on | off` (off by default), or the
+person's word over it (docs/11-chat.md). The kit's `captions.style` is `plain`, `karaoke` or one of three presets both renderers draw
 alike, from one layout made of the caption face's real glyph advances
 (`src/shared/composition/caption-presets.ts`): `pop` (the spoken word in the highlight at
 110 %, thick outline, no box), `pill` (a rounded pill of the highlight behind it, from the

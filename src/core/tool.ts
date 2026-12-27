@@ -118,6 +118,8 @@ export interface RunRequest {
   readonly images?: number;
   /** The animate level (ADR 0027); absent means the profile's. */
   readonly animate?: "off" | "hero" | "all";
+  /** Whether the words are drawn; absent means the profile's. */
+  readonly captions?: "on" | "off";
   /** ISO 639-1 and the person's own narration (ADR 0032); absent means the profile's language and a written script. */
   readonly language?: string;
   readonly narration?: string;

@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { createDb } from "@core/db/client.ts";
 import { artifactsUsedBy, latestRun } from "@core/manifest.ts";
-import { timelineFromArtifact } from "@core/timeline-read.ts";
+import { captionsDrawn, timelineFromArtifact } from "@core/timeline-read.ts";
 import { checkTimeline } from "@shared/film-check/timeline.ts";
 import type { FilmFinding } from "@shared/film-check/rules.ts";
 
@@ -30,7 +30,7 @@ export function checkFilmCommand(flags: Record<string, string>): number {
     return 2;
   }
 
-  const findings = checkTimeline(timeline);
+  const findings = checkTimeline(timeline, captionsDrawn(compose?.out as never));
   if (flags["json"] !== undefined) {
     process.stdout.write(`${JSON.stringify(findings, null, 2)}\n`);
     return findings.some((f) => f.level === "P0") ? 1 : 0;

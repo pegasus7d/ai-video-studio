@@ -27,4 +27,4 @@ providers:
     # The default look (Direction): the era from the brief leads it. A fixed look here
     # (it was the Spider-Man rain-slick NYC) drew every topic as New York at night.
     style: cinematic still, muted colour grade, shallow depth of field, natural light
-  ffmpeg/kenburns: { crf: 28, preset: veryfast, captions: true, fit: blur }
+  ffmpeg/kenburns: { crf: 28, preset: veryfast, fit: blur }

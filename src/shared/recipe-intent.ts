@@ -1,5 +1,6 @@
 import type { RecipeOp } from "@core/recipe.ts";
 import type { RecipeGraph } from "@core/recipe-graph.ts";
+import { captionsIn } from "@shared/caption-intent.ts";
 
 /**
  * A recipe change said in plain words (ADR 0045), with no model: a render holds the memory a
@@ -25,6 +26,8 @@ const value = (raw: string): string | number | boolean => {
 };
 
 export function recipeSaid(text: string, graph: RecipeGraph): RecipeSaid | undefined {
+  // "turn off captions" is about what the film draws, not about the node that hears the words.
+  if (captionsIn(text) !== undefined) return undefined;
   const t = text.trim().toLowerCase().replace(/[.!]+$/u, "");
   const nodeOf = (word: string): string | undefined => {
     const w = word.trim().replace(/^the\s+/u, "");

@@ -13,6 +13,10 @@ import { z } from "zod";
 export const AnimateLevel = z.enum(["off", "hero", "all"]);
 export type AnimateLevel = z.infer<typeof AnimateLevel>;
 
+/** Whether a film draws its captions. */
+export const Captions = z.enum(["on", "off"]);
+export type Captions = z.infer<typeof Captions>;
+
 export const Profile = z.strictObject({
   id: z.string().min(1),
   route: z.record(z.string().min(1), z.array(z.string().min(1)).min(1)),
@@ -44,6 +48,8 @@ export const Profile = z.strictObject({
    */
   /** Owner decision: hero by default. Only matters where `video` routes a model. `--animate` overrides it. */
   animate: AnimateLevel.default("hero"),
+  /** The spoken words drawn over the picture. Owner decision: only when asked for. "add captions" in the chat overrides it. */
+  captions: Captions.default("off"),
   director: z.union([
     z.string().min(1).transform((pack) => ({ pack })),
     z.strictObject({ pack: z.string().min(1), model: z.string().min(1).optional() }),

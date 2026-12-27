@@ -1,8 +1,9 @@
 import { parseInstruction, type ShotFacts } from "@shared/edit-parse.ts";
 import { reshapeIn, SHAPE_TRAILING, shapeIn, type Shape } from "@shared/shape-intent.ts";
 import type { NarratedOp as EditOp } from "@core/edits.ts";
-import type { AnimateLevel } from "@core/config/profile.schema.ts";
+import type { AnimateLevel, Captions } from "@core/config/profile.schema.ts";
 import { animateIn, levelIn, withoutAnimateClause, type AnimateWords } from "@shared/animate-intent.ts";
+import { captionsAsked, captionsIn, uncaptioned } from "@shared/caption-intent.ts";
 import { hasDevanagari, languageIn, narrationIn } from "@shared/narration.ts";
 
 /**
@@ -38,9 +39,10 @@ export type Intent =
       /** The animate level the words set (ADR 0027); unset means the profile's. */
       animate?: AnimateLevel;
       /** ISO 639-1 from "a hindi reel" or a Devanagari narration, and the owner's narration (ADR 0032). */
-      language?: string; narration?: string;
+      language?: string; narration?: string; captions?: Captions;
     }
   | { kind: "reshape"; format: Shape }
+  | { kind: "captions"; show: Captions }
   | { kind: "edit"; op: EditOp }
   /** One sentence, several ops: "animate everything" on a finished film marks every shot. */
   | { kind: "edits"; ops: EditOp[] }
@@ -96,12 +98,7 @@ const ANIMATED = /\b(animated|moving|kinetic|animation|motion\s+graphics)\b/iu;
 
 const SHOW_FRAMES = /^\/frames$|\b(?:show|see|view)\b.*\bframes?\b/iu;
 const SHOW_SHOTS = /^\/shots$|\b(?:show|see|list|view)\b.*\bshots?\b/iu;
-/**
- * "What is wrong with it" — the film check, in the box.
- *
- * A measurement nobody sees is worth nothing, and the person watching the
- * video is in a chat window, not a terminal.
- */
+/** "What is wrong with it": the film check, for a person in a chat window, not a terminal. */
 const CHECK = /^\/check$|^(?:check|review)\b(?!\s+(?:out|back))|what(?:'s| is| is wrong|s wrong)\b.*\b(?:wrong|up)\b|^how is it\b/iu;
 
 const RENDER = /^\/render$|^(?:render|go ahead|do it|ship it)\b|^render it\b/iu;
@@ -124,9 +121,9 @@ function generateFrom(said: string, spoken: string): Intent {
 
   // A trailing "with three images" belongs to the brief, not the subject.
   // The attachment phrase goes first: "these images" would otherwise read as a count.
-  const bare = withoutAttached(rawTopic);
-  const trailing = /\s+(?:with\s+)?(\d+|[a-z]+)\s+(?:images?|shots?|scenes?|pictures?)\s*$/iu
-    .exec(bare);
+  const captions = captionsAsked(prefix, rawTopic);
+  const bare = withoutAttached(uncaptioned(rawTopic));
+  const trailing = /\s+(?:with\s+)?(\d+|[a-z]+)\s+(?:images?|shots?|scenes?|pictures?)\s*$/iu.exec(bare);
   const counted = withoutAttached(trailing === null ? bare : bare.slice(0, trailing.index).trim());
   const shaped = SHAPE_TRAILING.exec(counted);
   const { topic, level } = withoutAnimateClause(shaped === null ? counted : counted.slice(0, shaped.index).trim());
@@ -149,7 +146,7 @@ function generateFrom(said: string, spoken: string): Intent {
     ...(images === undefined ? {} : { images }),
     ...(animate === undefined ? {} : { animate }),
     ...(language === undefined ? {} : { language }),
-    ...(narration === undefined ? {} : { narration }),
+    ...(narration === undefined ? {} : { narration }), ...(captions === undefined ? {} : { captions }),
   };
 }
 
@@ -172,6 +169,8 @@ export function routeIntent(input: string, ctx: IntentContext): Intent {
     if (topic !== undefined && topic !== "") return generateFrom(t, topic);
   }
 
+  const show = captionsIn(t);
+  if (show !== undefined) return { kind: "captions", show };
   // Everything below acts on a run. Without one they are not those intents at all —
   // "render it" with nothing to render is a misunderstanding, not a command.
   if (!ctx.hasRun) return { kind: "unknown" };

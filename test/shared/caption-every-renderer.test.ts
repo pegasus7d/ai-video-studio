@@ -68,7 +68,7 @@ describe("pill captions on every render path", () => {
   }
 
   test("ffmpeg/kenburns takes the kit's pill when a profile names no caption mode", () => {
-    const p = kenburns.params.parse({ crf: 28, preset: "veryfast", captions: true, fit: "blur" });
+    const p = kenburns.params.parse({ crf: 28, preset: "veryfast", fit: "blur" });
     expect(p.brand).toBe("neutral");
     expect(p.captionMode).toBeUndefined();
   });

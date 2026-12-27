@@ -6,7 +6,7 @@ import { runById, stageRunsFor } from "@core/manifest.ts";
 import { runPipeline, type RunEvent } from "@pipeline/run.ts";
 import { applyOverrides } from "@cli/redo.ts";
 import { makeRunLog } from "@cli/run-log.ts";
-import { withFixtureImages } from "@cli/fixture-assets.ts";
+import { replayBrief } from "@cli/brief.ts";
 import { editsFlag } from "@cli/edits-flag.ts";
 import { atClipRate } from "@shared/footage-format.ts";
 import { animateFlag } from "@cli/animate-flag.ts";
@@ -58,19 +58,18 @@ export async function redoCommand(
   if (!edited.ok) { process.stderr.write(`${edited.error}\n`); return 2; }
 
   const loaded = await loadRecipe(prior.profileId);
-  // Reproduce the injection `avs run` makes, or the fixture provider's params differ
-  // and `script` recomputes on identical input.
-  if (prior.fixtureDir !== "") {
-    loaded.providers["fixture"] = { fixtureDir: prior.fixtureDir, ...loaded.providers["fixture"] };
-    // ...and the run's own images, as `avs run` does, or a redo of `image` loses them.
-    withFixtureImages(loaded.providers, prior.fixtureDir);
-  }
-  const profile = applyOverrides(loaded, sets);
   // --run-id lets a supervisor name the run before the process starts, so it knows
   // which runs/<id>/run.log to follow without racing this process for the answer.
   const runId = flags["run-id"] ?? `run_${Date.now().toString(36)}`;
   const workDir = resolve("runs", runId);
   await mkdir(workDir, { recursive: true });
+  // Reproduce what `avs run` writes into the profile, or params differ and the script, the
+  // pictures and the voice are all made again on identical input.
+  if (prior.fixtureDir !== "") {
+    loaded.providers["fixture"] = { fixtureDir: prior.fixtureDir, ...loaded.providers["fixture"] };
+    await replayBrief(loaded, resolve("runs", fromRun), { fixtureDir: prior.fixtureDir, topic: prior.topic, keep: workDir });
+  }
+  const profile = applyOverrides(loaded, sets);
   const log = makeRunLog(workDir);
 
   process.stdout.write(

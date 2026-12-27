@@ -76,12 +76,15 @@ export default defineTool({
         }
       }
     }
+    if (ops.some((o) => o.op === "captions") && !/caption|subtitle|\bsubs\b|text/iu.test(instruction)) {
+      throw new Error("captions-unasked: captions are drawn only when the person asks for them");
+    }
     const refusals = ops.filter((op): op is NarratedOp => !isClipOp(op))
       .map((op) => ({ op, refusal: checkOp(op, facts) }))
       .filter((r) => r.refusal !== undefined);
     if (refusals.length > 0) {
       throw new Error(
-        refusals.map((r) => `${"shot" in r.op ? r.op.shot : r.op.block}: ${r.refusal?.message ?? "refused"}`).join(" "),
+        refusals.map((r) => `${"shot" in r.op ? r.op.shot : r.op.op}: ${r.refusal?.message ?? "refused"}`).join(" "),
       );
     }
 

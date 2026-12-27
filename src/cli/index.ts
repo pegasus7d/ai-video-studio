@@ -123,7 +123,7 @@ async function main(argv: string[]): Promise<number> {
   // trace that omitted it would report three calls for a run that made four.
   const earlyCalls: Array<Parameters<NonNullable<Parameters<typeof brief>[1]["onCall"]>>[0]> = [];
   const briefNotes = await brief(profile, {
-    images: Number(flags["images"] ?? 0), fixtureDir, topic,
+    images: Number(flags["images"] ?? 0), fixtureDir, topic, keep: workDir,
     onCall: (c) => earlyCalls.push(c),
     ...(flags["era"] === undefined ? {} : { era: flags["era"] }), ...(flags["language"] === undefined ? {} : { language: flags["language"] }),
   });

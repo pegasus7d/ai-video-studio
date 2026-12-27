@@ -16,4 +16,4 @@ route:
 providers:
   mlx/kokoro: { voice: af_heart, speed: 1.0 }
   mlx/whisper-small: { model: mlx-community/whisper-small-mlx }
-  ffmpeg/kenburns: { crf: 28, preset: veryfast, captions: true }
+  ffmpeg/kenburns: { crf: 28, preset: veryfast }

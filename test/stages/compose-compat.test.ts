@@ -31,8 +31,12 @@ import { TimelineV1 } from "@core/timeline.ts";
  *
  * compose 1.3.0 (ADR 0029: an i2v clip plays once, then the still's camera move) moved the
  * artifactId again from 9cc2a18a…; the demo animates nothing, so its timeline is unchanged.
+ *
+ * `captions: on|off` (owner, 2026-12-27: captions only when asked for) is part of compose's
+ * input, so switching them is a new film. It moved the artifactId from 6723750f…; the words
+ * stay in the timeline and `render` leaves them out, so the timeline hash did not move.
  */
-const DEMO_COMPOSE_ARTIFACT_ID = "6723750f02743233bf237f7c5414aac6edf3b3b9dba4ab635daaf1749d6053ee";
+const DEMO_COMPOSE_ARTIFACT_ID = "a89e5e34a9045bc66c7ff1ee2688eb1073c7f2bdbdedb5c86f53c38b60ad51d2";
 const DEMO_TIMELINE_HASH = "0ba921d0376d589565d72d92cacb0e95cbdc80ebd889becc6598dab17ed6fdce";
 
 const dir = mkdtempSync(join(tmpdir(), "avs-compat-"));

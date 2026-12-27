@@ -146,6 +146,7 @@ export default defineStage<"compose">({
         // the one still being read when the picture goes.
         leadInMs: 300,
         tailMs: 2000,
+        ...(ctx.request.captions === undefined ? {} : { captions: ctx.request.captions }),
         ...(bedOut === undefined ? {} : { bed: { assetId: "bed", gainDb: bedOut.gainDb } }),
       },
       ctx.seed)];
@@ -172,13 +173,13 @@ export default defineStage<"compose">({
         // film, and refusing to render it would help nobody.
         // ponytail: the Timeline rules read v1 (the still film, before narrator or blocks); a v2
         // film also gets the demo rules here, and pixels (S3) for the rest.
-        const findings = [...(still === undefined ? [] : checkTimeline(still).filter((f) => f.rule !== "film_silent" || input.beats.some((b) => b.audioAsset !== undefined))),
-          ...(timeline.version === 2 ? [...checkDemo(timeline), ...checkNarrator(timeline), ...effectFindings(timeline, u.input.analysis, ctx.artifactsDir)] : [])];
+        const findings = [...(still === undefined ? [] : checkTimeline(still, u.input.captions !== "off").filter((f) => f.rule !== "film_silent" || input.beats.some((b) => b.audioAsset !== undefined))),
+          ...(timeline.version === 2 ? [...checkDemo(timeline), ...(u.input.captions === "off" ? [] : checkNarrator(timeline)), ...effectFindings(timeline, u.input.analysis, ctx.artifactsDir)] : [])];
         for (const f of findings.slice(0, 8)) {
           ctx.report(u.unitId, `${f.level} ${f.rule} · ${f.message}`);
         }
 
-        yield { unitId: u.unitId, ok: true, paths: [timelinePath], out: { timelinePath, timeline } };
+        yield { unitId: u.unitId, ok: true, paths: [timelinePath], out: { timelinePath, timeline, ...(u.input.captions === undefined ? {} : { captions: u.input.captions }) } };
       } catch (err) {
         yield { unitId: u.unitId, ok: false, error: String(err) };
       }

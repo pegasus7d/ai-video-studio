@@ -1,7 +1,7 @@
 import type { StageKind } from "@core/stage-kinds.ts";
 import type { Provider } from "@core/provider.ts";
 import type { Edits } from "@core/edits.ts";
-import type { AnimateLevel } from "@core/config/profile.schema.ts";
+import type { AnimateLevel, Captions } from "@core/config/profile.schema.ts";
 
 export interface LlmCallRecord {
   readonly unitId: string;
@@ -61,6 +61,8 @@ export interface RunContext {
     readonly edits: Edits;
     /** How much of the film is image-to-video (ADR 0027): `--animate`, else the profile's. */
     readonly animate: AnimateLevel;
+    /** Whether the film draws its captions: what the person said, else the profile's. `makeContext` always sets it. */
+    readonly captions?: Captions;
     readonly canvas: { readonly width: number; readonly height: number; readonly fps: number };
     /** The folder the run was started from; its `video/` is what `ingest` reads. Empty when none. */
     readonly fixtureDir: string;

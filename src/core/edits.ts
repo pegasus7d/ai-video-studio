@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { KenBurnsRect } from "@core/timeline.ts";
+import { Captions } from "@core/config/profile.schema.ts";
 import { CLIP_OPS, CLIP_OP_NAMES, ClipOp } from "@core/clip-ops.ts";
 
 /**
@@ -101,6 +102,8 @@ const SHOT_OPS = [
   z.strictObject({ op: z.literal("animate"), shot: shotId, on: z.boolean().default(true) }),
   z.strictObject({ op: z.literal("overlay"), ...OverlayPlacement.shape }),
   z.strictObject({ op: z.literal("title"), shot: shotId, text: z.string().min(1), as: z.enum(TITLE_NAMES).default("title-card") }),
+  /** The whole film's captions, drawn or not. `caption` changes the words of one. */
+  z.strictObject({ op: z.literal("captions"), show: Captions }),
 ] as const;
 /** An op on a narrated film: its shots, plus blocks placed in film time. */
 export const NarratedOp = z.discriminatedUnion("op", SHOT_OPS);
@@ -109,8 +112,8 @@ export type NarratedOp = z.infer<typeof NarratedOp>;
 /** Either vocabulary: narrated ops, or clip ops (`clip-ops.ts`) for footage. */
 export const EditOp = z.discriminatedUnion("op", [...SHOT_OPS, ...CLIP_OPS]);
 export type EditOp = z.infer<typeof EditOp>;
-/** Every narrated op that names a shot — all but `overlay`, which is placed in film time. */
-export type ShotOp = Exclude<NarratedOp, { op: "overlay" }>;
+/** Every narrated op that names a shot: not `overlay` (film time) nor `captions` (the whole film). */
+export type ShotOp = Exclude<NarratedOp, { op: "overlay" | "captions" }>;
 const CLIP_NAMES: ReadonlySet<string> = new Set(CLIP_OP_NAMES);
 export const isClipOp = (op: EditOp): op is ClipOp => CLIP_NAMES.has(op.op);
 
@@ -137,6 +140,7 @@ export const Edits = z.strictObject({
    * ponytail: kept as the log itself, not folded; two logs reaching one cut are two hashes.
    */
   clips: z.array(ClipOp).optional(),
+  showCaptions: Captions.optional(),
 });
 export type Edits = z.infer<typeof Edits>;
 
@@ -153,9 +157,11 @@ export function foldLog(log: ReadonlyArray<EditOp>): Edits {
   const overlays: Array<z.infer<typeof OverlayPlacement>> = [];
   const titles: Record<string, { text: string; as: keyof typeof TITLE_AS }> = {};
   const clips: ClipOp[] = [];
+  let showCaptions: Captions | undefined;
 
   for (const op of log) {
     if (isClipOp(op)) { clips.push(op); continue; }
+    if (op.op === "captions") { showCaptions = op.show; continue; }
     // Placed in film time, not on a shot: overlays stack in the order they were asked for.
     if (op.op === "overlay") { overlays.push({ block: op.block, at: op.at, seconds: op.seconds, params: op.params }); continue; }
     const shot = (shots[op.shot] ??= {});
@@ -186,5 +192,6 @@ export function foldLog(log: ReadonlyArray<EditOp>): Edits {
     ...(overlays.length > 0 ? { overlays } : {}),
     ...(Object.keys(titles).length > 0 ? { titles } : {}),
     ...(clips.length > 0 ? { clips } : {}),
+    ...(showCaptions === undefined ? {} : { showCaptions }),
   });
 }

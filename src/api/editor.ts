@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { Hono } from "hono";
 import { createDb } from "@core/db/client.ts";
 import { isFootage } from "@core/timeline-read.ts";
-import { filmOf, timelineOf } from "@api/film-of.ts";
+import { captionsOf, filmOf, timelineOf } from "@api/film-of.ts";
 import { clipCatalogue } from "@shared/clip-catalogue.ts";
 import { runById } from "@core/manifest.ts";
 import { editId, editNodesFor, putEditNode } from "@core/edit-store.ts";
@@ -11,7 +11,7 @@ import { checkOp } from "@shared/edit-check.ts";
 import { shotFacts } from "@api/edit-graph.ts";
 import * as live from "@api/live.ts";
 import { downgrade } from "@core/timeline-upgrade.ts";
-import { checkTimeline, TIMELINE_RULES } from "@shared/film-check/timeline.ts";
+import { checkTimeline, timelineRules } from "@shared/film-check/timeline.ts";
 import { evidenceOf } from "@shared/film-check/rules.ts";
 import { checkFootage, FOOTAGE_RULES } from "@shared/film-check/footage.ts";
 import { TimelineV1 } from "@core/timeline.ts";
@@ -50,8 +50,9 @@ export function editor(): Hono {
       const findings = checkFootage(film);
       return c.json({ findings, evidence: evidenceOf(FOOTAGE_RULES, findings) });
     }
-    const findings = checkTimeline(TimelineV1.parse(downgrade(film)));
-    return c.json({ findings, evidence: evidenceOf(TIMELINE_RULES, findings) });
+    const drawn = captionsOf(c.req.param("id")) === "on";
+    const findings = checkTimeline(TimelineV1.parse(downgrade(film)), drawn);
+    return c.json({ findings, evidence: evidenceOf(timelineRules(drawn), findings) });
   });
 
   app.get("/runs/:id/timeline", (c) => {

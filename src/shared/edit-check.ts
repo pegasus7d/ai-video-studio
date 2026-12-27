@@ -42,6 +42,7 @@ export interface FilmFacts {
 }
 
 export function checkOp(op: EditOp, shots: ReadonlyArray<ShotFacts>, film: FilmFacts = {}): OpRefusal | undefined {
+  if (op.op === "captions") return undefined;
   if (op.op === "overlay") {
     const endS = Math.max(0, ...shots.map((s) => s.startMs + s.durationMs)) / 1000;
     if (op.at + op.seconds > endS) {
