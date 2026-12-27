@@ -9,7 +9,7 @@ animate: off
 route:
   script: [fixture, ollama/qwen]
   beats:  [ollama/h3-dialogue]
-  tts:    [mlx/libra, mlx/maya2, mlx/kokoro]   # no mock: H3 would be given silence to say. Each speaks the characters whose voice is its own (ADR 0053); Kokoro all the English
+  tts:    [mlx/libra, mlx/zonos3, mlx/maya2, mlx/kokoro]   # no mock: H3 would be given silence to say. Each speaks the characters whose voice is its own (ADR 0053); Kokoro all the English
   stt:    [mlx/whisper-small, mock/stt]
   image:  [series/place]
   motion: [none]

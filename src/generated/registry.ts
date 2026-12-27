@@ -45,6 +45,7 @@ import cameraOpencvPlanar from "@providers/camera/opencv-planar.ts";
 import ttsMlxKokoro from "@providers/tts/mlx-kokoro.ts";
 import ttsMlxLibra from "@providers/tts/mlx-libra.ts";
 import ttsMlxMaya2 from "@providers/tts/mlx-maya2.ts";
+import ttsMlxZonos3 from "@providers/tts/mlx-zonos3.ts";
 import ttsMock from "@providers/tts/mock.ts";
 import sttMlxWhisper from "@providers/stt/mlx-whisper.ts";
 import sttMock from "@providers/stt/mock.ts";
@@ -112,6 +113,7 @@ export const PROVIDERS = [
   ttsMlxKokoro,
   ttsMlxLibra,
   ttsMlxMaya2,
+  ttsMlxZonos3,
   ttsMock,
   sttMlxWhisper,
   sttMock,

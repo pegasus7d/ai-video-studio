@@ -1,6 +1,6 @@
 # Vikram aur Betaal, the channel's first series (ADR 0043). The pictures here are the ones the owner approved on
-# 27 Dec 2026; a new one is added only after the owner has seen it. Betaal's voice was picked from the emotion
-# test of 27 Dec 2026 (ADR 0053); the others have none yet, and a line of theirs is spoken by the default narrator.
+# 27 Dec 2026; a new one is added only after the owner has seen it. Vikram's and Betaal's voices were picked from the
+# emotion test of 27 Dec 2026 (ADR 0053); the Yogi has none yet, and a line of his is spoken by the default narrator.
 # `intro:` is the clip every film of the series opens with, after its hook (ADR 0052). It was made once with
 # scripts/intro/ (painted backgrounds, theme A) and no run makes it again. logo.jpg is the channel's, kept beside it.
 id: vikram-betaal
@@ -11,6 +11,7 @@ style: >-
 characters:
   Vikram:
     picture: vikram.png
+    voice: Arjun
     kind: man
     role: the king; brave, just and tired. He carries Betaal, listens, and cannot keep silent when he knows the answer
     look: >-

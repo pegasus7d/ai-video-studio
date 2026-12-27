@@ -32,7 +32,7 @@ afterAll(() => { if (before === undefined) delete process.env["AVS_PYTHON"]; els
 
 type Sent = { unitId: string; engine: string; text: string; voice: string; seed: number; control: Record<string, unknown> };
 type Got = { unitId: string; ok: boolean; declined?: boolean; error?: string; out?: { durationMs: number; voice: string; audioPath: string } };
-async function speak(engine: "libra", lines: ReadonlyArray<Record<string, unknown>>, language = "hi") {
+async function speak(engine: "libra" | "zonos3", lines: ReadonlyArray<Record<string, unknown>>, language = "hi") {
   const { default: provider } = await import(`@providers/tts/mlx-${engine}.ts`);
   writeFileSync(jobs, "");
   const notes: string[] = [];
@@ -94,4 +94,22 @@ test("a very quiet take is lifted until it can be heard in a film", async () => 
   const pcm = new Int16Array(readFileSync(out[0]!.out!.audioPath).buffer.slice(44));
   const rms = Math.sqrt(pcm.reduce((s, x) => s + (x / 32768) ** 2, 0) / pcm.length);
   expect(20 * Math.log10(rms)).toBeGreaterThan(-26); // it came out of the fake at -54 dB
+});
+
+test("Vikram and the scream are asked of ZONOS3 as they were picked; a feeling turns one dial on top of his own voice", async () => {
+  const { sent } = await speak("zonos3", [
+    { text: VIKRAM, voice: "Arjun", emotion: "angry" }, { text: "आआआह!", voice: "Ananya", emotion: "screaming" }, { text: VIKRAM, voice: "Arjun" }, { text: VIKRAM, voice: "Arjun", emotion: "angry", intensity: 3 },
+  ]);
+  const own = { "texture.deep": 2, "texture.authoritative": 2, "pitch.pitch": -1 };
+  expect(sent.map((s) => [s.engine, s.voice, s.seed, s.control])).toEqual([
+    ["zonos3", "Arjun_hi_M_1", 1, { controls: { ...own, "emotions.angry": 2 } }], ["zonos3", "Ananya_hi_F_1", 2, { controls: { "mood.arousal": 3 } }],
+    ["zonos3", "Arjun_hi_M_1", 1, { controls: own }], ["zonos3", "Arjun_hi_M_1", 1, { controls: { ...own, "emotions.angry": 3 } }],
+  ]);
+});
+
+test("a sound the tool cannot make is said to be missing, and the line is spoken without it", async () => {
+  const { sent, notes, out } = await speak("zonos3", [{ text: WOMAN, voice: "Ananya", sound: "gasp" }]);
+  expect(sent[0]!.control).toEqual({ controls: {} });
+  expect(notes.join(" ")).toMatch(/cannot gasp/u);
+  expect(out[0]?.ok).toBe(true);
 });

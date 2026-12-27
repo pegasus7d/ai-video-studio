@@ -12,7 +12,7 @@ import { engineOf, languageOfVoice } from "@shared/voices.ts";
 import { pcmWav, readMonoPcm } from "@shared/wav.ts";
 
 /**
- * A voice tool that takes a feeling (ADR 0053), whose provider says what a feeling is to it. One line a
+ * The voice tools that take a feeling (ADR 0053), which differ only in what a feeling is to them. One line a
  * call, always with the voice's own seed: a character has to sound the same in every film. Whisper hears each take, and
  * one in which the words are not there is asked again.
  */
@@ -35,7 +35,7 @@ export interface ActedVoice {
   readonly seed: number;
 }
 export interface Acting {
-  readonly engine: "libra";
+  readonly engine: "libra" | "zonos3";
   readonly voices: Readonly<Record<string, ActedVoice>>;
   /** The feeling as this tool's own control, passed to the sidecar as it is; `missing` names a sound it cannot make. */
   readonly control: (voice: string, feeling: Feeling) => { readonly control: Readonly<Record<string, unknown>>; readonly missing?: string };
