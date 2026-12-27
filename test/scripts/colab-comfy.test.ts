@@ -34,6 +34,17 @@ describe("ComfyUI on Colab", () => {
     expect(r.calls).toContain("COMFY_SYSTEM=1 bash scripts/comfy/install.sh gguf ltx");
     expect(r.calls).toContain("--listen 127.0.0.1");
   });
+  test("starting the server gives the VM's kernel back: the server does not hold the call open", () => {
+    const start = /CMD=(cd \/content\/avs\/vendor[\s\S]*?) -f \//u.exec(run(["up"]).calls)?.[1];
+    // Nobody answers until the server has written its log line; the server then goes on for 4 s.
+    writeFileSync(at("curl"), `#!/bin/bash\ngrep -q up ${at("server.log")} 2>/dev/null\n`);
+    writeFileSync(at("python3"), "#!/bin/bash\necho up; exec sleep 4\n");
+    for (const f of ["curl", "python3"]) chmodSync(at(f), 0o755);
+    const t0 = performance.now();
+    const r = Bun.spawnSync([Bun.which("python3")!, resolve("scripts/colab/remote_sh.py")], { env: { ...process.env, PATH: `${dir}:${process.env["PATH"] ?? ""}`, CMD: start!.replaceAll("/content/avs", dir) } });
+    expect(r.stdout.toString()).toContain("@exit 0");
+    expect(performance.now() - t0).toBeLessThan(3500);
+  });
   test("one GPU at a time: another session on the account is left alone and nothing is started", () => {
     writeFileSync(at("sessions"), "[h3] gpu-l4\n");
     const r = run(["up"]);

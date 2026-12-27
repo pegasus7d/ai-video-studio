@@ -37,7 +37,7 @@ case ${1:-} in
     vm 'mkdir -p /content/avs/scripts/comfy; nvidia-smi --query-gpu=name,memory.total --format=csv,noheader; free -g | sed -n 2p; df -h /content | tail -1'
     for f in install.sh fetch.sh; do send "$HERE/../comfy/$f" "/content/avs/scripts/comfy/$f"; done
     job install "COMFY_SYSTEM=1 bash scripts/comfy/install.sh ${*:-gguf}"
-    vm 'cd /content/avs/vendor/ComfyUI; curl -sf 127.0.0.1:8188/api/system_stats >/dev/null || nohup python3 main.py --listen 127.0.0.1 --port 8188 --offline --disable-auto-launch > /content/avs/server.log 2>&1 < /dev/null &
+    vm 'cd /content/avs/vendor/ComfyUI; curl -sf 127.0.0.1:8188/api/system_stats >/dev/null || { nohup python3 main.py --listen 127.0.0.1 --port 8188 --offline --disable-auto-launch > /content/avs/server.log 2>&1 < /dev/null & }
         for _ in $(seq 50); do curl -sf 127.0.0.1:8188/api/system_stats >/dev/null && exit 0; sleep 1; done; tail -n 20 /content/avs/server.log; exit 1' ;;
   fetch)
     case ${2:-} in h3) ;; ltx) : "${HF_TOKEN:?a Hugging Face read token, from an account that accepted the LTX licence}" ;; *) die "fetch what? h3 or ltx" ;; esac
