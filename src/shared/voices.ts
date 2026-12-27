@@ -1,5 +1,5 @@
 import { splitSentences } from "@shared/sentences.ts";
-import { VOICES } from "@shared/voice-list.ts";
+import { type VoiceInfo, VOICES } from "@shared/voice-list.ts";
 
 /**
  * Kokoro voice selection by language.
@@ -56,11 +56,12 @@ export function ttsText(text: string, langCode: string): string {
   return langCode === "a" || langCode === "b" ? text : splitSentences(text).join("\n");
 }
 
-export const isMayaVoice = (voice: string): boolean => VOICES.some((v) => v.id === voice && v.engine === "maya2");
+/** The tool a voice belongs to: a name that is on no list is one of Kokoro's other languages. */
+export const engineOf = (voice: string): VoiceInfo["engine"] => VOICES.find((v) => v.id === voice)?.engine ?? "kokoro";
 
 /** Kokoro's other languages, by the first letter of a voice; its English and Hindi voices are in the list by name. */
 const KOKORO_LANGUAGE: Record<string, string> = { e: "es", f: "fr", i: "it", j: "ja", p: "pt", z: "zh" };
-/** The language a voice speaks here, ISO 639-1; undefined for a name that is neither Kokoro's nor Maya's. */
+/** The language a voice speaks here, ISO 639-1; undefined for a name that is no tool's. */
 export const languageOfVoice = (voice: string): string | undefined =>
   VOICES.find((v) => v.id === voice)?.language ?? (/^[a-z][fm]_[a-z]+$/u.test(voice) ? KOKORO_LANGUAGE[voice[0]!] : undefined);
 

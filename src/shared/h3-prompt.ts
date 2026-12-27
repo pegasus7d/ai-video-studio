@@ -1,3 +1,4 @@
+import { type Emotion, faceOf } from "@shared/feeling.ts";
 import type { Series } from "@shared/series.ts";
 
 /** One shot as the brain plans it. Characters are named, never described: the bible describes them. */
@@ -39,6 +40,8 @@ export interface Spoken {
   readonly language: string;
   /** Where they look: at whoever they talk to, who is not in the picture. */
   readonly looks: string;
+  /** What the speaker feels, to be seen on the face (ADR 0053). */
+  readonly emotion?: Emotion;
 }
 
 /** What is wrong with a planned shot, in words the brain can be asked again with. */
@@ -89,7 +92,7 @@ export function h3Prompt(series: Series, shot: PlannedShot, before?: PlannedShot
   const talk = spoken?.line === undefined ? undefined : {
     who: `<Audio 1> is the recorded voice of ${speaker} (S1), one short ${spoken.language} line.`,
     keep: "<Audio 1>: reference - the recording is directly reused as the spoken line, with the same words, voice and timing.",
-    says: `At 00:01.500 ${speaker} (S1) speaks the line of <Audio 1>, in exactly that voice, <d>[${spoken.language}] ${spoken.line}</d> The lips, jaw and cheeks move in exact time with the words. After the line the mouth closes.`,
+    says: `At 00:01.500 ${speaker} (S1) speaks the line of <Audio 1>, in exactly that voice, <d>[${spoken.language}] ${spoken.line}</d> The lips, jaw and cheeks move in exact time with the words. After the line the mouth closes.${spoken.emotion === undefined ? "" : ` While speaking, ${speaker} ${faceOf(spoken.emotion)}.`}`,
   };
 
   const prompt = [

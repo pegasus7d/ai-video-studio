@@ -4,6 +4,7 @@ import { compose } from "@core/prompt.ts";
 import { defineProvider } from "@core/provider.ts";
 import { dialogueParts, DialogueScript, dialogueShots, scriptProblem, TALKS_IN } from "@shared/dialogue.ts";
 import { castProblem } from "@shared/cast.ts";
+import { EMOTIONS, SOUNDS } from "@shared/feeling.ts";
 import { chat, evict, hasModel, isUp, NUM_PREDICT, tuned, type JsonSchema } from "@shared/ollama.ts";
 import { bibleOf, loadSeries, storedRefs, type Series } from "@shared/series.ts";
 import "@stages/beats/schema.ts";
@@ -21,6 +22,7 @@ const scriptSchema = (series: Series, share?: number): JsonSchema => {
   const list = (items: JsonSchema, count: { minItems?: number; maxItems?: number }): JsonSchema => ({ type: "array", items, ...count });
   const shot = object({
     who: { type: "string", enum: Object.keys(series.characters) }, line: share === undefined ? words : { ...words, minLength: 2 }, opens: words, action: words, ends: words, camera: words, sounds: words,
+    emotion: { type: "string", enum: ["none", ...EMOTIONS] }, intensity: { type: "integer" }, sound: { type: "string", enum: ["none", ...SOUNDS] },
   });
   const [scenes, shots] = share === undefined ? [{}, {}] : [{ minItems: 1, maxItems: 1 }, { minItems: Math.ceil(share * 0.8), maxItems: share }];
   return object({ scenes: list(object({ place: { type: "string", enum: Object.keys(series.places) }, shots: list(shot, shots) }), scenes) });
@@ -42,7 +44,7 @@ export default defineProvider<"beats", { series: string; model: string; temperat
   meta: {
     id: "ollama/h3-dialogue", stage: "beats", backend: "ollama",
     // The brain is 17.5 GB of weights, mapped: what the Mac can give it is its whole budget.
-    ramGB: 11, heavy: true, costPerUnit: 0, quality: 0.8, version: "1.3.0",
+    ramGB: 11, heavy: true, costPerUnit: 0, quality: 0.8, version: "1.4.0",
   },
   params: z.strictObject({
     /** The bible the film is about: a folder of `series/`. Whoever speaks needs a `voice` in it. */
@@ -101,8 +103,8 @@ export default defineProvider<"beats", { series: string; model: string; temperat
         const clash = castProblem(series, script.scenes.flatMap((s) => s.shots).filter((s) => s.line.trim() !== "").map((s) => s.who), ctx.request.language);
         if (clash !== undefined) throw new Error(clash);
 
-        const beats = await Promise.all(dialogueShots(series, script, ctx.request.language).map(async ({ text, prompt, about, refs, who, voice, style }, index) => ({
-          index, text, shot: { prompt, about, refs: await storedRefs(refs, ctx.artifactsDir), talk: voice === undefined ? {} : { ...(who === undefined ? {} : { who }), voice, ...(style === undefined ? {} : { style }) } },
+        const beats = await Promise.all(dialogueShots(series, script, ctx.request.language).map(async ({ text, prompt, about, refs, who, voice, style, feeling }, index) => ({
+          index, text, shot: { prompt, about, refs: await storedRefs(refs, ctx.artifactsDir), talk: voice === undefined ? {} : { ...(who === undefined ? {} : { who }), voice, ...(style === undefined ? {} : { style }), ...feeling } },
         })));
         yield { unitId: unit.unitId, ok: true, paths: [], out: { beats } };
       } catch (err) {
