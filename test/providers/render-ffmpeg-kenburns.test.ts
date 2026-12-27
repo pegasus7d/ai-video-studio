@@ -105,5 +105,5 @@ describe("a long film", () => {
     expect(Number(video.nb_read_frames)).toBe(n * Math.round((ms / 1000) * 30));
     expect(Math.abs(Number(video.duration) - Number(video.nb_read_frames) / 30)).toBeLessThan(0.05);
     expect(Number(audio.duration)).toBeCloseTo(5, 0);
-  });
+  }, 30_000); // a real render of 51 shots: 2.7 to 7.2 s on a busy Mac, and the default is 5
 });
