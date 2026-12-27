@@ -3,6 +3,11 @@
 //
 //   bun run scripts/intro/render.ts intro <intro.json> --out series/<id>/intro.mp4 [--work <dir>] [--fresh]
 //   bun run scripts/intro/render.ts card --kicker "भाग 1" --title "आधी रात का वचन" --ground first-scene.png --out <film>/title-card.mp4
+//       [--line said.wav [--name-at 1.4] [--music theme.wav [--music-from 13.9]]]
+//
+// A card is 2.5 s and silent. With --line it is spoken: it lasts as long as the line and half a second more, the
+// title appears when the name is said (after the line's longest pause, or at --name-at seconds), and the line is
+// laid at -16 LUFS over a soft bed of --music, taken from --music-from seconds, which goes out with the picture.
 //
 // intro.json, its paths beside it:
 //   banner       the channel banner (16:9); its words are cut out of it and kept sharp
@@ -21,6 +26,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { chromium } from "playwright-core";
 import { findChrome } from "@shared/browser-page.ts";
+import { cardTiming, lufsOf, pausesOf, soundGraph } from "./line.ts";
 
 const [mode, ...rest] = process.argv.slice(2);
 const flag = (name: string): string | undefined => { const i = rest.indexOf(`--${name}`); return i < 0 ? undefined : rest[i + 1]; };
@@ -29,7 +35,10 @@ function fail(why: string): never { console.error(why); process.exit(2); }
 if (mode !== "intro" && mode !== "card") fail("intro <intro.json> --out <file>, or card --kicker … --title … --ground <picture> --out <file>");
 
 const W = 1920, H = 1080, FPS = 30, CUT = [3.2, 3.8] as const;
-const SECONDS = mode === "card" ? 2.5 : 7, FRAMES = FPS * SECONDS;
+const said = mode === "card" && flag("line") !== undefined ? resolve(need("line")) : undefined;
+const heard = said === undefined ? undefined : pausesOf("ffmpeg", said);
+const spoken = heard === undefined ? undefined : cardTiming(heard.seconds, heard.pauses, flag("name-at") === undefined ? undefined : Number(flag("name-at")));
+const SECONDS = mode === "card" ? spoken?.seconds ?? 2.5 : 7, FRAMES = Math.round(FPS * SECONDS);
 const out = resolve(need("out")), fresh = rest.includes("--fresh");
 const work = resolve(flag("work") ?? mkdtempSync(join(tmpdir(), "intro-")));
 mkdirSync(work, { recursive: true });
@@ -79,8 +88,13 @@ async function draw(query: string, config: object, alpha: boolean, sink: string[
 let repeats: string[] = [];
 if (mode === "card") {
   await ffmpeg(["-i", resolve(need("ground")), "-frames:v", "1", join(work, "card-ground.png")]);
-  repeats = await draw("mode=card", { face: flag("face") ?? "Tiro Devanagari Hindi", kicker: flag("kicker") ?? "", title: need("title") }, false,
-    [...SILENCE, "-vf", FINISH, ...ENCODE, "-shortest", out]);
+  const config = { face: flag("face") ?? "Tiro Devanagari Hindi", kicker: flag("kicker") ?? "", title: need("title"), ...(spoken ?? {}) };
+  const music = flag("music");
+  repeats = await draw("mode=card", config, false, said === undefined || spoken === undefined
+    ? [...SILENCE, "-vf", FINISH, ...ENCODE, "-shortest", out]
+    : ["-i", said, ...(music === undefined ? [] : ["-i", resolve(music)]), "-filter_complex",
+      `[0:v]${FINISH}[v];${soundGraph({ line: 1, ...(music === undefined ? {} : { music: 2, musicFrom: Number(flag("music-from") ?? 0) }), lineLufs: lufsOf("ffmpeg", said), seconds: spoken.seconds })}`,
+      "-map", "[v]", "-map", "[a]", ...ENCODE, "-t", String(spoken.seconds), out]);
 } else {
   const file = resolve(rest[0] ?? fail("which intro.json?")), at = (p: string): string => resolve(dirname(file), p);
   const c = JSON.parse(readFileSync(file, "utf8")) as {
@@ -146,6 +160,7 @@ const ok = v.width === W && v.height === H && v.r_frame_rate === "30/1" && Numbe
 console.log(JSON.stringify({
   file: out, work, size: `${v.width}x${v.height}`, fps: v.r_frame_rate, duration: Number(info.format.duration), frames: Number(v.nb_read_frames),
   expected: FRAMES, audio: probe(["-select_streams", "a", "-show_entries", "stream=codec_name,sample_rate,channels", "-of", "csv=p=0"]),
+  ...(spoken === undefined ? {} : { line: said, nameAt: spoken.titleAt, lufs: lufsOf("ffmpeg", out) }),
   identicalDrawnFrames: repeats, unevenTimeStamps: uneven, nearRepeats: still, jumps, contact, ok,
 }, null, 2));
 process.exit(ok ? 0 : 1);
