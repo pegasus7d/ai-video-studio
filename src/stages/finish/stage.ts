@@ -22,7 +22,7 @@ export default defineStage<"finish">({
       const [beat, still] = [beats.get(index), image.get(index)];
       if (beat === undefined || still === undefined) return [];
       return [unit(a.unitId.replace("video", "finish"), {
-        clipPath: outOf(a, VideoOut).clipPath, prompt: beat.imagePrompt ?? beat.text, references: [still],
+        clipPath: outOf(a, VideoOut).clipPath, prompt: beat.shot?.prompt ?? beat.imagePrompt ?? beat.text, references: beat.shot?.refs ?? [still],
       }, ctx.seed + index)];
     }));
   },
