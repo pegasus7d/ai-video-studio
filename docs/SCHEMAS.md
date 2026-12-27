@@ -333,6 +333,7 @@ here so the next person finds the owner instead of writing a second one.
 | `AnimateLevel` | zod + type | `src/core/config/profile.schema.ts` | `off` \| `hero` \| `all`: how much of a film is image-to-video (ADR 0027) | defined |
 | `PictureToAnimate` | interface | `src/shared/animate.ts` | a picture the animate level would animate: its clip's owner beat, number, beats, and whether a mark forces it (ADR 0030) | defined |
 | `Series` | type | `src/shared/series.ts` | `series/<id>/series.yaml` checked, its pictures as absolute paths, and a hash of all of it (ADR 0043) | defined |
+| `Opening` | zod | `src/core/opening.ts` | what a film of a series opens with: the intro, this episode's title card and the hook's length (ADR 0052) | defined |
 | `AttachedSeries` | type | `src/api/attached-series.ts` | a chat message's pictures as a `Series` file, or why they cannot be one | defined |
 | `VoiceInfo` | interface | `src/shared/voice-list.ts` | a voice on offer: its name, what it sounds like, its language and its tool (ADR 0051) | defined |
 | `CastOp` / `CastRow` | interface | `src/shared/cast.ts` | one change to the cast, and one character's or the narrator's voices and style, from `Series` (ADR 0051) | defined |

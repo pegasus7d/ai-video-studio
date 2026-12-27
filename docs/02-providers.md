@@ -191,7 +191,7 @@ for each step.
 | `script` | `fixture` | fixture | — | no | 0.5 | 1.1.0 |
 | `script` | `ollama/qwen` | ollama | 11 GB | **yes** | 0.7 | 1.8.0 |
 | `beats` | `naive` | fixture | — | no | 0.4 | 1.1.0 |
-| `beats` | `ollama/h3-dialogue` | ollama | 11 GB | **yes** | 0.8 | 1.2.0 |
+| `beats` | `ollama/h3-dialogue` | ollama | 11 GB | **yes** | 0.8 | 1.3.0 |
 | `beats` | `ollama/h3-shots` | ollama | 11 GB | **yes** | 0.8 | 1.0.0 |
 | `beats` | `ollama/qwen-beats` | ollama | 11 GB | **yes** | 0.7 | 1.12.0 |
 | `ingest` | `ffmpeg/probe` | ffmpeg | — | no | 1 | 1.5.0 |
@@ -223,8 +223,8 @@ for each step.
 | `finish` | `mock/finish` | mock | — | no | 0.1 | 1.0.0 |
 | `compose` | *(pure stage — no provider)* | — | — | — | — | — |
 | `judge` | `ollama/qwen3-vl` | ollama | 7.5 GB | **yes** | 0.8 | 1.1.0 |
-| `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 2.13.0 |
-| `render` | `ffmpeg/kenburns` | ffmpeg | 5.4 GB | no | 0.7 | 1.12.0 |
+| `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 2.14.0 |
+| `render` | `ffmpeg/kenburns` | ffmpeg | 5.4 GB | no | 0.7 | 1.13.0 |
 | `render` | `mock/render` | mock | — | no | 0.1 | 1.1.0 |
 | `shots` | `ffmpeg/scene` | ffmpeg | — | no | 0.5 | 1.0.0 |
 | `shots` | `pyscenedetect/content` | python | 0.3 GB | no | 0.7 | 1.0.0 |

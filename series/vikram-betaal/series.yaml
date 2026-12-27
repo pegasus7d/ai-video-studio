@@ -1,0 +1,79 @@
+# Vikram aur Betaal, the channel's first series (ADR 0043). The pictures here are the ones the owner approved on
+# 27 Dec 2026; a new one is added only after the owner has seen it. Nobody has a voice yet: they are picked by ear,
+# and until then a Hindi line is spoken by the default narrator.
+# `intro:` is the clip every film of the series opens with, after its hook (ADR 0052). It was made once with
+# scripts/intro/ (painted backgrounds, theme A) and no run makes it again. logo.jpg is the channel's, kept beside it.
+id: vikram-betaal
+intro: intro.mp4
+style: >-
+  a dark cinematic painterly 3D animated film with stylized characters, expressive faces, strong teal moonlight and warm
+  orange torchlight, deep soft shadows, drifting mist and smooth, weighty character motion
+characters:
+  Vikram:
+    picture: vikram.png
+    kind: man
+    role: the king; brave, just and tired. He carries Betaal, listens, and cannot keep silent when he knows the answer
+    look: >-
+      one tall strong king with long dark hair, a short dark beard and a weary face, a gold crown set with red stones, a
+      brown leather chest plate over a cream tunic with dark red embroidery, gold and pearl necklaces, a tan sash, cream
+      trousers, a curved sword at his left hip and a burning wooden torch in his right hand
+    ignore: the plain grey-teal background of the picture
+  Betaal:
+    picture: betaal.png
+    kind: old ghost
+    role: the ghost who tells the stories; witty and mischievous, never frightening. He ends every story with a riddle
+    look: >-
+      one small floating old ghost with pale blue glowing skin, tall swept-up white hair, a big curled white moustache,
+      a small white beard, round yellow eyes and a pink nose, bare-chested in a white dhoti with a thin tattered pale
+      shawl, his bare feet off the ground
+    ignore: the plain grey background of the picture
+  Yogi:
+    picture: yogi.png
+    kind: old man
+    role: the mystery man who sent Vikram to fetch Betaal; calm and polite, and hiding his plan
+    look: >-
+      one thin old ascetic with grey-blue skin, a long grey beard, grey hair tied in a high knot and a stern face, a long
+      dark worn robe tied at the waist, strings of brown prayer beads round his neck and in his left hand, a tall wooden
+      staff in his right hand, barefoot
+    ignore: the plain grey-teal background of the picture
+places:
+  forest:
+    picture: forest.png
+    what: a dark forest at night, around a huge old banyan tree
+    look: >-
+      a dark misty forest at night around one huge old banyan tree with thick twisted roots and hanging vines, teal
+      moonlight through the leaves, a full moon behind the branches and two small campfires on the red earth
+    layout: the banyan stands in the middle, a small fire to the left of its roots and one to the right
+    ignore: nothing; the picture shows only the place
+  shamshan:
+    picture: shamshan.png
+    what: a cremation ground by a river at night
+    look: >-
+      a bare dark riverbank at night with several burning wood pyres, sparks and smoke, a huge banyan tree with hanging
+      roots, a pine forest behind, a river and a full moon
+    layout: the banyan is on the right, the pyres are spread across the front, the river is behind them in the middle
+    ignore: nothing; the picture shows only the place
+  palace-night:
+    picture: palace-night.png
+    what: the courtyard of the king's stone palace at night
+    look: >-
+      a carved sandstone palace with tall temple towers and domes under a large full moon in a dark teal sky, warm lit
+      windows and a wide stone staircase lined with small oil lamps
+    layout: the staircase rises in the middle to an arched gate, a pillared balcony is on the left, the moon is high on the right
+    ignore: nothing; the picture shows only the place
+  palace-dawn:
+    picture: palace-dawn.png
+    what: the same palace courtyard at dawn
+    look: >-
+      the same carved sandstone palace with temple towers and domes in soft morning mist under a pale pink sky, a few
+      windows still lit and small oil lamps on the wide stone staircase
+    layout: the staircase rises in the middle to an arched gate, a pillared balcony is on the left
+    ignore: nothing; the picture shows only the place
+  darbar:
+    picture: darbar.png
+    what: the king's throne hall
+    look: >-
+      a grand stone throne hall with thick carved pillars, hanging brass lamps, a polished floor with a long red patterned
+      carpet, dark red curtains and a golden throne on a low platform with two golden lions
+    layout: the throne is at the far end in the middle, pillars stand in a row on each side, the carpet runs from the front to the throne
+    ignore: nothing; the picture shows only the place

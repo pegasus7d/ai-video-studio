@@ -14,6 +14,8 @@ runs/
 artifacts/
 out/
 *.mp4
+# A series' intro is made once and belongs to the series (ADR 0052).
+!series/*/intro.mp4
 *.m4a
 *.wav
 

@@ -11,6 +11,7 @@ import { renderFrames } from "@shared/frame-loop.ts";
 import { audioFilter, mixGain } from "@shared/audio-graph.ts";
 import { encodeArgs } from "@shared/encode.ts";
 import { openComposition } from "@shared/browser-page.ts";
+import { addOpening } from "@shared/opening.ts";
 import { extractFootage, withFootage, type Footage } from "@shared/footage.ts";
 import "@stages/render/schema.ts";
 
@@ -56,7 +57,8 @@ export default defineProvider<"render", {
     // 2.11.0, on two branches: BT.709 converted and tagged, 320k stereo, index at the front, the mix levelled by one
     // measured gain (ADR 0034); the bed ducked under the voice (ADR 0035). 2.12.0: both.
     // 2.13.0: a clip's speed and frame rate are mapped by even frame steps, interpolated where not whole (ADR 0040).
-    version: "2.13.0",
+    // 2.14.0: a film of a series with an intro is joined hook → intro → title card → story (ADR 0052).
+    version: "2.14.0",
   },
   params: z.strictObject({
     crf: z.number().int().min(0).max(51).default(23),
@@ -156,10 +158,11 @@ export default defineProvider<"render", {
           await browser.close();
         }
 
+        const openingMs = await addOpening(bin.path, outPath, unit.input.opening, timeline.canvas, ctx.signal);
         const { size } = await stat(outPath);
         yield {
           unitId: unit.unitId, ok: true, paths: [outPath],
-          out: { videoPath: outPath, durationMs, bytes: size },
+          out: { videoPath: outPath, durationMs: durationMs + openingMs, bytes: size },
         };
       } catch (err) {
         ctx.report(unit.unitId, `browser render failed after ${Date.now() - started}ms`);
