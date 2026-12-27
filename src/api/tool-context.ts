@@ -2,6 +2,7 @@ import { allStages } from "@core/registry.ts";
 import { topoSort } from "@pipeline/topo.ts";
 import { createDb } from "@core/db/client.ts";
 import { runById } from "@core/manifest.ts";
+import { foldLog } from "@core/edits.ts";
 import { budgetOf, MANIFEST, type RunRequest, type ToolContext } from "@core/tool.ts";
 import type { SpawnOptions } from "@api/spawn-run.ts";
 import { spawnRun } from "@api/spawn-run.ts";
@@ -87,6 +88,7 @@ export function contextFor(opts: ContextOptions): ToolContext {
         stages: topoSort(allStages()).map((s) => s.kind),
         ...(req.images === undefined ? {} : { images: req.images }),
         ...(req.animate === undefined ? {} : { animate: req.animate }),
+        ...(req.captions === undefined ? {} : { edits: foldLog([{ op: "captions", show: req.captions }]) }),
         ...(req.language === undefined ? {} : { language: req.language }),
         ...(req.narration === undefined ? {} : { narration: req.narration }),
         ...(req.topic === undefined ? {} : { topic: req.topic }),

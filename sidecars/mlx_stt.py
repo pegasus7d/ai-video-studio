@@ -4,7 +4,7 @@ Not transcription in the usual sense: the text is already known upstream, becaus
 stage spoke it. What this adds is WHERE each word falls, which drives both the caption
 cues and the image pacing — ranked third for perceived quality in docs/00-overview.md.
 
-Jobs: {unitId, audioPath, text?}
+Jobs: {unitId, audioPath, text?, unknown?}: `unknown` when nobody knows what is said, or whether anything is.
 """
 from __future__ import annotations
 
@@ -31,6 +31,11 @@ def load() -> Any:
     return MODEL
 
 
+def was_said(segment: dict[str, Any]) -> bool:
+    """Whisper writes words over a splash. Past its own two limits it was guessing, or going round in circles."""
+    return float(segment.get("avg_logprob", 0)) >= -1.0 and float(segment.get("compression_ratio", 1)) <= 2.4
+
+
 def handle(model: str, job: dict[str, Any]) -> dict[str, Any]:
     import mlx_whisper
 
@@ -48,7 +53,10 @@ def handle(model: str, job: dict[str, Any]) -> dict[str, Any]:
     )
 
     words: list[dict[str, Any]] = []
+    unknown = bool(job.get("unknown"))
     for segment in result.get("segments", []):
+        if unknown and not was_said(segment):
+            continue
         for w in segment.get("words", []):
             token = str(w.get("word", "")).strip()
             if not token:
@@ -59,7 +67,8 @@ def handle(model: str, job: dict[str, Any]) -> dict[str, Any]:
                 end = start + 1
             words.append({"word": token, "startMs": start, "endMs": end})
 
-    if not words:
+    # A clip nobody speaks in is a clip; narration without words is a failure.
+    if not words and not unknown:
         raise RuntimeError("whisper returned no word timings")
     return {"words": words}
 

@@ -22,11 +22,13 @@ export function mergeEdits(was: Edits, next: Edits): Edits {
   Object.assign(titles, next.titles);
   const overlays = [...(was.overlays ?? []), ...(next.overlays ?? [])];
   const clips = [...(was.clips ?? []), ...(next.clips ?? [])];
+  const showCaptions = next.showCaptions ?? was.showCaptions;
   // Empty keys stay absent: this is hashed into compose's input.
   return Edits.parse({
     shots, captions,
     ...(overlays.length > 0 ? { overlays } : {}),
     ...(Object.keys(titles).length > 0 ? { titles } : {}),
     ...(clips.length > 0 ? { clips } : {}),
+    ...(showCaptions === undefined ? {} : { showCaptions }),
   });
 }

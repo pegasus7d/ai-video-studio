@@ -267,7 +267,7 @@ here so the next person finds the owner instead of writing a second one.
 | `TrackJob` | interface | `src/shared/track-sidecar.ts` | what one analysis provider tells the shared sidecar runner (script, stage, ext, env, job) | defined |
 | `HandSummary` | interface | `src/shared/tracks-summary.ts` | `LandmarkTracks` — share measured, spans in view, reach moments (`read_tracks`) | defined |
 | `ClipCheck` | type | `src/shared/edit-check.ts` — a clip-op batch accepted with its film, or refused with a code | `ClipRefusalCode` | defined |
-| `ClipRefusalCode` | type | `src/shared/clip-apply.ts` — stable codes a clip op is refused with | — | defined |
+| `ClipRefusalCode` | type | `src/shared/clip-film.ts` — stable codes a clip op is refused with | — | defined |
 | `Range` / `Ranges` | type | `src/shared/clip-words.ts` — source ranges `cut_words` removes, or why it cannot | `Word` | defined |
 | `Baked` / `ParticleParams` / `PathPoint` / `Hands` | interface + type | `src/shared/bake/particles.ts` | the particle bake (S13, ADR 0025): followed point per frame + params in, positions per frame + layer per particle + first push out | defined |
 | `ClipAnalysis` | type | `src/shared/effects.ts` | per clip, the `landmarks`/`matte`/`camera` paths an `effect` binds to, and the clip's size as seen (where on the canvas it is drawn) (`ComposeIn.analysis`) | defined |
@@ -293,6 +293,7 @@ here so the next person finds the owner instead of writing a second one.
 | `FootageAsk` | type | `src/api/footage-ask.ts` | what a message with clips attached is: a film, a question or a refusal | defined |
 | `EditTurn` | interface | `src/api/edit-turn.ts` | one instruction on the film a chat stands on | defined |
 | `Below` | interface | `ui/src/components/starters.tsx` | what the composer lends the chips under it | defined |
+| `Clip`, `Pinned` | interface | `src/shared/clip-film.ts` | a footage film as the sequence of clips and overlays the ops edit | defined |
 | `ClipSpan` | type | `src/shared/clip-intent.ts` | how long a clip plays, from where in its source, and which part is alive (`LiveClip`) | defined |
 | `TurnReply` | interface | `ui/src/components/turn-stream.tsx` | a director turn's `RUN_FINISHED` result, as the browser reads it | defined |
 | `FootageInput` | interface | `src/stages/compose/footage.ts` | `ComposeIn.clips` from `IngestOut` (ADR 0023) | defined |
@@ -328,6 +329,7 @@ here so the next person finds the owner instead of writing a second one.
 | Name | Kind | Owning file | Derived from | Status |
 |---|---|---|---|---|
 | `Profile` | zod + type | `src/core/config/profile.schema.ts` | — | reserved |
+| `Captions` | zod + type | `src/core/config/profile.schema.ts` | `on` \| `off`: whether a film draws its captions; `off` unless asked for | defined |
 | `AnimateLevel` | zod + type | `src/core/config/profile.schema.ts` | `off` \| `hero` \| `all`: how much of a film is image-to-video (ADR 0027) | defined |
 | `PictureToAnimate` | interface | `src/shared/animate.ts` | a picture the animate level would animate: its clip's owner beat, number, beats, and whether a mark forces it (ADR 0030) | defined |
 | `Series` | type | `src/shared/series.ts` | `series/<id>/series.yaml` checked, its pictures as absolute paths, and a hash of all of it (ADR 0043) | defined |

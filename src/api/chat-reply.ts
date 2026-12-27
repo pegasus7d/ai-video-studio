@@ -4,7 +4,7 @@ import { describeOp } from "@shared/describe-op.ts";
 import type { ShotFacts } from "@shared/edit-parse.ts";
 import type { EditOp } from "@core/edits.ts";
 import type { Shape } from "@shared/shape-intent.ts";
-import type { AnimateLevel } from "@core/config/profile.schema.ts";
+import type { AnimateLevel, Captions } from "@core/config/profile.schema.ts";
 
 /**
  * One utterance in, one message out. Pure: no spawning, no database, no model.
@@ -24,15 +24,20 @@ export interface ChatContext {
   readonly head?: string;
   /** Whether a render is already going. The Governor is per-process; only we can tell. */
   readonly busy: boolean;
+  /** Whether the film draws its captions now. */
+  readonly captions?: Captions;
+  /** Joined clips: a film that is somebody's footage, with no words of ours on it. */
+  readonly footage?: boolean;
 }
 
 export type ChatMessage =
   | {
       kind: "generate"; topic: string; animated: boolean;
       minutes?: number; images?: number; format: Shape | "ask"; animate?: AnimateLevel;
-      language?: string; narration?: string;
+      language?: string; narration?: string; captions?: Captions;
     }
   | { kind: "reshape"; runId: string; format: Shape }
+  | { kind: "captions"; runId: string; show: Captions }
   | { kind: "staged"; ops: EditOp[]; described: string[] }
   | { kind: "render"; fromRun: string; atNode: string }
   | { kind: "frames"; runId: string }
@@ -67,7 +72,21 @@ export function replyTo(input: string, ctx: ChatContext): ChatMessage {
             ...(intent.animate === undefined ? {} : { animate: intent.animate }),
             ...(intent.language === undefined ? {} : { language: intent.language }),
             ...(intent.narration === undefined ? {} : { narration: intent.narration }),
+            ...(intent.captions === undefined ? {} : { captions: intent.captions }),
           };
+
+    case "captions": {
+      if (!ctx.hasRun || ctx.runId === undefined) return { kind: "refused", reason: "There is no video yet. Say “with captions” when you ask for one; without it, none are drawn." };
+      if (ctx.footage === true) {
+        return { kind: "refused", reason: intent.show === "off"
+          ? "Nothing is written over your joined clips. Text you see there is part of the picture in the clip itself, so I cannot take it out here."
+          : "I cannot write captions on joined clips yet, only on films I narrate." };
+      }
+      if (ctx.captions === intent.show) return { kind: "refused", reason: `Captions are already ${intent.show} in this video.` };
+      return ctx.busy
+        ? { kind: "refused", reason: "A render is already going; one at a time on this machine." }
+        : { kind: "captions", runId: ctx.runId, show: intent.show };
+    }
 
     case "edit": {
       const refusal = checkOp(intent.op, ctx.shots);

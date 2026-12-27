@@ -20,6 +20,8 @@ export * from "@core/timeline-v1.ts";
  * checked — an overrun, a cut inside a word — from the Timeline alone.
  */
 export const Word = z.strictObject({ word: z.string().min(1), startMs: z.number().int().nonnegative(), endMs: z.number().int().nonnegative() });
+/** How far a clip's sound may start or stop from its picture. */
+const MAX_LEAD_MS = 1000;
 const Stretch = z.strictObject({ startMs: z.number().int().nonnegative(), endMs: z.number().int().positive() });
 /** What was heard and seen in a clip when it was ingested. Each is absent when there is none. */
 export const Measured = z.strictObject({
@@ -77,8 +79,11 @@ export const TimelineV2 = z
       const linked = t.audio.filter((a) => a.linkId === v.id);
       if (linked.length !== 1) { issue(`video ${v.id} keeps its audio, so exactly one source track must link to it`); continue; }
       const a = linked[0]!;
-      if (a.startMs !== atMs || a.inMs !== v.inMs || a.outMs !== v.inMs + v.durationMs) {
-        issue(`source track ${a.id} has drifted from video ${v.id}: it must start at ${atMs} and play ${v.inMs}–${v.inMs + v.durationMs}`);
+      const end = v.inMs + v.durationMs;
+      // It may start or stop a little before or after its picture (ADR 0046), never slide against it: lips.
+      const near = (was: number, is: number | undefined) => is !== undefined && Math.abs(is - was) <= MAX_LEAD_MS;
+      if (a.startMs - a.inMs !== atMs - v.inMs || !near(v.inMs, a.inMs) || !near(end, a.outMs)) {
+        issue(`source track ${a.id} has drifted from video ${v.id}: it must start at ${atMs} and play ${v.inMs}–${end}`);
       }
     }
     for (const a of t.audio) {

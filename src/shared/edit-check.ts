@@ -3,7 +3,8 @@ import { badParam, fitsCanvas, loadBlocks, tracksNeeded, type Block } from "@cor
 import type { ShotFacts } from "@shared/edit-parse.ts";
 import type { ClipOp, ClipOpInput } from "@core/clip-ops.ts";
 import type { TimelineV2 } from "@core/timeline.ts";
-import { applyClipOps, ClipRefusal, type ClipRefusalCode } from "@shared/clip-apply.ts";
+import { applyClipOps } from "@shared/clip-apply.ts";
+import { ClipRefusal, type ClipRefusalCode } from "@shared/clip-film.ts";
 import { collateral, mentionedClips, targetsOf } from "@shared/preserve-set.ts";
 
 /**
@@ -41,6 +42,7 @@ export interface FilmFacts {
 }
 
 export function checkOp(op: EditOp, shots: ReadonlyArray<ShotFacts>, film: FilmFacts = {}): OpRefusal | undefined {
+  if (op.op === "captions") return undefined;
   if (op.op === "overlay") {
     const endS = Math.max(0, ...shots.map((s) => s.startMs + s.durationMs)) / 1000;
     if (op.at + op.seconds > endS) {

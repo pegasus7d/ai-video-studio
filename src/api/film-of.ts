@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { createDb } from "@core/db/client.ts";
 import { artifactsUsedBy } from "@core/manifest.ts";
-import { filmFromArtifact, isFootage } from "@core/timeline-read.ts";
+import { captionsDrawn, filmFromArtifact, isFootage } from "@core/timeline-read.ts";
 import { downgrade } from "@core/timeline-upgrade.ts";
 import type { Timeline } from "@core/timeline.ts";
 import { editNodesFor } from "@core/edit-store.ts";
@@ -19,6 +19,10 @@ export function filmOf(runId: string): Timeline | undefined {
   const compose = artifactsUsedBy(db(), runId).find((a) => a.stage === "compose");
   return filmFromArtifact(compose?.out as never);
 }
+
+/** Whether the run's film draws its captions. */
+export const captionsOf = (runId: string): "on" | "off" =>
+  (captionsDrawn(artifactsUsedBy(db(), runId).find((a) => a.stage === "compose")?.out as never) ? "on" : "off");
 
 /** A footage film with clip edits made on it since; any other film as it is. */
 export const withStaged = (film: Timeline, ops: ReadonlyArray<EditOp>): Timeline => {

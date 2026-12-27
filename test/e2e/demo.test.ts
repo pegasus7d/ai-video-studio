@@ -148,9 +148,10 @@ describe("artifact paths are provider-scoped", () => {
     // run reuses a "fresh" artifact whose bytes came from a different model.
     const paths = new Set<string>();
     for (const profile of ["mock", "fast"]) {
+      const loaded = await loadProfile(`profiles/${profile}.yaml`);
+      loaded.route["render"] = ["none"]; // only the pictures are looked at; `fast` renders 49 s
       const result = await runPipeline({
-        db: createDb(join(dir, `${profile}.db`)),
-        profile: await loadProfile(`profiles/${profile}.yaml`),
+        db: createDb(join(dir, `${profile}.db`)), profile: loaded,
         format: await loadFormat("formats/demo.yaml"),
         projectId: "paths", runId: `run_${profile}`,
         workDir: join(dir, `w-${profile}`), artifactsDir: join(dir, "shared-artifacts"),

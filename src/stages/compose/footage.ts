@@ -2,6 +2,7 @@ import type { Measured, TimelineV2, Word } from "@core/timeline.ts";
 import { clipGain } from "@shared/audio-graph.ts";
 import { applyClipOps } from "@shared/clip-apply.ts";
 import type { ClipOp } from "@core/clip-ops.ts";
+import { musicOf, spokenIn } from "@shared/clip-said.ts";
 
 /**
  * The fold for a footage project (plan 07 §4.4, ADR 0023): clips and no narration.
@@ -19,13 +20,24 @@ export interface FootageInput {
   readonly assets: Readonly<Record<string, string>>;
   /** The clip edits made since (S7), replayed in order on the film as ingested. */
   readonly clipOps?: ReadonlyArray<ClipOp> | undefined;
+  readonly bed?: { assetId: string; gainDb: number } | undefined;
 }
+
+/** A bed's level is set against narration at about -24 LUFS; clips are evened to -14 (`clipGain`). */
+const CLIPS_OVER_VOICE_DB = 10;
+const MUSIC_FADE_MS = 1500;
 
 const FULL = { x: 0, y: 0, w: 1, h: 1 };
 
 export function buildFootage(input: FootageInput): TimelineV2 {
-  const raw = laidOut(input);
-  return input.clipOps === undefined || input.clipOps.length === 0 ? raw : applyClipOps(raw, input.clipOps);
+  const t = applyClipOps(laidOut(input), input.clipOps ?? []);
+  const asked = musicOf(input.clipOps ?? []);
+  if (input.bed === undefined || asked === undefined) return t;
+  const outMs = t.segments[0]!.durationMs;
+  return { ...t, audio: [...t.audio, {
+    id: "music", assetId: input.bed.assetId, role: "music", startMs: 0, inMs: 0, outMs, fadeInMs: 0, fadeOutMs: Math.min(MUSIC_FADE_MS, Math.floor(outMs / 2)),
+    gainDb: input.bed.gainDb + CLIPS_OVER_VOICE_DB + (asked.gainDb ?? 0), duck: spokenIn(t),
+  }] };
 }
 
 function laidOut(input: FootageInput): TimelineV2 {

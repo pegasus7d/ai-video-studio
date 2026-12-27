@@ -58,6 +58,7 @@ beforeAll(async () => {
   const profile = await loadProfile("profiles/footage.yaml");
   profile.route["render"] = ["mock/render"];
   profile.route["transcribe"] = ["mock/transcribe"];
+  profile.route["music"] = ["ffmpeg/bed"];
   const format = await loadFormat("formats/demo.yaml");
   const run = (runId: string, edits?: Edits, fixtureDir = join(dir, "fixture")) => runPipeline({
     db: createDb(join(dir, "manifest.db")), profile, format,
@@ -67,7 +68,7 @@ beforeAll(async () => {
   result = await run("run_footage");
   await Bun.write(join(dir, "ordered", "video", "order.txt"), "b-second.mov\na-first.mp4\n");
   for (const n of ["a-first.mp4", "b-second.mov"]) cpSync(join(dir, "fixture", "video", n), join(dir, "ordered", "video", n));
-  ordered = await run("run_ordered", undefined, join(dir, "ordered"));
+  ordered = await run("run_ordered", Edits.parse({ clips: [{ op: "music", on: true }] }), join(dir, "ordered"));
   edited = await run("run_edited", Edits.parse({ clips: [{ op: "move", clip: "clip-0001", after: "start" }, { op: "trim", clip: "clip-0000", edge: "end", toMs: 1500 }] }));
 }, 60_000);
 let edited: RunResult;
@@ -95,6 +96,12 @@ describe("clips joined from a chat", () => {
     expect(film(ordered).sources?.["clip-0000"]?.name).toBe("b-second.mov");
     expect(film(ordered).segments[0]!.shots.map((x) => x.id)).toEqual(["clip-0000", "clip-0001"]);
   });
+});
+
+test("music is made once for a film that asked, and not for one that did not", () => {
+  expect(ordered.artifacts.get("music")).toHaveLength(1);
+  expect(film(ordered).audio.filter((a) => a.role === "music")).toHaveLength(1);
+  expect(result.artifacts.get("music") ?? []).toEqual([]);
 });
 
 describe("clip edits and transcripts (S7)", () => {

@@ -16,4 +16,4 @@ route:
 
 providers:
   mock/tts: { wordsPerMinute: 150, sampleRate: 24000 }
-  ffmpeg/kenburns: { crf: 28, preset: veryfast, captions: true }
+  ffmpeg/kenburns: { crf: 28, preset: veryfast }

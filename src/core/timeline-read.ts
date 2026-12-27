@@ -15,7 +15,11 @@ import { downgrade } from "@core/timeline-upgrade.ts";
 export interface ComposeOut {
   readonly timeline?: unknown;
   readonly timelinePath?: string;
+  readonly captions?: "on" | "off" | undefined;
 }
+
+/** Whether the film's words are drawn. They are kept either way: they are what it says. A film from before the switch drew them. */
+export const captionsDrawn = (out: ComposeOut | null | undefined): boolean => out?.captions !== "off";
 
 /**
  * Throws if what was recorded is not a Timeline, deliberately: a half-parsed film

@@ -1,6 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import type { Db } from "@core/db/client.ts";
 import { editNodes } from "@core/db/edits-schema.ts";
+import { hashJson } from "@core/hash.ts";
 
 /**
  * Reading and writing the edit history.
@@ -12,6 +13,14 @@ import { editNodes } from "@core/db/edits-schema.ts";
  * are standing and the branch you left stays reachable, which is the whole reason a
  * history is worth storing rather than a draft held in a browser tab.
  */
+/**
+ * The id of an edit made on `run` from `parent`. A first edit's holds the run: two films can
+ * get the same one (their clips are all called clip-0000), and the second was taken for a
+ * retry of the first. Every later id holds its parent's.
+ */
+export const editId = (run: string, parent: string | undefined, op: unknown): string =>
+  hashJson(parent === undefined ? { run, op } : { parent, op });
+
 /**
  * Record an edit node. Idempotent: the id is content-addressed, so re-writing the
  * same edit from the same parent changes nothing.

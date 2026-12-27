@@ -32,8 +32,18 @@ describe("clipWords", () => {
     expect(read("join them, crossfade for 9 seconds").ops).toEqual([fade(1500)]);
   });
 
-  test("music is not built for clips yet: it is handed on, not dropped", () => {
-    expect(read("join these and add background music").rest).toBe("add background music");
+  test("music: how loud, what mood, beside a join or a fade, and off again", () => {
+    const music = (more = {}) => ({ op: "music" as const, on: true, ...more });
+    expect(read("add background music quietly")).toEqual({ ops: [music({ gainDb: -6 })], rest: "" });
+    expect(read("join these and add some tense music").ops).toEqual([music({ mood: "tense" })]);
+    expect(read("join these with a crossfade and background music")).toEqual({ ops: [fade(), music()], rest: "" });
+    expect(read("make the music louder").ops).toEqual([music({ gainDb: 6 })]);
+    expect(read("turn the music down").ops).toEqual([music({ gainDb: -6 })]);
+    expect(read("remove the music").ops).toEqual([{ op: "music", on: false }]);
+  });
+
+  test("a clip's own music, and a music video, are not a bed", () => {
+    for (const said of ["remove the music from the second clip", "mute the music in the Juno clip", "join these music videos"]) expect(read(said)).toEqual({ ops: [], rest: said });
   });
 
   test("“trim to 20 seconds” is the whole film, when the clips' lengths are known", () => {
@@ -86,4 +96,15 @@ describe("orderOf", () => {
     expect(orderOf(said, NAMES)).toEqual(NAMES);
     expect(clipWords(said, TWO, NAMES).rest).toBe(said);
   });
+});
+
+test("“put the Spider-Man clip first” needs no model, once there is a film to reorder", () => {
+  const ids = ["clip-0000", "clip-0001"], names = ["clip1-juno.mp4", "clip2-spiderman.mp4"];
+  const spans = ids.map(() => ({ inMs: 0, durationMs: 5000, rate: 1 }));
+  const read = (said: string) => clipWords(said, ids, names, spans);
+  const first = { ops: [{ op: "move", clip: "clip-0001", after: "start" }], rest: "" } as const;
+  expect(read("put the Spider-Man clip first")).toEqual(first as never);
+  expect(read("move the second clip to the start")).toEqual(first as never);
+  expect(read("put the first clip at the end")).toEqual({ ops: [{ op: "move", clip: "clip-0000", after: "clip-0001" }], rest: "" });
+  expect(read("put the title card first").rest).toBe("put the title card first");
 });

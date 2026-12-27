@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Timeline, Measured, Word } from "@core/timeline.ts";
+import { Captions } from "@core/config/profile.schema.ts";
 import { ClipOp } from "@core/clip-ops.ts";
 import { Gesture } from "@core/timeline-character.ts";
 
@@ -57,6 +58,8 @@ export const ComposeIn = z.strictObject({
    */
   leadInMs: z.number().int().min(0).default(0),
   tailMs: z.number().int().min(0).default(0),
+  /** Whether `render` draws the words; the Timeline has them either way. */
+  captions: Captions.optional(),
   /**
    * A footage project's clips, in order (ADR 0023). Absent for every narrated film, so
    * no existing input hash moves; present, the fold is `buildFootage` and `beats` is empty.
@@ -88,7 +91,7 @@ export const ComposeIn = z.strictObject({
   })).optional(),
 }).refine((i) => i.beats.length > 0 || i.clips !== undefined, "compose needs beats to narrate or clips to lay out");
 
-export const ComposeOut = z.strictObject({ timelinePath: z.string().min(1), timeline: Timeline });
+export const ComposeOut = z.strictObject({ timelinePath: z.string().min(1), timeline: Timeline, captions: Captions.optional() });
 
 declare module "@core/stage-kinds.ts" {
   interface StageKinds { compose: { in: z.infer<typeof ComposeIn>; out: z.infer<typeof ComposeOut> } }

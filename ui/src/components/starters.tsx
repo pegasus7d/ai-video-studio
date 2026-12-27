@@ -16,7 +16,7 @@ export interface Below {
   readonly pick: () => void;
 }
 
-const EDITS = ["trim the first clip to 5 seconds", "put the second clip first", "trim the dead air", "crossfade into the second clip"];
+const EDITS = ["trim the first clip to 5 seconds", "put the second clip first", "trim the dead air", "add background music", "crossfade into the second clip"];
 const SUGGESTIONS = [
   { label: "join with a crossfade", text: "join these with a crossfade", clips: 2 },
   { label: "trim to 20 s", text: "trim to 20 seconds", clips: 1 },
@@ -34,7 +34,7 @@ function Starters({ attachments, typed, fill, pick, home }: Below & { home: bool
   return (
     <>
       <Row>
-        <Chip icon={Box} label="Make a 3D reel" onClick={() => fill("make a 3D reel about Juno and Pim finding a kite")} />
+        <Chip icon={Box} label="Make a 3D reel" onClick={() => fill("make a 3D reel: Juno jumps into the foam pit while Pim cheers")} />
         <Chip icon={MessagesSquare} label="Make a talking scene" onClick={() => fill("make a talking scene about Juno wanting to jump into the foam, and Pim being worried")} />
         <Chip icon={Film} label="Join my videos" onClick={pick} />
         <Chip icon={Scissors} label="Edit a video" onClick={() => setEdits(!edits)} />

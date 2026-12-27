@@ -2,17 +2,16 @@ import { join } from "node:path";
 import { Hono } from "hono";
 import { createDb } from "@core/db/client.ts";
 import { isFootage } from "@core/timeline-read.ts";
-import { filmOf, timelineOf } from "@api/film-of.ts";
+import { captionsOf, filmOf, timelineOf } from "@api/film-of.ts";
 import { clipCatalogue } from "@shared/clip-catalogue.ts";
 import { runById } from "@core/manifest.ts";
-import { editNodesFor, putEditNode } from "@core/edit-store.ts";
+import { editId, editNodesFor, putEditNode } from "@core/edit-store.ts";
 import { parseInstruction } from "@shared/edit-parse.ts";
 import { checkOp } from "@shared/edit-check.ts";
-import { hashJson } from "@core/hash.ts";
 import { shotFacts } from "@api/edit-graph.ts";
 import * as live from "@api/live.ts";
 import { downgrade } from "@core/timeline-upgrade.ts";
-import { checkTimeline, TIMELINE_RULES } from "@shared/film-check/timeline.ts";
+import { checkTimeline, timelineRules } from "@shared/film-check/timeline.ts";
 import { evidenceOf } from "@shared/film-check/rules.ts";
 import { checkFootage, FOOTAGE_RULES } from "@shared/film-check/footage.ts";
 import { TimelineV1 } from "@core/timeline.ts";
@@ -51,8 +50,9 @@ export function editor(): Hono {
       const findings = checkFootage(film);
       return c.json({ findings, evidence: evidenceOf(FOOTAGE_RULES, findings) });
     }
-    const findings = checkTimeline(TimelineV1.parse(downgrade(film)));
-    return c.json({ findings, evidence: evidenceOf(TIMELINE_RULES, findings) });
+    const drawn = captionsOf(c.req.param("id")) === "on";
+    const findings = checkTimeline(TimelineV1.parse(downgrade(film)), drawn);
+    return c.json({ findings, evidence: evidenceOf(timelineRules(drawn), findings) });
   });
 
   app.get("/runs/:id/timeline", (c) => {
@@ -124,7 +124,7 @@ export function editor(): Hono {
   /**
    * Stage an instruction as a child of `parent`.
    *
-   * The id is hash(parent, op), so a client that retries cannot fork history, and two
+   * The id is hash(run or parent, op), so a client that retries cannot fork history, and two
    * people making the same edit from the same point have made one edit.
    */
   app.post("/runs/:id/edits", async (c) => {
@@ -159,7 +159,7 @@ export function editor(): Hono {
     let parent = typeof body["parent"] === "string" ? body["parent"] : undefined;
     const nodes = [];
     for (const each of ops) {
-      const id = hashJson(parent === undefined ? { op: each } : { parent, op: each });
+      const id = editId(runId, parent, each);
       putEditNode(db(), {
         id, rootRunId: runId,
         ...(parent === undefined ? {} : { parentId: parent }),

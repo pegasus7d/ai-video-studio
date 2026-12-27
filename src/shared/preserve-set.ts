@@ -33,24 +33,24 @@ export function clipsNamed(instruction: string, base: ReadonlyArray<string>): Se
 }
 
 export function targetsOf(ops: ReadonlyArray<ClipOp>): Set<string> {
-  return new Set(ops.flatMap((o) => o.op === "place" ? [] : o.op === "transition" ? [o.into] : [o.clip]));
+  return new Set(ops.flatMap((o) => o.op === "place" || o.op === "music" ? [] : o.op === "transition" ? [o.into] : [o.clip]));
 }
 
 const inScope = (id: string, scope: ReadonlySet<string>): boolean =>
   scope.has(id) || [...scope].some((s) => id.startsWith(`${s}.`));
 
-/** What a clip or overlay IS, apart from where it happens to start. */
+/** What a clip or overlay IS (a fade made shorter to fit a trimmed clip is still that fade), apart from where it happens to start. */
 function identities(t: TimelineV2, joins: boolean): { order: string[]; what: Map<string, string>; host: Map<string, string> } {
   const seg = t.segments[0];
   const what = new Map<string, string>();
   const host = new Map<string, string>();
   for (const s of seg?.shots ?? []) {
     const gain = t.audio.filter((a) => s.elements.some((e) => e.id === a.linkId)).map((a) => a.gainDb);
-    what.set(s.id, hashJson([s.durationMs, joins ? s.transitionIn : null, s.elements.map(({ startMs: _s, ...e }) => e), gain]));
+    what.set(s.id, hashJson([s.durationMs, joins ? s.transitionIn.kind : null, s.elements.map(({ startMs: _s, ...e }) => e), gain]));
   }
   for (const { startMs, ...o } of seg?.overlays ?? []) {
     what.set(o.id, hashJson(o));
-    const under = seg?.shots.find((s) => startMs >= s.startMs && startMs < s.startMs + s.durationMs);
+    const under = seg?.shots.findLast((s) => startMs >= s.startMs && startMs < s.startMs + s.durationMs);
     if (under !== undefined) host.set(o.id, under.id);
   }
   return { order: seg?.shots.map((s) => s.id) ?? [], what, host };
@@ -59,7 +59,7 @@ function identities(t: TimelineV2, joins: boolean): { order: string[]; what: Map
 /** The ids that changed outside the scope, in film order. Empty means the edit kept to its brief. */
 export function collateral(before: TimelineV2, after: TimelineV2, scope: ReadonlySet<string>): string[] {
   // Joins that are all where they were changed no clip, though a move gives them other neighbours.
-  const joinsOf = (t: TimelineV2): string => hashJson((t.segments[0]?.shots ?? []).map((s) => s.transitionIn));
+  const joinsOf = (t: TimelineV2): string => hashJson((t.segments[0]?.shots ?? []).map((s) => s.transitionIn.kind));
   const joins = joinsOf(before) !== joinsOf(after);
   const a = identities(before, joins);
   const b = identities(after, joins);

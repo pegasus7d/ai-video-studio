@@ -21,7 +21,7 @@ describe("the start page", () => {
   test("a chip writes the sentence and sends nothing: a 3D reel costs an hour of GPU, not a stray click", () => {
     box();
     fireEvent.click(chip("Make a 3D reel"));
-    expect(field().value).toMatch(/^make a 3D reel about /u);
+    expect(field().value).toBe("make a 3D reel: Juno jumps into the foam pit while Pim cheers");
     expect(sent).toEqual([]);
   });
 

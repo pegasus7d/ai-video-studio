@@ -14,7 +14,7 @@ describe("music stage", () => {
     // Planning from the script's word count would guess, and a bed that ends
     // before the voice does is worse than no bed.
     expect(music.kind).toBe("music");
-    expect(music.upstream).toEqual(["tts"]);
+    expect(music.upstream).toEqual(["tts", "ingest"]);
   });
 
   test("one unit for the film, not one a beat", async () => {
@@ -52,5 +52,22 @@ describe("music stage", () => {
       { seed: 0 } as never,
     );
     expect(units[0]?.input.gainDb).toBe(-17);
+  });
+
+  const footage = (clips: unknown[]) => music.plan(
+    [{ stage: "ingest", unitId: "ingest-0000", out: { durationMs: 7000 } }, { stage: "ingest", unitId: "ingest-0001", out: { durationMs: 20_000 } }] as never,
+    { seed: 0, request: { edits: { shots: {}, captions: {}, clips } } } as never);
+
+  test("a footage film has music only when it was asked for, long enough for its clips and in the mood said", async () => {
+    expect(await footage([])).toEqual([]);
+    expect(await footage([{ op: "music", on: true }, { op: "music", on: false }])).toEqual([]);
+    expect((await footage([{ op: "music", on: true, mood: "tense" }]))[0]?.input).toMatchObject({ durationMs: 27_000, mood: "tense" });
+  });
+
+  test("slow motion lengthens the bed; a trim or a new level does not make another", async () => {
+    const on = { op: "music", on: true } as const;
+    expect((await footage([on, { op: "speed", clip: "clip-0000", rate: 0.5 }]))[0]?.input.durationMs).toBe(54_000);
+    const plain = (await footage([on]))[0]?.inputHash;
+    expect((await footage([on, { op: "trim", clip: "clip-0000", edge: "end", toMs: 5000 }, { ...on, gainDb: -6 }]))[0]?.inputHash).toBe(plain!);
   });
 });

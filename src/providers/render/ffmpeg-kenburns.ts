@@ -19,7 +19,7 @@ import "@stages/render/schema.ts";
  * and intros (06-build-order, Deferred).
  */
 export default defineProvider<"render", {
-  crf: number; preset: string; captions: boolean;
+  crf: number; preset: string;
   fit: "cover" | "contain" | "blur"; captionMode?: CaptionMode | "pop" | "pill" | "plate" | undefined; brand: string;
 }>({
   meta: {
@@ -41,7 +41,6 @@ export default defineProvider<"render", {
   params: z.strictObject({
     crf: z.number().int().min(0).max(51).default(18),
     preset: z.string().default("medium"),
-    captions: z.boolean().default(true),
     /**
      * plain shows one cue at a time; karaoke lights each word as it is spoken,
      * using the word timings Whisper already produces.
@@ -93,7 +92,7 @@ export default defineProvider<"render", {
 
         let assPath: string | undefined;
         const cues = timeline.segments.flatMap((s) => s.captions);
-        if (params.captions && cues.length > 0) {
+        if (cues.length > 0) {
           if (!bin.hasLibass) throw new Error(`${bin.path} cannot burn captions: built without libass`);
           assPath = join(ctx.workDir, `${unit.unitId}.ass`);
           const kit = loadBrand(params.brand);

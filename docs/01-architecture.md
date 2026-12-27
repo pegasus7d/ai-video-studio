@@ -124,6 +124,7 @@ flowchart LR
   tts --> stt
   beats --> image
   tts --> music
+  ingest --> music
   ingest --> transcribe
   tts --> lipsync
   stt --> lipsync

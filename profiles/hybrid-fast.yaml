@@ -38,7 +38,7 @@ providers:
     style: cinematic still, muted colour grade, shallow depth of field, natural light
   mlx/flux2-klein: { steps: 4, genScale: 0.67 }   # 720x1280 for a 1080x1920 canvas
   # Upload quality: near-lossless x264 (CRF 28 veryfast gave 0.7 Mbps reels, soft after YouTube re-encodes).
-  ffmpeg/kenburns: { crf: 18, preset: medium, captions: true, fit: blur }
+  ffmpeg/kenburns: { crf: 18, preset: medium, fit: blur }
   browser/hyperframes: { crf: 18, preset: medium, scale: 1, brand: neutral }
 
 # The agent that turns a vague instruction into edits. Conversation only:

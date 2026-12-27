@@ -3,7 +3,7 @@ import { createDb } from "@core/db/client.ts";
 import { artifactsUsedBy, latestRun, stageRunsFor } from "@core/manifest.ts";
 import { llmCallsFor } from "@core/llm-log.ts";
 import { runById } from "@core/manifest.ts";
-import { timelineFromArtifact, type ComposeOut } from "@core/timeline-read.ts";
+import { captionsDrawn, timelineFromArtifact, type ComposeOut } from "@core/timeline-read.ts";
 import { checkTimeline } from "@shared/film-check/timeline.ts";
 import { loudnessOf, probeFile } from "@shared/video-probe.ts";
 import { explainRun, type RunFacts } from "@cli/explain.ts";
@@ -93,6 +93,6 @@ export function filmFindings(out: ComposeOut | null | undefined): { findings: Ru
   } catch (err) {
     return { findings: [], notes: [`film checks: an animated film is not checked here yet (${err instanceof Error ? err.message : String(err)})`] };
   }
-  const findings = timeline === undefined ? [] : checkTimeline(timeline).map((x) => ({ level: x.level, rule: x.rule, message: x.message }));
+  const findings = timeline === undefined ? [] : checkTimeline(timeline, captionsDrawn(out)).map((x) => ({ level: x.level, rule: x.rule, message: x.message }));
   return { findings, notes: [] };
 }

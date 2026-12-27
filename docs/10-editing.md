@@ -29,7 +29,7 @@ cursor that keeps shots, narration offsets and caption cues aligned. Lengthening
 shot in the finished Timeline would leave its audio and every later cue where they
 were, and the video would drift.
 
-**History is append-only and content-addressed.** A node's id is `hash(parent, op)`,
+**History is append-only and content-addressed.** A node's id is `hash(parent, op)`, or `hash(run, op)` for a film's first,
 exactly as `artifactId` works (ADR 0010). Nothing is ever deleted.
 
 ---
@@ -81,7 +81,8 @@ in, so it survives a reorder), `clip-0001.1` after a split, `pip-1` for an overl
 | `delete` | `remove clip 2` | the clip (or overlay); the gap closes; overlays on it go too |
 | `speed` | `play clip 2 in slow motion` | rate 0.25–4; kept sound plays at 1x only, so it is dropped |
 | `place` | `show clip 3 in the top left of clip 2` | a silent video overlay in a named slot, over a clip, moving with it |
-| `transition` | `crossfade into the beach clip` | the boundary into a clip; refused if it eats half the clip before |
+| `transition` | `crossfade into the beach clip` | the boundary into a clip; both play through it, picture and sound, so the film is that much shorter (ADR 0046); refused if it eats half the clip before |
+| `lead` | `let me hear Pim's clip before we see it` | a clip's sound starts before its picture, or runs on into the next; 250 ms unless told; refused where the other clip is speaking |
 | `audio` | `mute the beach clip` | keep or drop a clip's own sound, and its level; 0 dB is as loud as the other clips |
 | `effect` | `{"op":"effect","clip":"clip-0001","block":"star-particles","fromMs":1500,"seconds":4,"params":{"count":150}}` | a reactive block on the clip, bound to its measured hands and matte (ADR 0025); changes no clip |
 | `cut_words` | `cut the ums from the intro` | `fillers`, `silences` (> 0.7 s), the exact words, or a source range — never inside a word |
@@ -98,6 +99,11 @@ without that, the second render of a chat undid the first one's edits.
 
 The base track is a sequence, so a trim cannot overlap a neighbour by construction —
 the overlap a clip op can cause is an overlay outliving its clip, which is refused.
+`music` is asked for in words ("add tense background music", "make the music quieter", "remove the music")
+and read without a model: one bed to the film's end, 6 dB lower wherever a clip's words are heard.
+It is made by the footage profile's `music` chain: ACE-Step where it is installed, else a synthesised drone.
+`scripts/check-music.sh <without> <with>` listens to two renders and checks it.
+
 "Trim the dead air" is not an op either: it becomes `trim`s, worked out in code (`dead-time.ts`) from what
 `ingest` measured. A spoken clip keeps 0.3 s each side of its words; one where nobody speaks loses only what
 is both still and silent. The action after a line's last word counts as dead time, so it is done only on request.

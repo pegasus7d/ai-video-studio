@@ -91,3 +91,10 @@ export function downgrade(t: Timeline): TimelineV1 {
     }),
   };
 }
+
+/** The film as it is drawn with captions off. */
+export function withoutCaptions(t: Timeline): Timeline {
+  return t.version === 1
+    ? { ...t, segments: t.segments.map((s) => ({ ...s, captions: [] })) }
+    : { ...t, segments: t.segments.map((s) => ({ ...s, captions: { ...s.captions, cues: [] } })) };
+}

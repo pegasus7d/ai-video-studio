@@ -214,7 +214,7 @@ years".
 | `image` | `series/place` | fixture | — | no | 0.5 | 1.0.0 |
 | `music` | `ffmpeg/bed` | ffmpeg | — | no | 0.4 | 1.1.0 |
 | `music` | `mlx/ace-step-1.5` | mlx | 13 GB | **yes** | 0.8 | 1.0.0 |
-| `transcribe` | `mlx/whisper-asr` | mlx | 1.2 GB | no | 0.8 | 1.0.0 |
+| `transcribe` | `mlx/whisper-asr` | mlx | 1.2 GB | no | 0.8 | 1.1.0 |
 | `transcribe` | `mock/transcribe` | mock | — | no | 0.1 | 1.0.0 |
 | `lipsync` | `envelope/rms` | ffmpeg | — | no | 0.5 | 1.0.0 |
 | `lipsync` | `mlx/liveportrait` | mlx | 2.5 GB | **yes** | 0.7 | 1.0.0 |

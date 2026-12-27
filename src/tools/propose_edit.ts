@@ -2,9 +2,8 @@ import { z } from "zod";
 import { createDb } from "@core/db/client.ts";
 import { EditOp, isClipOp, type NarratedOp } from "@core/edits.ts";
 import { TimelineV2 } from "@core/timeline.ts";
-import { putEditNode } from "@core/edit-store.ts";
+import { editId, putEditNode } from "@core/edit-store.ts";
 import { defineTool, MANIFEST } from "@core/tool.ts";
-import { hashJson } from "@core/hash.ts";
 import { describeOp, inNames } from "@shared/describe-op.ts";
 import { checkClipOps, checkEffect, checkOp } from "@shared/edit-check.ts";
 import { resolvedTracks } from "@shared/effects.ts";
@@ -77,12 +76,15 @@ export default defineTool({
         }
       }
     }
+    if (ops.some((o) => o.op === "captions") && !/caption|subtitle|\bsubs\b|text/iu.test(instruction)) {
+      throw new Error("captions-unasked: captions are drawn only when the person asks for them");
+    }
     const refusals = ops.filter((op): op is NarratedOp => !isClipOp(op))
       .map((op) => ({ op, refusal: checkOp(op, facts) }))
       .filter((r) => r.refusal !== undefined);
     if (refusals.length > 0) {
       throw new Error(
-        refusals.map((r) => `${"shot" in r.op ? r.op.shot : r.op.block}: ${r.refusal?.message ?? "refused"}`).join(" "),
+        refusals.map((r) => `${"shot" in r.op ? r.op.shot : r.op.op}: ${r.refusal?.message ?? "refused"}`).join(" "),
       );
     }
 
@@ -90,7 +92,7 @@ export default defineTool({
     let parent = head;
     const nodes: Array<{ id: string; op: unknown }> = [];
     for (const op of ops) {
-      const id = hashJson(parent === undefined ? { op } : { parent, op });
+      const id = editId(run, parent, op);
       putEditNode(db, {
         id, rootRunId: run, ...(parent === undefined ? {} : { parentId: parent }),
         op: JSON.stringify(op), instruction, evidence: ctx.caller, turnId: ctx.turnId ?? null, createdAt: new Date(),

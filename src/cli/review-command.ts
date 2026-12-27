@@ -1,9 +1,8 @@
 import { join } from "node:path";
 import { createDb } from "@core/db/client.ts";
 import { artifactsUsedBy, latestRun } from "@core/manifest.ts";
-import { timelineFromArtifact } from "@core/timeline-read.ts";
-import { hashJson } from "@core/hash.ts";
-import { putEditNode } from "@core/edit-store.ts";
+import { captionsDrawn, timelineFromArtifact } from "@core/timeline-read.ts";
+import { editId, putEditNode } from "@core/edit-store.ts";
 import { describeOp } from "@shared/describe-op.ts";
 import { checkTimeline } from "@shared/film-check/timeline.ts";
 import type { FilmLevel } from "@shared/film-check/rules.ts";
@@ -34,7 +33,7 @@ export function reviewCommand(flags: Record<string, string>): number {
 
   const shots = (timeline.segments[0]?.shots ?? [])
     .map((s) => ({ id: s.id, durationMs: s.durationMs }));
-  const findings = checkTimeline(timeline);
+  const findings = checkTimeline(timeline, captionsDrawn(compose?.out as never));
   const counts = { P0: 0, P1: 0, P2: 0, info: 0 } as Record<FilmLevel, number>;
   for (const f of findings) counts[f.level] += 1;
 
@@ -62,7 +61,7 @@ export function reviewCommand(flags: Record<string, string>): number {
 
   let parent = flags["head"];
   for (const op of plan.ops) {
-    const id = hashJson(parent === undefined ? { op } : { parent, op });
+    const id = editId(runId, parent, op);
     putEditNode(db, {
       id, rootRunId: runId, ...(parent === undefined ? {} : { parentId: parent }),
       op: JSON.stringify(op), instruction: "avs review",

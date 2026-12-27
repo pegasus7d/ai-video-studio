@@ -15,7 +15,8 @@ route:
   image:  [none]
   video:  [none]
   upscale: [none]
-  music: [none]
+  # Only when it is asked for ("add music"); the drone where ACE-Step is not installed.
+  music: [mlx/ace-step-1.5, ffmpeg/bed, none]
   render: [browser/hyperframes]
 providers:
   # brand: the channel look, brands/<id>.yaml (name, colours, faces, caption style)

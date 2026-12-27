@@ -159,7 +159,7 @@ refused: it cannot be added yet.
 
 What else the message says is read without a model first (`shared/clip-intent.ts`): a
 clause counts only when every word in it is understood. A transition at the joins
-("with a crossfade", "slow", "0.3 second") and a length for the whole film ("trim to 20
+("with a crossfade", "slow", "0.3 second"), background music ("add background music", "quieter", "tense") and a length for the whole film ("trim to 20
 seconds") go into the first render. Anything else
 waits for the film and then goes to the cutter (except "trim the first clip to 5 seconds", which is
 arithmetic: the 7B read it as where the clip starts), as if you had typed it next; the run card
@@ -178,6 +178,13 @@ there are more. Only a count above what was attached generates: five attached an
 8 images" generates three. The reply says it — `using your 5 images, generating 0` — and
 so does the image stage's note. "using these images", "with the photos I uploaded" and
 the like are dropped from the topic.
+
+**Captions are drawn only when asked for.** "with captions" in the request, or "add captions" /
+"remove captions" about the finished film, is read without a model (`src/shared/caption-intent.ts`).
+The second kind is the op `captions {show: on|off}`, rendered at once: only `compose` and `render`
+run again. The film keeps its words either way (the checks and the edits read them); `render`
+hands the renderer none when they are off. Text inside a joined clip is part of its picture and
+stays. `scripts/check-captions.sh <on> <off> "<what it says>"` reads two renders and checks it.
 
 **In a painted film the pictures are who and where (ADR 0043).** Each is a character or a
 place, and the film needs at least one of both. The file's name is what it is called, so
@@ -230,7 +237,7 @@ costs a render and then a bisect to find which instruction caused it.
 ```
 
 ```bash
-bun run ui:build && bun run ui     # http://127.0.0.1:4321
+bun run ui     # http://127.0.0.1:4321; builds the page first when it is out of date
 ```
 
 Bound to `127.0.0.1`: starting a render is a ten-to-thirty-minute GPU job and nothing

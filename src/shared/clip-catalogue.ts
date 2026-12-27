@@ -27,7 +27,7 @@ export function clipCatalogue(t: TimelineV2): string {
     ].filter((x) => x !== "").join(" · ");
   });
   const overlays = seg.overlays.map((o) => {
-    const under = seg.shots.find((sh) => o.startMs >= sh.startMs && o.startMs < sh.startMs + sh.durationMs);
+    const under = seg.shots.findLast((sh) => o.startMs >= sh.startMs && o.startMs < sh.startMs + sh.durationMs);
     return `${o.id}  ${s(o.startMs)}–${s(o.startMs + o.durationMs)} · ${o.kind}${o.kind === "video" ? ` ${o.assetId}` : ""}` +
       ` over ${under?.id ?? "?"}`;
   });

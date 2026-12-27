@@ -29,6 +29,9 @@ export const SLOTS = {
 export type Slot = keyof typeof SLOTS;
 const SLOT_NAMES = Object.keys(SLOTS) as [Slot, ...Slot[]];
 
+/** The moods the music providers know (ADR 0035); `shared/mood.ts` says what each asks of a model. */
+export const MUSIC_MOODS = ["calm", "inspiring", "tense", "playful", "epic", "sad"] as const;
+
 export const CLIP_OPS = [
   /** Move one edge of a clip to a point in its SOURCE. The clips after it ripple. */
   z.strictObject({ op: z.literal("trim"), clip, edge: z.enum(["start", "end"]), toMs: ms }),
@@ -45,11 +48,13 @@ export const CLIP_OPS = [
     op: z.literal("place"), asset: z.string().min(1), over: clip, slot: z.enum(SLOT_NAMES),
     fromMs: ms.default(0), seconds: z.number().positive().optional(),
   }),
-  /** The boundary INTO a clip. */
+  /** The boundary INTO a clip. Both clips play through it, so the film is `ms` shorter. */
   z.strictObject({
     op: z.literal("transition"), into: clip, kind: Transition.shape.kind,
     ms: z.number().int().min(80).max(1500).default(500),
   }),
+  /** Hear a clip before it is seen (`ms` > 0), or after (`ms` < 0): J and L cuts. */
+  z.strictObject({ op: z.literal("lead"), clip, ms: z.number().int().min(-1000).max(1000).refine((n) => Math.abs(n) >= 40, "under a frame") }),
   /** Keep or drop a clip's own sound, and its level: 0 is as loud as the other clips. */
   z.strictObject({ op: z.literal("audio"), clip, keep: z.boolean(), gainDb: z.number().min(-60).max(12).optional() }),
   /**
@@ -72,6 +77,11 @@ export const CLIP_OPS = [
   z.strictObject({
     op: z.literal("effect"), clip, block: z.string().min(1), fromMs: ms, seconds: z.number().positive().finite(),
     params: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).default({}),
+  }),
+  /** Background music under the whole film, or none. It names no clip. `gainDb` 0 is the usual level, 6 louder, -6 quieter. */
+  z.strictObject({
+    op: z.literal("music"), on: z.boolean().default(true),
+    gainDb: z.number().min(-24).max(12).optional(), mood: z.enum(MUSIC_MOODS).optional(),
   }),
 ] as const;
 

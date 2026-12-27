@@ -1,10 +1,10 @@
-import type { ClipOpInput } from "@core/clip-ops.ts";
+import { MUSIC_MOODS, type ClipOpInput } from "@core/clip-ops.ts";
 import { deadAsked, deadOps, type LiveClip } from "@shared/dead-time.ts";
 import { clipsNamed } from "@shared/preserve-set.ts";
 
 /**
  * What a sentence about supplied clips asks for, where no model is needed: a transition at
- * every join, and the order to play them in.
+ * every join, background music, and the order to play them in.
  *
  * Read clause by clause, and a clause counts only when EVERY word of it is understood.
  * Anything else comes back in `rest`, untouched, for the cutter: a wrong hand-over costs
@@ -36,7 +36,7 @@ const squash = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/gu, ""
 /** The words of each file name that only it has: `clip1-juno.mp4` beside `clip2-spiderman.mp4` is "juno". */
 function wordsOf(names: ReadonlyArray<string>): string[][] {
   const split = names.map((n) => [...new Set(n.replace(/\.[^.]+$/u, "").toLowerCase().split(/[^\p{L}\p{N}]+/u))]
-    .filter((w) => w.length >= 4 && !/^(?:clip|video|final|film|reel|short)?\d*$/u.test(w)));
+    .filter((w) => w.length >= 3 && !/^(?:clip|video|final|film|reel|short)?\d*$/u.test(w)));
   return split.map((ws, i) => ws.filter((w) => !split.some((o, j) => j !== i && o.includes(w))));
 }
 
@@ -63,6 +63,26 @@ function transitionIn(clause: string, into: ReadonlyArray<string>): { ops: ClipO
   return { ops: into.map((id) => ({ op: "transition" as const, into: id, kind, ms })), left: clause.replace(match, " ").replace(length?.[0] ?? "", " ").replace(FADE, " ") };
 }
 
+const MUSIC = /\b(?:music|soundtrack)\b/iu;
+const OFF = /\b(?:no|without|remove|delete|stop|drop|off)\b/iu;
+const QUIET = /\b(?:quiet(?:er|ly)?|soft(?:er|ly)?|low(?:er)?|down|gentl[ey]|subtl[ey])\b/iu;
+const LOUD = /\b(?:loud(?:er|ly)?|up)\b/iu;
+const MOOD = new RegExp(String.raw`\b(${MUSIC_MOODS.join("|")})\b`, "iu");
+/** Without one of these it is a word about something else: "join these music videos". */
+const WANTED = /\b(?:add|with|some|put|play|background|on|up)\b/iu;
+const SOUND = known("add|some|put|play|background|under|behind|quiet(?:er|ly)?|soft(?:er|ly)?|low(?:er)?|gentl[ey]|subtl[ey]|loud(?:er|ly)?|up|down|on|off|no|without|remove|delete|stop|drop|music|soundtrack");
+
+/** Music under the film. Never a clip's own: a clause that names a clip is not about the bed. */
+function musicIn(clause: string, left: string): { ops: ClipOpInput[]; left: string } | undefined {
+  const off = OFF.test(clause), quiet = QUIET.test(clause), loud = LOUD.test(clause);
+  if (!MUSIC.test(clause) || !(off || quiet || loud || WANTED.test(clause) || MOOD.test(clause))) return undefined;
+  const mood = MOOD.exec(clause)?.[1]?.toLowerCase() as (typeof MUSIC_MOODS)[number] | undefined;
+  return {
+    ops: [off ? { op: "music", on: false } : { op: "music", on: true, ...(quiet ? { gainDb: -6 } : loud ? { gainDb: 6 } : {}), ...(mood === undefined ? {} : { mood }) }],
+    left: left.replace(SOUND, " ").replace(MOOD, " "),
+  };
+}
+
 /** How long each clip plays, from where in its source, and which part of that is alive. */
 export type ClipSpan = LiveClip;
 const WHOLE = /^(?:please\s+)?(?:trim|cut|shorten)\s+(?:(?:it|this|the\s+(?:film|video|whole\s+thing))\s+)?(?:down\s+)?to\s+(\d+(?:\.\d+)?)\s*(?:s|secs?|seconds?)$/iu;
@@ -75,7 +95,7 @@ function wholeTo(clause: string, ids: ReadonlyArray<string>, spans: ReadonlyArra
   return ids.flatMap((clip, i): ClipOpInput[] => {
     const { inMs, durationMs, rate } = spans[i]!;
     const plays = left;
-    left -= durationMs;
+    left += (spans[i + 1]?.overMs ?? 0) - durationMs;
     // Under 100 ms is a flash, not a clip (`clip-apply.ts`).
     if (i > 0 && plays < 100) return [{ op: "delete", clip }];
     return durationMs <= plays ? [] : [{ op: "trim", clip, edge: "end", toMs: inMs + Math.round(Math.max(100, plays) * rate) }];
@@ -96,6 +116,36 @@ function oneTo(clause: string, ids: ReadonlyArray<string>, words: ReadonlyArray<
   return [{ op: "trim", clip, edge: "end", toMs: span.inMs + Math.round(ms * span.rate) }];
 }
 
+const EARLY = /^(?:please\s+)?(?:(?:let\s+(?:me|us)|i\s+want\s+to)\s+)?(?:hear\s+(.+?)\s+before\s+(?:(?:we|i|you)\s+)?see(?:ing)?\s+(?:it|him|her|them|\S+)|start\s+(?:the\s+sound\s+of\s+(.+?)|(.+?)(?:['’]s)?\s+sound)\s+early)$/iu;
+const LATE = /^(?:please\s+)?(?:let|keep|make)\s+(?:the\s+sound\s+of\s+(.+?)|(.+?)(?:['’]s)?\s+sound)\s+(?:run(?:ning)?|carry(?:ing)?|go(?:ing)?|play(?:ing)?)(?:\s+on)?\s+(?:in)?to\s+the\s+next(?:\s+(?:clip|one|shot))?$/iu;
+/** Long enough to notice, short enough to stay under one glance. */
+const LEAD_MS = 250;
+
+/** A clip heard before it is seen, or into the next. Undefined: not asked, or not clear of which clip. */
+function leadOf(clause: string, ids: ReadonlyArray<string>, words: ReadonlyArray<ReadonlyArray<string>>): ClipOpInput[] | undefined {
+  const length = LENGTH.exec(clause);
+  const said = clause.replace(length === null ? "" : new RegExp(String.raw`(?:\b(?:by|for)\s+)?${length[0].replaceAll(".", String.raw`\.`)}`, "u"), " ").replace(/\s+/gu, " ").trim();
+  const [early, late] = [EARLY.exec(said), LATE.exec(said)];
+  const whose = (early ?? late)?.slice(1).find((x) => x !== undefined);
+  if (whose === undefined) return undefined;
+  const [clip, ...others] = new Set([...placesIn(whose, words).flatMap((at, i) => (at < 0 ? [] : [ids[i]!])), ...clipsNamed(whose, ids)]);
+  if (clip === undefined || others.length > 0) return undefined;
+  const ms = length === null ? LEAD_MS : Math.min(1000, Math.max(40, Math.round(Number(length[1]) * (/^m/iu.test(length[2] ?? "") ? 1 : 1000))));
+  return [{ op: "lead", clip, ms: early === null ? -ms : ms }];
+}
+
+const MOVE = /^(?:please\s+)?(?:put|move|play|bring)\s+(.+?)\s+(?:(first|last)|(?:to|at)\s+the\s+(?:(?:very\s+)?(start|beginning|front)|(?:very\s+)?end))$/iu;
+
+/** One clip put first or last. Undefined: not asked, or not clear which. */
+function moveOf(clause: string, ids: ReadonlyArray<string>, words: ReadonlyArray<ReadonlyArray<string>>): ClipOpInput[] | undefined {
+  const m = MOVE.exec(clause);
+  if (m === null) return undefined;
+  const [clip, ...others] = new Set([...placesIn(m[1]!, words).flatMap((at, i) => (at < 0 ? [] : [ids[i]!])), ...clipsNamed(m[1]!, ids)]);
+  if (clip === undefined || others.length > 0) return undefined;
+  const front = m[2]?.toLowerCase() === "first" || m[3] !== undefined;
+  return [{ op: "move", clip, after: front ? "start" : ids.at(-1)! }];
+}
+
 /** The dead time off the clips a clause names, or off all of them. Undefined: not asked, or not measured. */
 function deadIn(clause: string, ids: ReadonlyArray<string>, words: ReadonlyArray<ReadonlyArray<string>>, spans: ReadonlyArray<ClipSpan> | undefined): ClipOpInput[] | undefined {
   const asked = deadAsked(withoutNames(clause, words));
@@ -114,10 +164,12 @@ export function clipWords(said: string, ids: ReadonlyArray<string>, names: Reado
   for (const clause of clauses(said)) {
     const dead = deadIn(clause, ids, words, spans);
     if (dead !== undefined) { ops.push(...dead); if (dead.length === 0) nothing = "There is no dead time to trim there: something is said, heard or moving from end to end."; continue; }
-    const whole = wholeTo(clause, ids, spans) ?? oneTo(clause, ids, words, spans);
+    const whole = leadOf(clause, ids, words) ?? (spans !== undefined ? moveOf(clause, ids, words) : undefined) ?? wholeTo(clause, ids, spans) ?? oneTo(clause, ids, words, spans);
     if (whole !== undefined) { ops.push(...whole); continue; }
-    const read = transitionIn(clause, ids.slice(1)) ?? { ops: [], left: clause };
+    const fade = transitionIn(clause, ids.slice(1)) ?? { ops: [], left: clause };
     const named = placesIn(clause, words).some((i) => i >= 0);
+    const music = named || clipsNamed(clause, ids).size > 0 ? undefined : musicIn(clause, fade.left);
+    const read = music === undefined ? fade : { ops: [...fade.ops, ...music.ops], left: music.left };
     // "first" says something only of a clip it names: `orderOf` reads those, and only those.
     const left = named ? withoutNames(read.left, words).replace(ORDER, " ") : read.left;
     if (nothingIn(left.replace(JOIN, " "))) ops.push(...read.ops);

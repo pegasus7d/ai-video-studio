@@ -10,6 +10,11 @@ export const TIMELINE_RULES: ReadonlyArray<FilmRule> = [
   "first_frame_empty", "blank_span", "film_silent", "repeats_itself",
 ];
 
+/** Rules about reading a line on the screen: nothing to judge when no line is drawn. */
+const READING: ReadonlyArray<FilmRule> = ["caption_flash", "caption_overfull", "caption_at_zero", "last_line_short"];
+export const timelineRules = (captionsDrawn: boolean): ReadonlyArray<FilmRule> =>
+  (captionsDrawn ? TIMELINE_RULES : TIMELINE_RULES.filter((r) => !READING.includes(r)));
+
 /**
  * What is wrong with this film, as numbers, from the Timeline alone.
  *
@@ -23,7 +28,7 @@ export const TIMELINE_RULES: ReadonlyArray<FilmRule> = [
  * live in `info` (see `rules.ts`), because a check that silently omits what it
  * cannot see teaches the wrong lesson about what is fine.
  */
-export function checkTimeline(timeline: Timeline): FilmFinding[] {
+export function checkTimeline(timeline: Timeline, captionsDrawn = true): FilmFinding[] {
   const seg = timeline.segments[0];
   if (seg === undefined) return [];
   const { width, height } = timeline.canvas;
@@ -34,7 +39,7 @@ export function checkTimeline(timeline: Timeline): FilmFinding[] {
       ...shotMovement(s, width, height),
     ]),
     ...gaps(seg, timeline.canvas.fps),
-    ...captions(seg),
+    ...(captionsDrawn ? captions(seg) : []),
     ...sound(timeline),
     // What the film SAYS, not how long it shows it. The only rule here that reads
     // words rather than time, and the one a viewer notices first.

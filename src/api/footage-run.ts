@@ -29,6 +29,12 @@ const fitted = (ops: ReadonlyArray<ClipOpInput>, lengths: ReadonlyArray<number>)
   return half < 80 ? [] : [{ ...op, ms: Math.min(op.ms ?? 500, half) }];
 });
 
+/** How long the clip at `i` plays over the one before it. */
+const over = (ops: ReadonlyArray<ClipOpInput>, i: number): number => {
+  const op = ops.find((o) => o.op === "transition" && o.kind !== "cut" && Number(o.into.slice(-4)) === i);
+  return op?.op === "transition" ? op.ms ?? 500 : 0;
+};
+
 export async function doFootage(
   ask: Extract<FootageAsk, { kind: "film" }>, o: { threadId: string; spawnWith?: Spawn; root?: string },
 ): Promise<Answered> {
@@ -39,9 +45,10 @@ export async function doFootage(
     return { status: 400, body: { kind: "refused", reason: `One of those clips cannot be read: ${err instanceof Error ? err.message : String(err)}` } };
   }
   const formatId = ask.format === "auto" ? formatForClip(probed[0]!) : ask.format;
+  const joins = fitted(ask.ops, probed.map((p) => p.durationMs));
   // Read again now the lengths are known: "trim to 20 seconds" needs them.
-  const more = clipWords(ask.rest, ask.clips.map((_, i) => `clip-${String(i).padStart(4, "0")}`), ask.clips, probed.map((p) => ({ inMs: 0, durationMs: p.durationMs, rate: 1 })));
-  const edits = Edits.parse({ clips: fitted([...ask.ops, ...more.ops], probed.map((p) => p.durationMs)) });
+  const more = clipWords(ask.rest, ask.clips.map((_, i) => `clip-${String(i).padStart(4, "0")}`), ask.clips, probed.map((p, i) => ({ inMs: 0, durationMs: p.durationMs, rate: 1, overMs: over(joins, i) })));
+  const edits = Edits.parse({ clips: [...joins, ...more.ops] });
   const topic = ask.clips.map((n) => n.replace(/\.[^.]+$/u, "")).join(" + ");
   const runId = newId();
   (o.spawnWith ?? spawnRun)({

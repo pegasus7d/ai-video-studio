@@ -1,17 +1,15 @@
 import { Hono } from "hono";
 import { join } from "node:path";
 import { createDb } from "@core/db/client.ts";
-import { filmOf, timelineOf } from "@api/film-of.ts";
+import { captionsOf, filmOf, timelineOf } from "@api/film-of.ts";
 import { shotFacts } from "@api/edit-graph.ts";
 import { replyTo, type ChatContext } from "@api/chat-reply.ts";
+import { uncaptioned } from "@shared/caption-intent.ts";
 import { splitNotes } from "@shared/split-notes.ts";
-import { contextFor as toolContext } from "@api/tool-context.ts";
 import { editTurn, editWhenMade } from "@api/edit-turn.ts";
 import { footageAsk } from "@api/footage-ask.ts";
 import { doFootage } from "@api/footage-run.ts";
-import { decideFormat, doGenerate, doReshape, doStage, threw } from "@api/chat-actions.ts";
-import { runTool } from "@core/tool-run.ts";
-import renderTool from "@tools/render.ts";
+import { decideFormat, doCaptions, doGenerate, doRender, doReshape, doStage, threw } from "@api/chat-actions.ts";
 import { editNodesFor } from "@core/edit-store.ts";
 import { consumeUploads, releaseUploads } from "@api/upload-store.ts";
 import { appendMessage, listThreads, renameThread } from "@core/thread-store.ts";
@@ -31,9 +29,10 @@ const db = (): ReturnType<typeof createDb> => createDb(join("artifacts", "manife
 function contextFor(runId: string | undefined, head: string | undefined): ChatContext {
   const timeline = runId === undefined ? undefined : timelineOf(runId);
   const busy = live.list().some((r) => r.status === "running");
+  const footage = timeline === undefined && runId !== undefined && filmOf(runId) !== undefined;
   return {
-    hasRun: timeline !== undefined || (runId !== undefined && filmOf(runId) !== undefined),
-    ...(runId === undefined ? {} : { runId }),
+    hasRun: timeline !== undefined || footage,
+    ...(runId === undefined ? {} : { runId, footage, captions: captionsOf(runId) }),
     shots: timeline === undefined ? [] : shotFacts(timeline),
     ...(head === undefined ? {} : { head }),
     busy,
@@ -110,13 +109,13 @@ export function chat(): Hono {
           animated: reply.animated,
           ...(reply.images === undefined ? {} : { images: reply.images }),
           ...(reply.animate === undefined ? {} : { animate: reply.animate }),
-          language: reply.language, narration: reply.narration,
+          language: reply.language, narration: reply.narration, captions: reply.captions,
           minutes: reply.minutes ?? Number(body["minutes"] ?? 4),
           formatId: await decideFormat(body["format"], reply.format, text, names),
           ...(typeof body["profile"] === "string" ? { profileId: body["profile"] } : {}),
           ...(sources === undefined ? {} : { sources }),
           ...(threadId === undefined ? {} : { threadId }),
-          attachments: names, said: text, confirmed: body["confirmed"] === true,
+          attachments: names, said: uncaptioned(text), confirmed: body["confirmed"] === true,
         }).catch(threw);
         remember(out.body);
         return c.json(out.body, out.status);
@@ -135,17 +134,12 @@ export function chat(): Hono {
         return c.json(out.body, out.status);
       }
 
-      case "render": {
-        const ctx = toolContext({ caller: "chat" });
-        const res = await runTool(renderTool as never, {
-          run: reply.fromRun,
-          ...(reply.atNode === undefined ? {} : { head: reply.atNode }),
-        } as never, ctx);
-        const msg = res.ok
-          ? { kind: "run", ...(res.value as Record<string, unknown>) }
-          : { kind: "refused", error: res.detail, code: res.code };
-        remember(msg);
-        return c.json(msg, (res.ok ? 202 : res.code === "busy" ? 409 : 400) as 200);
+      case "render":
+      case "captions": {
+        const out = reply.kind === "render" ? await doRender(reply.fromRun, reply.atNode)
+          : await doCaptions({ runId: reply.runId, show: reply.show, said: text.trim(), head });
+        remember(out.body);
+        return c.json(out.body, out.status);
       }
 
       case "undo": {

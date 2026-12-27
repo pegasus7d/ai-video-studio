@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { createDb } from "@core/db/client.ts";
 import { artifactsUsedBy } from "@core/manifest.ts";
-import { timelineFromArtifact } from "@core/timeline-read.ts";
+import { captionsDrawn, timelineFromArtifact } from "@core/timeline-read.ts";
 import { checkTimeline } from "@shared/film-check/timeline.ts";
 import { compareFilms, type Film } from "@cli/compare.ts";
 
@@ -23,7 +23,7 @@ export function compareCommand(args: ReadonlyArray<string>): number {
   const read = (runId: string): Film | undefined => {
     const compose = artifactsUsedBy(db, runId).find((x) => x.stage === "compose");
     const timeline = timelineFromArtifact(compose?.out as never);
-    return timeline === undefined ? undefined : { runId, findings: checkTimeline(timeline) };
+    return timeline === undefined ? undefined : { runId, findings: checkTimeline(timeline, captionsDrawn(compose?.out as never)) };
   };
 
   const before = read(a);
