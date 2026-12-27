@@ -15,5 +15,4 @@ route:
 
 providers:
   ollama/qwen:
-    model: qwen2.5:7b-instruct
     revise: false        # on while drafting for real; off while iterating on prompts

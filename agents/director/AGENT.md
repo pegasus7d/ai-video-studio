@@ -2,7 +2,7 @@
 id: director
 kind: director
 description: Reads a film, decides what is wrong with it, and proposes the smallest change that fixes it.
-model: { id: "qwen2.5:7b-instruct", ramGB: 4.8, heavy: true, temperature: 0.2 }
+model: { temperature: 0.2 }
 variables:
   request: { scope: turn, description: "what the person asked for, in their own words" }
   catalogue: { scope: turn, description: "one line a shot: index, seconds, and the words spoken over it" }

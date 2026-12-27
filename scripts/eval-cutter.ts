@@ -116,6 +116,8 @@ export async function runCutter(opts: CutterRunOptions): Promise<EvalScore> {
     }
     const what = out.kind === "ask" ? `ASK "${(out.question ?? "").slice(0, 40)}…"` : `${out.kind} ${ops.length} ops`;
     opts.log?.(`${ok ? "ok  " : "FAIL"} ${String(Date.now() - started).padStart(6)}ms  ${what.padEnd(34)} ${c.u}`);
+    // Said as it happens, like the editor's: a wrong op is only fixed by reading it.
+    if (!ok) for (const x of out.calls) opts.log?.(`       ${x.ok ? "staged" : "refused"} ${JSON.stringify((x.args as { ops?: unknown }).ops)} ${x.detail ?? ""}`);
   }
   return { passed, total: cases.length, failures };
 }

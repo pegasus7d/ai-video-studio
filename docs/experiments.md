@@ -1678,7 +1678,6 @@ Files: `~/Lab/refs/evidence/comfy-2026-12-27/` (`compare-comfy-left-sdcpp-right.
 | change between frames, whole picture / top strip | 7.49 / 1.76 grey levels | 8.34 / 2.49: the grain |
 
 Kodak Gold colour at a third of its strength, weak halation, fine grain: a little warmer, with visible grain on flat walls; faces and outlines are unchanged. The upscale has not run yet: it waits for a Colab GPU.
-||||||| 9351122
 
 ## MiniMax H3 against our own reel (`h3`)
 
@@ -1721,3 +1720,32 @@ The run took 28 min and 0.71 units (89.22 to 88.51), session stopped at the end.
 - Pim's line starts at 4.0 s, later than in the two clips before (2.9 and 3.3 s).
 - A click 0.4 s after Pim's line was taken for speech and kept his shot 0.5 s too long. Fixed: a sound under 80 ms with nothing close to it is left out.
 - The framing is wider than the medium close-up asked for, most of all on Juno.
+
+## The brain in every place (`brain-everywhere`, ADR 0045)
+
+**2026-12-27 · Qwen3.5-35B-A3B on the Mac, window 16384, thinking off · against the 7B it replaces**
+
+One film asked for in the chat, "how volcanoes erupt", 30 s, `hybrid-fast` (run_my4xl91p), beside the 7B's film of the same topic, length and profile (run_mxl1pfns). One run each.
+
+| step | 7B | brain |
+|---|---|---|
+| shape, mood and era, from the message to the run's start | era alone 6.7 s | 14 s, with the load |
+| script: outline, two sections, one expansion | 31.4 s | 16.4 s |
+| beats, one line asked again | 48.1 s | 25.3 s |
+| ambient, first picture, with a load | 8.7 s | 54 s, not a clean number: another session was loading models |
+
+- **One load for the brief, script and beats.** It stayed loaded across them and was gone before the voice began. The ambient question comes after the pictures and loads it again.
+- **The load is 1.8 to 2.0 s when the file is still in the Mac's cache** (asked twice, after an unload); the 19 s known from before is a load from disk.
+- The film: 30.7 s, six pictures that match their lines, checked by eye on one frame each. The whole run took 18 minutes, 16 of them pictures and the picture judge, with another session on the same GPU.
+
+| corpus | 7B | brain |
+|---|---|---|
+| locate, 3 runs of 30 | 26/26/26 | **27/27/27**, 793 s for 1049 s |
+| edit | 15/15/16 of 20 | **17 of 20**, one run |
+| clip-edit | 22/23/23 of 30 | **27/27/27 of 30** |
+| narrator, shot-designer | 30 of 30, 97 of 97 calls | 2 of 2, 2 of 2: this one film's calls |
+
+- **At first the editor refused everything, 0 of 7.** The schema made no field required, so the grammar let the brain write `{"tool":"propose_edit"}` and stop. `answerGrammar` (`src/core/answer-grammar.ts`) now sends one branch per legal answer, with the fields the tool's own input requires: edit 17 of 20, clip-edit 17 of 30.
+- **Then the cutter picked the wrong op**: a trim for a dip to black, `cut_words` for picture-in-picture. The ops came back with their fields in alphabetical order, so `clip` was written before `op`. Changed together, so not told apart: the op is now the key (`{"split": {…}}`), `audio` must say its level, and the prompt has a line per op and two more examples. clip-edit 27 of 30, four runs alike.
+- Still failing, the same three each run: a quoted line the list shows cut short, "split it and put the drone in between", and an order of three clips where one already in place is moved too.
+- Edit still fails on "too much zooming" and "cut it down, it's too long" (asks), and "make the opening hold still". About 21 s a request at the median, 11 s for a clip edit, on a Mac other sessions were using.

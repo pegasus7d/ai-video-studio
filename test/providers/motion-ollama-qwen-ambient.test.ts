@@ -32,11 +32,11 @@ const run = async (description: string, picture = 3) => {
 };
 
 describe("ollama/qwen-ambient", () => {
-  test("declares the stage its directory implies, and is qwen's weight on the Governor", () => {
+  test("declares the stage its directory implies, and is the brain's weight on the Governor", () => {
     expect(provider.meta.stage).toBe("motion");
     expect(provider.meta.id).toBe("ollama/qwen-ambient");
     expect(provider.meta.heavy).toBe(true);
-    expect(provider.meta.ramGB).toBeCloseTo(4.8, 1);
+    expect(provider.meta.ramGB).toBe(11);
     expect(typeof provider.unload).toBe("function");
   });
 

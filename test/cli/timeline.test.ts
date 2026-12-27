@@ -34,11 +34,11 @@ const facts: TimelineFacts = {
   ],
   calls: [
     // Before any stage ran: the brief's era call, which has no stage_runs row.
-    { stage: "brief", unitId: "-", purpose: "era", model: "qwen2.5:7b-instruct", seq: 0,
+    { stage: "brief", unitId: "-", purpose: "era", model: "another-model:7b", seq: 0,
       durationMs: 800, endedAt: t0 + 900 },
-    { stage: "script", unitId: "script-0000", purpose: "outline", model: "qwen2.5:7b-instruct",
+    { stage: "script", unitId: "script-0000", purpose: "outline", model: "another-model:7b",
       seq: 1, durationMs: 2000, endedAt: t0 + 3500 },
-    { stage: "script", unitId: "script-0000", purpose: "section", model: "qwen2.5:7b-instruct",
+    { stage: "script", unitId: "script-0000", purpose: "section", model: "another-model:7b",
       seq: 2, durationMs: 3000, endedAt: t0 + 6500 },
   ],
 };

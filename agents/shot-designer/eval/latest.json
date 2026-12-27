@@ -1,16 +1,16 @@
 {
-  "packHash": "998a96ae6f022f460e97dc7053998d86086f2104a2b7c994e7ea6bb4076e7a7d",
-  "score": "97/97 (100%)",
-  "ran": "2026-12-26",
+  "packHash": "356dede2d8cac237aa62743ea668bc2ac0cd8c114cd2706093745dc1c1ab794a",
+  "score": "2/2 (100%)",
+  "ran": "2026-12-27",
   "note": "its own pack's prohibitions, over every recorded call; not a judgement of prose",
-  "passed": 97,
-  "total": 97,
+  "passed": 2,
+  "total": 2,
   "runs": 1,
-  "min": 97,
-  "median": 97,
-  "max": 97,
-  "model": "qwen2.5:7b-instruct",
-  "wallMs": 28,
+  "min": 2,
+  "median": 2,
+  "max": 2,
+  "model": "qwen3.5-35b-a3b",
+  "wallMs": 24,
   "remaining": [
     "not a judgement of prose"
   ]

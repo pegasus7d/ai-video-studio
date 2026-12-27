@@ -4,7 +4,7 @@ import { chat, NUM_CTX } from "@shared/ollama.ts";
 /**
  * Every request must name its own context window.
  *
- * Measured on this machine, 2026-12-11, qwen2.5:7b-instruct through Ollama 0.40.17 with
+ * Measured on this machine, 2026-12-11, the 7B the brain replaced, through Ollama 0.40.17 with
  * no `num_ctx` set: a prompt of ~2.9k tokens arrived whole; at ~5k the daemon silently
  * dropped the FRONT of it and the model answered confidently from the middle. Nothing
  * errored. A passphrase placed at the top of the prompt was simply gone.
@@ -50,8 +50,8 @@ describe("num_ctx", () => {
   });
 
   test("the window is bounded, because KV cache is charged against the 11 GB budget", () => {
-    // qwen2.5-7B holds ~56 KB of KV per token; 32k would add ~1.8 GB over the 4.8 GB
-    // the provider declares, and the Governor believes that number.
+    // The brain's weights already want the whole budget, and the Governor believes the
+    // number its providers declare: a longer window is memory nobody accounted for.
     expect(NUM_CTX).toBeLessThanOrEqual(16384);
   });
 });

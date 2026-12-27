@@ -19,6 +19,8 @@ export interface GovernorOptions {
 export interface LeaseHooks {
   load?(): Promise<void>;
   unload?(): Promise<void>;
+  /** The model left in memory after the body, by name; see `settle`. */
+  readonly holds?: string;
 }
 
 export class Governor {
@@ -27,6 +29,8 @@ export class Governor {
   readonly #resident = new Map<string, number>();
   /** Promise chain: the tail is whatever the last heavy lease is waiting on. */
   #heavyQueue: Promise<unknown> = Promise.resolve();
+  /** A model whose lease ended and whose unload is owed. The next lease may want it: the brain takes 19 s to load. */
+  #held: { readonly model: string; readonly unload: () => Promise<void> } | undefined;
 
   constructor(opts: GovernorOptions = {}) {
     // The machine's own memory: a fixed 16 capped a 32 GB Mac's models at 11 GB.
@@ -47,7 +51,8 @@ export class Governor {
    * Run `body` while holding a lease. Heavy providers are serialised against each other;
    * light ones run freely. `load` runs before the body and `unload` always runs after,
    * including when the body throws — a model that outlives its lease is the failure this
-   * class exists to prevent.
+   * class exists to prevent. A lease that `holds` a model leaves it for the next lease of the
+   * same one; any other lease, and `settle`, unloads it first.
    */
   async lease<T>(meta: ProviderMeta, body: () => Promise<T>, hooks: LeaseHooks = {}): Promise<T> {
     if (meta.ramGB > this.budgetGB) {
@@ -71,18 +76,31 @@ export class Governor {
   }
 
   async #run<T>(meta: ProviderMeta, body: () => Promise<T>, hooks: LeaseHooks): Promise<T> {
+    if (this.#held?.model !== hooks.holds) await this.settle();
+    this.#held = undefined;
     this.#resident.set(meta.id, meta.ramGB);
     try {
       await hooks.load?.();
       return await body();
     } finally {
       this.#resident.delete(meta.id);
-      // Unload must not mask the body's error: a failure here is reported, not thrown.
-      try {
-        await hooks.unload?.();
-      } catch (err) {
-        process.stderr.write(`governor: ${meta.id} unload failed: ${String(err)}\n`);
-      }
+      const unload = async (): Promise<void> => {
+        // Unload must not mask the body's error: a failure here is reported, not thrown.
+        try {
+          await hooks.unload?.();
+        } catch (err) {
+          process.stderr.write(`governor: ${meta.id} unload failed: ${String(err)}\n`);
+        }
+      };
+      if (hooks.holds === undefined) await unload();
+      else this.#held = { model: hooks.holds, unload };
     }
+  }
+
+  /** Unload what the last lease left in memory. The end of a run calls it. */
+  async settle(): Promise<void> {
+    const held = this.#held;
+    this.#held = undefined;
+    await held?.unload();
   }
 }

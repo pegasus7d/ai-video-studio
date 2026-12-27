@@ -10,8 +10,8 @@ import { hasDevanagari, languageIn, narrationIn } from "@shared/narration.ts";
  * something. This decides which, deterministically, with no model.
  *
  * It runs FIRST and the model is asked only what is left, for a reason specific to
- * this machine: a render holds FLUX's 6.5 GB for ten to thirty minutes and qwen's
- * 4.8 GB will not fit beside it (the Governor's budget is 11 GB). So a model-based
+ * this machine: a render holds FLUX's 6.5 GB for ten to thirty minutes and the
+ * brain will not fit beside it (each wants most of the Governor's 11 GB). So a model-based
  * router is unavailable most of the time someone is looking at the screen, and
  * whatever this handles unaided is what the product actually feels like.
  *

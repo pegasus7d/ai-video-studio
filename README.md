@@ -216,7 +216,8 @@ a re-render. See [`docs/10-editing.md`](docs/10-editing.md).
 bun install
 bun run sidecar:install          # uv venv for the Python MLX sidecars
 brew install ffmpeg-full         # needs libass for burned captions
-ollama pull qwen2.5:7b-instruct
+ollama pull hf.co/unsloth/Qwen3.5-35B-A3B-GGUF:UD-IQ4_XS      # the brain, 17.5 GB (start.sh does these three lines)
+ollama cp hf.co/unsloth/Qwen3.5-35B-A3B-GGUF:UD-IQ4_XS qwen3.5-35b-a3b
 ollama pull nomic-embed-text
 
 bun run demo:mock                # seconds, no models — proves the wiring
@@ -282,7 +283,7 @@ English video otherwise — it did exactly that, once.
 far more. Asking for one it cannot speak warns loudly before generating any audio
 rather than quietly narrating Bengali in an American accent.
 
-**Hindi reels speak your own words** (ADR 0032). qwen 7B writes poor Hindi, so it writes
+**Hindi reels speak your own words** (ADR 0032). The 7B this was built on wrote poor Hindi (the brain has not been tried), so the model writes
 none: `make a hindi reel about <topic> with this narration: "<your Hindi>"` speaks your
 lines verbatim, one image per sentence, with qwen writing only the English picture
 prompts. From the CLI, put the lines in `<fixture>/narration.txt`; Devanagari makes the run

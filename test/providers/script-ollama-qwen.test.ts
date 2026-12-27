@@ -13,18 +13,17 @@ describe("ollama/qwen", () => {
     expect(provider.meta.backend).toBe("ollama");
   });
 
-  test("is heavy and declares the memory /api/ps reports", () => {
-    // 4.8 GB resident alongside FLUX's measured 6.5 is ~11 GB on a 16 GB machine, which
-    // is ADR 0006's whole argument. 14b was tried at 9.48 GB and reverted: it fits, but
-    // with 1.5 GB of headroom a single stranded process puts the machine in swap.
+  test("is heavy and declares the whole budget of a 16 GB Mac", () => {
+    // 17.5 GB of weights, mapped: what a 16 GB Mac can give them is the whole budget, so
+    // nothing heavy may be beside it (ADR 0006, ADR 0045).
     expect(provider.meta.heavy).toBe(true);
-    expect(provider.meta.ramGB).toBeCloseTo(4.8, 1);
+    expect(provider.meta.ramGB).toBe(11);
   });
 
-  test("still fits the Governor's budget, with little to spare", () => {
+  test("still fits the Governor's budget, with nothing to spare", () => {
     // 16 GB total minus the 5 GB reserve. A bigger model than this does not fit at all
     // and the Governor refuses the lease rather than letting the machine thrash.
-    expect(provider.meta.ramGB).toBeLessThan(11);
+    expect(provider.meta.ramGB).toBeLessThanOrEqual(16 - 5);
   });
 
   test("implements unload, which is the only way to release an Ollama model", () => {
@@ -35,7 +34,7 @@ describe("ollama/qwen", () => {
 
   test("declares no HF weights — an Ollama model is Ollama's to pull", () => {
     // weights() feeds `doctor --fetch`, which runs `hf download`. Returning an Ollama
-    // tag here would have it try to fetch "ollama:qwen2.5:7b-instruct" from HuggingFace.
+    // tag here would have it try to fetch the brain from HuggingFace.
     expect(provider.weights).toBeUndefined();
   });
 

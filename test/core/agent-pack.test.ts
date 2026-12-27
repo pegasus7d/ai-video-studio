@@ -16,7 +16,7 @@ const PACK = `---
 id: narrator
 kind: narrator
 description: Writes narration a person can speak aloud.
-model: { id: "qwen2.5:7b-instruct", temperature: 0.2 }
+model: { id: "another-model:7b", temperature: 0.2 }
 variables:
   language: { scope: run, description: ISO 639-1 of the video }
   topic: { scope: turn, description: what the person asked for }
@@ -33,7 +33,7 @@ describe("parsePack", () => {
     const p = parsePack(PACK, "narrator");
     expect(p.id).toBe("narrator");
     expect(p.kind).toBe("narrator");
-    expect(p.model.id).toBe("qwen2.5:7b-instruct");
+    expect(p.model.id).toBe("another-model:7b");
     expect(p.template.variables["language"]?.scope).toBe("run");
   });
 

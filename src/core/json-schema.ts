@@ -31,7 +31,10 @@ export type JsonSchema =
        * sentence asking for restraint is advice; this is a wall the daemon enforces.
        */
       maxItems?: number;
+      minItems?: number;
     }
+  /** Exactly one of these shapes. `type` is named so a check on it still narrows. */
+  | { type?: undefined; anyOf: ReadonlyArray<JsonSchema> }
   | {
       type: "object";
       properties: Readonly<Record<string, JsonSchema>>;

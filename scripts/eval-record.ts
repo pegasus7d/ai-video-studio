@@ -141,7 +141,7 @@ export function readResult(root: string, id: string): EvalResult | undefined {
  * for both would send someone looking for a file that is not there.
  */
 export function staleness(
-  root: string, id: string, packHash: string, opts: { expected?: boolean } = {},
+  root: string, id: string, packHash: string, opts: { expected?: boolean; model?: string } = {},
 ): string | undefined {
   if (opts.expected === false) return undefined;
 
@@ -154,6 +154,9 @@ export function staleness(
       `agents/${id}'s instruction changed since it was last measured ` +
       `(${last.score}, ${last.ran}) — run \`bun run eval ${id}\``
     );
+  }
+  if (opts.model !== undefined && last.model !== undefined && last.model !== opts.model) {
+    return `agents/${id} was measured on ${last.model} (${last.score}, ${last.ran}) and now runs on ${opts.model} — run \`bun run eval ${id}\``;
   }
   return undefined;
 }

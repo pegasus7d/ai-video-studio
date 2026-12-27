@@ -137,9 +137,9 @@ describe("evidence: how the op was arrived at", () => {
   test("distinguishes a model-produced op from a parsed one", () => {
     const db = freshDb();
     putEditNode(db, node("e3", "deterministic"));
-    putEditNode(db, { ...node("e4", "model:qwen2.5:7b-instruct"), parentId: "e3" });
+    putEditNode(db, { ...node("e4", "model:another-model:7b"), parentId: "e3" });
     const kinds = editNodesFor(db, "run_e").map((r) => r.evidence);
     expect(kinds).toContain("deterministic");
-    expect(kinds).toContain("model:qwen2.5:7b-instruct");
+    expect(kinds).toContain("model:another-model:7b");
   });
 });

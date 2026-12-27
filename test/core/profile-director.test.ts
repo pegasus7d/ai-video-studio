@@ -14,10 +14,10 @@ describe("profile.director", () => {
     expect(profile("editor").director).toEqual({ pack: "editor" });
   });
   test("{ pack, model } names the model beside the pack", () => {
-    expect(profile({ pack: "editor", model: "qwen2.5:7b-instruct" }).director)
-      .toEqual({ pack: "editor", model: "qwen2.5:7b-instruct" });
+    expect(profile({ pack: "editor", model: "another-model:7b" }).director)
+      .toEqual({ pack: "editor", model: "another-model:7b" });
   });
   test("a model without a pack is refused", () => {
-    expect(() => profile({ model: "qwen2.5:7b-instruct" })).toThrow();
+    expect(() => profile({ model: "another-model:7b" })).toThrow();
   });
 });

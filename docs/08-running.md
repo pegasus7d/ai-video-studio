@@ -238,7 +238,8 @@ scripts/kaggle/run.sh <job-dir> <out-dir>          # any job: a folder with a ru
 
 ### The brain on a Colab GPU
 
-The brain is `qwen3.5-35b-a3b` (Qwen3.5-35B-A3B, Unsloth's UD-IQ4_XS, 17.5 GB, thinking off). Any call that names
+The brain is `qwen3.5-35b-a3b` (Qwen3.5-35B-A3B, Unsloth's UD-IQ4_XS, 17.5 GB, thinking off): the script, the shots, the chat and the edits all run on it, and it is named in
+one file, `src/core/brain-model.ts`. Any call that names
 that model is answered by Colab while Colab has it loaded, and by the Mac's own Ollama whenever it does not: no
 session, a dead tunnel, or an error in the middle of an answer. There is nothing to switch. **What Colab answers has
 been sent there: the prompt, so the topic and the script.** Every other model stays on the Mac.
@@ -247,7 +248,6 @@ been sent there: the prompt, so the topic and the script.** Every other model st
 scripts/colab/brain.sh up        # its own session, on an L4; GPU=T4 for the cheaper one
 scripts/colab/brain.sh status    # who answers now
 scripts/colab/brain.sh down      # close the tunnel and stop the session
-avs redo script --from-run <id> --set providers.ollama/qwen.model=qwen3.5-35b-a3b    # no profile names it yet
 ```
 
 Measured on 2026-12-26 with the two prompts of `docs/experiments.md` (`colab-brain`):

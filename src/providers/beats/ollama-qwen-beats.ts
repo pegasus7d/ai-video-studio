@@ -75,10 +75,10 @@ export default defineProvider<"beats", {
 }>({
   meta: {
     id: "ollama/qwen-beats", stage: "beats", backend: "ollama",
-    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.12.0", // 1.12.0: an empty place behind a 3D subject says ", no people"; its casting answer may grow with the film. 1.11.0: the pack's temperature, qwen's own sampling, the schema in the prompt; an animal story's pictures say what is there, not "no people". 1.10.0: a non-English run is told to write every picture prompt in English (Hindi lines drew Chinese prompts, run_mxls02zu). 1.9.0: an animal story gets no people — the rule, ", no people" on every prompt, a person in a reply asked again. 1.8.0: an image prompt not in English is asked again; the danda ends a line (ADR 0032). 1.7.0: count check + per-line repair, one-photograph check, never the narration as a picture. 1.6.0: records the appended style. 1.5.0: never ask a picture for labels. 1.4.0: generic wording, period rule only with an era, no narrator in imagePrompt; long beats split. 1.3.0: gestures
+    ramGB: 11, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.12.0", // 1.12.0: an empty place behind a 3D subject says ", no people"; its casting answer may grow with the film. 1.11.0: the pack's temperature, qwen's own sampling, the schema in the prompt; an animal story's pictures say what is there, not "no people". 1.10.0: a non-English run is told to write every picture prompt in English (Hindi lines drew Chinese prompts, run_mxls02zu). 1.9.0: an animal story gets no people — the rule, ", no people" on every prompt, a person in a reply asked again. 1.8.0: an image prompt not in English is asked again; the danda ends a line (ADR 0032). 1.7.0: count check + per-line repair, one-photograph check, never the narration as a picture. 1.6.0: records the appended style. 1.5.0: never ask a picture for labels. 1.4.0: generic wording, period rule only with an era, no narrator in imagePrompt; long beats split. 1.3.0: gestures
   },
   params: z.strictObject({
-    model: z.string().default("qwen2.5:7b-instruct"),
+    model: z.string().default(SHOT_DESIGNER.model.id),
     /**
      * Appended to every image prompt so a run looks like one film, not twelve.
      *
@@ -110,6 +110,7 @@ export default defineProvider<"beats", {
       ? { ok: true }
       : { ok: false, reason: "ollama is not responding — start it with `ollama serve`" };
   },
+  holds: (params) => params.model,
   async unload() {
     // Evict what was actually loaded: `unload()` takes no params, and a hardcoded name
     // would leave a switched-in model resident — the OOM ADR 0006 exists to prevent.

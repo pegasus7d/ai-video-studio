@@ -53,11 +53,11 @@ describe("when there is not", () => {
 });
 
 describe("when nothing would be pictured", () => {
-  test("a footage project asks no model for an era: nothing writes an image prompt", async () => {
+  test("only a profile with the shot designer asks for an era: the brain is not loaded for a mock or a demo", async () => {
     const { needsEra } = await import("@cli/brief.ts");
     const { loadProfile } = await import("@core/config/load.ts");
-    expect(needsEra(await loadProfile("profiles/footage.yaml"))).toBe(false);
-    expect(needsEra(await loadProfile("profiles/base.yaml"))).toBe(true);
+    for (const id of ["footage", "mock", "voiced", "base"]) expect(needsEra(await loadProfile(`profiles/${id}.yaml`))).toBe(false);
+    for (const id of ["hybrid-fast", "character"]) expect(needsEra(await loadProfile(`profiles/${id}.yaml`))).toBe(true);
   });
 });
 

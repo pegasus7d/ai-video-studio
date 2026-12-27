@@ -26,7 +26,7 @@ export interface ShotFacts {
  * Runs to thirty rather than ten: "make shot 3 twelve seconds" fell through to the
  * model the first time anyone typed into the editor, because the table stopped at ten
  * and every test had used "seven". A number a person would obviously say is not a
- * case for a 4.8 GB model.
+ * case for the brain.
  */
 const WORDS: Record<string, number> = {
   a: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6,

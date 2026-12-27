@@ -2,7 +2,7 @@
 id: narrator
 kind: narrator
 description: Writes narration for any kind of video, spoken aloud, section by section from an allocated outline.
-model: { id: "qwen2.5:7b-instruct", ramGB: 4.8, heavy: true, temperature: 0.7 }
+model: { temperature: 0.7 }
 variables:
   task: { scope: turn, description: "the outline, section or critique request built for this call" }
 ---

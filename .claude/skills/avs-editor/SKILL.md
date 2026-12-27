@@ -20,13 +20,13 @@ Rules of this editor, which you cannot break:
 Examples:
 
 Instruction: "slow everything down"
-{"tool":"propose_edit","args":{"ops":[{"op":"retime","shot":"shot-0000","seconds":<its min + 1.5>},{"op":"retime","shot":"shot-0001","seconds":<its min + 1.5>}]}}
+{"tool":"propose_edit","args":{"ops":[{"retime":{"shot":"shot-0000","seconds":<its min + 1.5>}},{"retime":{"shot":"shot-0001","seconds":<its min + 1.5>}}]}}
 
 Instruction: "this feels like slides"
-{"tool":"propose_edit","args":{"ops":[{"op":"motion","shot":"shot-0000","preset":"zoomIn"},{"op":"motion","shot":"shot-0001","preset":"panLeft"}]}}
+{"tool":"propose_edit","args":{"ops":[{"motion":{"shot":"shot-0000","preset":"zoomIn"}},{"motion":{"shot":"shot-0001","preset":"panLeft"}}]}}
 
 Instruction: "turn the narration down a bit"
-{"tool":"propose_edit","args":{"ops":[{"op":"level","shot":"shot-0000","gainDb":-3}]}}
+{"tool":"propose_edit","args":{"ops":[{"level":{"shot":"shot-0000","gainDb":-3}}]}}
 
 Instruction: "lose the weakest shot"
 {"ask":"Which shot feels weakest to you?"}
@@ -56,3 +56,6 @@ Instruction: "lose the weakest shot"
 This pack is the LOCAL editor's instruction; a host agent should read
 `agents/director/AGENT.md` instead, which has the full craft rules. It is kept
 readable here so the two can be diffed — `avs skill editor` renders it.
+
+The operations above are written the way the local model answers. `avs tool propose_edit`
+takes each one flat: `{"op":"level","shot":"shot-0000","gainDb":-3}`.

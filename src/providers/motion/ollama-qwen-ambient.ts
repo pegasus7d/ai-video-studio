@@ -23,13 +23,14 @@ let loaded: string | undefined;
 export default defineProvider<"motion", { model: string }>({
   meta: {
     id: "ollama/qwen-ambient", stage: "motion", backend: "ollama",
-    // qwen2.5:7b-instruct as /api/ps reports it, the same model as the other ollama providers.
-    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.6, version: "1.1.0",
+    // The brain, the same model as the other ollama providers.
+    ramGB: 11, heavy: true, costPerUnit: 0, quality: 0.6, version: "1.1.0",
   },
   params: z.strictObject({ model: z.string().default(AMBIENT.model.id) }),
   /** The pack's hash: editing agents/ambient/ must invalidate its answers. */
   identity: () => ({ pack: AMBIENT.hash }),
   isAvailable: async () => ((await isUp()) ? { ok: true } : { ok: false, reason: "ollama is not responding — start it with `ollama serve`" }),
+  holds: (params) => params.model,
   async unload() {
     if (loaded !== undefined) await evict(loaded);
   },

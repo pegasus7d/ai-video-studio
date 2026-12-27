@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
 import { z } from "zod";
+import { BRAIN_MODEL } from "@core/brain-model.ts";
 import { hashBytes } from "@core/hash.ts";
 import { PromptTemplate, VariableSpec } from "@core/prompt.ts";
 
@@ -20,7 +21,8 @@ import { PromptTemplate, VariableSpec } from "@core/prompt.ts";
  * files that are concatenated in at load time so the model sees one document.
  */
 export const AgentModel = z.strictObject({
-  id: z.string().min(1),
+  /** The brain, unless the pack needs another: the picture judge needs eyes. */
+  id: z.string().min(1).default(BRAIN_MODEL),
   ramGB: z.number().nonnegative().default(0),
   heavy: z.boolean().default(false),
   temperature: z.number().min(0).max(2).default(0.2),

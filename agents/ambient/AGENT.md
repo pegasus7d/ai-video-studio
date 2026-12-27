@@ -2,7 +2,7 @@
 id: ambient
 kind: ambient
 description: Says whether a picture holds something that moves on its own without the scene changing, so only such pictures are animated.
-model: { id: "qwen2.5:7b-instruct", ramGB: 4.8, heavy: true, temperature: 0 }
+model: { temperature: 0 }
 variables:
   description: { scope: turn, description: "what the picture shows, as its image prompt describes it" }
 ---

@@ -1,0 +1,5 @@
+# 0045 One brain for every text call, loaded once a run
+Status: accepted (owner, 2026-12-27). Changes the consequence of ADR 0006, not its decision.
+Decision: Every text call (script, shots, ambient, mood, era, chat, edits) runs on one model, Qwen3.5-35B-A3B, named only in `src/core/brain-model.ts`; an agent pack, a profile or a script names a model only when it needs a different one. A provider says which model it `holds()`, and the Governor puts its unload off while the next lease holds the same one: any other lease, heavy or light, and the end of the run unload it first.
+Why: The brain takes about 19 s to load, where the 7B took a few, and ADR 0006 unloaded after every stage: script then beats paid for it twice. Its 17.5 GB of weights are mapped and want the whole budget of a 16 GB Mac, so nothing may start beside them, not even a light voice model.
+Consequence: Text providers declare 11 GB, the whole budget. A run that throws, or is killed, leaves the brain to its two-minute `keep_alive`, as before. While Colab serves this model every text call goes there, so the topic and the script do too (docs/08-running.md).

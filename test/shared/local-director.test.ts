@@ -68,8 +68,8 @@ describe("what it sends", () => {
       return new Response(JSON.stringify({ message: { content: "{}" } }));
     }) as unknown as typeof fetch;
     await ask()("x");
-    const format = sent[0]?.["format"] as { properties: { tool: { enum: string[] } } };
-    expect(format.properties.tool.enum).toEqual(["check_film"]);
+    const format = sent[0]?.["format"] as { anyOf: Array<{ properties: { tool?: { enum: string[] } } }> };
+    expect(format.anyOf.flatMap((b) => b.properties.tool?.enum ?? [])).toEqual(["check_film"]);
   });
 
   test("the pack's instruction is the system half, not folded into the prompt", async () => {

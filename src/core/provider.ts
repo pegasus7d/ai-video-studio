@@ -75,6 +75,11 @@ export interface Provider<K extends StageKind, P> {
   load?(ctx: RunContext): Promise<void>;
   unload?(): Promise<void>;
   /**
+   * The model a daemon keeps loaded for this provider, by name. The Governor leaves it loaded when
+   * the next lease holds the same one, and calls `unload()` before any other lease begins.
+   */
+  holds?(params: P): string;
+  /**
    * Takes the WHOLE batch, yields PER UNIT. Load-bearing, not stylistic: it makes
    * batch-by-model a kernel property rather than each provider's problem, and gives
    * crash-safe incremental persistence for free — a kill -9 at image 117 of 180 loses

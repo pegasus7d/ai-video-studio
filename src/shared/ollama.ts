@@ -39,7 +39,7 @@ export interface ChatOptions {
   readonly sampling?: typeof QWEN_SAMPLING;
 }
 
-/** qwen2.5's own generation_config.json. Ollama's defaults are 0.9, 40 and no penalty. */
+/** The sampling the old 7B's makers recommended, kept for the brain and not measured against its own. Ollama's defaults are 0.9, 40 and no penalty. */
 const QWEN_SAMPLING = { top_p: 0.8, top_k: 20, repeat_penalty: 1.05 } as const;
 
 /**
@@ -73,14 +73,14 @@ export const KEEP_ALIVE = "2m";
 /**
  * The context window, stated on every call rather than left to the daemon.
  *
- * Measured 2026-12-11 on qwen2.5:7b-instruct through Ollama 0.40.17: with no `num_ctx`,
+ * Measured 2026-12-11 on the 7B the brain replaced, through Ollama 0.40.17: with no `num_ctx`,
  * a ~2.9k-token prompt arrived whole and a ~5k one did not — the daemon dropped the
  * FRONT and the model answered from the middle, with no error and no log line. Since
  * every instruction we write sits at the top of the prompt, the first thing a long
  * prompt lost was the rules it is judged by.
  *
- * Not 32768: at roughly 56 KB of KV cache a token that adds ~1.8 GB to the 4.8 GB the provider
- * declares to the Governor. 16k costs ~0.9 GB and clears every prompt sent today by a wide margin.
+ * Not 32768: the KV cache is on top of weights that already want the whole budget, and 16k
+ * clears every prompt sent today by a wide margin.
  */
 export const NUM_CTX = 16_384;
 
@@ -139,9 +139,8 @@ export async function resident(): Promise<Array<{ name: string; sizeGB: number }
 }
 
 /**
- * Ask Ollama to drop a model NOW. ADR 0006: if qwen stays resident while FLUX loads,
- * peak is ~11 GB on a 16 GB machine — measured at 4.8 + 6.03 — so this is the whole
- * reason the provider implements unload() at all.
+ * Ask Ollama to drop a model NOW. ADR 0006: the brain resident while FLUX loads is more
+ * than a 16 GB machine has, so this is the whole reason a provider implements unload() at all.
  */
 export async function evict(model: string): Promise<void> {
   await fetch(`${host()}/api/generate`, {

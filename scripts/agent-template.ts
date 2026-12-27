@@ -27,7 +27,7 @@ export function agentPack(spec: AgentSpec): string {
     `id: ${spec.id}`,
     `kind: ${spec.role}`,
     `description: TODO — one line, read by a host agent deciding whether to load this.`,
-    `model: { id: "qwen2.5:7b-instruct", ramGB: 4.8, heavy: true, temperature: 0.2 }`,
+    `model: { temperature: 0.2 }`,
     "variables:",
     '  request: { scope: turn, description: "what the person asked for, in their own words" }',
     '  catalogue: { scope: turn, description: "the film as it stands, one line a shot" }',

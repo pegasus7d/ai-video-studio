@@ -194,11 +194,11 @@ years".
 | Stage | Provider | Backend | RAM | Heavy | Quality | Version |
 |---|---|---|---|---|---|---|
 | `script` | `fixture` | fixture | — | no | 0.5 | 1.1.0 |
-| `script` | `ollama/qwen` | ollama | 4.8 GB | **yes** | 0.7 | 1.8.0 |
+| `script` | `ollama/qwen` | ollama | 11 GB | **yes** | 0.7 | 1.8.0 |
 | `beats` | `naive` | fixture | — | no | 0.4 | 1.1.0 |
 | `beats` | `ollama/h3-dialogue` | ollama | 11 GB | **yes** | 0.8 | 1.0.0 |
 | `beats` | `ollama/h3-shots` | ollama | 11 GB | **yes** | 0.8 | 1.0.0 |
-| `beats` | `ollama/qwen-beats` | ollama | 4.8 GB | **yes** | 0.7 | 1.12.0 |
+| `beats` | `ollama/qwen-beats` | ollama | 11 GB | **yes** | 0.7 | 1.12.0 |
 | `ingest` | `ffmpeg/probe` | ffmpeg | — | no | 1 | 1.1.0 |
 | `camera` | `mock/camera` | mock | — | no | 0.1 | 1.0.0 |
 | `camera` | `opencv/planar` | python | 0.3 GB | no | 0.5 | 1.0.0 |
@@ -223,7 +223,7 @@ years".
 | `matte` | `mediapipe/selfie` | python | 0.4 GB | no | 0.5 | 1.0.0 |
 | `matte` | `mock/matte` | mock | — | no | 0.1 | 1.0.0 |
 | `matte` | `sam2/tiny` | python | 4.5 GB | **yes** | 0.8 | 1.1.0 |
-| `motion` | `ollama/qwen-ambient` | ollama | 4.8 GB | **yes** | 0.6 | 1.1.0 |
+| `motion` | `ollama/qwen-ambient` | ollama | 11 GB | **yes** | 0.6 | 1.1.0 |
 | `video` | `comfy/workflow` | comfy | 20 GB | **yes** | 0.6 | 1.0.0 |
 | `video` | `sdcpp/minimax-h3` | sdcpp | 11 GB | **yes** | 0.95 | 1.1.0 |
 | `video` | `sdcpp/wan2.2-ti2v-5b-q4` | sdcpp | 6 GB | **yes** | 0.7 | 2.5.0 |

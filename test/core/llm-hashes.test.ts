@@ -25,7 +25,7 @@ const freshDb = (): ReturnType<typeof createDb> =>
 const call = (over: Record<string, unknown> = {}) => ({
   id: `c_${Math.random().toString(36).slice(2)}`,
   runId: "run_a", stage: "script", unitId: "script-0000",
-  providerId: "ollama/qwen", model: "qwen2.5:7b-instruct", purpose: "outline:1",
+  providerId: "ollama/qwen", model: "another-model:7b", purpose: "outline:1",
   seq: 0, system: "You write narration.", prompt: "Topic: x", response: "{}",
   durationMs: 10, createdAt: new Date(), ...over,
 });

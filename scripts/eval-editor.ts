@@ -148,9 +148,9 @@ export async function runEdit(opts: EditRunOptions): Promise<EvalScore> {
     const ask = out.question ?? "";
     w?.close({ kind: out.kind, ...(out.question === undefined ? {} : { question: out.question }) });
     const ok = c.expect(ops, ask);
+    const refused = out.calls.filter((x) => !x.ok).at(-1);
     if (ok) passed += 1;
     else {
-      const refused = out.calls.filter((x) => !x.ok).at(-1);
       failures.push({
         case: c.u, kind: classify(out, ops, ref),
         ...(refused === undefined ? {} : { detail: `${refused.code ?? "refused"}: ${refused.detail ?? ""}` }),
@@ -158,6 +158,8 @@ export async function runEdit(opts: EditRunOptions): Promise<EvalScore> {
     }
     const what = out.kind === "ask" ? `ASK "${ask.slice(0, 40)}…"` : `${out.kind} ${ops.length} ops`;
     opts.log?.(`${ok ? "ok  " : "FAIL"} ${String(Date.now() - started).padStart(6)}ms  ${what.padEnd(34)} ${c.u}`);
+    // Said as it happens: a corpus failing on every row is stopped long before its summary.
+    if (!ok) opts.log?.(`       ${out.calls.length} calls · ${out.reason ?? ""} · ${JSON.stringify(refused?.args ?? {}).slice(0, 200)} · ${refused?.detail ?? "nothing refused"}`);
   }
   return { passed, total: cases.length, failures };
 }

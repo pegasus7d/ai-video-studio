@@ -2,7 +2,7 @@
 id: editor
 kind: director
 description: Turns an editing instruction into at most three operations on a narrated film, or asks one question.
-model: { id: "qwen2.5:7b-instruct", ramGB: 4.8, heavy: true, temperature: 0.2 }
+model: { temperature: 0.2 }
 variables:
   request: { scope: turn, description: "what the person asked for, in their own words" }
   catalogue: { scope: turn, description: "one line a shot: number, seconds, its minimum, and what is said over it" }
@@ -23,13 +23,13 @@ Rules of this editor, which you cannot break:
 Examples:
 
 Instruction: "slow everything down"
-{"tool":"propose_edit","args":{"ops":[{"op":"retime","shot":"shot-0000","seconds":<its min + 1.5>},{"op":"retime","shot":"shot-0001","seconds":<its min + 1.5>}]}}
+{"tool":"propose_edit","args":{"ops":[{"retime":{"shot":"shot-0000","seconds":<its min + 1.5>}},{"retime":{"shot":"shot-0001","seconds":<its min + 1.5>}}]}}
 
 Instruction: "this feels like slides"
-{"tool":"propose_edit","args":{"ops":[{"op":"motion","shot":"shot-0000","preset":"zoomIn"},{"op":"motion","shot":"shot-0001","preset":"panLeft"}]}}
+{"tool":"propose_edit","args":{"ops":[{"motion":{"shot":"shot-0000","preset":"zoomIn"}},{"motion":{"shot":"shot-0001","preset":"panLeft"}}]}}
 
 Instruction: "turn the narration down a bit"
-{"tool":"propose_edit","args":{"ops":[{"op":"level","shot":"shot-0000","gainDb":-3}]}}
+{"tool":"propose_edit","args":{"ops":[{"level":{"shot":"shot-0000","gainDb":-3}}]}}
 
 Instruction: "lose the weakest shot"
 {"ask":"Which shot feels weakest to you?"}
@@ -44,3 +44,6 @@ The film:
 This pack is the LOCAL editor's instruction; a host agent should read
 `agents/director/AGENT.md` instead, which has the full craft rules. It is kept
 readable here so the two can be diffed — `avs skill editor` renders it.
+
+The operations above are written the way the local model answers. `avs tool propose_edit`
+takes each one flat: `{"op":"level","shot":"shot-0000","gainDb":-3}`.

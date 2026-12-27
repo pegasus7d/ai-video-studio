@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { agentPack } from "@scripts/agent-template.ts";
 import { parsePack } from "@core/agent-pack.ts";
+import { BRAIN_MODEL } from "@core/brain-model.ts";
 
 /**
  * Adding an agent is adding a FOLDER.
@@ -52,8 +53,8 @@ describe("what the generator makes", () => {
     }
   });
 
-  test("the model is the one this machine has, not an invented name", () => {
-    expect(write("colorist", "director", []).pack.model.id).toBe("qwen2.5:7b-instruct");
+  test("a new pack names no model, so it runs on the brain", () => {
+    expect(write("colorist", "director", []).pack.model.id).toBe(BRAIN_MODEL);
   });
 });
 

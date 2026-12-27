@@ -73,7 +73,7 @@ describe("where the brain answers", () => {
     await ask();
     colab.stop();
     await ask();
-    await ask("qwen2.5:7b-instruct");
+    await ask("another-model:7b");
     expect(colab.asked[0]?.["think"]).toBe(false);
     expect(mac.asked.map((a) => a["think"])).toEqual([false, undefined]);
   });
@@ -90,7 +90,7 @@ describe("where the brain answers", () => {
   });
 
   test("other models never leave the Mac, and an empty setting keeps the brain there too", async () => {
-    expect(await ask("qwen2.5:7b-instruct")).toBe("mac");
+    expect(await ask("another-model:7b")).toBe("mac");
     put("AVS_BRAIN_URL", "");
     expect(await ask()).toBe("mac");
     expect(colab.probes).toBe(0);

@@ -108,6 +108,16 @@ export function decisionSchema(
   };
 }
 
+/** `{"split": {…}}`, as the grammar has a model name an op, to the `{"op": "split", …}` the tools take. */
+function flatOps(args: unknown): unknown {
+  const ops = (args as { ops?: unknown }).ops;
+  if (!Array.isArray(ops)) return args;
+  return { ...(args as object), ops: ops.map((o: unknown) => {
+    const [[op, fields] = [], ...more] = Object.entries(o ?? {});
+    return op !== undefined && more.length === 0 && typeof fields === "object" ? { op, ...fields } : o;
+  }) };
+}
+
 /**
  * What came back, as the loop's `Answer`.
  *
@@ -123,7 +133,7 @@ export function readAnswer(raw: unknown): Answer {
   if (typeof r.ask === "string" && r.ask.trim() !== "") return { ask: r.ask.trim() };
   if (typeof r.tool === "string" && r.tool !== "") {
     const why = typeof r.why === "string" && r.why.trim() !== "" ? { why: r.why.trim().slice(0, 200) } : {};
-    return { tool: r.tool, args: r.args ?? {}, ...why };
+    return { tool: r.tool, args: flatOps(r.args ?? {}), ...why };
   }
   if (r.look === true) return { look: true };
   return { done: true };

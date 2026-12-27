@@ -25,7 +25,7 @@ const GOOD = `---
 id: good
 kind: good
 description: A pack that is fine.
-model: { id: "qwen2.5:7b-instruct" }
+model: { id: "another-model:7b" }
 variables:
   language: { scope: run, description: "the language" }
   topic: { scope: turn, description: "this turn's topic" }

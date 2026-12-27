@@ -2,6 +2,7 @@ import type { Profile } from "@core/config/profile.schema.ts";
 import { applyBrief, applyNarration } from "@cli/apply-brief.ts";
 import { applyEra } from "@cli/apply-era.ts";
 import { applyMood, needsMood } from "@cli/apply-mood.ts";
+import { BRAIN_MODEL } from "@shared/brain.ts";
 import { eraFor, type RecordCall } from "@shared/era.ts";
 import { moodFor } from "@shared/mood.ts";
 import type { Db } from "@core/db/client.ts";
@@ -27,12 +28,8 @@ export interface Brief {
   readonly language?: string;
 }
 
-/** The small model every profile with an Ollama provider already has resident. */
-const ERA_MODEL = "qwen2.5:7b-instruct";
-
-/** The era steers image prompts only; a profile that writes none (footage) asks nothing. */
-export const needsEra = (profile: Profile): boolean =>
-  ["beats", "image"].some((stage) => (profile.route[stage]?.[0] ?? "none") !== "none");
+/** Only the shot designer takes an era (`applyEra`): for any other profile the brain would load for an answer nothing reads. */
+export const needsEra = (profile: Profile): boolean => profile.route["beats"]?.includes("ollama/qwen-beats") ?? false;
 
 export async function brief(profile: Profile, opts: Brief): Promise<string[]> {
   const notes = [...applyNarration(profile, opts.fixtureDir, opts.language), ...applyBrief(profile, { images: opts.images, fixtureDir: opts.fixtureDir })];
@@ -44,7 +41,7 @@ export async function brief(profile: Profile, opts: Brief): Promise<string[]> {
 
   // One short call. A film with no era is exactly today's behaviour, so this can
   // fail silently — `eraFor` returns "" for a dead daemon — without costing a run.
-  const era = opts.era ?? await eraFor(opts.topic, ERA_MODEL, opts.onCall);
+  const era = opts.era ?? await eraFor(opts.topic, BRAIN_MODEL, opts.onCall);
   const note = applyEra(profile, era);
   if (note !== undefined) notes.push(note);
 

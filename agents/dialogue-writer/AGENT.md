@@ -2,7 +2,7 @@
 id: dialogue-writer
 kind: stage
 description: Writes a short scene in which the characters of an animated series talk to each other, as shots with one speaker each.
-model: { id: "qwen3.5-35b-a3b", ramGB: 11, heavy: true, temperature: 0.3 }
+model: { temperature: 0.3 }
 variables:
   bible: { scope: run, description: "the series: its characters and places, by name" }
   topic: { scope: turn, description: "what the film is about" }

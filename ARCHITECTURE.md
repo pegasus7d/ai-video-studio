@@ -436,11 +436,11 @@ shared across runs of a project.
 **11 GB, and one heavy model at a time.** `src/core/governor.ts` is 16 GB total minus
 5 GB reserved for macOS, Bun, ffmpeg and headroom. A provider whose `ramGB` exceeds that
 is refused outright with the budget in the message. Providers marked `heavy` —
-`ollama/qwen` and `ollama/qwen-beats` at 4.8 GB, `mlx/flux2-klein` at 6.5 GB, `ollama/qwen3-vl` at 7.5 GB — are
+every provider that runs the brain (`src/core/brain-model.ts`) at 11 GB, `mlx/flux2-klein` at 6.5 GB, `ollama/qwen3-vl` at 7.5 GB — are
 serialised behind a promise chain; light ones run freely. `load` runs before the batch
 and `unload` *always* runs after, including on failure, because a model outliving its
 lease is the exact failure the class exists to prevent. Ollama providers' `unload()`
-sends `keep_alive: 0`, and every Ollama call carries a two-minute `keep_alive` so a
+sends `keep_alive: 0`, put off while the next lease holds the same model (ADR 0045), and every Ollama call carries a two-minute `keep_alive` so a
 killed process that never reaches `unload()` still gives the memory back.
 
 This is why the pipeline **batches by model, not by scene** (ADR 0004): transcribe

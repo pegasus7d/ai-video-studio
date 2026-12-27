@@ -2,7 +2,7 @@
 id: mood
 kind: stage
 description: Picks the one word, from a fixed list, that the music under a film should feel like.
-model: { id: "qwen2.5:7b-instruct", ramGB: 4.8, heavy: true, temperature: 0 }
+model: { temperature: 0 }
 variables:
   topic: { scope: turn, description: "what the film is about, in the person's words; any language" }
 ---

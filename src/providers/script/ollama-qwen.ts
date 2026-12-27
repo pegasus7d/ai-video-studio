@@ -42,18 +42,8 @@ export default defineProvider<"script", {
 }>({
   meta: {
     id: "ollama/qwen", stage: "script", backend: "ollama",
-    // qwen2.5:7b measured resident at 4.8 GB via /api/ps, against an 11 GB budget.
-    //
-    // 14b was tried and reverted. It measured 9.48 GB — it fits, but it leaves 1.5 GB
-    // of headroom instead of 6.2, so nothing survives a mistake: one orphaned sidecar
-    // and the machine is in swap. That is not theoretical. An evening of it ended with
-    // ~1 GB free, four stranded FLUX processes and a model Ollama would not release,
-    // because a killed run never reaches the Governor's finally block and never sends
-    // evict. 7b leaks 4.8 GB in that situation; 14b leaks 9.5.
-    //
-    // The accuracy argument for 14b still stands (docs/experiments.md), so this is a
-    // headroom decision, not a quality one. Raise `model` in a profile when the machine
-    // is otherwise idle and the take matters.
+    // The brain is 17.5 GB of weights, mapped: what the Mac can give it is its whole budget.
+    // Until 2026-12-27 this was a 7B at 4.8 GB, chosen for headroom (docs/experiments.md).
     // 1.8.0: the pack's temperature and qwen's own sampling; the outline near-greedy with its schema in the prompt.
     // 1.7.0: a section that comes out short is expanded once (write-sections atLeast).
     // 1.6.0: no prompt assumes a documentary — the video's kind (length, `genre`)
@@ -63,10 +53,10 @@ export default defineProvider<"script", {
     // budget binds — the script is trimmed at sentence boundaries, because a 7B
     // writes one length whatever the prompt asks, and a ten-second request
     // produced a thirty-eight second film.
-    ramGB: 4.8, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.8.0",
+    ramGB: 11, heavy: true, costPerUnit: 0, quality: 0.7, version: "1.8.0",
   },
   params: z.strictObject({
-    model: z.string().default("qwen2.5:7b-instruct"),
+    model: z.string().default(NARRATOR.model.id),
     temperature: z.number().min(0).max(2).default(NARRATOR.model.temperature),
     /** Kokoro measured ~2.3 words a second on three real runs (docs/experiments.md). */
     wordsPerMinute: z.number().positive().default(140),
@@ -104,7 +94,8 @@ export default defineProvider<"script", {
   },
 
   // ADR 0006: Ollama owns its own residency, so releasing the model is OUR job. Without
-  // this the Governor's lease ends while qwen is still holding 4.8 GB.
+  // this the Governor's lease ends while the brain is still loaded.
+  holds: (params) => params.model,
   async unload() {
     // Evict whatever was actually loaded, not a hardcoded name. `unload()` takes no
     // params by contract, so the model is remembered from the last run. Hardcoding it

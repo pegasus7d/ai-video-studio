@@ -39,7 +39,7 @@ export function shouldDirect(input: DoorInput): DoorDecision {
     };
   }
   if (input.busy) {
-    // Not politeness. qwen is 4.8 GB and a render is already holding eleven; two
+    // Not politeness. the brain takes all the memory a render would; two
     // heavy models on a fanless 16 GB machine is the swap thrash that spent an
     // evening producing nothing.
     return {

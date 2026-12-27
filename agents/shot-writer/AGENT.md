@@ -2,7 +2,7 @@
 id: shot-writer
 kind: stage
 description: Plans each narration line of an animated series film as one filmed shot, in fields the code turns into a MiniMax H3 prompt.
-model: { id: "qwen3.5-35b-a3b", ramGB: 11, heavy: true, temperature: 0.3 }
+model: { temperature: 0.3 }
 variables:
   bible: { scope: run, description: "the series: its characters and places, by name" }
   topic: { scope: turn, description: "what the film is about" }

@@ -57,7 +57,7 @@ describe("ollama/qwen3-vl", () => {
 
   test("a model that was never pulled makes it unavailable, with the command that fixes it", async () => {
     expect(await provider.isAvailable()).toEqual({ ok: true });
-    models = ["qwen2.5:7b-instruct"];
+    models = ["another-model:7b"];
     expect(await provider.isAvailable()).toMatchObject({ ok: false, reason: expect.stringContaining("ollama pull qwen3-vl:8b") });
     models = ["qwen3-vl:8b"];
   });

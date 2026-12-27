@@ -1,4 +1,5 @@
 import type { Answer } from "@core/agent-run.ts";
+import { answerGrammar } from "@core/answer-grammar.ts";
 import { decisionSchema, readAnswer } from "@core/decision.ts";
 import type { JsonSchema } from "@core/json-schema.ts";
 import type { AnyTool } from "@core/tool.ts";
@@ -32,7 +33,8 @@ export interface LocalModelOptions {
 }
 
 export function localModel(opts: LocalModelOptions): (prompt: string) => Promise<Answer> {
-  const schema = opts.schema ?? decisionSchema(opts.tools, { look: opts.look === true, why: opts.why === true });
+  const schema = answerGrammar(
+    opts.schema ?? decisionSchema(opts.tools, { look: opts.look === true, why: opts.why === true }), opts.tools);
   return async (prompt: string): Promise<Answer> => {
     try {
       const text = await chat({

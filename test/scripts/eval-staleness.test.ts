@@ -45,6 +45,13 @@ describe("whether a number still describes the pack", () => {
     expect(why).toContain("bun run eval");
   });
 
+  test("the same words on another model are stale: the number was that model's", () => {
+    const d = root();
+    writeResult(d, "editor", { packHash: "abc123", score: "16/20", ran: "2026-12-12", model: "small:7b" });
+    expect(staleness(d, "editor", "abc123", { model: "small:7b" })).toBeUndefined();
+    expect(staleness(d, "editor", "abc123", { model: "large" })).toContain("small:7b");
+  });
+
   test("no result at all is stale too, but says something different", () => {
     // "Never measured" and "measured, then changed" are different problems and a
     // single message for both would send someone looking for a file that is absent.

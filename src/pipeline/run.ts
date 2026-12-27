@@ -65,7 +65,6 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
   const governor = new Governor();
   const produced = new Map<string, Artifact[]>();
   const failed: RunFailure[] = [];
-
   let [current, currentProvider] = ["-", "-"];
   const ctx = makeContext(opts, {
     stage: () => current,
@@ -196,5 +195,6 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
     }
   }
 
+  await governor.settle(); // a run that throws leaves it to Ollama's own keep-alive
   return { artifacts: produced, failed };
 }

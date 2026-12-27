@@ -98,8 +98,8 @@ because it is the code. `bun run gen:diagram --check` is a gate.
 
 ```mermaid
 flowchart LR
-  script["<b>script</b><br/>fixture<br/>ollama/qwen (heavy 4.8GB)"]
-  beats["<b>beats</b><br/>naive<br/>ollama/h3-dialogue (heavy 11GB)<br/>ollama/h3-shots (heavy 11GB)<br/>ollama/qwen-beats (heavy 4.8GB)"]
+  script["<b>script</b><br/>fixture<br/>ollama/qwen (heavy 11GB)"]
+  beats["<b>beats</b><br/>naive<br/>ollama/h3-dialogue (heavy 11GB)<br/>ollama/h3-shots (heavy 11GB)<br/>ollama/qwen-beats (heavy 11GB)"]
   ingest["<b>ingest</b><br/>ffmpeg/probe"]
   camera["<b>camera</b><br/>mock/camera<br/>opencv/planar"]
   tts["<b>tts</b><br/>mlx/kokoro<br/>mlx/maya2 (heavy 7.5GB)<br/>mock/tts"]
@@ -110,7 +110,7 @@ flowchart LR
   lipsync["<b>lipsync</b><br/>envelope/rms<br/>mlx/liveportrait (heavy 2.5GB)"]
   landmarks["<b>landmarks</b><br/>mediapipe/tasks<br/>mock/landmarks"]
   matte["<b>matte</b><br/>mediapipe/selfie<br/>mock/matte<br/>sam2/tiny (heavy 4.5GB)"]
-  motion["<b>motion</b><br/>ollama/qwen-ambient (heavy 4.8GB)"]
+  motion["<b>motion</b><br/>ollama/qwen-ambient (heavy 11GB)"]
   video["<b>video</b><br/>comfy/workflow (heavy 20GB)<br/>sdcpp/minimax-h3 (heavy 11GB)<br/>sdcpp/wan2.2-ti2v-5b-q4 (heavy 6GB)"]
   finish["<b>finish</b><br/>comfy/finish (heavy 6GB)"]
   compose["<b>compose</b><br/>pure stage"]

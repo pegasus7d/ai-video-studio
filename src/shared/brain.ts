@@ -1,8 +1,10 @@
+import { BRAIN_MODEL } from "@core/brain-model.ts";
+export { BRAIN_MODEL };
+
 /**
  * The brain on Colab (scripts/colab/brain.sh): one model, on a free T4 behind an SSH tunnel, that comes and
  * goes. It is used while it is there and never needed: every call may be answered by the Mac's own Ollama.
  */
-export const BRAIN_MODEL = "qwen3.5-35b-a3b";
 
 /** Whether a name Ollama lists is this model: one pulled without a tag is listed as `model:latest`. */
 export const sameModel = (listed: string, model: string): boolean => listed === model || listed === `${model}:latest`;

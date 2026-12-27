@@ -97,7 +97,7 @@ export function checkAgents(root = "agents"): string[] {
     // that looks finished and is not — especially for a stage agent, whose pack hash
     // reaches `artifactId` and so silently invalidates everything the old wording
     // produced. A director read only by a host has no local corpus and is exempt.
-    const stale = staleness(root, id, pack.hash, { expected: mustBeMeasured(id, pack.kind) });
+    const stale = staleness(root, id, pack.hash, { expected: mustBeMeasured(id, pack.kind), model: pack.model.id });
     if (stale !== undefined) problems.push(stale);
 
     const bytes = Buffer.byteLength(pack.template.system);

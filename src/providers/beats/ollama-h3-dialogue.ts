@@ -44,6 +44,7 @@ export default defineProvider<"beats", { series: string; model: string; temperat
     if (!(await isUp())) return { ok: false, reason: "ollama is not responding — start it with `ollama serve`" };
     return (await hasModel(WRITER.model.id)) ? { ok: true } : { ok: false, reason: `${WRITER.model.id} is not in ollama (docs/08-running.md, the brain)` };
   },
+  holds: (params) => params.model,
   async unload() {
     if (loaded !== undefined) await evict(loaded);
   },

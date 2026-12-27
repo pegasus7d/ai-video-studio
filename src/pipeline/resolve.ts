@@ -117,6 +117,7 @@ function bind<K extends StageKind, P>(provider: Provider<K, P>, raw: unknown): R
     hooks: (ctx) => ({
       ...(provider.load === undefined ? {} : { load: async () => { await provider.load?.(ctx); } }),
       ...(provider.unload === undefined ? {} : { unload: async () => { await provider.unload?.(); } }),
+      ...(provider.holds === undefined ? {} : { holds: provider.holds(params) }),
     }),
     isAvailable: () => provider.isAvailable(),
     run: (units, ctx) => provider.run(units, params, ctx),

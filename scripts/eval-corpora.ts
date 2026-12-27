@@ -87,7 +87,7 @@ export const CORPORA: ReadonlyArray<Corpus> = [
       "five fixture apps drawn by us, not real products", "25 text targets and 5 icons, first screens only",
       "OCR settings were chosen on this same corpus", "the point is a word's centre, not the control's",
     ],
-    note: "OCR words as a closed list; the 7B picks one id or asks (plan 07 S8)",
+    note: "OCR words as a closed list; the brain picks one id or asks (plan 07 S8)",
     run: ({ caller, model, log }) => runLocate({ caller, log, ...(model === undefined ? {} : { model }) }),
   },
   {

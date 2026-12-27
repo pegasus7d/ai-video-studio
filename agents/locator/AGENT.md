@@ -2,7 +2,7 @@
 id: locator
 kind: locator
 description: Picks the one word on a screenshot that names what a person wants pointed at, from a closed list, or asks.
-model: { id: "qwen2.5:7b-instruct", ramGB: 4.8, heavy: true, temperature: 0.1 }
+model: { temperature: 0.1 }
 variables:
   target: { scope: turn, description: "what the person wants pointed at, in their own words" }
   words: { scope: turn, description: "one line a word read off the screen: its id, the word, where its centre is" }

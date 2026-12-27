@@ -1,3 +1,4 @@
+import { BRAIN_MODEL } from "@shared/brain.ts";
 import { chat } from "@shared/ollama.ts";
 
 /**
@@ -54,7 +55,7 @@ export const shapeLabel = (format: string): string =>
  * The model, only when the words contradict each other. Fails to 16:9 — today's
  * behaviour — rather than failing the request.
  */
-export async function shapeByModel(said: string, model = "qwen2.5:7b-instruct"): Promise<Shape> {
+export async function shapeByModel(said: string, model = BRAIN_MODEL): Promise<Shape> {
   try {
     const raw = await chat({
       model, temperature: 0, purpose: "shape",

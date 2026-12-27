@@ -15,9 +15,9 @@ const facts: RunFacts = {
   profileId: "fast-animated",
   notes: ["era: Roman Period — leads the style of every image", "4 images"],
   calls: [
-    { stage: "brief", purpose: "era", model: "qwen2.5:7b-instruct", durationMs: 900,
+    { stage: "brief", purpose: "era", model: "another-model:7b", durationMs: 900,
       instructionHash: "aaaa1111", promptHash: "bbbb2222" },
-    { stage: "script", purpose: "section", model: "qwen2.5:7b-instruct", durationMs: 5300,
+    { stage: "script", purpose: "section", model: "another-model:7b", durationMs: 5300,
       instructionHash: "cccc3333", promptHash: "dddd4444" },
   ],
   stages: [

@@ -17,7 +17,7 @@ you type  →  routeIntent  →  replyTo  →  a message in the stream
 
 `src/shared/intent.ts` classifies with **no model at all**. That is not an
 optimisation, it is the constraint: a render holds FLUX's 6.5 GB for ten to thirty
-minutes and qwen's 4.8 GB will not fit beside it in an 11 GB budget. A model-backed
+minutes and the brain, which wants all of an 11 GB budget, will not fit beside it. A model-backed
 router would be unavailable for most of the time anyone is looking at the screen.
 
 Measured on a 44-utterance corpus (`test/shared/intent.test.ts`): **36/36 routable
