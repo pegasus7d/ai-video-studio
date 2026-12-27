@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { loadPack } from "@core/agent-pack.ts";
 import type { JsonSchema } from "@core/json-schema.ts";
+import { MUSIC_MOODS } from "@core/clip-ops.ts";
 import { compose } from "@core/prompt.ts";
 import type { RecordCall } from "@shared/era.ts";
 import { chat } from "@shared/ollama.ts";
 
 /** The only words that choose the music (ADR 0035): qwen picks one, and never writes a prompt. */
-export const Mood = z.enum(["calm", "inspiring", "tense", "playful", "epic", "sad"]);
+export const Mood = z.enum(MUSIC_MOODS);
 export type Mood = z.infer<typeof Mood>;
 
 /** What a mood asks of a music model. No lead melody, and even: a sparse piano swung 30 dB from second to second under the voice. */

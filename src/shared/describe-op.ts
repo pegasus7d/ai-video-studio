@@ -69,6 +69,7 @@ function describeClipOp(op: ClipOp): string {
     case "transition": return `${op.kind} into ${op.into} (${op.ms} ms${op.kind === "cut" ? "" : "; the film is that much shorter"})`;
     case "lead": return op.ms > 0 ? `${op.clip} is heard ${op.ms} ms before it is seen` : `${op.clip} is heard ${-op.ms} ms into the next clip`;
     case "audio": return `${op.clip} ${op.keep ? "keeps its sound" : "muted"}${op.gainDb === undefined ? "" : ` at ${op.gainDb}dB`}`;
+    case "music": return op.on ? `Music under the film${op.mood === undefined ? "" : `, ${op.mood}`}${op.gainDb === undefined || op.gainDb === 0 ? "" : op.gainDb > 0 ? ", louder" : ", quieter"}` : "No music";
     case "effect": return `${op.block} on ${op.clip} from ${secs(op.fromMs)} for ${op.seconds}s`;
     case "cut_words": return `Cut ${typeof op.remove === "string" ? (op.remove === "fillers" || op.remove === "silences" ? op.remove : `"${op.remove}"`) : `${secs(op.remove.fromMs)}–${secs(op.remove.toMs)}`} from ${op.clip}`;
   }

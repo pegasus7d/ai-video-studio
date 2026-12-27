@@ -32,8 +32,18 @@ describe("clipWords", () => {
     expect(read("join them, crossfade for 9 seconds").ops).toEqual([fade(1500)]);
   });
 
-  test("music is not built for clips yet: it is handed on, not dropped", () => {
-    expect(read("join these and add background music").rest).toBe("add background music");
+  test("music: how loud, what mood, beside a join or a fade, and off again", () => {
+    const music = (more = {}) => ({ op: "music" as const, on: true, ...more });
+    expect(read("add background music quietly")).toEqual({ ops: [music({ gainDb: -6 })], rest: "" });
+    expect(read("join these and add some tense music").ops).toEqual([music({ mood: "tense" })]);
+    expect(read("join these with a crossfade and background music")).toEqual({ ops: [fade(), music()], rest: "" });
+    expect(read("make the music louder").ops).toEqual([music({ gainDb: 6 })]);
+    expect(read("turn the music down").ops).toEqual([music({ gainDb: -6 })]);
+    expect(read("remove the music").ops).toEqual([{ op: "music", on: false }]);
+  });
+
+  test("a clip's own music, and a music video, are not a bed", () => {
+    for (const said of ["remove the music from the second clip", "mute the music in the Juno clip", "join these music videos"]) expect(read(said)).toEqual({ ops: [], rest: said });
   });
 
   test("“trim to 20 seconds” is the whole film, when the clips' lengths are known", () => {

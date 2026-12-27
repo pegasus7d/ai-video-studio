@@ -33,7 +33,7 @@ export function clipsNamed(instruction: string, base: ReadonlyArray<string>): Se
 }
 
 export function targetsOf(ops: ReadonlyArray<ClipOp>): Set<string> {
-  return new Set(ops.flatMap((o) => o.op === "place" ? [] : o.op === "transition" ? [o.into] : [o.clip]));
+  return new Set(ops.flatMap((o) => o.op === "place" || o.op === "music" ? [] : o.op === "transition" ? [o.into] : [o.clip]));
 }
 
 const inScope = (id: string, scope: ReadonlySet<string>): boolean =>

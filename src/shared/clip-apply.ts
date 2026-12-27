@@ -90,6 +90,7 @@ export function applyClipOps(t: TimelineV2, ops: ReadonlyArray<ClipOpInput>): Ti
         c.transitionIn = { kind: op.kind, durationMs: op.ms };
         break;
       }
+      case "music": break; // under the whole film, and laid there after the fold (`footage.ts`)
       case "lead": leadIn(clips, find(op.clip), op.ms, source); break;
       case "place": {
         const host = find(op.over);

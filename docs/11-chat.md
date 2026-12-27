@@ -159,7 +159,7 @@ refused: it cannot be added yet.
 
 What else the message says is read without a model first (`shared/clip-intent.ts`): a
 clause counts only when every word in it is understood. A transition at the joins
-("with a crossfade", "slow", "0.3 second") and a length for the whole film ("trim to 20
+("with a crossfade", "slow", "0.3 second"), background music ("add background music", "quieter", "tense") and a length for the whole film ("trim to 20
 seconds") go into the first render. Anything else
 waits for the film and then goes to the cutter (except "trim the first clip to 5 seconds", which is
 arithmetic: the 7B read it as where the clip starts), as if you had typed it next; the run card

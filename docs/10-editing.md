@@ -99,6 +99,11 @@ without that, the second render of a chat undid the first one's edits.
 
 The base track is a sequence, so a trim cannot overlap a neighbour by construction —
 the overlap a clip op can cause is an overlay outliving its clip, which is refused.
+`music` is asked for in words ("add tense background music", "make the music quieter", "remove the music")
+and read without a model: one bed to the film's end, 6 dB lower wherever a clip's words are heard.
+It is made by the footage profile's `music` chain: ACE-Step where it is installed, else a synthesised drone.
+`scripts/check-music.sh <without> <with>` listens to two renders and checks it.
+
 "Trim the dead air" is not an op either: it becomes `trim`s, worked out in code (`dead-time.ts`) from what
 `ingest` measured. A spoken clip keeps 0.3 s each side of its words; one where nobody speaks loses only what
 is both still and silent. The action after a line's last word counts as dead time, so it is done only on request.

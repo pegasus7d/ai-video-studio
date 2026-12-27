@@ -1,4 +1,6 @@
+import type { ClipOp } from "@core/clip-ops.ts";
 import { defineStage, unit } from "@core/stage.ts";
+import { musicOf } from "@shared/clip-said.ts";
 import { MusicIn, MusicOut } from "@stages/music/schema.ts";
 
 /**
@@ -17,17 +19,29 @@ import { MusicIn, MusicOut } from "@stages/music/schema.ts";
  */
 const FILM_BREATH_MS = 300 + 2000;
 
+/** As long as the clips can be: an edit that cuts them needs no other bed, only slow motion a longer one. */
+function underClips(upstream: ReadonlyArray<{ stage: string; out: unknown }>, ops: ReadonlyArray<ClipOp>): { durationMs: number; mood: string } | undefined {
+  const asked = musicOf(ops);
+  if (asked === undefined) return undefined;
+  const slowest = Math.min(1, ...ops.flatMap((o) => (o.op === "speed" ? [o.rate] : [])));
+  return { durationMs: Math.ceil(lengthOf(upstream, "ingest") / slowest), mood: asked.mood ?? "calm" };
+}
+
+const lengthOf = (upstream: ReadonlyArray<{ stage: string; out: unknown }>, stage: string): number =>
+  upstream.filter((a) => a.stage === stage).reduce((total, a) => total + Number((a.out as { durationMs?: number } | null)?.durationMs ?? 0), 0);
+
 export default defineStage<"music">({
   kind: "music",
-  upstream: ["tts"],
+  upstream: ["tts", "ingest"],
+  optional: ["tts", "ingest"], // a narrated film has no clips, a film of clips no voice
   io: { in: MusicIn, out: MusicOut },
 
   async plan(upstream, ctx) {
     // Upstream is a flat list of artifacts, filtered by stage — the same shape
     // compose reads.
-    const durationMs = upstream
-      .filter((a) => a.stage === "tts")
-      .reduce((total, a) => total + Number((a.out as { durationMs?: number } | null)?.durationMs ?? 0), 0);
+    const durationMs = lengthOf(upstream, "tts");
+    const clips = durationMs > 0 ? undefined : underClips(upstream, ctx.request?.edits?.clips ?? []);
+    if (clips !== undefined && clips.durationMs > 0) return [unit("music-0000", { ...clips, gainDb: -17 }, ctx.seed)];
     // No narration, no bed. A silent film with a drone under it is a different
     // product, and nothing has asked for one.
     if (durationMs <= 0) return [];

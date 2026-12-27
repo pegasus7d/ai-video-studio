@@ -1,10 +1,10 @@
-import type { ClipOpInput } from "@core/clip-ops.ts";
+import { MUSIC_MOODS, type ClipOpInput } from "@core/clip-ops.ts";
 import { deadAsked, deadOps, type LiveClip } from "@shared/dead-time.ts";
 import { clipsNamed } from "@shared/preserve-set.ts";
 
 /**
  * What a sentence about supplied clips asks for, where no model is needed: a transition at
- * every join, and the order to play them in.
+ * every join, background music, and the order to play them in.
  *
  * Read clause by clause, and a clause counts only when EVERY word of it is understood.
  * Anything else comes back in `rest`, untouched, for the cutter: a wrong hand-over costs
@@ -61,6 +61,26 @@ function transitionIn(clause: string, into: ReadonlyArray<string>): { ops: ClipO
     : Number(length[1]) * (/^m/iu.test(length[2] ?? "") ? 1 : 1000);
   const ms = Math.round(Math.min(1500, Math.max(80, asked)));
   return { ops: into.map((id) => ({ op: "transition" as const, into: id, kind, ms })), left: clause.replace(match, " ").replace(length?.[0] ?? "", " ").replace(FADE, " ") };
+}
+
+const MUSIC = /\b(?:music|soundtrack)\b/iu;
+const OFF = /\b(?:no|without|remove|delete|stop|drop|off)\b/iu;
+const QUIET = /\b(?:quiet(?:er|ly)?|soft(?:er|ly)?|low(?:er)?|down|gentl[ey]|subtl[ey])\b/iu;
+const LOUD = /\b(?:loud(?:er|ly)?|up)\b/iu;
+const MOOD = new RegExp(String.raw`\b(${MUSIC_MOODS.join("|")})\b`, "iu");
+/** Without one of these it is a word about something else: "join these music videos". */
+const WANTED = /\b(?:add|with|some|put|play|background|on|up)\b/iu;
+const SOUND = known("add|some|put|play|background|under|behind|quiet(?:er|ly)?|soft(?:er|ly)?|low(?:er)?|gentl[ey]|subtl[ey]|loud(?:er|ly)?|up|down|on|off|no|without|remove|delete|stop|drop|music|soundtrack");
+
+/** Music under the film. Never a clip's own: a clause that names a clip is not about the bed. */
+function musicIn(clause: string, left: string): { ops: ClipOpInput[]; left: string } | undefined {
+  const off = OFF.test(clause), quiet = QUIET.test(clause), loud = LOUD.test(clause);
+  if (!MUSIC.test(clause) || !(off || quiet || loud || WANTED.test(clause) || MOOD.test(clause))) return undefined;
+  const mood = MOOD.exec(clause)?.[1]?.toLowerCase() as (typeof MUSIC_MOODS)[number] | undefined;
+  return {
+    ops: [off ? { op: "music", on: false } : { op: "music", on: true, ...(quiet ? { gainDb: -6 } : loud ? { gainDb: 6 } : {}), ...(mood === undefined ? {} : { mood }) }],
+    left: left.replace(SOUND, " ").replace(MOOD, " "),
+  };
 }
 
 /** How long each clip plays, from where in its source, and which part of that is alive. */
@@ -146,8 +166,10 @@ export function clipWords(said: string, ids: ReadonlyArray<string>, names: Reado
     if (dead !== undefined) { ops.push(...dead); if (dead.length === 0) nothing = "There is no dead time to trim there: something is said, heard or moving from end to end."; continue; }
     const whole = leadOf(clause, ids, words) ?? (spans !== undefined ? moveOf(clause, ids, words) : undefined) ?? wholeTo(clause, ids, spans) ?? oneTo(clause, ids, words, spans);
     if (whole !== undefined) { ops.push(...whole); continue; }
-    const read = transitionIn(clause, ids.slice(1)) ?? { ops: [], left: clause };
+    const fade = transitionIn(clause, ids.slice(1)) ?? { ops: [], left: clause };
     const named = placesIn(clause, words).some((i) => i >= 0);
+    const music = named || clipsNamed(clause, ids).size > 0 ? undefined : musicIn(clause, fade.left);
+    const read = music === undefined ? fade : { ops: [...fade.ops, ...music.ops], left: music.left };
     // "first" says something only of a clip it names: `orderOf` reads those, and only those.
     const left = named ? withoutNames(read.left, words).replace(ORDER, " ") : read.left;
     if (nothingIn(left.replace(JOIN, " "))) ops.push(...read.ops);

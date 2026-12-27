@@ -143,10 +143,11 @@ export const AudioTrackV2 = z
     /** Where in the asset playback starts, and stops. Absent `outMs` is the asset's end, as v1. */
     inMs: ms.default(0),
     outMs: ms.optional(),
-    fadeInMs: ms.default(0),
-    fadeOutMs: ms.default(0),
+    fadeInMs: ms.default(0), fadeOutMs: ms.default(0),
     /** The video element this track is the sound of. Present exactly when role is "source". */
     linkId: z.string().min(1).optional(),
+    /** Music only: where somebody speaks, in film time. Given, it steps back there and nowhere else; absent, under any other sound. */
+    duck: z.array(z.strictObject({ startMs: ms, endMs: ms })).optional(),
   })
   .refine((a) => a.outMs === undefined || a.outMs > a.inMs, "audio out-point is not after its in-point")
   .refine((a) => a.fadeOutMs === 0 || (a.outMs !== undefined && a.fadeOutMs <= a.outMs - a.inMs), "a fade-out needs an out-point, and must fit before it")

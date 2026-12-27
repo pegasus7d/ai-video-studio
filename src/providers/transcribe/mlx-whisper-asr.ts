@@ -19,7 +19,9 @@ const SCRIPT = resolve("sidecars/mlx_stt.py");
 export default defineProvider<"transcribe", { model: string; language: string; prompt: string }>({
   meta: {
     id: "mlx/whisper-asr", stage: "transcribe", backend: "mlx",
-    ramGB: 1.2, heavy: false, costPerUnit: 0, quality: 0.8, version: "1.0.0",
+    ramGB: 1.2, heavy: false, costPerUnit: 0, quality: 0.8, 
+    // 1.1.0: words it guessed at over other sounds are dropped, and a clip nobody speaks in has none.
+    version: "1.1.0",
   },
   params: z.strictObject({
     model: z.string().default("mlx-community/whisper-small-mlx"),
@@ -43,7 +45,7 @@ export default defineProvider<"transcribe", { model: string; language: string; p
       unitId: unit.unitId,
       // ffmpeg inside mlx_whisper reads the clip's sound straight from the video.
       audioPath: unit.input.clipPath,
-      text: params.prompt,
+      text: params.prompt, unknown: true,
       language: params.language === "" ? ctx.request.language : params.language,
     }));
     const events = streamJsonl(PYTHON, ["-I", SCRIPT], jobs, {
