@@ -1,63 +1,19 @@
-import type { Db } from "@core/db/client.ts";
 import type { Artifact } from "@core/db/schema.ts";
 import { find, isFresh, linkRunArtifact, outOf, putRun, putStageRun, type ArtifactIdentity } from "@core/manifest.ts";
 import { assertRegistryIsSound, allStages } from "@core/registry.ts";
 import type { RunContext } from "@core/run-context.ts";
 import type { StageIn, StageKind } from "@core/stage-kinds.ts";
 import type { WorkUnit } from "@core/provider.ts";
-import type { AnimateLevel, Format, Profile } from "@core/config/profile.schema.ts";
-import type { Edits } from "@core/edits.ts";
 import { topoSort } from "@pipeline/topo.ts";
 import { makeContext } from "@pipeline/context.ts";
+import { freeze, refusal } from "@pipeline/frozen.ts";
 import { pathsFor, persist } from "@pipeline/persist.ts";
+import type { RunFailure, RunOptions, RunResult } from "@pipeline/run-options.ts";
 import { resolveChain } from "@pipeline/resolve.ts";
 import { chainFor, inputsOf } from "@core/config/load.ts";
 import { Governor } from "@core/governor.ts";
 
-export interface RunOptions {
-  readonly db: Db;
-  readonly profile: Profile;
-  readonly format: Format;
-  readonly projectId: string;
-  readonly runId: string;
-  readonly workDir: string;
-  /** Shared across runs of this project; survives `rm -rf runs/`. */
-  readonly artifactsDir: string;
-  readonly seed: number;
-  readonly topic: string;
-  readonly targetMinutes: number;
-  readonly sources?: string;
-  /** Folded edits for this run; absent means a clean render. */
-  readonly edits?: Edits;
-  /** `--animate` over the profile's level (ADR 0027); recorded on the run so a re-render keeps it. */ readonly animate?: AnimateLevel;
-  /** Where the fixtures came from, recorded so a redo reproduces the same params. */
-  readonly fixtureDir?: string;
-  /** A re-render's parent run and the edit node it rendered at (runs.from_run/from_node). */
-  readonly fromRun?: string; readonly fromNode?: string;
-  readonly signal?: AbortSignal;
-  readonly onEvent?: (e: RunEvent) => void;
-  /**
-   * Stages to recompute even when the manifest says they are fresh. `avs redo` uses it
-   * to re-run one stage against frozen upstream instead of paying for a whole render.
-   */
-  readonly force?: ReadonlyArray<string>;
-  /** Recorded with the run so it can be replayed; defaults to the profile's own id. */
-  readonly profileId?: string;
-}
-
-export type RunEvent =
-  | { kind: "stage:start"; stage: string; units: number; reused: number; providerId: string }
-  | { kind: "unit:done"; stage: string; unitId: string; reused: boolean }
-  | { kind: "unit:error"; stage: string; unitId: string; error: string }
-  | { kind: "stage:note"; stage: string; unitId: string; message: string }
-  | { kind: "stage:skip"; stage: string; reason: string };
-
-export interface RunFailure { readonly stage: string; readonly unitId: string; readonly error: string }
-
-export interface RunResult {
-  readonly artifacts: ReadonlyMap<string, ReadonlyArray<Artifact>>;
-  readonly failed: ReadonlyArray<RunFailure>;
-}
+export type { RunEvent, RunFailure, RunOptions, RunResult } from "@pipeline/run-options.ts";
 
 export async function runPipeline(opts: RunOptions): Promise<RunResult> {
   assertRegistryIsSound();
@@ -84,6 +40,10 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
     startedAt: new Date(),
   });
 
+  const { fromRun, force } = opts;
+  // A redo: what is above its stage comes from the run it redoes, and nothing is paid for but that stage.
+  const redo = fromRun === undefined || fromRun === "" || force === undefined ? undefined : { fromRun, split: freeze({ ...opts, fromRun, force }) };
+
   for (const [seq, stage] of topoSort(allStages()).entries()) {
     current = stage.kind;
     const chain = resolveChain(stage, opts.profile);
@@ -98,8 +58,22 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
     let [plannedCount, reusedCount] = [0, 0];
     let lastProvider = chain[0]?.id ?? "-";
     // Units not yet satisfied. Each provider in the chain gets a pass at what is left.
-    let outstanding = await stage.plan(upstream, { ...ctx, ...pathsFor(opts, chain[0]!.id) });
-    let lastError: string | undefined;
+    const planCtx: RunContext = { ...ctx, ...pathsFor(opts, chain[0]!.id) };
+    const { kept, left } = redo === undefined ? { kept: [], left: await stage.plan(upstream, planCtx) }
+      : await redo.split(stage, upstream, planCtx, chain.some((r) => r.paid));
+    let outstanding = left;
+    let [lastError, refused]: [string | undefined, boolean] = [undefined, false];
+    const reuse = (row: Artifact): void => {
+      rows.push(row);
+      reusedCount++;
+      linkRunArtifact(opts.db, opts.runId, row, true);
+      emit({ kind: "unit:done", stage: stage.kind, unitId: row.unitId, reused: true });
+    };
+    kept.forEach(reuse);
+    if (kept.length > 0 && left.length === 0) {
+      [plannedCount, lastProvider] = [kept.length, kept[0]!.providerId];
+      emit({ kind: "stage:start", stage: stage.kind, units: 0, reused: kept.length, providerId: lastProvider });
+    }
 
     for (const runner of chain) {
       if (outstanding.length === 0) break;
@@ -126,12 +100,12 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
           ? find(opts.db, identityOf(u))
           : undefined;
         if (cached === undefined) pending.push(u);
-        else {
-          rows.push(cached);
-          reusedCount++;
-          linkRunArtifact(opts.db, opts.runId, cached, true);
-          emit({ kind: "unit:done", stage: stage.kind, unitId: u.unitId, reused: true });
-        }
+        else reuse(cached);
+      }
+
+      if (redo !== undefined && runner.paid && pending.length > 0 && force?.includes(stage.kind) !== true) {
+        [lastError, refused, outstanding] = [refusal(stage.kind, pending, runner.id, redo.fromRun), true, pending];
+        break;
       }
 
       emit({
@@ -181,9 +155,9 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
     });
 
     // ADR 0014: a chain ending in `none` ships without what it could not make.
-    const without = outstanding.length > 0 && chainFor(opts.profile, stage.kind).includes("none");
+    const without = !refused && outstanding.length > 0 && chainFor(opts.profile, stage.kind).includes("none");
     if (without) emit({ kind: "stage:note", stage: stage.kind, unitId: "-", message: `shipping without ${outstanding.length} unit(s): ${lastError ?? "no provider could run them"}` });
-    for (const u of without ? [] : outstanding) {
+    for (const u of without ? [] : refused ? outstanding.slice(0, 1) : outstanding) {
       failed.push({ stage: stage.kind, unitId: u.unitId, error: lastError ?? "no provider in the chain could run it" });
     }
     if (failed.length > 0) break; // downstream has nothing coherent to plan from

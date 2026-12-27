@@ -80,6 +80,7 @@ export default defineProvider<"video", { model: "turbo" | "flash"; quality: "pre
     /** Who picks. Empty, or not there: the first take. */
     judgeProvider: z.string().default("ollama/qwen3-vl"),
   }),
+  paid: () => true,
   async isAvailable() {
     return existsSync(script()) ? { ok: true } : { ok: false, reason: `${script()} is not there` };
   },

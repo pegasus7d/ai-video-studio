@@ -43,6 +43,8 @@ export default defineProvider<"video", z.infer<typeof Params>>({
   },
   params: Params,
   identity: (params) => ({ workflow: hashOf(resolve(params.workflow)) }),
+  /** A server elsewhere is a rented GPU, as far as anybody here can tell. */
+  paid: () => process.env["AVS_COMFY_URL"] !== undefined,
   isAvailable: comfyReady,
 
   async *run(units, params, ctx) {

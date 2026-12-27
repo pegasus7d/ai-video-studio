@@ -35,7 +35,8 @@ avs redo <stage> --from-run <id> [--set providers.<id>.<key>=<value> ...]
 
   redo re-runs ONE stage against the frozen upstream of an earlier run, instead of
   paying for a whole render to test a one-line change. Downstream stages follow,
-  because their inputs changed.
+  because their inputs changed. A step that costs GPU units (painted shots, an
+  upscale) runs only when it is the stage named; otherwise redo stops and says so.
 
   --fetch          pre-download the weights the profile needs, so a first
                    render is a render and not a silent download

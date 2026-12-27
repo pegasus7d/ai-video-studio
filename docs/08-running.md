@@ -166,6 +166,7 @@ account's VM.** With 175 frames (7 s), a T4 takes 13 minutes at 352x608 and 26 a
 and its final takes about 52 minutes, and without the final 26. The chat asks for previews unless told "full quality" (`docs/11-chat.md`). Knobs on `sdcpp/minimax-h3`: `takes` (1: no previews), `quality: preview` (stop
 at the picked preview), `model: flash`. To look before paying for finals, set `quality: preview` in the profile, then
 `avs redo video --from-run <id> --set providers.sdcpp/minimax-h3.quality=final`; the previews are not painted again.
+A redo of any other step never paints: it uses that run's own clips, or stops with a line that says which are missing (ADR 0048).
 
 `scripts/h3.sh <shot-dir> <out.mp4>` paints one shot by hand: a folder with `prompt.txt`, `ref-1.png`..., `size`
 ("480 832 175") and perhaps `model` and `seed`. `scripts/gpu.sh` asks Colab, then the Mac, each once and with no
@@ -334,11 +335,11 @@ providers:
 Start the server as above and leave the tunnel open. Then run the film, or finish one that is already made, with the server's address:
 
 ```bash
-AVS_COMFY_URL=http://127.0.0.1:8189 bun run src/cli/index.ts redo compose --from-run <id>
+AVS_COMFY_URL=http://127.0.0.1:8189 bun run src/cli/index.ts redo finish --from-run <id>
 ```
 
-`redo compose` makes the finished clips it is missing and puts the film together again. Without `AVS_COMFY_URL` the clips get the film look only. `upscale: false` or `look: false` leaves that step out.
-A clip finished without a server counts as done, so connecting one later does not make it larger by itself: `redo finish --from-run <that run>` does.
+`redo finish` finishes the clips that run kept and puts the film together again; it paints nothing. `redo compose` never starts an upscale: it stops and says so (ADR 0048). Without `AVS_COMFY_URL` the clips get the film look only. `upscale: false` or `look: false` leaves that step out.
+A clip finished without a server counts as done, so connecting one later does not make it larger by itself: the same command, on that run, does.
 
 | | `relayvsr-x2` (default) | `h3r-upscale` |
 |---|---|---|

@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createDb } from "@core/db/client.ts";
-import { loadFormat, loadRecipe } from "@core/config/load.ts";
+import { chainFor, loadFormat, loadRecipe } from "@core/config/load.ts";
 import { runById, stageRunsFor } from "@core/manifest.ts";
 import { runPipeline, type RunEvent } from "@pipeline/run.ts";
 import { applyOverrides } from "@cli/redo.ts";
@@ -48,7 +48,9 @@ export async function redoCommand(
     return 1;
   }
   const origin = stageRunsFor(db, fromRun);
-  if (!origin.some((r) => r.stage === stage)) {
+  const loaded = await loadRecipe(prior.profileId);
+  // A step switched on since (the finish of a painted film) is redone by its name, though that run never had it.
+  if (!origin.some((r) => r.stage === stage) && (chainFor(loaded, stage)[0] ?? "none") === "none") {
     process.stderr.write(
       `run ${fromRun} has no ${stage} stage. It ran: ${origin.map((r) => r.stage).join(", ")}\n`,
     );
@@ -57,7 +59,6 @@ export async function redoCommand(
   const edited = await editsFlag(flags["edits"]);
   if (!edited.ok) { process.stderr.write(`${edited.error}\n`); return 2; }
 
-  const loaded = await loadRecipe(prior.profileId);
   // --run-id lets a supervisor name the run before the process starts, so it knows
   // which runs/<id>/run.log to follow without racing this process for the answer.
   const runId = flags["run-id"] ?? `run_${Date.now().toString(36)}`;
@@ -89,7 +90,7 @@ export async function redoCommand(
     // The level the parent rendered at, so a re-render animates the same shots (ADR 0027).
     ...(replayed.ok && replayed.level !== undefined ? { animate: replayed.level } : {}),
     fromRun, ...(flags["at-node"] === undefined ? {} : { fromNode: flags["at-node"] }),
-    force: [stage],
+    force: [stage], set: sets.map((s) => s.slice(0, s.indexOf("=")).split(".").slice(1, -1).join(".")),
     onEvent: (e) => { log.event(e); report(e); },
   });
 

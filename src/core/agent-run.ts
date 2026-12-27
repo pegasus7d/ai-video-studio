@@ -195,7 +195,6 @@ export async function direct(opts: DirectOptions): Promise<DirectResult> {
 }
 
 /** One line, not the whole value: the window is finite and a Timeline is not. */
-function summarise(value: unknown): string {
-  const text = JSON.stringify(value);
+function summarise(value: unknown, text = JSON.stringify(value)): string {
   return text.length <= 240 ? text : `${text.slice(0, 237)}...`;
 }

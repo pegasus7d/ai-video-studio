@@ -18,6 +18,7 @@ export interface Runner<K extends StageKind> {
   readonly version: string;
   readonly paramsHash: string;
   readonly meta: ProviderMeta;
+  readonly paid: boolean;
   hooks(ctx: RunContext): LeaseHooks;
   isAvailable(): Promise<Availability>;
   run(
@@ -77,6 +78,7 @@ function pureRunner<K extends StageKind>(stage: Stage<K>): Runner<K> | undefined
       id: `pure:${stage.kind}`, stage: stage.kind, backend: "fixture",
       ramGB: 0, heavy: false, costPerUnit: 0, quality: 1, version,
     },
+    paid: false,
     hooks: () => ({}),
     isAvailable: async () => ({ ok: true }),
     run: (units, ctx) => run.call(stage, units, ctx),
@@ -111,6 +113,7 @@ function bind<K extends StageKind, P>(provider: Provider<K, P>, raw: unknown): R
     version: provider.meta.version,
     paramsHash: paramsHashFor(provider, raw),
     meta: provider.meta,
+    paid: provider.paid?.(params) ?? false,
     // load/unload were declared in the contract from the start and never called. They
     // matter for a daemon we do not own: ADR 0006 has Ollama's unload send
     // keep_alive: 0, and nothing would have sent it.
