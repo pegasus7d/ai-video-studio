@@ -22,7 +22,7 @@ const word = (word: string, startMs: number, endMs: number) => ({ word, startMs,
 /** The film that chat made, as it was measured. */
 const joined = buildFootage({ canvas: { width: 1080, height: 1920, fps: 24 }, assets: { "clip-0000": "a", "clip-0001": "b" }, clips: [
   { assetId: "clip-0000", name: NAMES[0], durationMs: 5875, hasAudio: true, words: [word("Pim,", 0, 640), word("this.", 980, 1300), word("Pim,", 3980, 4620), word("this.", 4940, 5260)], measured: { speech: { startMs: 4360, endMs: 5360 }, live: { startMs: 0, endMs: 5875 } } },
-  { assetId: "clip-0001", name: NAMES[1], durationMs: 5875, hasAudio: true, words: [word("Wait,", 3800, 4280), word("enough?", 4940, 5220)], measured: { speech: { startMs: 4000, endMs: 5260 }, live: { startMs: 0, endMs: 5875 } } },
+  { assetId: "clip-0001", name: NAMES[1], durationMs: 5875, hasAudio: true, words: [word("Wait,", 3800, 4280), word("is", 4440, 4600), word("it", 4600, 4700), word("deep", 4700, 4940), word("enough?", 4940, 5220)], measured: { speech: { startMs: 4000, endMs: 5260 }, live: { startMs: 0, endMs: 5875 } } },
 ] });
 
 const home = process.cwd(), dir = mkdtempSync(join(tmpdir(), "avs-first-"));
@@ -51,8 +51,10 @@ describe("the first edits of a joined film", () => {
     expect(asked).toEqual([]);
     expect(rendered).toHaveLength(1);
     expect(said).toMatchObject([{ kind: "run", runId: "run_a-b" }]);
-    const [juno, pim] = film.segments[0]!.shots;
-    expect(film.segments[0]!.durationMs).toBeLessThan(8000);
+    const shots = film.segments[0]!.shots, [juno] = shots, pim = shots.at(-1);
+    // Her pause between the two lines is out too: two pieces of her, then him.
+    expect(shots.map((s) => s.id.split(".")[0])).toEqual(["clip-0000", "clip-0000", "clip-0001"]);
+    expect(film.segments[0]!.durationMs).toBeLessThan(5500);
     // Pim is heard before he is seen, and not three seconds into his clip.
     const voice = film.audio.find((a) => a.linkId === "clip-0001-v")!;
     expect(pim!.startMs - voice.startMs).toBe(250);

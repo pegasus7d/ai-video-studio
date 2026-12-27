@@ -3,7 +3,7 @@ import type { TimelineV2 } from "@core/timeline.ts";
 import { clipGain } from "@shared/audio-graph.ts";
 import { lengthOf, MIN_MS, read, refuse, write, type Clip } from "@shared/clip-film.ts";
 import { leadIn, ownEnds } from "@shared/clip-lead.ts";
-import { keptPieces, removalRanges } from "@shared/clip-words.ts";
+import { keptPieces, PAUSE_FADE_MS, removalRanges } from "@shared/clip-words.ts";
 
 /**
  * Clip ops applied to a footage film (plan 07 §4.4, S7). Pure: film in, film out.
@@ -27,13 +27,13 @@ export function applyClipOps(t: TimelineV2, ops: ReadonlyArray<ClipOpInput>): Ti
   const find = (id: string): Clip => clips.find((c) => c.id === id)
     ?? refuse("no-such-clip", `There is no clip ${id} in this film (it has ${clips.map((c) => c.id).join(", ")}).`);
   const source = (assetId: string) => t.sources?.[assetId];
-  const splice = (c: Clip, pieces: ReadonlyArray<readonly [number, number]>): void => {
+  const splice = (c: Clip, pieces: ReadonlyArray<readonly [number, number]>, joined: Clip["transitionIn"] = { kind: "cut", durationMs: 80 }): void => {
     if (pieces.length === 0) refuse("too-short", `that would leave nothing of ${c.id}`);
     const taken = ids();
     const made = pieces.map(([inMs, outMs], k) => {
       const id = k === 0 ? c.id : freshId(c.id, taken);
       taken.add(id);
-      return { ...c, id, inMs, outMs, ...(k === 0 ? {} : { leadMs: 0, transitionIn: { kind: "cut" as const, durationMs: 80 } }), ...(k === pieces.length - 1 ? {} : { tailMs: 0 }) };
+      return { ...c, id, inMs, outMs, ...(k === 0 ? {} : { leadMs: 0, transitionIn: joined }), ...(k === pieces.length - 1 ? {} : { tailMs: 0 }) };
     });
     clips = clips.flatMap((x) => (x === c ? made : [x]));
   };
@@ -116,11 +116,12 @@ export function applyClipOps(t: TimelineV2, ops: ReadonlyArray<ClipOpInput>): Ti
       case "cut_words": {
         const c = find(op.clip);
         const words = source(c.assetId)?.words ?? refuse("no-transcript", `${c.id} has no transcript; was its sound transcribed?`);
-        const r = removalRanges(words, op.remove);
+        const r = removalRanges(words, op.remove, source(c.assetId)?.measured?.quiet);
         if (!r.ok) return refuse(r.code, r.message);
         const pieces = keptPieces(c.inMs, c.outMs, r.ranges, MIN_MS);
         if (pieces.length === 1 && pieces[0]![0] === c.inMs && pieces[0]![1] === c.outMs) refuse("no-such-words", `nothing to cut in ${c.id}.`);
-        splice(c, pieces);
+        // A pause leaves its two sides fading into each other, or the picture jumps.
+        splice(c, pieces, op.remove === "silences" ? { kind: "crossfade", durationMs: PAUSE_FADE_MS } : undefined);
         break;
       }
     }

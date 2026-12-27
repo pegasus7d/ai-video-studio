@@ -18,7 +18,14 @@ const pad = (n: number): string => String(n).padStart(4, "0");
 
 /** The clip ids an instruction names. "clip 2" is the second clip supplied: ids are stable across reorders. */
 export const mentionedClips = (instruction: string, film: TimelineV2): Set<string> =>
-  clipsNamed(instruction, film.segments[0]?.shots.map((s) => s.id) ?? []);
+  clipsNamed(instruction, wholeClips(film.segments[0]?.shots.map((s) => s.id) ?? []).map((g) => g[0]!));
+
+/** The clips in film order, each as the pieces of it that follow one another: the second clip is not the first one's second piece. */
+export const wholeClips = (ids: ReadonlyArray<string>): string[][] => ids.reduce<string[][]>((out, id) => {
+  const last = out.at(-1);
+  if (last !== undefined && last[0]!.split(".")[0] === id.split(".")[0]) last.push(id); else out.push([id]);
+  return out;
+}, []);
 
 /** The same, of the clips in film order. */
 export function clipsNamed(instruction: string, base: ReadonlyArray<string>): Set<string> {

@@ -25,6 +25,24 @@ function stretches(log: string, what: "freeze" | "silence", endMs: number): Stre
   return at("start").map((from, i) => ({ from: Math.max(0, from), to: ends[i] ?? endMs }));
 }
 
+/** Under a clip's own loudness by this much nothing is heard: -35 dB in a film whose clips are evened to -14 LUFS. */
+const QUIET_UNDER_LU = 21;
+/** The gap a "p" or a "t" leaves inside a word is shorter. */
+const QUIET_MS = 200;
+const QUIET_BLOCK_MS = 10;
+
+/** Every stretch where no sample comes near the clip's loudness. */
+export function quietIn(pcm: Float32Array, rate: number, lufs: number): Array<{ startMs: number; endMs: number }> {
+  const under = 10 ** ((lufs - QUIET_UNDER_LU) / 20), size = Math.round(rate * QUIET_BLOCK_MS / 1000);
+  const out: Array<{ startMs: number; endMs: number }> = [];
+  for (let b = 0; b * size < pcm.length; b++) {
+    if (pcm.subarray(b * size, (b + 1) * size).some((x) => Math.abs(x) >= under)) continue;
+    const startMs = b * QUIET_BLOCK_MS, last = out.at(-1);
+    if (last?.endMs === startMs) last.endMs = startMs + QUIET_BLOCK_MS; else out.push({ startMs, endMs: startMs + QUIET_BLOCK_MS });
+  }
+  return out.filter((q) => q.endMs - q.startMs >= QUIET_MS);
+}
+
 /** What is left when the dead stretches at each end go: still AND silent. Undefined: all of it is dead. */
 function live(still: ReadonlyArray<Stretch>, silent: ReadonlyArray<Stretch>, endMs: number): Measured["live"] {
   const head = (s: ReadonlyArray<Stretch>) => s.find((x) => x.from <= EDGE_MS)?.to ?? 0;
@@ -55,5 +73,6 @@ export async function measureClip(ffmpeg: string, path: string, clip: { readonly
   const speech = pcm === undefined ? undefined : speechSpan(pcm, RATE);
   const silent = clip.hasAudio ? stretches(log.stderr, "silence", clip.durationMs) : [{ from: 0, to: clip.durationMs }];
   const alive = live(stretches(log.stderr, "freeze", clip.durationMs), silent, clip.durationMs);
-  return { ...(lufs === undefined ? {} : { lufs }), ...(speech === undefined ? {} : { speech }), ...(alive === undefined ? {} : { live: alive }), ...(written.length === 0 ? {} : { written }) };
+  const quiet = pcm === undefined || lufs === undefined ? [] : quietIn(pcm, RATE, lufs);
+  return { ...(lufs === undefined ? {} : { lufs }), ...(speech === undefined ? {} : { speech }), ...(alive === undefined ? {} : { live: alive }), ...(quiet.length === 0 ? {} : { quiet }), ...(written.length === 0 ? {} : { written }) };
 }

@@ -58,7 +58,7 @@ export const CLIP_OPS = [
   /** Keep or drop a clip's own sound, and its level: 0 is as loud as the other clips. */
   z.strictObject({ op: z.literal("audio"), clip, keep: z.boolean(), gainDb: z.number().min(-60).max(12).optional() }),
   /**
-   * Cut by the transcript: "fillers" (um, uh…), "silences" (gaps over 0.7 s), the exact
+   * Cut by the transcript: "fillers" (um, uh…), "silences" (pauses over 0.6 s, cut to 0.25), the exact
    * words to remove, or a source range — refused if either end falls inside a word.
    */
   z.strictObject({

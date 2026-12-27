@@ -38,8 +38,9 @@ import { TimelineV1 } from "@core/timeline.ts";
  *
  * compose 1.4.0 (a joined clip left at an end of the film takes back the sound it had under its
  * neighbour) moved the artifactId from a89e5e34…; the demo joins no clips, so its timeline did not.
+ * 1.5.0 (long pauses cut out of a clip) moved it from 0cf8161e…, and the timeline not either.
  */
-const DEMO_COMPOSE_ARTIFACT_ID = "0cf8161e10ba527bbf754cca68470fe2640693521107c0a2d8fb6e48de3e0e37";
+const DEMO_COMPOSE_ARTIFACT_ID = "a53976e7a821991ac40b6b3093f36e91cf2a75b970113f43e3ff845ac3611b7f";
 const DEMO_TIMELINE_HASH = "0ba921d0376d589565d72d92cacb0e95cbdc80ebd889becc6598dab17ed6fdce";
 
 const dir = mkdtempSync(join(tmpdir(), "avs-compat-"));

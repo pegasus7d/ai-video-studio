@@ -169,6 +169,12 @@ on the film that gives. It waits in memory, so a server restart mid-render forge
 The chat stands on its last FILM (`api/standing.ts`): a render that was stopped or failed changes nothing, so "render"
 said again renders the same staged edit. A run whose process ends before it wrote a line says why at once (`api/start-child.ts`).
 
+"Trim the dead air", "cut the pauses" and "remove silences" are one request: the ends of each clip, and every pause over
+0.6 s between two words, cut to 0.25 s with a 0.12 s crossfade. Said of the start or the end, only that goes. The words
+say where a pause is and the sound says where it starts (`voicedSpans`), for a transcript's edges are up to 0.4 s off.
+A sound that is no word, between two words, goes with the pause. A clip cut this way is in pieces in the film and is
+still one clip to a person: it moves, and is trimmed to a length, whole.
+
 A turn of the editing model always ends: one answer may take 3 minutes, the model's loading included, and then the turn
 says in one line that nothing was changed. `/threads/:id/messages` carries how each turn `ended`, and its `reason`.
 
