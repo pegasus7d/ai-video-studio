@@ -15,11 +15,16 @@ const { path: ffmpeg } = await resolveFfmpeg();
 const log = join(dir, "log"), h3 = join(dir, "h3.sh");
 writeFileSync(h3, `#!/bin/bash
 read -r W H N < "$1/size"
-echo "$W $H $N $(cat "$1/seed") $(cat "$1/model") $(ls "$1" | grep -c ref-) $(head -1 "$1/prompt.txt")" >> ${log}
+echo "$W $H $N $(cat "$1/seed") $(cat "$1/model") $(ls "$1" | grep -c ref-) $(head -1 "$1/prompt.txt")$([ ! -f "$1/voice.wav" ] || echo " voice $(cat "$1/voice.wav")")" >> ${log}
 grep -q no-gpu "$1/prompt.txt" && { echo "no T4 for us" >&2; exit 75; }
 grep -q broken "$1/prompt.txt" && { echo "out of memory" >&2; exit 1; }
 grep -q short "$1/prompt.txt" && N=9
 [ "$(cat "$1/seed")" = 12 ] && C=red || C=blue
+if [ -f "$1/voice.wav" ]; then # speaks from 3 s to 4 s; "mumbles": the first take says nothing
+  S="0.2*sin(2*PI*300*t)*between(t\\\\,3\\\\,4)"
+  grep -q mumbles "$1/prompt.txt" && [ "$(cat "$1/seed")" = 11 ] && S=0
+  exec ${ffmpeg} -v error -y -f lavfi -i "color=$C:size=\${W}x\${H}:rate=24" -f lavfi -i "aevalsrc=$S:s=32000:d=20" -frames:v $N -shortest -pix_fmt yuv420p "$2"
+fi
 exec ${ffmpeg} -v error -y -f lavfi -i "color=$C:size=\${W}x\${H}:rate=24" -f lavfi -i "sine=d=20" -frames:v $N -shortest -pix_fmt yuv420p "$2"
 `);
 chmodSync(h3, 0o755);
@@ -89,5 +94,29 @@ describe("sdcpp/minimax-h3", () => {
   test("a shot with no pictures is another provider's", async () => {
     expect((await run({}, { refs: undefined }))[0]).toMatchObject({ ok: false, declined: true });
     expect(painted()).toEqual([]);
+  });
+  describe("a shot in which somebody speaks (ADR 0044)", () => {
+    const voicePath = join(dir, "voice.wav");
+    writeFileSync(voicePath, "PIM");
+    test("the recording goes with the shot, and the clip is cut to where the line is heard", async () => {
+      const [r] = await run({ takes: 1 }, { voicePath });
+      if (r?.ok !== true) throw new Error(JSON.stringify(r));
+      expect(painted()).toEqual(["480 832 124 11 turbo 2 the prompt voice PIM"]);
+      expect(r.out.frames).toBeGreaterThanOrEqual(38);
+      expect(r.out.frames).toBeLessThanOrEqual(41); // 1 s of line and 0.3 s each side
+      expect(r.out.durationMs).toBe(Math.floor((r.out.frames! * 1000) / 24));
+      expect(Math.abs(r.out.speech!.startMs - 300)).toBeLessThan(70);
+      writeFileSync(voicePath, "JUNO");
+      await run({ takes: 1 }, { voicePath });
+      expect(painted()).toHaveLength(2); // another voice is another painting
+    }, 30_000);
+    test("a take in which nobody is heard loses to one that speaks, and alone it is a failure", async () => {
+      const quiet = { ...judge, async *run([u]: Array<{ unitId: string }>) { yield { unitId: u!.unitId, ok: true, out: { seen: "", problems: [] } }; } };
+      const [r] = await run({}, { voicePath, prompt: "mumbles" }, [quiet]);
+      expect(r).toMatchObject({ ok: true });
+      expect(painted().at(-1)).toStartWith("480 832 124 12 ");
+      const [alone] = await run({ takes: 1 }, { voicePath, prompt: "mumbles" });
+      expect(JSON.stringify(alone)).toContain("nobody is heard speaking");
+    }, 30_000);
   });
 });

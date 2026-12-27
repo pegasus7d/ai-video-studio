@@ -120,6 +120,8 @@ script → beats → tts → stt → image → (lipsync) → compose → render
   An animated series (`--profile animated-3d --format animated`) has every shot **painted whole, with its sound, by
   MiniMax H3** on a Colab GPU, from a prompt and the pictures in [`series/`](series/juno-and-pim/series.yaml)
   ([ADR 0043](docs/adr/0043-minimax-h3-paints-animated-shots.md), [how to run it](docs/08-running.md)).
+  Its characters can also **talk to each other** (`--profile dialogue-3d`): one speaker a shot, each in a voice of their own,
+  and every shot cut to its line ([ADR 0044](docs/adr/0044-characters-talk-in-h3s-own-voice.md)).
   A shot can also be made by a ComfyUI workflow, here or on Colab ([`docs/08-running.md`](docs/08-running.md)).
   The language model can answer from a Colab GPU too, and from the Mac whenever that is down.
 

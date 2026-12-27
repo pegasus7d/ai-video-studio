@@ -17,6 +17,8 @@ export const VideoIn = z.strictObject({
   /** A painted shot's reference pictures (ADR 0043); `prompt` is then a whole H3 prompt and `about` the shot in a plain sentence. */
   refs: z.array(z.string().min(1)).min(1).max(3).optional(),
   about: z.string().min(1).optional(),
+  /** The line somebody says in the shot, recorded (ADR 0044): the model speaks it again in that voice, and the clip is cut to it. */
+  voicePath: z.string().min(1).optional(),
 });
 
 export const VideoOut = z.strictObject({
@@ -25,6 +27,8 @@ export const VideoOut = z.strictObject({
   durationMs: z.number().int().positive(),
   /** A painted shot (ADR 0043): exactly this many frames at 24 a second, with its own sound. It plays once, and its shot lasts as long. */
   frames: z.number().int().positive().optional(),
+  /** Where in a talking shot its line is heard (ADR 0044). */
+  speech: z.strictObject({ startMs: z.number().int().nonnegative(), endMs: z.number().int().positive() }).optional(),
   /** What the model's own clip cost on this machine. */
   msPerFrame: z.number().positive().optional(),
   peakMemoryGB: z.number().positive().optional(),

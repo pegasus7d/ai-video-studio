@@ -24,6 +24,7 @@ Measure `ramGB` rather than guessing; it is the Governor's only input.
 
 A folder `series/<id>/` with `series.yaml` and its pictures, as `series/juno-and-pim/`: the style, each character's
 look, each place, and what to ignore in each picture. Name it in a profile, `ollama/h3-shots: { series: <id> }`.
+If its characters talk to each other, give each a `voice` too (ADR 0044).
 At most two characters are in a shot.
 
 ## A new pipeline step

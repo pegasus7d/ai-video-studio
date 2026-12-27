@@ -31,6 +31,14 @@ const named = (series: Series, text: string) => Object.keys(series.characters).f
 const castOf = (series: Series, s: PlannedShot, more = "") =>
   [...new Set([...s.cast, ...named(series, [s.opens, s.action, s.ends, s.camera, s.sounds, s.once, more].join(" "))])];
 
+/** What a shot says besides its picture, in a film whose characters talk (ADR 0044). */
+export interface Spoken {
+  /** The one line, by the shot's first character, in the voice of the recording that goes with it. Absent: nobody speaks. */
+  readonly line?: string;
+  /** Where they look: at whoever they talk to, who is not in the picture. */
+  readonly looks: string;
+}
+
 /** What is wrong with a planned shot, in words the brain can be asked again with. */
 export function shotProblem(series: Series, s: PlannedShot): string | undefined {
   const stranger = s.cast.find((c) => series.characters[c] === undefined);
@@ -39,7 +47,7 @@ export function shotProblem(series: Series, s: PlannedShot): string | undefined 
   const empty = (["opens", "action", "ends", "camera", "sounds"] as const).find((k) => s[k].trim() === "");
   if (empty !== undefined) return `"${empty}" is empty`;
   if (castOf(series, s).length > MAX_CAST) return `more than ${MAX_CAST} characters are in it`;
-  if (/["“”]/u.test([s.opens, s.action, s.ends, s.sounds].join(" "))) return "it has speech in quotes: only the narrator speaks";
+  if (/["“”]/u.test([s.opens, s.action, s.ends, s.sounds].join(" "))) return "it has speech in quotes: these fields only say what is seen and heard";
   return undefined;
 }
 
@@ -58,7 +66,7 @@ const sentence = (text: string) => `${text.trim().replace(/[.\s]+$/u, "")}.`;
  * rules of the prompt-v2 test are code, not hope: it says how it ends, that the one big action
  * happens once, and it opens where the shot before ended.
  */
-export function h3Prompt(series: Series, shot: PlannedShot, before?: PlannedShot): { prompt: string; refs: string[] } {
+export function h3Prompt(series: Series, shot: PlannedShot, before?: PlannedShot, spoken?: Spoken): { prompt: string; refs: string[] } {
   const opening = openingFrom(series, shot, before);
   const cast = castOf(series, shot, opening);
   const place = series.places[shot.place];
@@ -74,10 +82,19 @@ export function h3Prompt(series: Series, shot: PlannedShot, before?: PlannedShot
     .map((k) => ({ k, count: people.filter((p) => p.kind === k).length }))
     .filter((x) => x.count === 1).map((x) => `There is only one ${x.k} in the scene.`);
 
+  const speaker = people[0]?.tag ?? "";
+  // The words of the prompt that was measured (docs/experiments.md, "MiniMax H3"): the mouth followed the sound to the frame.
+  const talk = spoken?.line === undefined ? undefined : {
+    who: `<Audio 1> is the recorded voice of ${speaker} (S1), one short English line.`,
+    keep: "<Audio 1>: reference - the recording is directly reused as the spoken line, with the same words, voice and timing.",
+    says: `At 00:01.500 ${speaker} (S1) speaks the line of <Audio 1>, in exactly that voice, <d>[English] ${spoken.line}</d> The lips, jaw and cheeks move in exact time with the words. After the line the mouth closes.`,
+  };
+
   const prompt = [
     "subject_definitions:",
     ...people.map((p) => `${p.tag} ${p.name}, based on <Picture ${p.n}>: ${sentence(p.look)} Ignore ${sentence(p.ignore)}`),
     `<Subject ${n}> The place, based on <Picture ${n}>: ${sentence(place.look)} Ignore ${sentence(place.ignore)}`,
+    ...(talk === undefined ? [] : [talk.who]),
     "",
     "summary:",
     by(`One continuous shot in ${place.what}. ${sentence(shot.action)}`),
@@ -85,19 +102,23 @@ export function h3Prompt(series: Series, shot: PlannedShot, before?: PlannedShot
     "retention_analysis:",
     ...people.map((p) => `Keep the face, hair, clothes, colors and proportions of ${p.tag} exactly as in <Picture ${p.n}>.`),
     `Keep the room, its colors and its layout as in <Picture ${n}>: ${sentence(place.layout)}`,
+    ...(talk === undefined ? [] : [talk.keep]),
     `The look is ${sentence(series.style)}`,
     "",
     "detailed_description:",
     `${opening === undefined ? "The shot opens with this" : "It continues the shot before and opens with this"}: ${by(sentence(opening ?? shot.opens))}`,
     by(sentence(shot.action)),
     ...(shot.once.trim() === "" ? [] : [by(`${shot.once.trim()} happens exactly once in the whole video.`)]),
+    ...(spoken === undefined ? [] : [`${speaker} looks ${sentence(spoken.looks)} The whole face is clearly visible.`]),
+    ...(talk === undefined ? [] : [talk.says]),
     `The shot ends with this: ${by(sentence(shot.ends))}`,
     `Camera: ${by(sentence(shot.camera))} No cuts.`,
     ...only,
-    "No dialogue. No narration. No subtitles. No visible text.",
+    ...(spoken === undefined ? [] : ["Nobody else is in the picture."]),
+    `${talk === undefined ? "No dialogue." : "No other dialogue."} No narration. No subtitles. No visible text.`,
     "",
     "overall_soundscape:",
-    by(sentence(shot.sounds)),
+    `${by(sentence(shot.sounds))}${talk === undefined ? "" : " No other voices."}`,
     "",
     "non_diegetic_music:",
     "N/A",

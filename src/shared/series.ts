@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { copyFile, mkdir } from "node:fs/promises";
+import { extname, join, resolve } from "node:path";
 import { parse } from "yaml";
 import { z } from "zod";
 import { hashBytes, hashJson } from "@core/hash.ts";
@@ -11,6 +12,8 @@ const Bible = z.strictObject({
   style: z.string().min(1),
   characters: z.record(z.string(), z.strictObject({
     picture: z.string().min(1), kind: z.string().min(1), role: z.string().min(1), look: z.string().min(1), ignore: z.string().min(1),
+    /** The Kokoro voice they talk in (ADR 0044); a film with a narrator needs none. */
+    voice: z.string().regex(/^[abefhijpz][fm]_[a-z]+$/u, "not a Kokoro voice, e.g. af_bella").optional(),
   })),
   places: z.record(z.string(), z.strictObject({
     picture: z.string().min(1), what: z.string().min(1), look: z.string().min(1), layout: z.string().min(1), ignore: z.string().min(1),
@@ -34,4 +37,28 @@ export function loadSeries(id: string, root = "series"): Series {
   }
   // Not the absolute paths: another checkout of the same bible is the same bible.
   return { ...bible, hash: hashJson({ file: hashBytes(readFileSync(file)), hashes }) };
+}
+
+/** The voice a character talks in: always the bible's, because a guess would change between films. */
+export function voiceOf(series: Series, name: string): string {
+  const voice = series.characters[name]?.voice;
+  if (voice === undefined) throw new Error(`${name} has no voice: give them one in the series.yaml of ${series.id}, e.g. voice: af_bella`);
+  return voice;
+}
+
+/** Who and where there is, as the brain is told it. */
+export const bibleOf = (s: Series): string => [
+  "The characters:", ...Object.entries(s.characters).map(([name, c]) => `- ${name}: ${c.role}. A ${c.kind}.`),
+  "", "The places:", ...Object.entries(s.places).map(([name, p]) => `- ${name}: ${p.what}; ${p.layout}.`),
+].join("\n");
+
+/** The pictures by content in the store: a finished run must not change with the bible, and a changed face is a new shot. */
+export async function storedRefs(refs: readonly string[], artifactsDir: string): Promise<string[]> {
+  const dir = join(artifactsDir, "refs");
+  await mkdir(dir, { recursive: true });
+  return await Promise.all(refs.map(async (from) => {
+    const to = join(dir, `${hashBytes(readFileSync(from)).slice(0, 16)}${extname(from)}`);
+    if (!existsSync(to)) await copyFile(from, to);
+    return to;
+  }));
 }

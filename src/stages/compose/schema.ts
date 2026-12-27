@@ -18,8 +18,9 @@ export const ComposeIn = z.strictObject({
   beats: z.array(z.strictObject({
     index: z.number().int().nonnegative(),
     text: z.string().min(1),
-    audioAsset: z.string().min(1),
-    audioDurationMs: z.number().int().positive(),
+    /** Both absent in a film whose characters talk (ADR 0044): the clip has the voice, and `words` are timed on it. */
+    audioAsset: z.string().min(1).optional(),
+    audioDurationMs: z.number().int().positive().optional(),
     imageAsset: z.string().min(1),
     words: z.array(z.strictObject({
       word: z.string().min(1),

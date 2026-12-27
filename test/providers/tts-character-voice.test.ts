@@ -1,0 +1,21 @@
+import { expect, test } from "bun:test";
+import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+/** mlx/kokoro speaks a character's line in that character's voice, and any other in the run's (ADR 0044). In its own process: the sidecar's path is read once. */
+test("a line with a voice of its own is spoken in it, by that voice's language; one without is the narrator's", () => {
+  const dir = mkdtempSync(join(tmpdir(), "kokoro-"));
+  const python = join(dir, "python");
+  writeFileSync(python, `#!/bin/bash\ncat > ${dir}/jobs\n`);
+  chmodSync(python, 0o755);
+  const code = `
+    const { default: kokoro } = await import("@providers/tts/mlx-kokoro.ts");
+    const units = [{ text: "Hello." }, { text: "Hi.", voice: "bf_emma" }].map((input, i) => ({ unitId: "tts-" + i, inputHash: "h", seed: 0, input }));
+    const ctx = { request: { language: "en" }, report() {}, artifactPath: () => "/x.wav", signal: new AbortController().signal };
+    for await (const _ of kokoro.run(units, kokoro.params.parse({}), ctx));
+    console.log(await Bun.file("${dir}/jobs").text());`;
+  const r = Bun.spawnSync([process.execPath, "-e", code], { env: { ...process.env, AVS_PYTHON: python } });
+  const jobs = r.stdout.toString().trim().split("\n").map((l) => JSON.parse(l) as { voice: string; langCode: string });
+  expect(jobs.map((j) => [j.voice, j.langCode])).toEqual([["af_heart", "a"], ["bf_emma", "b"]]);
+});

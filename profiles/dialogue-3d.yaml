@@ -1,0 +1,31 @@
+# Characters of a series who talk to each other (ADR 0044): `avs run <dir> --profile dialogue-3d --format animated`.
+#
+# <dir>/script.txt is the story, with any lines that must be said; the brain makes it scenes of shots, one speaker each.
+# Kokoro records every line in its character's voice (`voice` in series/<id>/series.yaml), and H3 speaks it again in the
+# picture, on a Colab GPU: 9 minutes a shot for the small preview (`quality: preview`, or quality.txt in <dir>).
+id: dialogue-3d
+animate: off
+
+route:
+  script: [fixture, ollama/qwen]
+  beats:  [ollama/h3-dialogue]
+  tts:    [mlx/kokoro]   # no mock: H3 would be given silence to say. No Maya: it does not have the characters' voices
+  stt:    [mlx/whisper-small, mock/stt]
+  image:  [series/place]
+  motion: [none]
+  video:  [sdcpp/minimax-h3]
+  judge:  [none]
+  music: [none]   # the bed is made as long as the recordings, and the cut shots are longer
+  render: [browser/hyperframes]
+
+providers:
+  ollama/h3-dialogue: { series: juno-and-pim, maxShots: 8 }
+  sdcpp/minimax-h3:
+    model: turbo
+    quality: final
+    preview: 352x608
+    final: 480x832
+    takes: 1
+  browser/hyperframes: { crf: 18, preset: medium, scale: 1, brand: neutral }
+
+director: editor

@@ -5,14 +5,15 @@ import type { Gesture } from "@core/timeline-character.ts";
 export interface ComposeBeat {
   readonly index: number;
   readonly text: string;
-  readonly audioAsset: string;
-  readonly audioDurationMs: number;
+  /** The narration, and its length. Absent: a character speaks in the clip, or nobody does (ADR 0044). */
+  readonly audioAsset?: string | undefined;
+  readonly audioDurationMs?: number | undefined;
   readonly imageAsset: string;
   /** More pictures for this beat; each gets its own shot inside it, the voice unmoved. */
   readonly moreImageAssets?: ReadonlyArray<string> | undefined;
   /** The same picture as the beat before (fewer pictures than beats): move it differently. */
   readonly held?: boolean | undefined;
-  /** Word timings relative to the START of this beat's audio. */
+  /** Word timings relative to the START of this beat's audio; without one, of its clip. */
   readonly words: ReadonlyArray<{ word: string; startMs: number; endMs: number }>;
   /** A character film only (`character.ts`): this beat's mouth track, the gesture named for it, and a presenter's clip (`presenter.ts`). */
   readonly mouth?: ReadonlyArray<readonly [number, number]> | undefined;

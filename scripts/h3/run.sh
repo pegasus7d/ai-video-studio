@@ -15,6 +15,7 @@ case $(cat in/model 2>/dev/null || echo turbo) in
 esac
 REFS=()
 for F in $(ls in/ref-*.png | sort -V); do REFS+=(-r "$F"); done
+[ ! -f in/voice.wav ] || REFS+=(--ref-audio in/voice.wav)
 SMI=
 if command -v nvidia-smi >/dev/null; then
   nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv,noheader,nounits -l 1 > "$OUT/out.vram" & SMI=$!

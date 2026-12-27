@@ -104,6 +104,14 @@ describe("an H3 shot", () => {
     expect(run("h3.sh", [at("shot"), at("a.mp4")]).err).toContain("sora");
   });
 
+  test("a line's recording is given to it as the audio reference; a shot without one has none", () => {
+    expect(painted()).not.toContain("--ref-audio");
+    writeFileSync(at("shot/voice.wav"), "a voice");
+    const args = painted();
+    expect(args[args.indexOf("--ref-audio") + 1]).toBe("in/voice.wav");
+    expect(readFileSync(at("job/in/voice.wav"), "utf8")).toBe("a voice");
+  });
+
   test("a seed the shot asks for is the seed it gets, and 42 otherwise", () => {
     const seed = (args: string[]) => args[args.indexOf("--seed") + 1];
     expect(seed(painted())).toBe("42");

@@ -35,6 +35,7 @@ import shotsStage from "@stages/shots/stage.ts";
 import scriptFixture from "@providers/script/fixture.ts";
 import scriptOllamaQwen from "@providers/script/ollama-qwen.ts";
 import beatsNaive from "@providers/beats/naive.ts";
+import beatsOllamaH3Dialogue from "@providers/beats/ollama-h3-dialogue.ts";
 import beatsOllamaH3Shots from "@providers/beats/ollama-h3-shots.ts";
 import beatsOllamaQwenBeats from "@providers/beats/ollama-qwen-beats.ts";
 import ingestFfmpegProbe from "@providers/ingest/ffmpeg-probe.ts";
@@ -99,6 +100,7 @@ export const PROVIDERS = [
   scriptFixture,
   scriptOllamaQwen,
   beatsNaive,
+  beatsOllamaH3Dialogue,
   beatsOllamaH3Shots,
   beatsOllamaQwenBeats,
   ingestFfmpegProbe,

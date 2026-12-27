@@ -26,6 +26,7 @@ import { SttOut } from "@stages/stt/schema.ts";
 import { TtsOut } from "@stages/tts/schema.ts";
 import { focusOf } from "@shared/saliency.ts";
 import { onScript } from "@shared/narration.ts";
+import { wordsOver } from "@shared/speech.ts";
 
 const pad = (n: number) => String(n).padStart(4, "0");
 const indexOf = (unitId: string) => Number(unitId.split("-").at(-1));
@@ -84,7 +85,8 @@ export default defineStage<"compose">({
     const beats = told.map((beat) => {
       const audio = tts.get(beat.index);
       const picture = image.get(beat.index);
-      if (audio === undefined) throw new Error(`compose.plan: no tts for beat ${beat.index}`);
+      const talks = beat.shot?.talk !== undefined;
+      if (audio === undefined && !talks) throw new Error(`compose.plan: no tts for beat ${beat.index}`);
       if (picture === undefined) throw new Error(`compose.plan: no image for beat ${beat.index}`);
 
       const audioAsset = `nar-${pad(beat.index)}`;
@@ -92,7 +94,7 @@ export default defineStage<"compose">({
       // Relative to the shared artifact store, not to this run: an absolute path would
       // put the machine's directory layout into the content hash, and a run-relative one
       // would dangle as soon as the producing run is cleaned up.
-      assets[audioAsset] = relative(ctx.artifactsDir, audio.audioPath);
+      if (audio !== undefined && !talks) assets[audioAsset] = relative(ctx.artifactsDir, audio.audioPath);
       assets[imageAsset] = relative(ctx.artifactsDir, picture.imagePath);
       // The person's extra pictures for this beat, when they gave more than there are beats.
       const moreImageAssets = (picture.morePaths ?? []).map((p, n) => {
@@ -109,13 +111,16 @@ export default defineStage<"compose">({
       const moving = owner === undefined ? undefined : video.get(owner);
       const animAsset = `anim-${pad(owner ?? beat.index)}`;
       if (moving !== undefined) assets[animAsset] = relative(ctx.artifactsDir, finished.get(owner!) ?? moving.clipPath);
+      // ponytail: English keeps whisper's words (they match); other languages caption the script's (ADR 0032).
+      const heard = stt.get(beat.index)?.words ?? [];
+      const words = ctx.request.language === "en" ? heard : onScript(beat.text, heard);
       return {
-        index: beat.index, text: beat.text,
-        audioAsset, audioDurationMs: audio.durationMs, imageAsset,
+        index: beat.index, text: beat.text, imageAsset,
+        // Where characters talk, the clip has the voice (ADR 0044): the recording H3 was given is not heard, and times only the words.
+        ...(audio === undefined || talks ? {} : { audioAsset, audioDurationMs: audio.durationMs }),
         ...(moreImageAssets.length === 0 ? {} : { moreImageAssets }),
         ...(picture.source !== undefined && picture.source === image.get(beat.index - 1)?.source ? { held: true } : {}),
-        // ponytail: English keeps whisper's words (they match); other languages caption the script's (ADR 0032).
-        words: ctx.request.language === "en" ? stt.get(beat.index)?.words ?? [] : onScript(beat.text, stt.get(beat.index)?.words ?? []),
+        words: !talks ? words : moving?.speech === undefined ? [] : wordsOver(words, moving.speech),
         ...(mouth === undefined ? {} : { mouth }),
         ...(mouth === undefined || beat.gesture === undefined ? {} : { gesture: beat.gesture }),
         ...(clipAsset === undefined ? {} : { clipAsset }),
@@ -165,7 +170,7 @@ export default defineStage<"compose">({
         // film, and refusing to render it would help nobody.
         // ponytail: the Timeline rules read v1 (the still film, before narrator or blocks); a v2
         // film also gets the demo rules here, and pixels (S3) for the rest.
-        const findings = [...(still === undefined ? [] : checkTimeline(still)),
+        const findings = [...(still === undefined ? [] : checkTimeline(still).filter((f) => f.rule !== "film_silent" || input.beats.some((b) => b.audioAsset !== undefined))),
           ...(timeline.version === 2 ? [...checkDemo(timeline), ...checkNarrator(timeline), ...effectFindings(timeline, u.input.analysis, ctx.artifactsDir)] : [])];
         for (const f of findings.slice(0, 8)) {
           ctx.report(u.unitId, `${f.level} ${f.rule} · ${f.message}`);

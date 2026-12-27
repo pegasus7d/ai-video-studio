@@ -45,8 +45,10 @@ export function buildTimeline(input: ComposeInput, focus: Readonly<Record<string
     const isLast = position === ordered.length - 1;
     // The breath is part of the shot, not a gap between shots: a gap would be
     // a blank frame, which the check rightly calls a P0.
-    const breathMs = (isFirst ? leadInMs : 0) + (isLast ? tailMs : 0);
-    const narrationMs = Math.max(1, Math.round(beat.audioDurationMs)) + breathMs;
+    // A beat with no narration is a clip with its own sound, already cut with a breath each side (ADR 0044).
+    const leadMs = isFirst && beat.audioAsset !== undefined ? leadInMs : 0;
+    const breathMs = leadMs + (isLast && beat.audioAsset !== undefined ? tailMs : 0);
+    const narrationMs = Math.max(1, Math.round(beat.audioDurationMs ?? 0)) + breathMs;
     // An absolute target, per the edit vocabulary: "shot 3 = 7 seconds".
     const durationMs = edit?.seconds !== undefined ? Math.max(1, Math.round(edit.seconds * 1000))
       : beat.animation?.frames === undefined ? narrationMs : paintedMs(cursor, beat.animation.frames);
@@ -70,13 +72,13 @@ export function buildTimeline(input: ComposeInput, focus: Readonly<Record<string
       ...(edit?.from !== undefined && edit.to !== undefined ? { motion: { from: edit.from, to: edit.to } } : {}),
     }));
 
-    audio.push({
+    if (beat.audioAsset !== undefined) audio.push({
       id: `nar-${String(beat.index).padStart(4, "0")}`,
       assetId: beat.audioAsset,
       role: "narration" as const,
       // Only the first clip waits. Every later one follows the picture, or the
       // lead-in would accumulate and the voice would drift behind the images.
-      startMs: cursor + (isFirst ? leadInMs : 0),
+      startMs: cursor + leadMs,
       gainDb: edit?.gainDb ?? 0,
     });
 
@@ -91,7 +93,7 @@ export function buildTimeline(input: ComposeInput, focus: Readonly<Record<string
     // here put the loop's own `isLast` in a temporal dead zone.
     const spokenWords = [...beat.words].sort((a, b) => a.startMs - b.startMs || a.endMs - b.endMs);
     // Cues are relative to their own clip, and that clip may have waited.
-    const spoken = cursor + (isFirst ? leadInMs : 0);
+    const spoken = cursor + leadMs;
     const limit = cursor + durationMs;
     const overrides = edits?.captions[shotId];
     let floor = spoken;
@@ -119,7 +121,7 @@ export function buildTimeline(input: ComposeInput, focus: Readonly<Record<string
     // behaves the other way round: the last line of a film stays on screen
     // until the picture goes, which is the whole reason for the tail.
     const lastCue = captions.at(-1);
-    if (isLast && tailMs > 0 && lastCue !== undefined) {
+    if (isLast && beat.audioAsset !== undefined && tailMs > 0 && lastCue !== undefined) {
       captions[captions.length - 1] = { ...lastCue, endMs: limit };
     }
 

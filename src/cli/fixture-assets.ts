@@ -49,7 +49,7 @@ export function withFixtureImages(
  * from `series.yaml` in place of the profile's series. Only for a profile that paints. True if it has a bible.
  */
 export function withFixtureSeries(providers: Record<string, Record<string, unknown>>, fixtureDir: string): boolean {
-  const [shots, h3] = [providers["ollama/h3-shots"], providers["sdcpp/minimax-h3"]];
+  const [shots, h3] = [providers["ollama/h3-shots"] ?? providers["ollama/h3-dialogue"], providers["sdcpp/minimax-h3"]];
   if (shots === undefined || h3 === undefined) return false;
   const file = join(fixtureDir, "quality.txt");
   if (existsSync(file)) {
