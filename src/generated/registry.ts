@@ -31,6 +31,7 @@ import composeStage from "@stages/compose/stage.ts";
 import judgeStage from "@stages/judge/stage.ts";
 import renderStage from "@stages/render/stage.ts";
 import shotsStage from "@stages/shots/stage.ts";
+import workflowStage from "@stages/workflow/stage.ts";
 
 import scriptFixture from "@providers/script/fixture.ts";
 import scriptOllamaQwen from "@providers/script/ollama-qwen.ts";
@@ -71,6 +72,8 @@ import renderFfmpegKenburns from "@providers/render/ffmpeg-kenburns.ts";
 import renderMock from "@providers/render/mock.ts";
 import shotsFfmpegScene from "@providers/shots/ffmpeg-scene.ts";
 import shotsPyscenedetectContent from "@providers/shots/pyscenedetect-content.ts";
+import workflowComfyPass from "@providers/workflow/comfy-pass.ts";
+import workflowMockPass from "@providers/workflow/mock-pass.ts";
 
 export const STAGES: ReadonlyArray<Stage<StageKind>> = [
   scriptStage,
@@ -92,6 +95,7 @@ export const STAGES: ReadonlyArray<Stage<StageKind>> = [
   judgeStage,
   renderStage,
   shotsStage,
+  workflowStage,
 ];
 
 export const PROVIDERS = [
@@ -134,6 +138,8 @@ export const PROVIDERS = [
   renderMock,
   shotsFfmpegScene,
   shotsPyscenedetectContent,
+  workflowComfyPass,
+  workflowMockPass,
 ] as const;
 
 /** The heterogeneous union the registry actually holds. Narrowed in core/registry.ts. */

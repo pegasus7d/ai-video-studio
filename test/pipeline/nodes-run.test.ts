@@ -67,3 +67,20 @@ test("a recipe with no added node runs every stage in the order it always did", 
   expect(ran.indexOf("video")).toBeLessThan(ran.indexOf("finish"));
   expect(ran.at(-1)).toBe("render");
 });
+
+test("a workflow node between Video and Finish: Finish works on what the workflow made, at the shot's own length", async () => {
+  const { db, result } = await run("run_flow", [{ op: "add-node", kind: "workflow", after: "video", tools: ["mock/pass"], settings: { medium: "clip" } }]);
+  expect(result.failed).toEqual([]);
+  const [video, flow, finish] = ["video", "workflow-1", "finish"].map((id) => result.artifacts.get(id) ?? []);
+  expect(flow!.map((a) => a.unitId)).toEqual(video!.map((a) => a.unitId.replace("video", "workflow-1")));
+  expect(readFileSync(clipOf(finish![0]), "utf8").trim().split("\n").slice(1)).toEqual([`passed as ${flow![0]!.unitId}`, `finished x2 as ${finish![0]!.unitId}`]);
+  expect(stageRunsFor(db, "run_flow").map((s) => s.stage)).toContain("workflow-1");
+});
+
+test("a picture workflow after Pictures: the film is cut from its pictures", async () => {
+  const { result } = await run("run_pic", [{ op: "add-node", kind: "workflow", after: "image", tools: ["mock/pass"], settings: { medium: "picture" } }]);
+  expect(result.failed).toEqual([]);
+  const flow = result.artifacts.get("workflow-1") ?? [];
+  expect(flow.length).toBe((result.artifacts.get("image") ?? []).length);
+  expect(JSON.stringify(result.artifacts.get("compose")?.[0]?.out)).toContain(flow[0]!.paths[0]!.split("/").at(-1)!);
+});

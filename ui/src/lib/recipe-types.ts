@@ -4,7 +4,7 @@
  */
 export type RecipeOp =
   | { op: "set"; provider: string; key: string; value: string | number | boolean; node?: string }
-  | { op: "add-node"; kind?: string; like?: string; after?: string; id?: string; tools?: string[] }
+  | { op: "add-node"; kind?: string; like?: string; after?: string; id?: string; tools?: string[]; settings?: Record<string, string | number | boolean>; name?: string }
   | { op: "remove-node"; node: string }
   | { op: "rename"; node: string; to: string }
   | { op: "tool"; node: string; tools: string[] }

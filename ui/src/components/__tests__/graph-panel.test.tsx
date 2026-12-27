@@ -145,3 +145,18 @@ describe("adding a step by hand (ADR 0049)", () => {
     expect(screen.queryByRole("button", { name: "Add a step after Edit" })).toBeNull();
   });
 });
+
+describe("dropping a ComfyUI workflow on a + (ADR 0049)", () => {
+  test("the file and the card it was dropped after go up together", async () => {
+    const dropped: Array<[string, string]> = [];
+    show({ onWorkflow: (file, after) => { dropped.push([file.name, after]); } });
+    fireEvent.click(screen.getByRole("button", { name: "Add a step after Shots" }));
+    const file = new File(["{}"], "upscale.json", { type: "application/json" });
+    fireEvent.change(screen.getByLabelText("A ComfyUI workflow file"), { target: { files: [file] } });
+    await waitFor(() => expect(dropped).toEqual([["upscale.json", "beats"]]));
+  });
+  test("a refusal is shown even when no card is open", () => {
+    show({ error: "this workflow needs a clip, and image gives a picture" });
+    expect(screen.getByRole("alert").textContent).toBe("this workflow needs a clip, and image gives a picture");
+  });
+});

@@ -8,7 +8,7 @@ const spent = (units: number): string => (units === 0 ? "no Colab units" : units
 const TOOLS: Record<string, string> = {
   "sdcpp/minimax-h3": "MiniMax H3", "comfy/workflow": "a ComfyUI workflow", "comfy/finish": "ComfyUI finish",
   "ollama/qwen": "Qwen", "mlx/maya2": "Maya", "mlx/kokoro": "Kokoro", "mlx/flux2-klein": "FLUX", "mlx/ace-step-1.5": "ACE-Step",
-  "browser/hyperframes": "the browser renderer", "ffmpeg/kenburns": "ffmpeg", "mock/video": "a stand-in clip", "mock/finish": "a stand-in finish", "series/place": "the series' own pictures", "series/speaker": "whoever talks, cut from their sheet", fixture: "a file you gave",
+  "browser/hyperframes": "the browser renderer", "ffmpeg/kenburns": "ffmpeg", "mock/video": "a stand-in clip", "mock/pass": "a stand-in pass", "comfy/pass": "a ComfyUI workflow", "mock/finish": "a stand-in finish", "series/place": "the series' own pictures", "series/speaker": "whoever talks, cut from their sheet", fixture: "a file you gave",
 };
 export const plainTool = (id: string): string => TOOLS[id] ?? id.split("/").at(-1) ?? id;
 
@@ -44,7 +44,7 @@ function plainOp(op: RecipeOp, about: OpAbout | undefined): string {
     }
     case "tool": return `${plainNode(op.node)}: ${op.tools.filter((t) => t !== "none").map(plainTool).join(", then ") || "off"}`;
     case "off": case "on": return `${plainNode(op.node)} ${op.op}`;
-    case "add-node": return `Added another ${plainNode(op.kind ?? op.like?.replace(/-\d+$/u, "") ?? "")} step`;
+    case "add-node": return op.name !== undefined ? `Added a step: ${op.name}` : `Added another ${plainNode(op.kind ?? op.like?.replace(/-\d+$/u, "") ?? "")} step`;
     case "remove-node": return `Removed ${plainNode(op.node)}`;
     case "rename": return `${plainNode(op.node)} is now called ${op.to}`;
     case "wire": return `${plainNode(op.from)} goes into ${plainNode(op.to)}`;

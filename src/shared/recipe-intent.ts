@@ -11,7 +11,9 @@ import { nodeNamed, nodeSaid } from "@shared/node-intent.ts";
 export type RecipeSaid =
   | { readonly kind: "ops"; readonly ops: RecipeOp[] }
   | { readonly kind: "save"; readonly id: string }
-  | { readonly kind: "base"; readonly id: string };
+  | { readonly kind: "base"; readonly id: string }
+  /** It was a recipe change, and it cannot be made: the reason, in words. */
+  | { readonly kind: "refused"; readonly reason: string };
 
 const COUNT: Record<string, number> = { one: 1, two: 2, three: 3, four: 4 };
 
@@ -46,6 +48,7 @@ export function recipeSaid(text: string, graph: RecipeGraph): RecipeSaid | undef
   if (m !== null) return { kind: "base", id: m[1]! };
 
   const nodes = nodeSaid(text, graph);
+  if (typeof nodes === "string") return { kind: "refused", reason: nodes };
   if (nodes !== undefined) return ops(...nodes);
 
   const front = /^(?:turn|switch)\s+(on|off)\s+(.+)$/u.exec(t) ?? /^(enable|disable)\s+(.+)$/u.exec(t);

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentType } from "react";
-import { Plus, AudioLines, BookOpen, Clapperboard, Film, Image as ImageIcon, Mic, MonitorPlay, Music, Scissors, Sparkles } from "lucide-react";
+import { Plus, Workflow, AudioLines, BookOpen, Clapperboard, Film, Image as ImageIcon, Mic, MonitorPlay, Music, Scissors, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Step, StepStatus } from "@/lib/steps";
 import type { NodeTrace, RecipeOp } from "@/lib/recipe-types";
@@ -10,7 +10,7 @@ import type { NodeTrace, RecipeOp } from "@/lib/recipe-types";
  * grey waiting, blue running, green done, red failed. Tool and settings only on a click.
  */
 const ICON: Record<string, ComponentType<{ className?: string }>> = {
-  script: BookOpen, beats: Clapperboard, tts: Mic, image: ImageIcon, video: Film, music: Music, finish: Sparkles, compose: Scissors, render: MonitorPlay,
+  workflow: Workflow, script: BookOpen, beats: Clapperboard, tts: Mic, image: ImageIcon, video: Film, music: Music, finish: Sparkles, compose: Scissors, render: MonitorPlay,
 };
 const COLOUR: Record<StepStatus, { card: string; ink: string }> = {
   off: { card: "border-dashed border-border opacity-50", ink: "text-muted-foreground" },
@@ -40,7 +40,7 @@ function Thumb({ runId, step }: { runId: string; step: string }) {
 }
 
 /** The small + under a card (ADR 0049): what can go after this step. Closed until it is pressed. */
-function AddAfter({ step, onOps }: { step: Step; onOps: (ops: RecipeOp[]) => void }) {
+function AddAfter({ step, onOps, onWorkflow }: { step: Step; onOps: (ops: RecipeOp[]) => void; onWorkflow?: ((file: File, after: string) => void) | undefined }) {
   const [open, setOpen] = useState(false);
   const pick = (op: RecipeOp): void => { setOpen(false); onOps([op]); };
   return (
@@ -49,20 +49,29 @@ function AddAfter({ step, onOps }: { step: Step; onOps: (ops: RecipeOp[]) => voi
               className="flex h-4 w-4 items-center justify-center rounded-full border border-border text-muted-foreground opacity-60 hover:border-primary/60 hover:opacity-100">
         <Plus className="h-3 w-3" />
       </button>
-      {open && (
+      {open && step.kind !== "workflow" && (
         <button type="button" onClick={() => pick({ op: "add-node", like: step.id, after: step.id })}
                 className="rounded-md border border-border px-2 py-1 text-xs hover:border-primary/50">
           Another {step.name.replace(/ \d+$/u, "")} step
         </button>
       )}
+      {open && onWorkflow !== undefined && (
+        <label className="cursor-pointer rounded-md border border-border px-2 py-1 text-xs hover:border-primary/50">
+          A ComfyUI workflow…
+          <input type="file" accept=".json,application/json" aria-label="A ComfyUI workflow file" className="sr-only"
+                 onChange={(e) => { const file = e.target.files?.[0]; setOpen(false); if (file !== undefined) onWorkflow(file, step.id); }} />
+        </label>
+      )}
     </span>
   );
 }
 
-export function StepList({ steps, runId, open, onOpen, onOps }: {
+export function StepList({ steps, runId, open, onOpen, onOps, onWorkflow }: {
   steps: Step[]; runId?: string | undefined; open?: string | undefined; onOpen: (id: string) => void;
   /** Given, a + sits under each card that can have a step added after it. */
   onOps?: ((ops: RecipeOp[]) => void) | undefined;
+  /** A workflow file picked under a card: it becomes a step after that card, if it fits there. */
+  onWorkflow?: ((file: File, after: string) => void) | undefined;
 }) {
   return (
     <ol aria-label="steps" className="mx-auto flex max-w-md flex-col items-stretch px-4 py-4">
@@ -80,7 +89,7 @@ export function StepList({ steps, runId, open, onOpen, onOps }: {
               </span>
               {runId !== undefined && s.status === "done" && <Thumb runId={runId} step={s.id} />}
             </button>
-            {onOps !== undefined && !s.node.pure && <AddAfter step={s} onOps={onOps} />}
+            {onOps !== undefined && !s.node.pure && <AddAfter step={s} onOps={onOps} onWorkflow={onWorkflow} />}
           </li>
         );
       })}

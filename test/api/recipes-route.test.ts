@@ -164,3 +164,30 @@ describe("a failed run, said plainly", () => {
     expect((await workingRecipe(db, id)).recipe.route["script"]).toEqual(["ollama/qwen"]);
   });
 });
+
+describe("POST /threads/:id/recipe/workflow (ADR 0049)", () => {
+  const start = async (): Promise<string> => {
+    const id = on("mock");
+    await post(`/threads/${id}/recipe/ops`, { ops: [{ op: "tool", node: "video", tools: ["mock/video"] }] });
+    return id;
+  };
+  test("a dropped clip workflow becomes a step after the card it was dropped on, named for its file", async () => {
+    const id = await start();
+    const res = await post(`/threads/${id}/recipe/workflow`, { path: "test/fixtures/comfy/post_api.json", after: "video" });
+    expect(res.status).toBe(200);
+    const v = await res.json() as View;
+    expect(v.graph.nodes.find((n) => n.id === "workflow-1")).toMatchObject({ kind: "workflow", added: true, name: "post api", tools: ["comfy/pass"] });
+    expect(v.graph.wires).toContainEqual({ from: "video", to: "workflow-1", optional: false });
+  });
+  test("where it does not fit, the refusal is in words and nothing is kept", async () => {
+    const id = await start();
+    const res = await post(`/threads/${id}/recipe/workflow`, { path: "test/fixtures/comfy/post_api.json", after: "image" });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "this workflow needs a clip, and image gives a picture" });
+    expect((await workingRecipe(db, id, join(dir, "recipes"))).recipe.nodes).toBeUndefined();
+  });
+  test("a path outside the repo is not read", async () => {
+    const res = await post(`/threads/${await start()}/recipe/workflow`, { path: "/etc/passwd.json", after: "video" });
+    expect(res.status).toBe(400);
+  });
+});

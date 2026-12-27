@@ -1,5 +1,6 @@
 import type { RecipeOp } from "@core/recipe.ts";
 import type { RecipeGraph } from "@core/recipe-graph.ts";
+import { findWorkflow, opForWorkflow } from "@shared/workflow-node.ts";
 
 /**
  * Adding, removing and naming steps in plain words (ADR 0049), with no model, read against the
@@ -28,9 +29,28 @@ export function nodeNamed(word: string, graph: RecipeGraph): string | undefined 
   return graph.nodes.find((x) => x.id === id)?.id;
 }
 
-export function nodeSaid(text: string, graph: RecipeGraph): RecipeOp[] | undefined {
+/** "add the upscale workflow after video", "add a second video step that uses the upscale workflow": the file by its name, the place by the step. */
+function workflowSaid(t: string, graph: RecipeGraph): RecipeOp[] | string | undefined {
+  const m = /^(?:add|put|use)\s+(?:the\s+|a\s+)?(.+?)\s+workflow\s+after\s+(.+)$/u.exec(t);
+  const n = /^add\s+(?:another|one more|a second|a third|an|a)\s+(.+?)\s+(?:step|node)\s+(?:that uses|using|with)\s+(?:the\s+|a\s+)?(.+?)\s+workflow$/u.exec(t);
+  const [name, where] = m !== null ? [m[1]!, m[2]!] : n !== null ? [n[2]!, n[1]!] : [];
+  if (name === undefined || where === undefined) return undefined;
+  // "a second video step": after the last step of that kind.
+  const kind = kindOf(bare(where).replace(/\s+(?:step|node)$/u, ""));
+  const after = m !== null ? nodeNamed(where, graph) : graph.nodes.filter((x) => (x.kind ?? x.id) === kind).at(-1)?.id;
+  if (after === undefined) return undefined;
+  const path = findWorkflow(name);
+  if (path === undefined) return `there is no workflow called ${name}; drop its file on a + in the workflow panel first`;
+  const op = opForWorkflow(path, after);
+  return typeof op === "string" ? op : [op];
+}
+
+/** Ops, or a refusal in words, or undefined when the words are about something else. */
+export function nodeSaid(text: string, graph: RecipeGraph): RecipeOp[] | string | undefined {
   const raw = text.trim().replace(/[.!]+$/u, "");
   const t = raw.toLowerCase();
+  const flow = workflowSaid(t, graph);
+  if (flow !== undefined) return flow;
 
   let m = /^(?:remove|delete|drop)\s+(.+)$/u.exec(t);
   if (m !== null) {

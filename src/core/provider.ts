@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Medium } from "@core/medium.ts";
 import type { StageIn, StageKind, StageOut } from "@core/stage-kinds.ts";
 import type { RunContext } from "@core/run-context.ts";
 
@@ -74,6 +75,8 @@ export interface Provider<K extends StageKind, P> {
   identity?(params: P): unknown;
   /** With these settings it runs on a GPU paid by the hour. A redo never runs it unless its own stage is the one named. */
   paid?(params: P): boolean;
+  /** For a tool of a free node (ADR 0049): the medium it takes and gives back with these settings, read from the workflow it names. */
+  passes?(params: P): Medium | undefined;
   load?(ctx: RunContext): Promise<void>;
   unload?(): Promise<void>;
   /**

@@ -11,6 +11,7 @@ import { describeOp, writeRecipe } from "@core/thread-recipe.ts";
 import { MANIFEST } from "@core/tool.ts";
 import { diagnosisOf } from "@shared/diagnose.ts";
 import { estimateOf } from "@shared/estimate.ts";
+import { opForWorkflow } from "@shared/workflow-node.ts";
 import { parseFlags } from "@cli/flags.ts";
 
 /**
@@ -26,7 +27,7 @@ const USAGE = `usage:
   avs recipe show <id> [--json]
   avs recipe check <id>
   avs recipe edit <id> [--as <name>] <op> ...   ops: set <tool> <key>=<value> [<node>] | tool <node> <a,b> | off <node> | on <node> | wire <from> <to> | unwire <from> <to>
-                                                | add-node [<kind>] [like=<node>] [after=<node>] [id=<name>] [tools=<a,b>] | remove-node <node> | rename <node> <name>
+                                                | add-node [<kind>] [like=<node>] [after=<node>] [id=<name>] [tools=<a,b>] | remove-node <node> | rename <node> <name> | add-workflow <file.json> after=<node>
   avs recipe estimate <id> [--minutes <n>]
   avs recipe run <id> <fixture-dir> [flags of avs run]
   avs graph --run <runId> [--json]
@@ -97,7 +98,12 @@ export async function recipeCommand(args: ReadonlyArray<string>, w: Where = {}):
   if (verb === "edit") {
     const words = rest.filter((x, i) => x !== "--as" && rest[i - 1] !== "--as");
     // Each quoted argument is an op; unquoted, the words are one op.
-    const ops = (words.some((x) => x.includes(" ")) ? words.map((x) => x.split(/\s+/u)) : [words]).map(parseOp);
+    // `add-workflow <file> after=<node>`: what the file becomes is read from it, and a file that cannot be a step says why.
+    const flow = (w: ReadonlyArray<string>): RecipeOp | string | undefined =>
+      (w[0] === "add-workflow" && w[1] !== undefined ? opForWorkflow(w[1], w.find((x) => x.startsWith("after="))?.slice(6) ?? "") : parseOp(w));
+    const ops = (words.some((x) => x.includes(" ")) ? words.map((x) => x.split(/\s+/u)) : [words]).map(flow);
+    const said = ops.find((o) => typeof o === "string");
+    if (said !== undefined) return { code: 1, out: `refused: ${said}\n` };
     if (ops.length === 0 || ops.some((o) => o === undefined)) return { code: 2, out: `not a recipe op\n${USAGE}` };
     const as = flags["as"] ?? id;
     // `profiles/` is written by hand: the app's copy goes to `recipes/`, under a name of its own.

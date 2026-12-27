@@ -1,3 +1,4 @@
+import { isAbsolute, normalize } from "node:path";
 import { Hono } from "hono";
 import { createDb } from "@core/db/client.ts";
 import { recipeIds } from "@core/config/load.ts";
@@ -7,6 +8,7 @@ import { graphOf } from "@core/recipe-graph.ts";
 import { MANIFEST } from "@core/tool.ts";
 import { estimateOf, unitsAMinute } from "@shared/estimate.ts";
 import { pick, recordOps, saveAs, workingRecipe, type Working } from "@core/thread-recipe.ts";
+import { opForWorkflow } from "@shared/workflow-node.ts";
 
 /**
  * The graph's half of the API (ADR 0045). The hand's edits come here; the chat's go
@@ -34,6 +36,16 @@ export function recipes(opts: RecipesOptions = {}): Hono {
     return done.ok
       ? c.json({ ...view(done.working), described: done.described })
       : c.json({ error: done.message }, 400);
+  });
+
+  /** A workflow file dropped on a + (ADR 0049): what it becomes is read from its slots, and whether it fits there is the recipe's check. */
+  app.post("/threads/:id/recipe/workflow", async (c) => {
+    const b = await body(c);
+    const path = normalize(String(b["path"] ?? ""));
+    if (path === "" || isAbsolute(path) || path.startsWith("..") || !path.endsWith(".json")) return c.json({ error: "not a workflow file in this repo" }, 400);
+    const op = opForWorkflow(path, String(b["after"] ?? ""));
+    const done = typeof op === "string" ? { ok: false as const, message: op } : await recordOps(db(), c.req.param("id"), [op], "hand", dir, unitsAMinute);
+    return done.ok ? c.json({ ...view(done.working), described: done.described }) : c.json({ error: done.message }, 400);
   });
 
   app.post("/threads/:id/recipe/base", async (c) => {

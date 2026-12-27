@@ -125,6 +125,7 @@ flowchart LR
   judge["<b>judge</b><br/>ollama/qwen3-vl (heavy 7.5GB)"]
   render["<b>render</b><br/>browser/hyperframes<br/>ffmpeg/kenburns<br/>mock/render"]
   shots["<b>shots</b><br/>ffmpeg/scene<br/>pyscenedetect/content"]
+  workflow["<b>workflow</b><br/>comfy/pass (heavy 20GB)<br/>mock/pass"]
   script --> beats
   ingest --> camera
   beats --> tts

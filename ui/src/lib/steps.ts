@@ -32,6 +32,8 @@ export const STEPS: ReadonlyArray<Kind> = [
   { id: "compose", name: "Edit", doing: "editing the film", helpers: ["ingest", "shots", "transcribe", "landmarks", "matte", "camera"] },
   { id: "render", name: "Final film", doing: "making the final film" },
 ];
+/** A dropped-in workflow (ADR 0049): not one of the film's own steps, so it has no place in the line until a wire gives it one. */
+const WORKFLOW: Kind = { id: "workflow", name: "Workflow", doing: "running the workflow", each: "working on shot" };
 
 /** A helper has no card, but turning one off is not turning its card off. */
 const HELPERS: Record<string, string> = {
@@ -42,7 +44,7 @@ const HELPERS: Record<string, string> = {
 export function plainNode(id: string, name?: string): string {
   if (name !== undefined) return name;
   const numbered = /^(.+)-(\d+)$/u.exec(id);
-  const kind = (k: string): string | undefined => STEPS.find((s) => s.id === k)?.name ?? HELPERS[k];
+  const kind = (k: string): string | undefined => STEPS.find((s) => s.id === k)?.name ?? HELPERS[k] ?? (k === "workflow" ? "Workflow" : undefined);
   return kind(id) ?? (numbered === null ? id : `${kind(numbered[1]!) ?? numbered[1]!} ${numbered[2]!}`);
 }
 
@@ -80,13 +82,20 @@ export function stepsOf(
 ): Step[] {
   const nodes = new Map(graph.nodes.map((n) => [n.id, n]));
   const stages = new Map((run?.stages ?? []).map((s) => [s.stage, s]));
-  return STEPS.flatMap((kind): Step[] => {
+  const line = STEPS.flatMap((kind): Step[] => {
     const node = nodes.get(kind.id);
     const first = node === undefined || (!node.on && !all) ? [] : [stepOf(kind, node, [kind.id, ...(kind.helpers ?? [])], stages, reason)];
     // The nodes a recipe adds (ADR 0049): each its own card, after the step of its kind.
     const added = graph.nodes.filter((n) => n.added === true && (n.kind === kind.id || kind.helpers?.includes(n.kind ?? "") === true) && (n.on || all));
     return [...first, ...added.map((n) => stepOf(kind, n, [n.id], stages, reason))];
   });
+  // A workflow goes after the card it works on, and one that reads nothing yet at the end. In the graph's order, so a chain follows itself.
+  for (const n of graph.nodes.filter((x) => x.kind === WORKFLOW.id && x.added === true && (x.on || all))) {
+    const from = graph.wires.find((w) => w.to === n.id)?.from;
+    const at = line.findIndex((c) => c.id === from || (STEPS.find((k) => k.id === c.id)?.helpers?.includes(from ?? "") ?? false));
+    line.splice(at === -1 ? line.length : at + 1, 0, stepOf(WORKFLOW, n, [n.id], stages, reason));
+  }
+  return line;
 }
 
 /** The same cards from a run alone: a film in the chat may be older than the recipe beside it. */

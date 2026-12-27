@@ -55,6 +55,7 @@ const BY_KEY: Readonly<Record<string, PlainSetting>> = {
   match: s("How pictures are matched", "By the words in their file names, or by meaning."),
   maxShots: s("Most shots", "The most shots the story may be cut into."),
   maxTakeSeconds: s("Longest music take", "The longest piece of music made in one go, in seconds."),
+  medium: s("Works on", "Whether this step works on clips, pictures or sound."),
   model: s("Model", "Which AI model does the work."),
   modelFor: s("Model for each language", "A different listening model for some languages."),
   modelPath: s("Model file", "Where the model is on this Mac. Empty to download it."),

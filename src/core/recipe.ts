@@ -22,7 +22,11 @@ export const RecipeOp = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("wire"), from: name, to: name }),
   z.strictObject({ op: z.literal("unwire"), from: name, to: name }),
   /** A node of `kind`, or a copy of `like`, put after `after`. */
-  z.strictObject({ op: z.literal("add-node"), kind: name.optional(), like: name.optional(), after: name.optional(), id: name.optional(), tools: z.array(name).min(1).max(4).optional() }),
+  z.strictObject({
+    op: z.literal("add-node"), kind: name.optional(), like: name.optional(), after: name.optional(), id: name.optional(), tools: z.array(name).min(1).max(4).optional(),
+    /** Its own settings from the start (a dropped-in workflow's file), and what its card says. */
+    settings: z.record(name, z.union([z.string(), z.number(), z.boolean()])).optional(), name: z.string().trim().min(1).max(40).optional(),
+  }),
   z.strictObject({ op: z.literal("remove-node"), node: name }),
   z.strictObject({ op: z.literal("rename"), node: name, to: z.string().trim().min(1).max(40) }),
 ]);
@@ -100,8 +104,8 @@ function apply(r: Profile, op: RecipeOp, base: Profile): string | undefined {
       const all = nodesOf(r);
       const [from, to] = [all.find((n) => n.id === op.from), all.find((n) => n.id === op.to)];
       if (to === undefined) return `there is no ${op.to} node`;
-      const as = from === undefined ? undefined : fits(from, to);
-      if (as === undefined) return `${op.to} takes ${takes(to)}, not ${op.from}`;
+      const as = from === undefined ? undefined : fits(r, from, to);
+      if (as === undefined) return `${op.to} takes ${takes(r, to)}, not ${op.from}`;
       // One wire an input: a new one takes the place of the one that was there.
       const now = inputsOfNode(r, to, all).filter((i) => i.from.id !== op.from && (op.op === "unwire" || i.as !== as)).map((i) => i.from.id);
       r.wires = { ...r.wires, [op.to]: op.op === "wire" ? [...now, op.from] : now };

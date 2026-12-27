@@ -98,3 +98,22 @@ describe("nodes a recipe adds (ADR 0049)", () => {
     expect(ops("set scale to 4 on finish 2", two)).toEqual([{ op: "set", provider: "mock/finish", key: "scale", value: 4, node: "finish-2" }]);
   });
 });
+
+describe("a workflow as a step, in words (ADR 0049)", () => {
+  const two = (() => {
+    const r = applyOps(base0, [{ op: "tool", node: "video", tools: ["mock/video"] }]);
+    if (!r.ok) throw new Error(r.message);
+    return graphOf(r.recipe);
+  })();
+  const upscale = { op: "add-node" as const, kind: "finish", after: "video", tools: ["comfy/finish"], settings: { upscale: "workflows/comfy/h3r-upscale.json", look: false }, name: "h3r upscale" };
+  test("the owner's own words: add a second video step that uses the upscale workflow", () => {
+    expect(ops("add a second video step that uses the upscale workflow", two)).toEqual([upscale]);
+  });
+  test("add the workflow after a step", () => {
+    expect(ops("add the upscale workflow after video", two)).toEqual([upscale]);
+    expect(ops("put the relayvsr workflow after the video step", two)).toMatchObject([{ kind: "finish", after: "video", name: "relayvsr x2" }]);
+  });
+  test("a workflow nobody has is said, not guessed", () => {
+    expect(recipeSaid("add the banana workflow after video", two)).toEqual({ kind: "refused", reason: "there is no workflow called banana; drop its file on a + in the workflow panel first" });
+  });
+});

@@ -93,6 +93,13 @@ describe("avs recipe edit", () => {
     expect((await recipe("edit", "two-pass", "remove-node finish-2")).code).toBe(0);
     expect((await loadRecipe("two-pass", recipesDir)).nodes).toBeUndefined();
   });
+  test("add-workflow: a workflow file as a step, or the reason it cannot be one", async () => {
+    expect((await recipe("edit", "mock", "--as", "flow", "tool video mock/video", "add-workflow test/fixtures/comfy/post_api.json after=video")).code).toBe(0);
+    expect((await loadRecipe("flow", recipesDir)).nodes?.["workflow-1"]).toMatchObject({ kind: "workflow", name: "post api" });
+    const bad = await recipe("edit", "flow", "add-workflow test/fixtures/comfy/post_api.json after=image");
+    expect([bad.code, bad.out]).toEqual([1, "refused: this workflow needs a clip, and image gives a picture\n"]);
+    expect((await recipe("edit", "flow", "add-workflow test/fixtures/comfy/nope.json after=video")).out).toBe("refused: test/fixtures/comfy/nope.json is not there\n");
+  });
   test("a refused op is the same refusal the chat gives, and nothing is written", async () => {
     const r = await recipe("edit", "one-take", "wire", "tts", "render");
     expect(r.code).toBe(1);

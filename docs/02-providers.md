@@ -228,8 +228,10 @@ for each step.
 | `render` | `mock/render` | mock | — | no | 0.1 | 1.1.0 |
 | `shots` | `ffmpeg/scene` | ffmpeg | — | no | 0.5 | 1.0.0 |
 | `shots` | `pyscenedetect/content` | python | 0.3 GB | no | 0.7 | 1.0.0 |
+| `workflow` | `comfy/pass` | comfy | 20 GB | **yes** | 0.6 | 1.0.0 |
+| `workflow` | `mock/pass` | mock | — | no | 0.1 | 1.0.0 |
 
-39 providers across 19 stages.
+41 providers across 20 stages.
 
 RAM is measured, not estimated — see `07-conventions.md`. `heavy` means at
 most one resident at a time, which the Governor enforces.

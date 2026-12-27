@@ -57,7 +57,19 @@ wires:
 
 1. Nodes in the file, the checks, the three ops, the engine keyed by node, `avs recipe edit add-node|remove-node|rename`; cards for added nodes; plain labels and "show details" (moved up by the owner, 2026-12-27). **Built.**
 2. "+", Duplicate / Remove / Rename by hand; the chat phrases (`src/shared/node-intent.ts`); a failed added node said and fixed in the chat by its own name. **Built.**
-3. The `workflow` kind and drop-in on a "+", with the refusals.
+3. The `workflow` kind and drop-in on a "+", with the refusals. **Built**, as below.
+
+## Milestone 3 as built
+
+- **The kind** is `workflow` (`src/stages/workflow/`), with no inputs of its own: the recipe wires one node into it, and it makes one unit for each clip, picture or sound that node made. Two tools: `comfy/pass` runs the dropped file as it came, and `mock/pass` is the stand-in for mock films.
+- **Its medium is read from its file**, not written in the recipe. A tool of this kind says what it passes (`Provider.passes`, one new optional field in `src/core/provider.ts`), and the wire rules ask it. So a picture workflow is refused after Video the moment it is put there: "this workflow needs a picture, and video gives a clip".
+- **What a dropped file becomes** is one function, `opForWorkflow` (`src/shared/workflow-node.ts`), used by the panel's "+", the chat and `avs recipe edit ... "add-workflow <file> after=<node>"`:
+  - takes a clip, picture or sound and gives the same back: a `workflow` node;
+  - takes pictures and makes a clip: another Video node on `comfy/workflow`;
+  - one of the studio's own files with `{{clip}}` in it (RelayVSR, SeedVR2, H3R-UPSCALE): another Finish node on `comfy/finish`, running that file alone;
+  - anything else is refused in words ("this workflow turns a clip into a sound, and no step reads that yet").
+- **In the chat**: "add the upscale workflow after video", "add a second video step that uses the upscale workflow". The file is found by the words in its name, the dropped-in ones first.
+- **Limits.** A workflow node is given the file and a seed, not the shot's words: a prompt slot is set by hand on the node. `comfy/pass` has been run only against a fake ComfyUI, like milestone 2's tools; no Colab run has been made with it. The first workflow is `workflow-1`; the node named `workflow` is only where the tools register and never runs.
 
 ## Limits, said plainly
 

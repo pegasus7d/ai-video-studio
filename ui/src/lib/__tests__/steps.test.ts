@@ -163,3 +163,25 @@ describe("nodes a recipe adds (ADR 0049)", () => {
     expect(plainReason("The finish-2 node's tool, comfy/finish, is not set up on this machine.")).toBe("The Finish 2 step's tool, ComfyUI finish, is not set up on this machine.");
   });
 });
+
+describe("a dropped-in workflow as a step (ADR 0049)", () => {
+  const flow = (id: string, name?: string): RecipeNode => node(id, true, { kind: "workflow", added: true, ...(name === undefined ? {} : { name }) });
+  const g: RecipeGraph = {
+    ...painted,
+    nodes: [...graph(["script", "beats", "tts", "image", "video", "finish", "render"]).nodes, flow("workflow-1", "post api"), flow("workflow-2")],
+    wires: [{ from: "video", to: "workflow-1", optional: false }, { from: "workflow-1", to: "workflow-2", optional: false }, { from: "workflow-2", to: "finish", optional: false }],
+  };
+  test("its card sits after the step it works on, by the name of its file; one after it follows it", () => {
+    expect(stepsOf(g, undefined).map((s) => s.name)).toEqual(["Story", "Shots", "Voices", "Pictures", "Video", "post api", "Workflow 2", "Finish", "Edit", "Final film"]);
+  });
+  test("running, it says so in plain words", () => {
+    const steps = stepsOf(g, run([stage("video"), stage("workflow-1", { status: "running", units: 3, completed: 0 })]));
+    expect(steps.find((s) => s.id === "workflow-1")).toMatchObject({ kind: "workflow", status: "running", line: "working on shot 1 of 3" });
+  });
+  test("adding one is said by its name", () => {
+    expect(plainOps([{ op: "add-node", kind: "workflow", after: "video", tools: ["comfy/pass"], name: "post api" }], undefined, undefined)).toEqual(["Added a step: post api"]);
+  });
+  test("one that reads nothing yet is still shown, at the end", () => {
+    expect(stepsOf({ ...g, wires: [] }, undefined).map((s) => s.name).slice(-2)).toEqual(["post api", "Workflow 2"]);
+  });
+});
