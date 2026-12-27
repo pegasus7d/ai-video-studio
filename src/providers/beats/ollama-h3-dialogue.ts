@@ -2,7 +2,7 @@ import { z } from "zod";
 import { loadPack } from "@core/agent-pack.ts";
 import { compose } from "@core/prompt.ts";
 import { defineProvider } from "@core/provider.ts";
-import { dialogueParts, DialogueScript, dialogueShots, scriptProblem } from "@shared/dialogue.ts";
+import { dialogueParts, DialogueScript, dialogueShots, scriptProblem, TALKS_IN } from "@shared/dialogue.ts";
 import { chat, evict, hasModel, isUp, NUM_PREDICT, tuned, type JsonSchema } from "@shared/ollama.ts";
 import { bibleOf, loadSeries, storedRefs, type Series } from "@shared/series.ts";
 import "@stages/beats/schema.ts";
@@ -65,8 +65,8 @@ export default defineProvider<"beats", { series: string; model: string; temperat
     loaded = params.model;
     for (const unit of units) {
       try {
-        // ponytail: English only, as the voices of the bible and the prompt's [English] are; another language needs both.
-        if (ctx.request.language !== "en") throw new Error(`a film whose characters talk is in English, not "${ctx.request.language}"`);
+        // Before the brain is asked, not after: dialogueShots refuses it too.
+        if (TALKS_IN[ctx.request.language] === undefined) throw new Error(`a film whose characters talk is in ${Object.values(TALKS_IN).join(" or ")}, not "${ctx.request.language}"`);
         const series = loadSeries(params.series);
         const parts = dialogueParts(unit.input.body, params.maxShots);
         const script: DialogueScript = { scenes: [] };
@@ -96,7 +96,7 @@ export default defineProvider<"beats", { series: string; model: string; temperat
           script.scenes.push(...written.scenes);
         }
 
-        const beats = await Promise.all(dialogueShots(series, script).map(async ({ text, prompt, about, refs, voice }, index) => ({
+        const beats = await Promise.all(dialogueShots(series, script, ctx.request.language).map(async ({ text, prompt, about, refs, voice }, index) => ({
           index, text, shot: { prompt, about, refs: await storedRefs(refs, ctx.artifactsDir), talk: voice === undefined ? {} : { voice } },
         })));
         yield { unitId: unit.unitId, ok: true, paths: [], out: { beats } };

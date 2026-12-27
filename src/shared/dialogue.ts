@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { aboutShot, h3Prompt, type PlannedShot, shotProblem } from "@shared/h3-prompt.ts";
 import { type Series, voiceOf } from "@shared/series.ts";
+import { voiceFor } from "@shared/voices.ts";
 
 /**
  * Characters who talk to each other (ADR 0044): scenes, each in one place, cut from one speaker to
@@ -58,6 +59,9 @@ export function dialogueParts(story: string, maxShots: number): Array<{ story: s
   return parts.map((p) => ({ story: p, shots: Math.max(1, shots) }));
 }
 
+/** The languages characters talk in, by the name H3 is told. */
+export const TALKS_IN: Readonly<Record<string, string>> = { en: "English", hi: "Hindi" };
+
 /** One shot, ready to be a beat: `text` is the line, or without one what is seen. */
 export interface DialogueShot {
   readonly text: string;
@@ -68,7 +72,11 @@ export interface DialogueShot {
   readonly voice?: string;
 }
 
-export function dialogueShots(series: Series, script: DialogueScript): DialogueShot[] {
+export function dialogueShots(series: Series, script: DialogueScript, language = "en"): DialogueShot[] {
+  const said = TALKS_IN[language];
+  if (said === undefined) throw new Error(`a film whose characters talk is in ${Object.values(TALKS_IN).join(" or ")}, not "${language}"`);
+  // ponytail: outside English everyone has the language's one voice; a voice per language in the bible when two talk.
+  const voice = (who: string) => (language === "en" ? voiceOf(series, who) : voiceFor(language, ""));
   return script.scenes.flatMap((scene) => {
     // Shot and reverse shot: whoever comes first in the scene looks right all through it, and the other left.
     const order = [...new Set(scene.shots.map((s) => s.who))];
@@ -77,9 +85,9 @@ export function dialogueShots(series: Series, script: DialogueScript): DialogueS
       const before = scene.shots.slice(0, i).findLast((b) => b.who === s.who);
       const line = s.line.trim().replaceAll(/^["“”]+|["“”]+$/gu, "");
       const looks = `past the camera to the ${order.indexOf(s.who) % 2 === 0 ? "right" : "left"}, at somebody out of the picture`;
-      const { prompt, refs } = h3Prompt(series, shot, before && planned(series, scene.place, before), { looks, ...(line === "" ? {} : { line }) });
+      const { prompt, refs } = h3Prompt(series, shot, before && planned(series, scene.place, before), { looks, language: said, ...(line === "" ? {} : { line }) });
       const about = aboutShot(series, shot);
-      return line === "" ? { text: about, prompt, about, refs } : { text: line, prompt, about, refs, voice: voiceOf(series, s.who) };
+      return line === "" ? { text: about, prompt, about, refs } : { text: line, prompt, about, refs, voice: voice(s.who) };
     });
   });
 }
