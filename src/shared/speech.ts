@@ -16,7 +16,19 @@ const UNDER_PEAK_DB = 30;
 const FAINT_DB = -50;
 /** The pause after "Pim," was 0.45 s. ponytail: a pause over 0.9 s in a line cuts it in two, and a loud noise this near is kept; the stt words are the upgrade. */
 const PAUSE_MS = 900;
+/** A sound this short with nothing close to it is a click: H3 put one 0.4 s after a line. A last "t" is as short, but close. */
+const CLICK_MS = 80, CLOSE_MS = 100;
 const PAD_MS = 300;
+
+interface Run { from: number; to: number; energy: number }
+/** Runs of blocks, those no further apart than this made one. */
+const joined = (runs: readonly Run[], gapMs: number): Run[] => runs.reduce<Run[]>((out, r) => {
+  const last = out.at(-1);
+  if (last === undefined || (r.from - last.to) * BLOCK_MS > gapMs) return [...out, { ...r }];
+  last.to = r.to;
+  last.energy += r.energy;
+  return out;
+}, []);
 
 /** The loudest stretch of sound with no long pause in it; undefined when nobody speaks. */
 export function speechSpan(pcm: Float32Array, sampleRate: number): Span | undefined {
@@ -29,14 +41,11 @@ export function speechSpan(pcm: Float32Array, sampleRate: number): Span | undefi
   const db = power.map((p) => 10 * Math.log10(p + 1e-12));
   const peak = db.reduce((a, b) => Math.max(a, b), -Infinity);
   if (peak < FAINT_DB) return undefined;
-  const runs: Array<{ from: number; to: number; energy: number }> = [];
-  for (const [b, level] of db.entries()) {
-    if (level < peak - UNDER_PEAK_DB) continue;
-    const last = runs.at(-1);
-    if (last !== undefined && (b - last.to) * BLOCK_MS <= PAUSE_MS) { last.to = b + 1; last.energy += power[b]!; }
-    else runs.push({ from: b, to: b + 1, energy: power[b]! });
-  }
-  const best = runs.reduce((a, r) => (r.energy > a.energy ? r : a));
+  const loud = db.flatMap((level, b) => (level < peak - UNDER_PEAK_DB ? [] : [{ from: b, to: b + 1, energy: power[b]! }]));
+  const sounds = joined(loud, CLOSE_MS).filter((r) => (r.to - r.from) * BLOCK_MS >= CLICK_MS);
+  const [first, ...rest] = joined(sounds, PAUSE_MS);
+  if (first === undefined) return undefined;
+  const best = rest.reduce((a, r) => (r.energy > a.energy ? r : a), first);
   return { startMs: best.from * BLOCK_MS, endMs: best.to * BLOCK_MS };
 }
 

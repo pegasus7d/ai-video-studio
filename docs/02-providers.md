@@ -225,7 +225,7 @@ years".
 | `matte` | `sam2/tiny` | python | 4.5 GB | **yes** | 0.8 | 1.1.0 |
 | `motion` | `ollama/qwen-ambient` | ollama | 4.8 GB | **yes** | 0.6 | 1.1.0 |
 | `video` | `comfy/workflow` | comfy | 20 GB | **yes** | 0.6 | 1.0.0 |
-| `video` | `sdcpp/minimax-h3` | sdcpp | 11 GB | **yes** | 0.95 | 1.0.0 |
+| `video` | `sdcpp/minimax-h3` | sdcpp | 11 GB | **yes** | 0.95 | 1.1.0 |
 | `video` | `sdcpp/wan2.2-ti2v-5b-q4` | sdcpp | 6 GB | **yes** | 0.7 | 2.5.0 |
 | `finish` | `comfy/finish` | comfy | 6 GB | **yes** | 0.8 | 1.0.0 |
 | `compose` | *(pure stage — no provider)* | — | — | — | — | — |

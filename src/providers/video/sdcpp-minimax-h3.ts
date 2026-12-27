@@ -65,7 +65,7 @@ export default defineProvider<"video", { model: "turbo" | "flash"; quality: "pre
   meta: {
     id: "sdcpp/minimax-h3", stage: "video", backend: "sdcpp",
     // It runs on another machine. On this one, the last resort, it wants all there is: nothing else may be loaded.
-    ramGB: 11, heavy: true, costPerUnit: 0, quality: 0.95, version: "1.0.0",
+    ramGB: 11, heavy: true, costPerUnit: 0, quality: 0.95, version: "1.1.0",
   },
   params: z.strictObject({
     /** turbo: the full model with its 8-step LoRA. flash: HyperFlow, smaller and weaker. */
