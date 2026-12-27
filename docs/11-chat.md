@@ -82,6 +82,14 @@ function, so the scrollback shows the turn the person watched — the turn's ans
 `reply` row for exactly that reason. `GET /api/turns/:id` still serves the raw rows,
 which `TurnTrace` reads under a staged card.
 
+## The start page
+
+It offers both halves: make (a 3D reel, a talking scene) and edit (join, trim, reorder).
+A chip writes a sentence in the box and never sends it, because some cost GPU time; "Join
+my videos" opens the file picker. With clips attached and nothing typed, the chips are
+edits to try. All of it is `ui/src/components/starters.tsx`: a chip goes there only when
+the sentence it writes works.
+
 ## What the sentence says
 
 The whole brief is read from the one text box, deterministically, with no model
@@ -92,6 +100,7 @@ The whole brief is read from the one text box, deterministically, with no model
 | `make a video about X` | topic X, stills, the caller's default length |
 | `make an **animated** video about X` | the browser renderer instead of ffmpeg |
 | `make a **3D** / **cartoon** reel about X`, or `an **animated** reel about X` with pictures attached | a film painted whole by MiniMax H3 (`shared/painted-intent.ts`, ADR 0043): profile `animated-3d`, 9:16 at 24 fps, small previews. The reply says who is in it, where, and the time |
+| `make a **talking scene** about X` (or a dialogue / conversation film) | Juno and Pim talk to each other, one shot a line (ADR 0044): profile `dialogue-3d`. Not with your own pictures yet: they have no voice |
 | `...**in full quality**` on such a film | its finals too, at 480x832 |
 | `make a **fully animated** video about X` / `..., **animate everything**` / `... **with no animation**` / `... and **animate the opening**` | the animate level `all` / `all` / `off` / `hero` (ADR 0027); the clause is the brief's, not the topic's. The reply and the run card say the level and its estimated extra time |
 | `animate shot 3` / `don't animate shot 3` / `animate the opening` / `animate everything` / `no animation` (with a run) | `animate` ops, staged like any edit: one shot, the first shot, or every shot on or off; rendering them makes only the new clips |
@@ -101,7 +110,8 @@ The whole brief is read from the one text box, deterministically, with no model
 | `make a **landscape** / **16:9** / **youtube video** about X`, or no shape word | format `long`, 1920×1080 |
 | `make a video about X **in 9:16**` / `..., landscape` | the trailing shape clause is the brief's, not the topic's |
 | `make a **vertical landscape** video about X` | the words contradict: qwen picks, once (`shapeByModel`) |
-| `make it vertical` / `turn it into a reel` / `make it 16:9` (with a run) | a new run of the same topic, length, profile and notes in the other shape |
+| `join these with a crossfade`, or anything, with clips attached | the clips, joined: see Attachments |
+| `make it vertical` / `turn it into a reel` / `make it 16:9` (with a run) | a new run of the same topic, length, profile and notes in the other shape; joined clips keep their edits |
 
 The shape (`shared/shape-intent.ts`): an orientation word beats a platform word ("a
 landscape short" is landscape); an explicit `format` in the request beats both. The
@@ -120,11 +130,29 @@ three.
 
 ## Attachments
 
-A paperclip, or a file dropped on the composer. Images, audio and video (stored, not
-yet consumed). They belong to the CONVERSATION — the `uploads` table records what was
+A paperclip, or a file dropped on the composer. Images, audio (stored, not yet used) and
+video. They belong to the CONVERSATION — the `uploads` table records what was
 attached and when — and are consumed by the message that sends them, so a run takes the
 files ITS message carried and the chips move out of the composer and into the sent
-message.
+message. A message that starts nothing gives them back: any refusal or question, a
+director's included, puts the files in the composer again (`giveBack` in `api/chat.ts`).
+
+**Video attached to a message, with no film yet, IS the film (ADR 0023),** whatever the
+verb: "join these", "make a vertical video from these two clips" and no words at all start
+a `footage` run (`api/footage-ask.ts`, `api/footage-run.ts`). The clips play in the order
+the words give, else as attached (`video/order.txt` in the run's fixture). The first clip
+picks the canvas unless the words do, and the frame rate is the clips' own when they
+agree on one (`atClipRate`); the others are fitted into it, never stretched. Clips and
+pictures together are asked about, once. A clip sent to a film that already exists is
+refused: it cannot be added yet.
+
+What else the message says is read without a model first (`shared/clip-intent.ts`): a
+clause counts only when every word in it is understood. A transition at the joins
+("with a crossfade", "slow", "0.3 second") and a length for the whole film ("trim to 20
+seconds") go into the first render. Anything else
+waits for the film and then goes to the cutter (except "trim the first clip to 5 seconds", which is
+arithmetic: the 7B read it as where the clip starts), as if you had typed it next; the run card
+shows it as `next:`. It waits in memory, so a server restart mid-render forgets it.
 
 The filename is load-bearing: the image stage matches a beat to a photograph by the
 words in the filename, so `peter-parker.jpg` is the whole reason a beat about Peter

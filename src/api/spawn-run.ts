@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdirSync, openSync } from "node:fs";
+import { mkdirSync, openSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createDb } from "@core/db/client.ts";
 import { writeFixtureSync } from "@api/fixture-dir.ts";
@@ -7,6 +7,8 @@ import { copyUploadsInto } from "@api/upload-store.ts";
 import { follow } from "@api/supervise.ts";
 import * as live from "@api/live.ts";
 import type { AnimateLevel } from "@core/config/profile.schema.ts";
+import type { Edits } from "@core/edits.ts";
+import { ORDER_FILE } from "@shared/footage-format.ts";
 
 /**
  * Start the pipeline as a CHILD PROCESS.
@@ -54,10 +56,14 @@ export interface SpawnOptions {
   /** A painted film's own bible and quality (ADR 0043), written into the fixture too. */
   series?: string;
   quality?: "preview" | "final";
+  /** A joined film's clips, by name, in film order (ADR 0023); written beside them for `ingest`. */
+  clipOrder?: ReadonlyArray<string>;
+  /** Edits the first render already carries: a crossfade asked for with the clips, or a reshaped film's own. */
+  edits?: Edits;
 }
 
 /** The child's argv: pure, so a test can read it without starting a render. */
-export function argvForRun(opts: SpawnOptions, fixtureDir: string): string[] {
+export function argvForRun(opts: SpawnOptions, fixtureDir: string, editsPath?: string): string[] {
   return [
     "run", "src/cli/index.ts", "run", fixtureDir,
     "--profile", opts.profileId,
@@ -67,12 +73,13 @@ export function argvForRun(opts: SpawnOptions, fixtureDir: string): string[] {
     ...(opts.images === undefined ? [] : ["--images", String(opts.images)]),
     ...(opts.animate === undefined ? [] : ["--animate", opts.animate]),
     ...(opts.language === undefined ? [] : ["--language", opts.language]),
+    ...(editsPath === undefined ? [] : ["--edits", editsPath]),
     "--run-id", opts.runId,
   ];
 }
 
-export function spawnRun(opts: SpawnOptions): void {
-  live.begin(opts.runId, opts.stages);
+/** What the child will read, on disk before it starts: its fixture, and any edits it renders with. */
+export function prepareFixture(opts: SpawnOptions): { fixtureDir: string; editsPath?: string } {
   mkdirSync(resolve("runs", opts.runId), { recursive: true });
   // A typed topic becomes this run's own fixture dir, which the child then reads as
   // any other. The alternative — a second channel for topic and sources — would mean
@@ -96,10 +103,23 @@ export function spawnRun(opts: SpawnOptions): void {
         opts.attachments,
       );
     }
+    if (opts.clipOrder !== undefined) {
+      mkdirSync(join(fixtureDir, "video"), { recursive: true });
+      writeFileSync(join(fixtureDir, "video", ORDER_FILE), `${opts.clipOrder.join("\n")}\n`);
+    }
   }
+  if (opts.edits === undefined) return { fixtureDir };
+  const editsPath = join(resolve("runs", opts.runId), "edits.json");
+  writeFileSync(editsPath, JSON.stringify(opts.edits));
+  return { fixtureDir, editsPath };
+}
+
+export function spawnRun(opts: SpawnOptions): void {
+  live.begin(opts.runId, opts.stages);
+  const { fixtureDir, editsPath } = prepareFixture(opts);
   const child = spawn(
     "bun",
-    argvForRun(opts, fixtureDir),
+    argvForRun(opts, fixtureDir, editsPath),
     // detached + unref: the render outlives the server. That is the entire point.
     // stderr goes to a file rather than /dev/null: a child that dies before it can
     // write its own run.log otherwise leaves NOTHING, and the only symptom is a run

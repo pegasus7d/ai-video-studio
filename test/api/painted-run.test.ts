@@ -72,3 +72,25 @@ test("a turn with no picture of the place starts nothing, says why, and gives th
   expect(await res.json()).toEqual({ kind: "refused", reason: expect.stringContaining("no picture of the place") });
   expect(pendingUploads(store, threadId).map((u) => u.name)).toEqual(["juno.jpg"]);
 });
+
+describe("a talking scene (ADR 0044)", () => {
+  const said = "make a talking scene about Juno wanting to jump, and Pim being worried in full quality";
+  const topic = "Juno wanting to jump, and Pim being worried in full quality";
+
+  test("goes to the profile where characters speak, small unless asked, and says who and how long", async () => {
+    const r = await paintedRun({ said: said.replace(" in full quality", ""), topic: topic.replace(" in full quality", ""), minutes: 0.5, attachments: [] });
+    expect(r).toMatchObject({ ok: true, profileId: "dialogue-3d", quality: "preview", topic: "Juno wanting to jump, and Pim being worried" });
+    expect(r?.ok === true && r.says).toContain("Juno and Pim talking, one shot a line, about 9 min a shot on a Colab T4 (estimate)");
+    expect(await paintedRun({ said, topic, minutes: 0.5, attachments: [] })).toMatchObject({ quality: "final" });
+    expect(await paintedRun({ said: "make a 3D reel about a kite", topic: "a kite", minutes: 0.5, attachments: [] })).toMatchObject({ profileId: "animated-3d" });
+  });
+
+  test("with your own pictures it is refused: they have no voices yet", async () => {
+    const r = await paintedRun({ said, topic, minutes: 0.5, attachments: ["mum.jpg"] });
+    expect(r).toMatchObject({ ok: false, reason: expect.stringContaining("voice") });
+  });
+
+  test("a film about talking is not one", async () => {
+    expect(await paintedRun({ said: "make a video about talking parrots", topic: "talking parrots", minutes: 0.5, attachments: [] })).toBeUndefined();
+  });
+});

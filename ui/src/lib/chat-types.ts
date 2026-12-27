@@ -3,7 +3,9 @@ import type { EditOp } from "@/lib/edit-types";
 
 /** What the server answers. A message carries a reference, never a copy of state. */
 export type Reply =
-  | { kind: "run"; runId: string; topic?: string; shape?: string; pictures?: string; animate?: string }
+  | { kind: "run"; runId: string; topic?: string; shape?: string; pictures?: string; animate?: string;
+      /** Asked for with the clips, and the cutter's once they are joined. */
+      then?: string }
   | { kind: "staged"; nodes: Array<{ id: string; op: EditOp }>; head: string;
       described: string[]; turnId?: string }
   | { kind: "frames"; runId: string }
@@ -13,8 +15,8 @@ export type Reply =
   | { kind: "check"; runId: string }
   | { kind: "needs-model"; instruction: string; hint: string }
   | { kind: "ask"; question: string; turnId?: string }
-  | { kind: "thinking"; turnId: string }
-  | { kind: "refused"; reason: string }
+  | { kind: "thinking"; turnId: string; /** Where its edit left the film, once it staged one. */ head?: string }
+  | { kind: "refused"; reason?: string; /** What a tool said, when it was a tool that refused. */ error?: string }
   | { kind: "ignored" };
 
 /**

@@ -17,8 +17,11 @@ const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth"];
 const pad = (n: number): string => String(n).padStart(4, "0");
 
 /** The clip ids an instruction names. "clip 2" is the second clip supplied: ids are stable across reorders. */
-export function mentionedClips(instruction: string, film: TimelineV2): Set<string> {
-  const base = film.segments[0]?.shots.map((s) => s.id) ?? [];
+export const mentionedClips = (instruction: string, film: TimelineV2): Set<string> =>
+  clipsNamed(instruction, film.segments[0]?.shots.map((s) => s.id) ?? []);
+
+/** The same, of the clips in film order. */
+export function clipsNamed(instruction: string, base: ReadonlyArray<string>): Set<string> {
   const out = new Set<string>(instruction.match(/\b(?:clip-\d{4}(?:\.\d+)?|pip-\d+)\b/gu) ?? []);
   for (const m of instruction.matchAll(/\b(?:clip|video)\s+(\d{1,2})\b/giu)) out.add(`clip-${pad(Number(m[1]) - 1)}`);
   for (const m of instruction.matchAll(/\b(first|second|third|fourth|fifth|sixth|last)\s+(?:clip|video)\b/giu)) {
@@ -37,13 +40,13 @@ const inScope = (id: string, scope: ReadonlySet<string>): boolean =>
   scope.has(id) || [...scope].some((s) => id.startsWith(`${s}.`));
 
 /** What a clip or overlay IS, apart from where it happens to start. */
-function identities(t: TimelineV2): { order: string[]; what: Map<string, string>; host: Map<string, string> } {
+function identities(t: TimelineV2, joins: boolean): { order: string[]; what: Map<string, string>; host: Map<string, string> } {
   const seg = t.segments[0];
   const what = new Map<string, string>();
   const host = new Map<string, string>();
   for (const s of seg?.shots ?? []) {
     const gain = t.audio.filter((a) => s.elements.some((e) => e.id === a.linkId)).map((a) => a.gainDb);
-    what.set(s.id, hashJson([s.durationMs, s.transitionIn, s.elements.map(({ startMs: _s, ...e }) => e), gain]));
+    what.set(s.id, hashJson([s.durationMs, joins ? s.transitionIn : null, s.elements.map(({ startMs: _s, ...e }) => e), gain]));
   }
   for (const { startMs, ...o } of seg?.overlays ?? []) {
     what.set(o.id, hashJson(o));
@@ -55,8 +58,11 @@ function identities(t: TimelineV2): { order: string[]; what: Map<string, string>
 
 /** The ids that changed outside the scope, in film order. Empty means the edit kept to its brief. */
 export function collateral(before: TimelineV2, after: TimelineV2, scope: ReadonlySet<string>): string[] {
-  const a = identities(before);
-  const b = identities(after);
+  // Joins that are all where they were changed no clip, though a move gives them other neighbours.
+  const joinsOf = (t: TimelineV2): string => hashJson((t.segments[0]?.shots ?? []).map((s) => s.transitionIn));
+  const joins = joinsOf(before) !== joinsOf(after);
+  const a = identities(before, joins);
+  const b = identities(after, joins);
   const free = (id: string): boolean => !inScope(id, scope) && !inScope(a.host.get(id) ?? "", scope);
   const changed = [...a.what.keys()].filter((id) => free(id) && a.what.get(id) !== b.what.get(id));
   const kept = (order: string[]) => order.filter((id) => free(id) && b.what.has(id));

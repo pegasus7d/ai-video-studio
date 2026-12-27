@@ -33,6 +33,16 @@ export function shapeIn(words: string): Shape | "ask" {
   return TALL_PLATFORM.test(words) ? "short" : "long";
 }
 
+/**
+ * The shape a message ABOUT CLIPS asks for, or nothing: then the clips' own shape is the
+ * film's. Narrower than `shapeIn`: "a short crossfade" is not a Short, and "these reels" are the clips.
+ */
+export function orientationIn(words: string): Shape | undefined {
+  const tall = TALL.test(words) || /\b(?:an?|one)\s+(?:\w+\s+)?(?:reel|tiktok|story)\b|\byoutube\s+short\b/iu.test(words);
+  const wide = WIDE.test(words);
+  return tall === wide ? undefined : tall ? "short" : "long";
+}
+
 /** "make it vertical", "turn it into a reel", "switch to 16:9". */
 const RESHAPE =
   /^(?:make|turn|render|switch|change|convert|redo)\s+(?:it|this|the\s+(?:video|film))?\s*(?:to|into|as|in)?\s*(?:an?\s+)?((?:vertical|portrait|landscape|horizontal|widescreen|9\s*:\s*16|16\s*:\s*9|shorts?|reels?|tiktok)\b.*)$/iu;

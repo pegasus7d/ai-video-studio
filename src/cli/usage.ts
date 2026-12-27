@@ -46,5 +46,6 @@ avs redo <stage> --from-run <id> [--set providers.<id>.<key>=<value> ...]
   --language <xx>  the film's language, ISO 639-1 (default: the profile's; a Devanagari
                    <fixtureDir>/narration.txt makes it hi). narration.txt, if present, is spoken
                    word for word, one line a sentence — no script is written (ADR 0032)
+  --edits <path>   an Edits document the render carries (the chat writes one for joined clips)
   --project <id>   default: the fixture directory name
 `;

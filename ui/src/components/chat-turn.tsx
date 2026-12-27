@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { uploadUrl } from "@/components/composer";
 import {
   AlertCircle, Clapperboard, Film, Image as ImageIcon, Lightbulb, ListVideo, Music, Undo2,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { TurnTrace } from "@/components/turn-trace";
-import { TurnStream } from "@/components/turn-stream";
+import { TurnStream, type TurnReply } from "@/components/turn-stream";
 import { FilmCheck, type EvidenceState, type Finding } from "@/components/film-check";
 import { FrameGrid } from "@/components/frame-grid";
 import { Hero } from "@/components/hero";
@@ -21,7 +21,13 @@ import type { Turn } from "@/lib/chat-types";
  * not a frozen log line. That is what makes a stream work for something that takes
  * fifteen minutes: the message you posted keeps telling you the truth.
  */
-export function ChatTurn({ turn, threadId }: { turn: Turn; threadId?: string | undefined }) {
+export function ChatTurn({ turn, threadId, onReply, onMade }: {
+  turn: Turn; threadId?: string | undefined;
+  /** A director's turn ended. */
+  onReply?: ((reply: TurnReply) => void) | undefined;
+  /** A run that had more asked of it is over: the server is about to say what came of the rest. */
+  onMade?: (() => void) | undefined;
+}) {
   if (turn.role === "you") {
     const files = turn.attachments ?? [];
     return (
@@ -58,10 +64,10 @@ export function ChatTurn({ turn, threadId }: { turn: Turn; threadId?: string | u
 
   const r = turn.reply;
   switch (r.kind) {
-    case "run": return <RunTurn runId={r.runId} topic={r.topic} shape={r.shape} pictures={r.pictures} animate={r.animate} />;
+    case "run": return <RunTurn runId={r.runId} topic={r.topic} shape={r.shape} pictures={r.pictures} animate={r.animate} then={r.then} onMade={onMade} />;
     // A director turn: streamed while it runs, replayed from its rows after a reload,
     // ending in its own answer, so the chat never re-fetches the thread to learn it.
-    case "thinking": return <TurnStream turnId={r.turnId} runCard={(id) => <RunTurn runId={id} />} />;
+    case "thinking": return <TurnStream turnId={r.turnId} runCard={(id) => <RunTurn runId={id} />} onReply={onReply} />;
     case "staged": return (
       <Card className="px-3.5 py-3">
         <p className="mb-1.5 flex items-center gap-2 text-xs text-muted-foreground">
@@ -104,7 +110,7 @@ export function ChatTurn({ turn, threadId }: { turn: Turn; threadId?: string | u
     case "refused": return (
       <Card className="flex items-start gap-2 border-destructive/40 px-3.5 py-3 text-sm">
         <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" />
-        <span>{r.reason}</span>
+        <span>{r.reason ?? r.error}</span>
       </Card>
     );
     default: return null;
@@ -121,10 +127,16 @@ export function shownStages<T extends { status: string; skipReason?: string | un
 }
 
 /** Live: subscribes to the run rather than snapshotting it. */
-function RunTurn({ runId, topic, shape, pictures, animate }: { runId: string; topic?: string | undefined; shape?: string | undefined; pictures?: string | undefined; animate?: string | undefined }) {
+function RunTurn({ runId, topic, shape, pictures, animate, then, onMade }: { then?: string | undefined; onMade?: (() => void) | undefined; runId: string; topic?: string | undefined; shape?: string | undefined; pictures?: string | undefined; animate?: string | undefined }) {
   const run = useRun(runId);
   const frames = useFrames(runId, run?.status === "running");
   const image = run?.stages.find((s) => s.stage === "image");
+  const status = run?.status;
+  const was = useRef(status);
+  useEffect(() => {
+    if (then !== undefined && was.current === "running" && status !== "running") onMade?.();
+    was.current = status;
+  }, [status, then, onMade]);
   const expected = (image?.units ?? 0) + (image?.reused ?? 0);
 
   return (
@@ -135,6 +147,7 @@ function RunTurn({ runId, topic, shape, pictures, animate }: { runId: string; to
           {shape !== undefined && <span>· {shape} — say “make it {shape.startsWith("9:16") ? "landscape" : "vertical"}” to change</span>}
           {pictures !== undefined && <span>· {pictures}</span>}
           {animate !== undefined && <span>· {animate} — say “animate everything”, “no animation” or “animate shot 3” to change</span>}
+          {then !== undefined && <span>· next: “{then}”</span>}
         </p>
       )}
       {run !== undefined && (

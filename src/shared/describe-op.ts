@@ -50,6 +50,10 @@ export function describeOp(op: EditOp): string {
   }
 }
 
+/** Clip ids as the names of the files they are: an id is what the ops use, not what a person calls it. A split's piece keeps its id. */
+export const inNames = (said: string, nameOf: (id: string) => string | undefined): string =>
+  said.replace(/\bclip-\d{4}\b(?!\.\d)/gu, (id) => nameOf(id) ?? id);
+
 const secs = (ms: number): string => `${(ms / 1000).toFixed(1)}s`;
 
 /** A clip op, by the clip's stable id — what the listing shows, so the card and the film agree. */

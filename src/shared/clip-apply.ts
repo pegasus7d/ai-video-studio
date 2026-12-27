@@ -128,7 +128,9 @@ export function applyClipOps(t: TimelineV2, ops: ReadonlyArray<ClipOpInput>): Ti
         if (op.after === c.id) break;
         const rest = clips.filter((x) => x !== c);
         const i = op.after === "start" ? 0 : rest.indexOf(find(op.after)) + 1;
-        clips = [...rest.slice(0, i), c, ...rest.slice(i)];
+        // A transition is the join's, not the clip's: it stays where it was, or the first clip would take it to nothing.
+        const joins = clips.map((x) => x.transitionIn);
+        clips = [...rest.slice(0, i), c, ...rest.slice(i)].map((x, k) => ({ ...x, transitionIn: joins[k]! }));
         break;
       }
       case "delete": {

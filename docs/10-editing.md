@@ -77,7 +77,7 @@ in, so it survives a reorder), `clip-0001.1` after a split, `pip-1` for an overl
 |---|---|---|
 | `trim` | `cut the first 2 seconds of clip 1` | one edge, as a time in the clip's SOURCE; later clips ripple |
 | `split` | `split clip 2 at 10 seconds` | one clip becomes two (`clip-0001`, `clip-0001.1`) |
-| `move` | `put the drone shot first` | order; `after` is a clip id or `start` |
+| `move` | `put the drone shot first` | order; `after` is a clip id or `start`; a transition stays at its join |
 | `delete` | `remove clip 2` | the clip (or overlay); the gap closes; overlays on it go too |
 | `speed` | `play clip 2 in slow motion` | rate 0.25–4; kept sound plays at 1x only, so it is dropped |
 | `place` | `show clip 3 in the top left of clip 2` | a silent video overlay in a named slot, over a clip, moving with it |
@@ -92,7 +92,9 @@ then the **preserve-set gate** diffs before and after: if the instruction names 
 `collateral`; if it names none, a change outside the clips the ops target is. Refusals
 carry stable codes (`overrun`, `inside-word`, `overlap`, `collateral`, …). The ops are
 stored in the same edit graph; `foldLog` keeps them as an ordered `Edits.clips`, and
-compose replays them on the clips as ingested, so an undo is still a cache hit.
+compose replays them on the clips as ingested, so an undo is still a cache hit. A render
+of a run that already carries edits starts from those (`editsBefore`, `core/merge-edits.ts`):
+without that, the second render of a chat undid the first one's edits.
 
 The base track is a sequence, so a trim cannot overlap a neighbour by construction —
 the overlap a clip op can cause is an overlay outliving its clip, which is refused.

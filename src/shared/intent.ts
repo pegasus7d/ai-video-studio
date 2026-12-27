@@ -57,7 +57,7 @@ const GENERATE = [
   /^\/run\s+(.+)$/isu,
   // Up to six modifier words between the article and the noun, so "a 10 second
   // animated reel" needs no new alternative every time someone adds an adjective.
-  /^(?:please\s+)?(?:make|create|generate|build)\s+(?:me\s+)?(?:a|an)?\s*(?:[\p{L}\p{M}\p{N}:-]+\s+){0,6}?(?:short|video|documentary|film|clip|animation|cartoon|reel|tiktok|story|stories)s?\s*(?:(?:with\s+[\w\s]*?)?\b(?:about|on|covering)\s+|:\s*)(.+)$/isu,
+  /^(?:please\s+)?(?:make|create|generate|build)\s+(?:me\s+)?(?:a|an)?\s*(?:[\p{L}\p{M}\p{N}:-]+\s+){0,6}?(?:short|video|documentary|film|clip|animation|cartoon|reel|tiktok|story|stories|scene)s?\s*(?:(?:with\s+[\w\s]*?)?\b(?:about|on|covering)\s+|:\s*)(.+)$/isu,
 ] as const;
 
 /** Number words up to sixty, which is as far as anyone counts out loud here. */

@@ -4,7 +4,10 @@ import { artifactsUsedBy } from "@core/manifest.ts";
 import { filmFromArtifact, isFootage } from "@core/timeline-read.ts";
 import { downgrade } from "@core/timeline-upgrade.ts";
 import type { Timeline } from "@core/timeline.ts";
-import type { TimelineLike } from "@api/edit-graph.ts";
+import { editNodesFor } from "@core/edit-store.ts";
+import { isClipOp, type EditOp } from "@core/edits.ts";
+import { applyClipOps } from "@shared/clip-apply.ts";
+import { pathToNode, type TimelineLike } from "@api/edit-graph.ts";
 
 /**
  * A run's film, for the chat and the editor routes, from the compose artifact it USED
@@ -15,6 +18,18 @@ const db = (): ReturnType<typeof createDb> => createDb(join("artifacts", "manife
 export function filmOf(runId: string): Timeline | undefined {
   const compose = artifactsUsedBy(db(), runId).find((a) => a.stage === "compose");
   return filmFromArtifact(compose?.out as never);
+}
+
+/** A footage film with clip edits made on it since; any other film as it is. */
+export const withStaged = (film: Timeline, ops: ReadonlyArray<EditOp>): Timeline => {
+  const clips = ops.filter(isClipOp);
+  return clips.length === 0 || film.version !== 2 ? film : applyClipOps(film, clips);
+};
+
+/** The film a chat stands on: the run's, with what is staged up to `head`. The next op is checked against this. */
+export function filmAt(runId: string, head: string | undefined): Timeline | undefined {
+  const film = filmOf(runId);
+  return film === undefined || head === undefined ? film : withStaged(film, pathToNode(editNodesFor(db(), runId), head));
 }
 
 /** A narrated film's shots, for the deterministic parser. A footage film has clips, not shots (S7). */

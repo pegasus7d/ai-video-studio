@@ -37,7 +37,7 @@ export interface UseThread {
   record: (turn: Turn) => void;
   setPosition: (next: { runId?: string | undefined; head?: string | undefined }) => void;
   refreshThreads: () => void;
-  /** Reads the open chat again: an answer can come after a reload lost the request. */
+  /** Reads the open chat again: an answer can come on its own, after a film is made. */
   reload: () => void;
   rename: (id: string, title: string) => void;
   remove: (id: string) => void;
@@ -52,6 +52,7 @@ function positionOf(turns: Turn[]): { runId?: string | undefined; head?: string 
     const r = t.reply;
     if (r.kind === "run") { runId = r.runId; head = undefined; }
     if (r.kind === "staged") head = r.head;
+    if (r.kind === "thinking") head = r.head ?? head;
     if (r.kind === "head") head = r.head ?? undefined;
   }
   return { ...(runId === undefined ? {} : { runId }), ...(head === undefined ? {} : { head }) };
@@ -99,6 +100,16 @@ export function useThread(): UseThread {
       })
       .catch(() => undefined);
   }, [threadId]);
+
+  // Replay whichever thread is open.
+  useEffect(() => {
+    if (threadId === undefined) { setTurns([]); setPos({}); return; }
+    localStorage.setItem(OPEN_KEY, threadId);
+    if (threadFromHash(window.location.hash) !== threadId && !window.location.hash.startsWith("#/runs/")) {
+      window.location.hash = threadHash(threadId);
+    }
+    reload();
+  }, [threadId, reload]);
 
   // Replay whichever thread is open.
   useEffect(() => {

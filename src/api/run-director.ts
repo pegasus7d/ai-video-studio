@@ -32,6 +32,8 @@ export interface DirectorRequest {
   /** The film itself: a footage film is edited by clip ops, checked against it. */
   readonly film?: Timeline;
   readonly head?: string;
+  /** Told how the turn ended, once: a refusal gives the message's files back. */
+  readonly onReply?: (reply: Record<string, unknown>) => void;
 }
 
 /**
@@ -67,12 +69,8 @@ export function startDirector(req: DirectorRequest): string {
   const rec = recorder(createDb(MANIFEST), turnId, req.director);
   // The answer is a row too (`reply`), so a reload shows how the turn ended.
   void runDirector(req, turnId, rec)
-    .then((reply) => rec.close(reply))
-    .catch((err: unknown) => rec.close({
-      kind: "refused",
-      reason: err instanceof Error ? err.message : String(err),
-      turnId,
-    }));
+    .catch((err: unknown) => ({ kind: "refused", reason: err instanceof Error ? err.message : String(err), turnId }))
+    .then((reply) => { req.onReply?.(reply); rec.close(reply); });
   return turnId;
 }
 
