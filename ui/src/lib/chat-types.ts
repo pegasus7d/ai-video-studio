@@ -26,5 +26,5 @@ export type Reply =
  * made from, so the message is the only honest record of what produced the video.
  */
 export type Turn =
-  | { role: "you"; text: string; attachments?: ReadonlyArray<Attachment> }
+  | { role: "you"; text: string; attachments?: ReadonlyArray<Attachment>; /** When, once the server has it. */ at?: number | undefined }
   | { role: "studio"; reply: Reply };

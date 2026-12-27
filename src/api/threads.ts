@@ -66,7 +66,7 @@ export function threads(): Hono {
   app.get("/threads/:id/messages", (c) => {
     const rows = messagesFor(db(), c.req.param("id"));
     return c.json({
-      messages: rows.map((m) => ({ role: m.role, seq: m.seq, payload: JSON.parse(m.payload) as unknown })),
+      messages: rows.map((m) => ({ role: m.role, seq: m.seq, payload: JSON.parse(m.payload) as unknown, at: m.createdAt.getTime() })),
     });
   });
 

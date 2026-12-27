@@ -37,6 +37,8 @@ export interface UseThread {
   record: (turn: Turn) => void;
   setPosition: (next: { runId?: string | undefined; head?: string | undefined }) => void;
   refreshThreads: () => void;
+  /** Reads the open chat again: an answer can come after a reload lost the request. */
+  reload: () => void;
   rename: (id: string, title: string) => void;
   remove: (id: string) => void;
 }
@@ -79,6 +81,25 @@ export function useThread(): UseThread {
 
   useEffect(refreshThreads, [refreshThreads]);
 
+  const reload = useCallback(() => {
+    if (threadId === undefined) return;
+    void fetch(`/api/threads/${threadId}/messages`)
+      .then((r) => r.json() as Promise<{ messages: Array<{ role: string; payload: unknown; at?: number }> }>)
+      .then((b) => {
+        const replayed: Turn[] = b.messages.map((m) => {
+          if (m.role !== "you") return { role: "studio", reply: m.payload as Reply };
+          // Files were stored whole on the message, so replay shows the same chips.
+          const said = m.payload as { text: string; attachments?: Attachment[] };
+          return said.attachments === undefined || said.attachments.length === 0
+            ? { role: "you", text: said.text, at: m.at }
+            : { role: "you", text: said.text, attachments: said.attachments, at: m.at };
+        });
+        setTurns(replayed);
+        setPos(positionOf(replayed));
+      })
+      .catch(() => undefined);
+  }, [threadId]);
+
   // Replay whichever thread is open.
   useEffect(() => {
     if (threadId === undefined) { setTurns([]); setPos({}); return; }
@@ -86,22 +107,8 @@ export function useThread(): UseThread {
     if (threadFromHash(window.location.hash) !== threadId && !window.location.hash.startsWith("#/runs/")) {
       window.location.hash = threadHash(threadId);
     }
-    void fetch(`/api/threads/${threadId}/messages`)
-      .then((r) => r.json() as Promise<{ messages: Array<{ role: string; payload: unknown }> }>)
-      .then((b) => {
-        const replayed: Turn[] = b.messages.map((m) => {
-          if (m.role !== "you") return { role: "studio", reply: m.payload as Reply };
-          // Files were stored whole on the message, so replay shows the same chips.
-          const said = m.payload as { text: string; attachments?: Attachment[] };
-          return said.attachments === undefined || said.attachments.length === 0
-            ? { role: "you", text: said.text }
-            : { role: "you", text: said.text, attachments: said.attachments };
-        });
-        setTurns(replayed);
-        setPos(positionOf(replayed));
-      })
-      .catch(() => undefined);
-  }, [threadId]);
+    reload();
+  }, [threadId, reload]);
 
   return {
     threadId, turns, threads,
@@ -118,7 +125,7 @@ export function useThread(): UseThread {
     },
     record: (turn) => setTurns((t) => [...t, turn]),
     setPosition: (next) => setPos((p) => ({ ...p, ...next })),
-    refreshThreads,
+    refreshThreads, reload,
 
     // Both update the rail optimistically and then refetch. The rail is the thing
     // being acted on, so it has to move under the press; the refetch is what makes
