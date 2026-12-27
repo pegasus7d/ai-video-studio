@@ -18,7 +18,7 @@ TGZ = os.environ.get("AVS_COLAB_TGZ") or f"{HERE}/../../models/colab/sdcpp-cuda-
 # the T4's own code, which the driver compiles for a newer card at first use; that is kept with the weights.
 image = (
     modal.Image.from_registry("nvidia/cuda:13.0.3-runtime-ubuntu24.04", add_python="3.12")
-    .apt_install("curl", "ffmpeg", "libgomp1", "libnccl2", "perl")  # perl: for shasum, in ../h3/prepare.sh
+    .apt_install("curl", "ffmpeg", "libgomp1", "perl")  # NCCL is in the base image, held: asking for it fails. perl: for shasum, in ../h3/prepare.sh
     .env({"CUDA_CACHE_PATH": f"{WEIGHTS}/.cuda", "CUDA_CACHE_MAXSIZE": str(4 << 30)})
     .add_local_file(TGZ, "/sd.tgz")
 )
