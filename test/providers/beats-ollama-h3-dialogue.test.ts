@@ -59,8 +59,18 @@ describe("ollama/h3-dialogue", () => {
     expect(JSON.stringify(await run())).toContain("no shots");
   });
   test("another language than the voices speak is refused before the brain is asked", async () => {
-    expect(JSON.stringify(await run("hi"))).toContain("in English");
+    expect(JSON.stringify(await run("fr"))).toContain("in English or Hindi");
     expect(asked).toHaveLength(0);
+  });
+  test("a Hindi film speaks in a Hindi voice, and H3 is told the line is Hindi", async () => {
+    answers = [scene(shot("Juno", "चिंता मत करो, सब ठीक हो जाएगा।"))];
+    const r = await run("hi");
+    if (!r.ok) throw new Error(r.error);
+    const [beat] = r.out.beats;
+    expect(beat).toMatchObject({ text: "चिंता मत करो, सब ठीक हो जाएगा।", shot: { talk: { voice: "hf_alpha" } } });
+    expect(beat!.shot!.prompt).toContain("one short Hindi line.");
+    expect(beat!.shot!.prompt).toContain("<d>[Hindi] चिंता मत करो, सब ठीक हो जाएगा।</d>");
+    expect(beat!.shot!.prompt).not.toContain("English");
   });
   test("a long film is written a part at a time, each told what was just said, and comes back as one list", async () => {
     const talk = (word: string, n: number) => scene(...Array.from({ length: n }, (_, i) => shot(i % 2 === 0 ? "Juno" : "Pim", `${word} ${i}`)));

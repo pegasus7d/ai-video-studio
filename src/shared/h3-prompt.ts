@@ -35,6 +35,8 @@ const castOf = (series: Series, s: PlannedShot, more = "") =>
 export interface Spoken {
   /** The one line, by the shot's first character, in the voice of the recording that goes with it. Absent: nobody speaks. */
   readonly line?: string;
+  /** What the line is in, by its English name, as H3's own tag has it: [English], [Hindi]. */
+  readonly language: string;
   /** Where they look: at whoever they talk to, who is not in the picture. */
   readonly looks: string;
 }
@@ -85,9 +87,9 @@ export function h3Prompt(series: Series, shot: PlannedShot, before?: PlannedShot
   const speaker = people[0]?.tag ?? "";
   // The words of the prompt that was measured (docs/experiments.md, "MiniMax H3"): the mouth followed the sound to the frame.
   const talk = spoken?.line === undefined ? undefined : {
-    who: `<Audio 1> is the recorded voice of ${speaker} (S1), one short English line.`,
+    who: `<Audio 1> is the recorded voice of ${speaker} (S1), one short ${spoken.language} line.`,
     keep: "<Audio 1>: reference - the recording is directly reused as the spoken line, with the same words, voice and timing.",
-    says: `At 00:01.500 ${speaker} (S1) speaks the line of <Audio 1>, in exactly that voice, <d>[English] ${spoken.line}</d> The lips, jaw and cheeks move in exact time with the words. After the line the mouth closes.`,
+    says: `At 00:01.500 ${speaker} (S1) speaks the line of <Audio 1>, in exactly that voice, <d>[${spoken.language}] ${spoken.line}</d> The lips, jaw and cheeks move in exact time with the words. After the line the mouth closes.`,
   };
 
   const prompt = [

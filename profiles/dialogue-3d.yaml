@@ -9,7 +9,7 @@ animate: off
 route:
   script: [fixture, ollama/qwen]
   beats:  [ollama/h3-dialogue]
-  tts:    [mlx/kokoro]   # no mock: H3 would be given silence to say. No Maya: it does not have the characters' voices
+  tts:    [mlx/maya2, mlx/kokoro]   # no mock: H3 would be given silence to say. Maya speaks Hindi only; English goes to Kokoro, in the characters' voices
   stt:    [mlx/whisper-small, mock/stt]
   image:  [series/place]
   motion: [none]
