@@ -32,6 +32,8 @@ export interface RunView {
   topic?: string;
   stages: StageView[];
   outputs: string[];
+  /** Why it ended without a film, where no step was there to say it. */
+  reason?: string;
   /** Colab units it spent, once it is over; absent when that is not known. */
   units?: number;
 }

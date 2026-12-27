@@ -18,7 +18,7 @@ export default defineProvider<"ingest", Record<never, never>>({
   meta: {
     id: "ffmpeg/probe", stage: "ingest", backend: "ffmpeg",
     // A subprocess that reads a header: no model, nothing resident.
-    ramGB: 0, heavy: false, costPerUnit: 0, quality: 1, version: "1.4.0",
+    ramGB: 0, heavy: false, costPerUnit: 0, quality: 1, version: "1.5.0",
     // 1.4.0: reads the words shown in a clip, so captions are not drawn over its own.
     // 1.3.0: measures where a clip is spoken in and where anything happens, for "trim the dead air".
     // 1.2.0: measures how loud the clip is, so joined clips play at one level.

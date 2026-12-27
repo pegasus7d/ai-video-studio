@@ -37,7 +37,7 @@ export function EstimateTurn({ says, onConfirm }: { says: string; onConfirm?: ((
  * A film that failed, said by the chat (owner, 2026-12-27): it reads the node's log itself, says in
  * one plain line what went wrong, and offers the fix when the recipe has one. Nobody is shown a log.
  */
-export function FailedTurn({ runId, onFix, onSteps }: { runId: string; onFix?: (() => void) | undefined; onSteps?: (() => void) | undefined }) {
+export function FailedTurn({ runId, reason, onFix, onSteps }: { runId: string; reason?: string | undefined; onFix?: (() => void) | undefined; onSteps?: (() => void) | undefined }) {
   const [found, setFound] = useState<{ says: string; fix?: { says: string } }>();
   useEffect(() => {
     let live = true;
@@ -49,7 +49,7 @@ export function FailedTurn({ runId, onFix, onSteps }: { runId: string; onFix?: (
   }, [runId]);
   return (
     <Card className="flex items-center justify-between gap-3 border-destructive/40 px-3.5 py-3 text-sm">
-      <span className="flex items-start gap-2"><Wrench className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" /> <span>{found === undefined ? "This film did not finish." : plainReason(found.says)}</span></span>
+      <span className="flex items-start gap-2"><Wrench className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" /> <span>{found === undefined ? `This film did not finish.${reason === undefined ? "" : ` ${reason}`}` : plainReason(found.says)}</span></span>
       <span className="flex shrink-0 items-center gap-2">
         {onSteps !== undefined && (
           <button type="button" onClick={onSteps} className="rounded-md border border-border px-3 py-1 text-xs hover:border-primary/50">Show steps</button>

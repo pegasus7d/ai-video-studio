@@ -24,3 +24,22 @@ test("and that is not a change to a clip nobody named", () => {
   // A transition nobody asked for still is one.
   expect(checkClipOps(film, [fade(ids[2]!)], "shorten clip 1").ok).toBe(false);
 });
+
+test("a clip heard before its picture, put first: its picture starts with its voice, and no word is cut into", () => {
+  const led = checkClipOps(film, [{ op: "trim", clip: ids[1]!, edge: "start", toMs: 1000 }, { op: "lead", clip: ids[1]!, ms: 250 }]);
+  if (!led.ok) throw new Error("no");
+  const heardFrom = led.timeline.audio.find((a) => a.linkId === `${ids[1]}-v`)!.inMs;
+  // Moved itself, or left first by moving or deleting the one before it.
+  for (const [op, said] of [
+    [{ op: "move", clip: ids[1]!, after: "start" }, "put clip 2 first"],
+    [{ op: "move", clip: ids[0]!, after: ids[2]! }, "put clip 1 last"],
+    [{ op: "delete", clip: ids[0]! }, "delete clip 1"],
+  ] as const) {
+    const out = checkClipOps(led.timeline, [op], said);
+    if (!out.ok) throw new Error(`${said}: ${out.refusal.message}`);
+    const shot = out.timeline.segments[0]!.shots[0]!, sound = out.timeline.audio.find((a) => a.linkId === `${ids[1]}-v`)!;
+    expect(shot.id).toBe(ids[1]!);
+    expect(shot.elements[0]).toMatchObject({ inMs: heardFrom });
+    expect(sound).toMatchObject({ startMs: 0, inMs: heardFrom });
+  }
+});

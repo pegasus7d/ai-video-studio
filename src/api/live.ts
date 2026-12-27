@@ -40,6 +40,8 @@ export interface RunView {
   endedAt?: number;
   status: "running" | "done" | "failed";
   readonly stages: StageView[];
+  /** Why it ended without a film, where no stage was there to say it. */
+  reason?: string;
   /** Served file paths produced by the run, newest last. */
   readonly outputs: string[];
   /** Colab units it spent, once it is over; absent when that is not known. */
@@ -140,11 +142,12 @@ export function apply(runId: string, event: RunEvent, at = Date.now()): void {
   emit(runId, { kind: "event", event });
 }
 
-export function finish(runId: string, status: "done" | "failed", outputs: ReadonlyArray<string>, at = Date.now()): void {
+export function finish(runId: string, status: "done" | "failed", outputs: ReadonlyArray<string>, at = Date.now(), reason?: string): void {
   const run = runs.get(runId);
   if (run === undefined) return;
   run.status = status;
   run.endedAt = at;
+  if (reason !== undefined) run.reason = reason;
   run.outputs.push(...outputs);
   // A stage still marked running when the pipeline stopped did not finish; saying so is
   // better than a spinner that never resolves.

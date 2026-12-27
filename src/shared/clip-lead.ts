@@ -33,3 +33,13 @@ export function leadIn(clips: ReadonlyArray<Clip>, c: Clip, ms: number, source: 
   if (c.outMs - c.inMs < MIN_MS) refuse("too-short", `that would leave no picture of ${c.id}.`);
   Object.assign(other, early ? { tailMs: 0 } : { leadMs: 0 });
 }
+
+/**
+ * A clip that now opens the film has no picture before it to be heard under, and one that ends
+ * it none after: its own picture takes that sound back, or its first word is cut into.
+ */
+export function ownEnds(clips: ReadonlyArray<Clip>): void {
+  const first = clips[0], last = clips.at(-1);
+  if (first !== undefined && first.leadMs > 0) Object.assign(first, { inMs: first.inMs - first.leadMs, leadMs: 0 });
+  if (last !== undefined && last.tailMs > 0) Object.assign(last, { outMs: last.outMs + last.tailMs, tailMs: 0 });
+}

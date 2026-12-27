@@ -2,7 +2,7 @@ import type { ClipOpInput } from "@core/clip-ops.ts";
 import { isFootage } from "@core/timeline-read.ts";
 import type { TimelineV2 } from "@core/timeline.ts";
 import { clipWords } from "@shared/clip-intent.ts";
-import { liveSpan } from "@shared/dead-time.ts";
+import { liveSpan, pausesIn } from "@shared/dead-time.ts";
 import { inNames } from "@shared/describe-op.ts";
 import type { ShotFacts } from "@shared/edit-parse.ts";
 import type { Answered } from "@api/answered.ts";
@@ -66,7 +66,8 @@ export function readClips(film: TimelineV2, said: string) {
     const before = clips[i - 1];
     const overMs = before === undefined ? 0 : before.startMs + before.durationMs - s.startMs;
     if (v?.kind !== "video") return { inMs: 0, rate: 1, durationMs: s.durationMs, overMs };
-    return { overMs, inMs: v.inMs, rate: v.rate, durationMs: s.durationMs, live: liveSpan(film.sources?.[v.assetId], v.inMs, v.inMs + Math.round(s.durationMs * v.rate)) };
+    const source = film.sources?.[v.assetId], outMs = v.inMs + Math.round(s.durationMs * v.rate);
+    return { overMs, inMs: v.inMs, rate: v.rate, durationMs: s.durationMs, live: liveSpan(source, v.inMs, outMs), pauses: pausesIn(source, v.inMs, outMs) };
   });
   return clipWords(said, clips.map((s) => s.id), names, spans);
 }
@@ -88,7 +89,8 @@ async function stageEach(o: { runId: string; head?: string | undefined; said: st
     }
     head = out.body["head"] as string;
     nodes.push(...out.body["nodes"] as unknown[]);
-    described.push(...out.body["described"] as string[]);
+    // The other pieces of a clip follow its first one: that is one move to a person.
+    if (op.op !== "move" || !op.after.startsWith(op.clip.split(".")[0]!)) described.push(...out.body["described"] as string[]);
   }
   return { head, nodes, described, refused: [...new Set(refused)] };
 }

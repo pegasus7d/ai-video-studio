@@ -1,6 +1,8 @@
 import { MUSIC_MOODS, type ClipOpInput } from "@core/clip-ops.ts";
-import { deadAsked, deadOps, type LiveClip } from "@shared/dead-time.ts";
-import { clipsNamed } from "@shared/preserve-set.ts";
+import { deadAsked, deadOps } from "@shared/dead-time.ts";
+import { LENGTH, leadOf, moveOf, oneTo, wholeTo, type ClipSpan } from "@shared/clip-asks.ts";
+import { clipsIn, placesIn, withoutNames, wordsOf } from "@shared/clip-names.ts";
+import { wholeClips } from "@shared/preserve-set.ts";
 
 /**
  * What a sentence about supplied clips asks for, where no model is needed: a transition at
@@ -20,7 +22,6 @@ const KINDS = [
   [/\b(?:push|slide)\s+transitions?\b/iu, "push"],
   [/\bblur\s+transitions?\b/iu, "blurSwap"],
 ] as const;
-const LENGTH = /\b(\d+(?:\.\d+)?)[\s-]*(ms|milliseconds?|s|secs?|seconds?)\b/iu;
 
 const known = (words: string): RegExp => new RegExp(String.raw`\b(?:${words})\b`, "giu");
 /** Words of a request to join: they carry no instruction of their own. */
@@ -30,25 +31,6 @@ const JOIN = known("please|can|could|you|i|want|would|like|to|join|combine|merge
   "vertical|portrait|landscape|horizontal|widescreen|9\\s*[:x×]\\s*16|16\\s*[:x×]\\s*9|format|youtube|instagram|tiktok|story|conversation|dialogue");
 const FADE = known("short|quick|long|slow|smooth|simple|nice|between|each|every|transitions?|for|join|add|clip");
 const ORDER = known("first|second|last|next|start|begin|end|order|clip|line|part|question|reply|answer|response");
-
-const squash = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/gu, "");
-
-/** The words of each file name that only it has: `clip1-juno.mp4` beside `clip2-spiderman.mp4` is "juno". */
-function wordsOf(names: ReadonlyArray<string>): string[][] {
-  const split = names.map((n) => [...new Set(n.replace(/\.[^.]+$/u, "").toLowerCase().split(/[^\p{L}\p{N}]+/u))]
-    .filter((w) => w.length >= 3 && !/^(?:clip|video|final|film|reel|short)?\d*$/u.test(w)));
-  return split.map((ws, i) => ws.filter((w) => !split.some((o, j) => j !== i && o.includes(w))));
-}
-
-/** Where a clause names each file, by its own words, hyphens and spaces ignored ("Spider-Man"). -1 where it does not. */
-const placesIn = (clause: string, words: ReadonlyArray<ReadonlyArray<string>>): number[] => words.map((ws) => {
-  const at = ws.map((w) => squash(clause).indexOf(w)).filter((i) => i >= 0);
-  return at.length === 0 ? -1 : Math.min(...at);
-});
-
-/** A clause with the names of the files it mentions taken out. */
-const withoutNames = (clause: string, words: ReadonlyArray<ReadonlyArray<string>>): string =>
-  words.flat().reduce((s, w) => s.replace(new RegExp([...w].join(String.raw`[\s_-]*`) + "(?:['’]s\\b)?", "giu"), " "), clause);
 
 const clauses = (said: string): string[] => said.split(CLAUSE).map((c) => (c ?? "").trim()).filter((c) => c !== "");
 const nothingIn = (s: string): boolean => !/[\p{L}\p{N}]/u.test(s);
@@ -83,76 +65,11 @@ function musicIn(clause: string, left: string): { ops: ClipOpInput[]; left: stri
   };
 }
 
-/** How long each clip plays, from where in its source, and which part of that is alive. */
-export type ClipSpan = LiveClip;
-const WHOLE = /^(?:please\s+)?(?:trim|cut|shorten)\s+(?:(?:it|this|the\s+(?:film|video|whole\s+thing))\s+)?(?:down\s+)?to\s+(\d+(?:\.\d+)?)\s*(?:s|secs?|seconds?)$/iu;
-
-/** The film stopped at a time: the clip playing then ends there, the ones after it go. Undefined: not asked, or lengths unknown. */
-function wholeTo(clause: string, ids: ReadonlyArray<string>, spans: ReadonlyArray<ClipSpan> | undefined): ClipOpInput[] | undefined {
-  const m = WHOLE.exec(clause);
-  if (m === null || spans === undefined || Number(m[1]) === 0) return undefined;
-  let left = Math.round(Number(m[1]) * 1000);
-  return ids.flatMap((clip, i): ClipOpInput[] => {
-    const { inMs, durationMs, rate } = spans[i]!;
-    const plays = left;
-    left += (spans[i + 1]?.overMs ?? 0) - durationMs;
-    // Under 100 ms is a flash, not a clip (`clip-apply.ts`).
-    if (i > 0 && plays < 100) return [{ op: "delete", clip }];
-    return durationMs <= plays ? [] : [{ op: "trim", clip, edge: "end", toMs: inMs + Math.round(Math.max(100, plays) * rate) }];
-  });
-}
-
-const ONE = /^(?:please\s+)?(?:trim|cut|shorten)\s+(.+?)\s+(?:down\s+)?to\s+(\d+(?:\.\d+)?)\s*(?:s|secs?|seconds?)$/iu;
-
-/** One clip cut to a length. Undefined: not asked, not clear which clip, or it is not that long. */
-function oneTo(clause: string, ids: ReadonlyArray<string>, words: ReadonlyArray<ReadonlyArray<string>>, spans: ReadonlyArray<ClipSpan> | undefined): ClipOpInput[] | undefined {
-  const m = ONE.exec(clause);
-  if (m === null || spans === undefined) return undefined;
-  const named = placesIn(m[1]!, words).flatMap((at, i) => (at < 0 ? [] : [ids[i]!]));
-  const [clip, ...others] = new Set([...named, ...clipsNamed(m[1]!, ids)]);
-  const span = clip === undefined ? undefined : spans[ids.indexOf(clip)];
-  const ms = Math.round(Number(m[2]) * 1000);
-  if (clip === undefined || others.length > 0 || span === undefined || ms < 100 || ms > span.durationMs) return undefined;
-  return [{ op: "trim", clip, edge: "end", toMs: span.inMs + Math.round(ms * span.rate) }];
-}
-
-const EARLY = /^(?:please\s+)?(?:(?:let\s+(?:me|us)|i\s+want\s+to)\s+)?(?:hear\s+(.+?)\s+before\s+(?:(?:we|i|you)\s+)?see(?:ing)?\s+(?:it|him|her|them|\S+)|start\s+(?:the\s+(?:sound|voice)\s+of\s+(.+?)|(.+?)(?:['’]s)?\s+(?:sound|voice))\s+early)$/iu;
-/** "let Pim's voice start just before the cut": the same J cut, said by where it falls. */
-const BEFORE_CUT = /^(?:please\s+)?(?:(?:let|have|make)\s+)?(?:start\s+)?(?:the\s+(?:sound|voice|audio)\s+of\s+(.+?)|(.+?)(?:['’]s)?\s+(?:sound|voice|audio|line|words))\s+(?:(?:to\s+)?(?:starts?|begins?|comes?\s+in|(?:is|be)\s+heard)\s+)?(?:(?:just|slightly|right|a\s+(?:bit|little|moment))\s+)?(?:before|ahead\s+of)\s+(?:the\s+)?(?:picture\s+)?(?:cuts?|picture)$/iu;
-const LATE = /^(?:please\s+)?(?:let|keep|make)\s+(?:the\s+sound\s+of\s+(.+?)|(.+?)(?:['’]s)?\s+sound)\s+(?:run(?:ning)?|carry(?:ing)?|go(?:ing)?|play(?:ing)?)(?:\s+on)?\s+(?:in)?to\s+the\s+next(?:\s+(?:clip|one|shot))?$/iu;
-/** Long enough to notice, short enough to stay under one glance. */
-const LEAD_MS = 250;
-
-/** A clip heard before it is seen, or into the next. Undefined: not asked, or not clear of which clip. */
-function leadOf(clause: string, ids: ReadonlyArray<string>, words: ReadonlyArray<ReadonlyArray<string>>): ClipOpInput[] | undefined {
-  const length = LENGTH.exec(clause);
-  const said = clause.replace(length === null ? "" : new RegExp(String.raw`(?:\b(?:by|for)\s+)?${length[0].replaceAll(".", String.raw`\.`)}`, "u"), " ").replace(/\s+/gu, " ").trim();
-  const [early, late] = [EARLY.exec(said) ?? BEFORE_CUT.exec(said), LATE.exec(said)];
-  const whose = (early ?? late)?.slice(1).find((x) => x !== undefined);
-  if (whose === undefined) return undefined;
-  const [clip, ...others] = new Set([...placesIn(whose, words).flatMap((at, i) => (at < 0 ? [] : [ids[i]!])), ...clipsNamed(whose, ids)]);
-  if (clip === undefined || others.length > 0) return undefined;
-  const ms = length === null ? LEAD_MS : Math.min(1000, Math.max(40, Math.round(Number(length[1]) * (/^m/iu.test(length[2] ?? "") ? 1 : 1000))));
-  return [{ op: "lead", clip, ms: early === null ? -ms : ms }];
-}
-
-const MOVE = /^(?:please\s+)?(?:put|move|play|bring)\s+(.+?)\s+(?:(first|last)|(?:to|at)\s+the\s+(?:(?:very\s+)?(start|beginning|front)|(?:very\s+)?end))$/iu;
-
-/** One clip put first or last. Undefined: not asked, or not clear which. */
-function moveOf(clause: string, ids: ReadonlyArray<string>, words: ReadonlyArray<ReadonlyArray<string>>): ClipOpInput[] | undefined {
-  const m = MOVE.exec(clause);
-  if (m === null) return undefined;
-  const [clip, ...others] = new Set([...placesIn(m[1]!, words).flatMap((at, i) => (at < 0 ? [] : [ids[i]!])), ...clipsNamed(m[1]!, ids)]);
-  if (clip === undefined || others.length > 0) return undefined;
-  const front = m[2]?.toLowerCase() === "first" || m[3] !== undefined;
-  return [{ op: "move", clip, after: front ? "start" : ids.at(-1)! }];
-}
-
 /** The dead time off the clips a clause names, or off all of them. Undefined: not asked, or not measured. */
 function deadIn(clause: string, ids: ReadonlyArray<string>, words: ReadonlyArray<ReadonlyArray<string>>, spans: ReadonlyArray<ClipSpan> | undefined): ClipOpInput[] | undefined {
   const asked = deadAsked(withoutNames(clause, words));
   if (asked === undefined || spans === undefined || !nothingIn(asked.rest)) return undefined;
-  const named = new Set([...placesIn(clause, words).flatMap((at, i) => (at < 0 ? [] : [ids[i]!])), ...clipsNamed(asked.where, ids)]);
+  const named = new Set([...clipsIn(clause, ids, words), ...clipsIn(asked.where, ids, words)].flat());
   const of = ids.filter((id) => named.size === 0 || named.has(id));
   return deadOps(of, of.map((id) => spans[ids.indexOf(id)]!), asked);
 }
@@ -170,9 +87,9 @@ export function clipWords(said: string, ids: ReadonlyArray<string>, names: Reado
     if (dead !== undefined) { ops.push(...dead); if (dead.length === 0) nothing = "There is no dead time to trim there: something is said, heard or moving from end to end."; continue; }
     const whole = (measured ? leadOf(clause, ids, words) : undefined) ?? (spans !== undefined ? moveOf(clause, ids, words) : undefined) ?? wholeTo(clause, ids, spans) ?? oneTo(clause, ids, words, spans);
     if (whole !== undefined) { ops.push(...whole); continue; }
-    const fade = transitionIn(clause, ids.slice(1)) ?? { ops: [], left: clause };
+    const fade = transitionIn(clause, wholeClips(ids).slice(1).map((g) => g[0]!)) ?? { ops: [], left: clause };
     const named = placesIn(clause, words).some((i) => i >= 0);
-    const music = named || clipsNamed(clause, ids).size > 0 ? undefined : musicIn(clause, fade.left);
+    const music = clipsIn(clause, ids, words).length > 0 ? undefined : musicIn(clause, fade.left);
     const read = music === undefined ? fade : { ops: [...fade.ops, ...music.ops], left: music.left };
     // "first" says something only of a clip it names: `orderOf` reads those, and only those.
     const left = named ? withoutNames(read.left, words).replace(ORDER, " ") : read.left;
@@ -180,7 +97,9 @@ export function clipWords(said: string, ids: ReadonlyArray<string>, names: Reado
     else rest.push(clause);
   }
   // A voice is led from where its clip ends up starting: after every trim, wherever it was said.
-  ops.sort((a, b) => Number(a.op === "lead") - Number(b.op === "lead"));
+  // Pauses go last: they leave a clip in pieces, and the others were read of it whole.
+  const turn = (op: ClipOpInput): number => (op.op === "cut_words" ? 2 : op.op === "lead" ? 1 : 0);
+  ops.sort((a, b) => turn(a) - turn(b));
   return { ops, rest: rest.join(", "), ...(nothing === undefined ? {} : { nothing }) };
 }
 

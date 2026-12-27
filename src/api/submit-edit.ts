@@ -1,5 +1,3 @@
-import { spawn } from "node:child_process";
-import { openSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createDb } from "@core/db/client.ts";
@@ -12,7 +10,7 @@ import { argvForRedo } from "@api/render-command.ts";
 import { allStages } from "@core/registry.ts";
 import { topoSort } from "@pipeline/topo.ts";
 import * as live from "@api/live.ts";
-import { follow } from "@api/supervise.ts";
+import { startChild } from "@api/start-child.ts";
 
 const db = (): ReturnType<typeof createDb> => createDb(join("artifacts", "manifest.db"));
 
@@ -68,15 +66,6 @@ export async function submitEdit(
   await writeFile(editsPath, JSON.stringify(parsed.data));
 
   live.begin(runId, topoSort(allStages()).map((s) => s.kind));
-  // stderr to a file, not /dev/null: a child that dies before writing its own
-  // run.log otherwise leaves no trace at all.
-  const child = spawn("bun", argvForRedo({ fromRun, runId, editsPath, ...(atNode === undefined ? {} : { atNode }) }), {
-    cwd: process.cwd(), detached: true,
-    stdio: ["ignore", "ignore", openSync(join(workDir, "spawn.err"), "a")],
-  });
-  child.unref();
-  // Tail its log like any run. Without this an edit's re-render sat on "running"
-  // forever: the view never saw run:end, so the chat and every waiter hung.
-  void follow(runId);
+  startChild(runId, argvForRedo({ fromRun, runId, editsPath, ...(atNode === undefined ? {} : { atNode }) }));
   return { status: 202, body: { runId } };
 }

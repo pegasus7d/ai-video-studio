@@ -52,7 +52,7 @@ export function Hero({ run, poster }: { run: RunView; poster?: string }) {
           {done
             ? run.status === "failed" ? "what went wrong is below" : "the profile may route render at none"
             : run.stages.find((s) => s.status === "running")?.notes.at(-1)
-              ?? "starting"}
+              ?? (run.stages.some((s) => s.status !== "pending") ? "starting" : "starting: this can take a minute when the Mac is busy")}
         </p>
         {/* Stops the render and every model under it; the run then reads as ended. */}
         {!done && (

@@ -9,7 +9,7 @@ import type { RunView } from "@/lib/types";
  */
 export function FilmStatus({ run, onFix }: { run: RunView; onFix?: (() => void) | undefined }) {
   if (run.status === "failed") {
-    return <FailedTurn runId={run.runId} onFix={onFix} onSteps={() => openWorkflow(true, { runId: run.runId, step: failedStep(run) })} />;
+    return <FailedTurn runId={run.runId} reason={run.reason} onFix={onFix} onSteps={() => openWorkflow(true, { runId: run.runId, step: failedStep(run) })} />;
   }
   return <p className="text-center text-sm text-muted-foreground">{statusLine(run)}</p>;
 }

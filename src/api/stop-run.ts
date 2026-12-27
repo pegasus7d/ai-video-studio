@@ -39,10 +39,11 @@ export function stopRun(runId: string, deps: StopDeps = realDeps): { status: num
   if (run.status !== "running") return { status: 409, body: { error: `already ${run.status}` } };
   const pids = deps.find(runId);
   for (const pid of pids) deps.kill(pid);
-  const log = join(resolve("runs", runId), "run.log");
-  if (existsSync(log)) {
-    appendFileSync(log, `${new Date().toISOString()} ${JSON.stringify({ kind: "run:end", status: "failed", outputs: [], error: "stopped" })}\n`);
+  const dir = resolve("runs", runId), log = join(dir, "run.log");
+  const why = existsSync(log) ? "You stopped it." : "You stopped it before it began.";
+  if (existsSync(dir)) {
+    appendFileSync(log, `${new Date().toISOString()} ${JSON.stringify({ kind: "run:end", status: "failed", outputs: [], error: why })}\n`);
   }
-  live.finish(runId, "failed", []);
+  live.finish(runId, "failed", [], Date.now(), why);
   return { status: 200, body: { stopped: pids.length } };
 }
