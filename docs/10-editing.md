@@ -98,6 +98,10 @@ without that, the second render of a chat undid the first one's edits.
 
 The base track is a sequence, so a trim cannot overlap a neighbour by construction —
 the overlap a clip op can cause is an overlay outliving its clip, which is refused.
+"Trim the dead air" is not an op either: it becomes `trim`s, worked out in code (`dead-time.ts`) from what
+`ingest` measured. A spoken clip keeps 0.3 s each side of its words; one where nobody speaks loses only what
+is both still and silent. The action after a line's last word counts as dead time, so it is done only on request.
+
 Every clip is brought to one loudness before the mix, so there is no `match_loudness` op: `ingest`
 measures it (`Measured.lufs`), and `clipGain` turns it to -14 LUFS, never up by more than 10 dB, so a
 quiet room does not become a loud hiss. A level a person sets counts from there.

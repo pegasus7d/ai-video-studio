@@ -2,6 +2,7 @@ import type { ClipOpInput } from "@core/clip-ops.ts";
 import { isFootage } from "@core/timeline-read.ts";
 import type { TimelineV2 } from "@core/timeline.ts";
 import { clipWords } from "@shared/clip-intent.ts";
+import { liveSpan } from "@shared/dead-time.ts";
 import type { ShotFacts } from "@shared/edit-parse.ts";
 import type { Answered } from "@api/answered.ts";
 import { doStage } from "@api/chat-actions.ts";
@@ -31,8 +32,9 @@ export interface EditTurn {
 export async function editTurn(t: EditTurn): Promise<Answered> {
   const film = t.runId === undefined ? undefined : filmAt(t.runId, t.head);
   if (film !== undefined && isFootage(film)) {
-    const { ops, rest } = readClips(film, t.instruction);
+    const { ops, rest, nothing } = readClips(film, t.instruction);
     if (rest === "" && ops.length > 0) return stageAll(t, film, ops);
+    if (rest === "" && nothing !== undefined) return { status: 200, body: { kind: "refused", reason: nothing } };
   }
   const named = await directorOf(t.profile);
   const door = shouldDirect({ hasRun: t.hasRun, busy: t.busy, ...(named === undefined ? {} : { director: named.pack }) });
@@ -50,12 +52,14 @@ export async function editTurn(t: EditTurn): Promise<Answered> {
   return { status: 202, body: { kind: "thinking", turnId } };
 }
 
-function readClips(film: TimelineV2, said: string) {
+/** The words read against the film as it stands: each clip's place in its source, and which part of it is alive. */
+export function readClips(film: TimelineV2, said: string) {
   const clips = film.segments[0]?.shots ?? [];
   const names = clips.map((s) => film.sources?.[s.id.split(".")[0]!]?.name ?? s.id);
   const spans = clips.map((s) => {
     const v = s.elements[0];
-    return { inMs: 0, rate: 1, ...(v?.kind === "video" ? { inMs: v.inMs, rate: v.rate } : {}), durationMs: s.durationMs };
+    if (v?.kind !== "video") return { inMs: 0, rate: 1, durationMs: s.durationMs };
+    return { inMs: v.inMs, rate: v.rate, durationMs: s.durationMs, live: liveSpan(film.sources?.[v.assetId], v.inMs, v.inMs + Math.round(s.durationMs * v.rate)) };
   });
   return clipWords(said, clips.map((s) => s.id), names, spans);
 }

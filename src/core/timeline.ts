@@ -20,10 +20,15 @@ export * from "@core/timeline-v1.ts";
  * checked — an overrun, a cut inside a word — from the Timeline alone.
  */
 export const Word = z.strictObject({ word: z.string().min(1), startMs: z.number().int().nonnegative(), endMs: z.number().int().nonnegative() });
+const Stretch = z.strictObject({ startMs: z.number().int().nonnegative(), endMs: z.number().int().positive() });
 /** What was heard and seen in a clip when it was ingested. Each is absent when there is none. */
 export const Measured = z.strictObject({
   /** Integrated loudness. */
   lufs: z.number().optional(),
+  /** The loudest stretch of voice (`speechSpan`). */
+  speech: Stretch.optional(),
+  /** From the first thing that moves or is heard to the last. */
+  live: Stretch.optional(),
 });
 export const Source = z.strictObject({
   /** The file it was supplied as: what a person calls it. */

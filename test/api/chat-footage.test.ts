@@ -15,6 +15,7 @@ import { doReshape } from "@api/chat-actions.ts";
 import { argvForRun, prepareFixture, type SpawnOptions } from "@api/spawn-run.ts";
 import { editsBefore } from "@api/submit-edit.ts";
 import { chat } from "@api/chat.ts";
+import { readClips } from "@api/edit-turn.ts";
 import { withStaged } from "@api/film-of.ts";
 import { buildFootage } from "@stages/compose/footage.ts";
 import * as live from "@api/live.ts";
@@ -125,6 +126,18 @@ describe("one edit after another", () => {
     const film = withStaged(raw, [{ op: "move", clip: "clip-0001", after: "start" }]);
     expect(film.version === 2 && film.segments[0]?.shots.map((s) => s.id)).toEqual(["clip-0001", "clip-0000"]);
     expect(withStaged(raw, [])).toBe(raw);
+  });
+
+  test("“trim the dead air” is worked out from what ingest measured, once and not twice", () => {
+    const film = buildFootage({ canvas: { width: 1080, height: 1920, fps: 24 }, assets: { "clip-0000": "a", "clip-0001": "b" },
+      clips: [{ assetId: "clip-0000", name: "own.mp4", durationMs: 5167, hasAudio: true, words: [{ word: "Wait!", startMs: 0, endMs: 4400 }],
+        measured: { speech: { startMs: 2840, endMs: 4460 }, live: { startMs: 0, endMs: 5167 } } },
+      { assetId: "clip-0001", name: "jump.mp4", durationMs: 5000, hasAudio: false, measured: { live: { startMs: 0, endMs: 5000 } } }] });
+    const { ops } = readClips(film, "trim the dead air");
+    expect(ops).toEqual([{ op: "trim", clip: "clip-0000", edge: "start", toMs: 2540 }, { op: "trim", clip: "clip-0000", edge: "end", toMs: 4760 }]);
+    const again = readClips(withStaged(film, ops as never) as typeof film, "trim the dead air");
+    expect(again.ops).toEqual([]);
+    expect(again.nothing).toContain("no dead time");
   });
 
   test("“make it landscape” keeps a joined film's clips and edits; it made a film of the topic instead", async () => {

@@ -1,0 +1,54 @@
+import type { ClipOpInput } from "@core/clip-ops.ts";
+import type { Source } from "@core/timeline.ts";
+
+/**
+ * The dead time at the ends of a clip: before anybody speaks and after, or, where nobody
+ * does, while nothing moves and nothing is heard. H3 speaks 2 to 3.4 s in, wherever it is
+ * asked to. Taken off only when asked: a person may want the wait.
+ */
+/** A breath before a line and after it. */
+const PAD_MS = 300;
+/** Less than this is not worth a card. */
+const WORTH_MS = 150;
+
+/** The part of `inMs..outMs` worth keeping, in the source's own time. Undefined: nothing was measured. */
+export function liveSpan(source: Source | undefined, inMs: number, outMs: number): { inMs: number; outMs: number } | undefined {
+  const { speech, live } = source?.measured ?? {};
+  const words = (source?.words ?? []).filter((w) => w.endMs > inMs && w.startMs < outMs);
+  const [first, last] = [words[0], words.at(-1)];
+  const pad = (from: number, to: number) => ({ inMs: Math.max(inMs, from - PAD_MS), outMs: Math.min(outMs, to + PAD_MS) });
+  if (first !== undefined && last !== undefined) {
+    // The words say who spoke last; the sound says when, where the two meet: a transcript's edges are loose.
+    const from = speech !== undefined && speech.startMs < first.endMs && speech.endMs > first.startMs ? speech.startMs : first.startMs;
+    const to = speech !== undefined && speech.endMs > last.startMs && speech.startMs < last.endMs ? speech.endMs : last.endMs;
+    return pad(from, to);
+  }
+  if (live === undefined || live.endMs <= inMs || live.startMs >= outMs) return undefined;
+  return { inMs: Math.max(inMs, live.startMs), outMs: Math.min(outMs, live.endMs) };
+}
+
+const DEAD = /^(?:(?:please|can you|could you)\s+)?(?:trim|cut|remove|take|get\s+rid\s+of|drop)\s+(?:(?:out|off|away)\s+)?(?:(?:the|all|any)\s+)*dead\s+(?:air|time|space|bits?|parts?|ends?|heads?|tails?)\b(.*)$/iu;
+const WHERE = /\b(?:please|out|off|away|from|at|in|on|of|the|its?|both|each|every|all|clips?|videos?|films?|first|second|third|fourth|fifth|last|1|2|3|4|5|one|start|beginning|front|end|ends|head|tail|and|or)\b/giu;
+
+export interface LiveClip { readonly inMs: number; readonly durationMs: number; readonly rate: number; readonly live?: { readonly inMs: number; readonly outMs: number } | undefined }
+
+/** Whether a clause asks for it, and of which end. `rest` is what it says besides. */
+export function deadAsked(clause: string): { start: boolean; end: boolean; where: string; rest: string } | undefined {
+  const where = DEAD.exec(clause)?.[1];
+  if (where === undefined) return undefined;
+  const start = /\b(?:start|beginning|front|head)\b/iu.test(where), end = /\b(?:end|ends|tail)\b/iu.test(where);
+  return { start: start || !end, end: end || !start, where, rest: where.replace(WHERE, " ") };
+}
+
+/** The trims that take it off. Undefined: some clip was never measured. */
+export function deadOps(ids: ReadonlyArray<string>, spans: ReadonlyArray<LiveClip>, asked: { start: boolean; end: boolean }): ClipOpInput[] | undefined {
+  if (spans.some((s) => s.live === undefined)) return undefined;
+  return ids.flatMap((clip, i): ClipOpInput[] => {
+    const { inMs, durationMs, rate, live } = spans[i]!;
+    const outMs = inMs + Math.round(durationMs * rate);
+    return [
+      ...(asked.start && live!.inMs - inMs >= WORTH_MS ? [{ op: "trim" as const, clip, edge: "start" as const, toMs: live!.inMs }] : []),
+      ...(asked.end && outMs - live!.outMs >= WORTH_MS ? [{ op: "trim" as const, clip, edge: "end" as const, toMs: live!.outMs }] : []),
+    ];
+  });
+}
