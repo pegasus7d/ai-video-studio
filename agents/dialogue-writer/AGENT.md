@@ -31,6 +31,10 @@ A shot shows ONE character alone. It has:
 - "ends": how they are at the end of the shot. One sentence. Mouth closed, nearly still.
 - "camera": a medium close-up or a close-up, with the whole face to be seen. A static camera.
 - "sounds": what is heard in the place besides the voice: cloth, foam, a quiet room. No music.
+- "emotion": how the line is said: "laughing", "angry", "whispering", "scared", "sad", "happy" or
+  "screaming". "none" for an ordinary line, and for a shot without a line.
+- "intensity": how strong that is: 1 a little, 2 clearly, 3 as strong as it gets. Most are 2.
+- "sound": a sound the character makes just before the words: "laugh", "gasp" or "sigh". Mostly "none".
 
 Rules:
 - If the story gives words that a character says, use exactly those words, in that order, one
@@ -39,6 +43,7 @@ Rules:
 - Give each character the voice of their role: what they want, and how they would say it.
 - Use a character's name every time in "opens", "action" and "ends", never "she", "he" or "they".
   Never describe their looks or clothes: the model is shown pictures of them.
+- Choose an emotion where the story gives one. A film in which every line is strong has none that is.
 - A shot without a line is for a reaction that matters. Most films need one at most.
 - No more shots than the story needs, and never more than you are allowed.
 

@@ -1,7 +1,7 @@
 import { access, writeFile } from "node:fs/promises";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
 import { styled } from "@shared/voice-style.ts";
-import { isMayaVoice, langCodeFor, ttsText, voiceFor, voiceWarning } from "@shared/voices.ts";
+import { engineOf, langCodeFor, ttsText, voiceFor, voiceWarning } from "@shared/voices.ts";
 import { pcmWav, readMonoPcm } from "@shared/wav.ts";
 import { resolve } from "node:path";
 import { z } from "zod";
@@ -52,14 +52,14 @@ export default defineProvider<"tts", { voice: string; speed: number; model: stri
 
     const voice = voiceFor(ctx.request.language, params.voice);
     const theirs = (u: (typeof units)[number]) => u.input.voice ?? voice; // a character's, in a film where they talk (ADR 0044)
-    const own = (u: (typeof units)[number]) => (isMayaVoice(theirs(u)) ? voice : theirs(u));
+    const own = (u: (typeof units)[number]) => (engineOf(theirs(u)) === "kokoro" ? theirs(u) : voice);
     // One stand-in for two characters would paint a whole film in which they sound the same.
     if (new Set(units.map(own)).size < new Set(units.map(theirs)).size) {
-      for (const u of units) yield { unitId: u.unitId, ok: false, error: `${[...new Set(units.map(theirs).filter(isMayaVoice))].join(" and ")} could not speak, and two characters would get the same voice` };
+      for (const u of units) yield { unitId: u.unitId, ok: false, error: `${[...new Set(units.map(theirs).filter((v) => engineOf(v) !== "kokoro"))].join(" and ")} could not speak, and two characters would get the same voice` };
       return;
     }
     const jobs = units.map((unit) => {
-      if (own(unit) !== theirs(unit)) ctx.report(unit.unitId, `Maya did not speak it, and Kokoro has no ${theirs(unit)}: spoken by ${voice}`);
+      if (own(unit) !== theirs(unit)) ctx.report(unit.unitId, `its own tool did not speak it, and Kokoro has no ${theirs(unit)}: spoken by ${voice}`);
       const langCode = langCodeFor(own(unit));
       return {
         unitId: unit.unitId,

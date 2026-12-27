@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { aboutShot, h3Prompt, type PlannedShot, shotProblem } from "@shared/h3-prompt.ts";
+import { type Feeling, feelingOf } from "@shared/feeling.ts";
 import { type Series, voiceOf } from "@shared/series.ts";
 import { styleWords } from "@shared/voice-style.ts";
 
@@ -11,7 +12,8 @@ const words = z.string();
 export const DialogueScript = z.object({
   scenes: z.array(z.object({
     place: words,
-    shots: z.array(z.object({ who: words, line: words, opens: words, action: words, ends: words, camera: words, sounds: words })),
+    shots: z.array(z.object({ who: words, line: words, opens: words, action: words, ends: words, camera: words, sounds: words,
+      emotion: words.optional(), intensity: z.number().optional(), sound: words.optional() })),
   })),
 });
 export type DialogueScript = z.infer<typeof DialogueScript>;
@@ -68,11 +70,13 @@ export interface DialogueShot {
   readonly prompt: string;
   readonly about: string;
   readonly refs: readonly string[];
-  /** The speaker's voice, Kokoro's or Maya's; absent when nobody speaks. */
+  /** The speaker's voice; absent when nobody speaks. */
   readonly voice?: string;
   readonly who?: string;
   /** The words of their style that change the sound. */
   readonly style?: string;
+  /** How this line is said (ADR 0053). */
+  readonly feeling?: Feeling;
 }
 
 export function dialogueShots(series: Series, script: DialogueScript, language = "en"): DialogueShot[] {
@@ -86,10 +90,11 @@ export function dialogueShots(series: Series, script: DialogueScript, language =
       const before = scene.shots.slice(0, i).findLast((b) => b.who === s.who);
       const line = s.line.trim().replaceAll(/^["“”]+|["“”]+$/gu, "");
       const looks = `past the camera to the ${order.indexOf(s.who) % 2 === 0 ? "right" : "left"}, at somebody out of the picture`;
-      const { prompt, refs } = h3Prompt(series, shot, before && planned(series, scene.place, before), { looks, language: said, ...(line === "" ? {} : { line }) });
+      const feeling = feelingOf(s);
+      const { prompt, refs } = h3Prompt(series, shot, before && planned(series, scene.place, before), { looks, language: said, ...(line === "" ? {} : { line }), ...(feeling.emotion === undefined ? {} : { emotion: feeling.emotion }) });
       const about = aboutShot(series, shot);
       const style = styleWords(series.characters[s.who]?.voiceStyle ?? "");
-      return line === "" ? { text: about, prompt, about, refs } : { text: line, prompt, about, refs, who: s.who, voice: voiceOf(series, s.who, language), ...(style === "" ? {} : { style }) };
+      return line === "" ? { text: about, prompt, about, refs } : { text: line, prompt, about, refs, who: s.who, voice: voiceOf(series, s.who, language), ...(style === "" ? {} : { style }), ...(Object.keys(feeling).length === 0 ? {} : { feeling }) };
     });
   });
 }

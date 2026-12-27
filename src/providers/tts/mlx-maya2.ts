@@ -5,7 +5,7 @@ import { defineProvider } from "@core/provider.ts";
 import { streamJsonl } from "@core/sidecar.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
 import { coverage, cutPoints, groupLines } from "@shared/tts-groups.ts";
-import { isMayaVoice } from "@shared/voices.ts";
+import { engineOf } from "@shared/voices.ts";
 import { styled } from "@shared/voice-style.ts";
 import { pcmWav, readMonoPcm } from "@shared/wav.ts";
 import "@stages/tts/schema.ts";
@@ -64,7 +64,7 @@ export default defineProvider<"tts", { voice: string; languages: string[]; model
       return;
     }
 
-    const units = all.filter((u) => u.input.voice === undefined || isMayaVoice(u.input.voice));
+    const units = all.filter((u) => u.input.voice === undefined || engineOf(u.input.voice) === "maya2");
     for (const u of all) if (!units.includes(u)) yield { unitId: u.unitId, ok: false, declined: true, error: `${u.input.voice} is not a voice of Maya's` };
     if (units.length === 0) return;
 

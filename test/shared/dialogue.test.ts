@@ -29,6 +29,19 @@ describe("a dialogue script", () => {
   });
 });
 
+describe("how a line is said (ADR 0053)", () => {
+  const [angry, plain, silent] = dialogueShots(series, script(
+    shot("Juno", "Stop that!", { emotion: "angry", intensity: 3, sound: "gasp" }), shot("Pim", "All right.", { emotion: "none", intensity: 2, sound: "none" }), shot("Juno", "", { emotion: "sad", intensity: 2 })));
+  test("goes with the line to its voice, and is seen on the face", () => {
+    expect(angry!.feeling).toEqual({ emotion: "angry", intensity: 3, sound: "gasp" });
+    expect(angry!.prompt).toContain("While speaking, <Subject 1> is angry");
+  });
+  test("a line with no feeling is the shot it always was, and a shot nobody speaks in has none", () => {
+    expect(plain).toEqual(dialogueShots(series, script(shot("Juno", "x"), shot("Pim", "All right.")))[1]!);
+    expect(silent!.feeling).toBeUndefined();
+  });
+});
+
 describe("its shots", () => {
   const [juno, pim, silent] = dialogueShots(series, talk);
   test("each has its speaker's picture and the scene's place, the same one every time", () => {

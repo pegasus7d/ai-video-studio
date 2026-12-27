@@ -32,6 +32,17 @@ describe("setCast", () => {
     expect(setCast(id, { who: "Pim", style: "" }, root)).toMatchObject({ ok: true });
     expect(row("Pim")?.style).toBe("");
   });
+  test("a character can have a voice of a tool that shows feeling, by its name", () => {
+    fresh();
+    for (const voice of ["Bob", "Nina"]) {
+      expect(setCast(id, { who: "Pim", voice }, root)).toEqual({ ok: true, says: `Pim now speaks as ${voice}.` });
+      expect(row("Pim")?.voices.hi).toBe(voice);
+    }
+  });
+  test("Betaal has the voice that was picked for him", () => {
+    const cast = castOf(loadSeries("vikram-betaal"));
+    expect(cast.map((r) => [r.who, r.voices.hi])).toEqual([["Vikram", undefined], ["Betaal", "Bob"], ["Yogi", undefined], ["Narrator", undefined]]);
+  });
   test("the narrator has a row, and a voice of their own", () => {
     fresh();
     expect(row("Narrator")?.voices).toEqual({});

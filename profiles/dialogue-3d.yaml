@@ -9,7 +9,7 @@ animate: off
 route:
   script: [fixture, ollama/qwen]
   beats:  [ollama/h3-dialogue]
-  tts:    [mlx/maya2, mlx/kokoro]   # no mock: H3 would be given silence to say. Maya speaks Hindi only, Kokoro the rest, each in the characters' voices
+  tts:    [mlx/libra, mlx/maya2, mlx/kokoro]   # no mock: H3 would be given silence to say. Each speaks the characters whose voice is its own (ADR 0053); Kokoro all the English
   stt:    [mlx/whisper-small, mock/stt]
   image:  [series/place]
   motion: [none]

@@ -43,6 +43,7 @@ import ingestFfmpegProbe from "@providers/ingest/ffmpeg-probe.ts";
 import cameraMockCamera from "@providers/camera/mock-camera.ts";
 import cameraOpencvPlanar from "@providers/camera/opencv-planar.ts";
 import ttsMlxKokoro from "@providers/tts/mlx-kokoro.ts";
+import ttsMlxLibra from "@providers/tts/mlx-libra.ts";
 import ttsMlxMaya2 from "@providers/tts/mlx-maya2.ts";
 import ttsMock from "@providers/tts/mock.ts";
 import sttMlxWhisper from "@providers/stt/mlx-whisper.ts";
@@ -109,6 +110,7 @@ export const PROVIDERS = [
   cameraMockCamera,
   cameraOpencvPlanar,
   ttsMlxKokoro,
+  ttsMlxLibra,
   ttsMlxMaya2,
   ttsMock,
   sttMlxWhisper,

@@ -1,11 +1,14 @@
 import { z } from "zod";
+import { FEELING } from "@shared/feeling.ts";
 
 export const TtsIn = z.strictObject({
   text: z.string().min(1),
-  /** The voice of the character who says it, Kokoro's or Maya's (ADR 0044); absent: the narrator's, which the provider picks. */
+  /** The voice of the character who says it (ADR 0044); absent: the narrator's, which the provider picks. */
   voice: z.string().min(1).optional(),
   /** How that voice is changed, in the words of `shared/voice-style.ts`; absent: as it is spoken. */
   style: z.string().min(1).optional(),
+  /** How this one line is said (ADR 0053); a voice that takes no feeling says it plainly. */
+  ...FEELING,
 });
 export const TtsOut = z.strictObject({
   audioPath: z.string().min(1),

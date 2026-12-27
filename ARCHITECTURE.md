@@ -245,7 +245,7 @@ flowchart TD
     R["run request<br/>topic, targetMinutes, sources, language, canvas, edits"]
     SC["script<br/>in: topic, minutes, sources<br/>out: title, body<br/>ollama/qwen then fixture"]
     BE["beats<br/>in: body<br/>out: beats with text and imagePrompt<br/>ollama/qwen-beats then naive"]
-    TT["tts, one unit per beat<br/>in: text<br/>out: audioPath, durationMs, sampleRate<br/>mlx/maya2 for Hindi, mlx/kokoro, then mock/tts"]
+    TT["tts, one unit per beat<br/>in: text, voice, feeling<br/>out: audioPath, durationMs, sampleRate<br/>mlx/maya2 for Hindi, mlx/kokoro, then mock/tts<br/>a character's voice: the tool it belongs to"]
     ST["stt, one unit per beat<br/>in: audioPath, text, durationMs<br/>out: words with startMs endMs<br/>mlx/whisper-small then mock/stt"]
     IM["image, one unit per beat<br/>in: prompt, width, height<br/>out: imagePath, width, height<br/>hybrid/photo-or-generate"]
     LF["local/folder<br/>a supplied photo"]

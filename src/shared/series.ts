@@ -7,10 +7,10 @@ import { hashBytes, hashJson } from "@core/hash.ts";
 import { styleWords } from "@shared/voice-style.ts";
 import { languageOfVoice } from "@shared/voices.ts";
 
-const Voice = z.string().refine((v) => languageOfVoice(v) !== undefined, { error: (i) => `${String(i.input)} is not a voice of Kokoro (e.g. af_bella) or a Hindi one of Maya 2 (e.g. Vasant)` });
+const Voice = z.string().refine((v) => languageOfVoice(v) !== undefined, { error: (i) => `${String(i.input)} is not a voice there is (e.g. af_bella in English; Vasant, or Bob who shows feeling, in Hindi)` });
 const speaking = (language: string) => Voice.refine((v) => languageOfVoice(v) === language, { error: (i) => `${String(i.input)} does not speak "${language}"` }).optional();
 
-/** Who somebody speaks as: Kokoro's voice or Maya's, or one for each language; and how it is changed, in words (ADR 0051). */
+/** Who somebody speaks as: a voice of `voice-list.ts`, whose name says its tool, or one for each language; and how it is changed, in words (ADR 0051). */
 const SPEAKS = {
   voice: z.union([Voice, z.strictObject({ en: speaking("en"), hi: speaking("hi") })]).optional(),
   voiceStyle: z.string().trim().min(1).max(200).optional(),

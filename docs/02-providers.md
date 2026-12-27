@@ -157,8 +157,14 @@ for either. What it painted is kept by content in `.cache/h3/`, so a film that f
 `series/place` gives such a shot its still, the picture of its place, because the clip covers it.
 
 `ollama/h3-dialogue` (ADR 0044) writes the same kind of shot for characters who talk to each other: one speaker and one
-line in each. `mlx/kokoro` records the line in the voice the bible gives that character, `sdcpp/minimax-h3` gets the
+line in each. The line is recorded in the voice the bible gives that character, by the tool that voice belongs to, `sdcpp/minimax-h3` gets the
 recording as `voicePath`, and cuts the clip to where the line is heard (`src/shared/speech.ts`).
+
+## Voices that show feeling
+
+`mlx/libra` (ADR 0053) speaks Hindi lines with an `emotion`, an `intensity` and a `sound`. Its file holds only its voices and what a feeling is
+to it, a style and tags; `src/shared/acted-voice.ts` does the rest, with `sidecars/mlx_acted.py`. It passes on every line whose voice is not its own, so it
+stands in the chain before Maya 2 and Kokoro, which say a line plainly. `bun run sidecar:install:voices` fetches it, 1 GB; without it, it is skipped.
 
 ## A ComfyUI workflow
 
@@ -191,13 +197,14 @@ for each step.
 | `script` | `fixture` | fixture | — | no | 0.5 | 1.1.0 |
 | `script` | `ollama/qwen` | ollama | 11 GB | **yes** | 0.7 | 1.8.0 |
 | `beats` | `naive` | fixture | — | no | 0.4 | 1.1.0 |
-| `beats` | `ollama/h3-dialogue` | ollama | 11 GB | **yes** | 0.8 | 1.3.0 |
+| `beats` | `ollama/h3-dialogue` | ollama | 11 GB | **yes** | 0.8 | 1.4.0 |
 | `beats` | `ollama/h3-shots` | ollama | 11 GB | **yes** | 0.8 | 1.0.0 |
 | `beats` | `ollama/qwen-beats` | ollama | 11 GB | **yes** | 0.7 | 1.12.0 |
 | `ingest` | `ffmpeg/probe` | ffmpeg | — | no | 1 | 1.5.0 |
 | `camera` | `mock/camera` | mock | — | no | 0.1 | 1.0.0 |
 | `camera` | `opencv/planar` | python | 0.3 GB | no | 0.5 | 1.0.0 |
 | `tts` | `mlx/kokoro` | mlx | 0.6 GB | no | 0.75 | 1.1.0 |
+| `tts` | `mlx/libra` | mlx | 3.5 GB | **yes** | 0.9 | 1.0.0 |
 | `tts` | `mlx/maya2` | mlx | 7.5 GB | **yes** | 0.9 | 1.2.0 |
 | `tts` | `mock/tts` | mock | — | no | 0.1 | 1.0.0 |
 | `stt` | `mlx/whisper-small` | mlx | 2 GB | no | 0.8 | 1.2.0 |
@@ -231,7 +238,7 @@ for each step.
 | `workflow` | `comfy/pass` | comfy | 20 GB | **yes** | 0.6 | 1.0.1 |
 | `workflow` | `mock/pass` | mock | — | no | 0.1 | 1.0.0 |
 
-41 providers across 20 stages.
+42 providers across 20 stages.
 
 RAM is measured, not estimated — see `07-conventions.md`. `heavy` means at
 most one resident at a time, which the Governor enforces.

@@ -1,6 +1,6 @@
 # Vikram aur Betaal, the channel's first series (ADR 0043). The pictures here are the ones the owner approved on
-# 27 Dec 2026; a new one is added only after the owner has seen it. Nobody has a voice yet: they are picked by ear,
-# and until then a Hindi line is spoken by the default narrator.
+# 27 Dec 2026; a new one is added only after the owner has seen it. Betaal's voice was picked from the emotion
+# test of 27 Dec 2026 (ADR 0053); the others have none yet, and a line of theirs is spoken by the default narrator.
 # `intro:` is the clip every film of the series opens with, after its hook (ADR 0052). It was made once with
 # scripts/intro/ (painted backgrounds, theme A) and no run makes it again. logo.jpg is the channel's, kept beside it.
 id: vikram-betaal
@@ -20,6 +20,7 @@ characters:
     ignore: the plain grey-teal background of the picture
   Betaal:
     picture: betaal.png
+    voice: Bob
     kind: old ghost
     role: the ghost who tells the stories; witty and mischievous, never frightening. He ends every story with a riddle
     look: >-

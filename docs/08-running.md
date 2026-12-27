@@ -144,12 +144,17 @@ scripts/colab/run.sh --stop
 ```
 
 `script.txt` is the story, with any lines that must be said word for word. Each line is one shot of whoever says it. A
-character needs a `voice` in `series/<id>/series.yaml`: a Kokoro voice, such as `af_bella`, or one for each language, `{ en: af_bella, hi: Vasant }` (Hindi: Maya 2). Two characters may not
+character needs a `voice` in `series/<id>/series.yaml`: a voice of `src/shared/voice-list.ts`, such as `af_bella`, or one for each language, `{ en: af_bella, hi: Vasant }`. The name says which
+tool speaks it. Two characters may not
 have the same voice. Change it in the page's Cast panel, in the chat ("Pim uses Vasant", "make Pim's voice deeper"), or with
 `avs cast set Pim Vasant --style deep`; `avs cast check --run <id>` says whether a film kept to it (ADR 0051). A shot is painted 3.3 s longer
 than its line, because H3 starts late, and then cut to the line: about 9 minutes of a T4 for a 5 s shot at 352x608.
 `quality.txt` in the folder (`preview` or `final`) picks the size. `maxShots` on `ollama/h3-dialogue` caps the film.
 What was painted before the cut stays in `.cache/h3`. By hand, `voice.wav` in the folder for `scripts/h3.sh` is the line.
+
+**Feeling (ADR 0053).** The brain gives each line an emotion (`laughing`, `angry`, `whispering`, `scared`, `sad`, `happy`, `screaming`), a strength from 1 to 3
+and sometimes a sound before the words (`laugh`, `gasp`, `sigh`); say them in `script.txt` to have them. In Hindi these voices show it: Bob, Omar, Jon, Sam, Nina, Sofia and
+Aliya (Libra). Run `bun run sidecar:install:voices` once. Any other voice says the line plainly.
 
 **A long one, without a GPU.** Over 20 shots, the brain writes a part of the film for each paragraph of `script.txt` (an empty line between
 them, 20 shots a part at most), and is told the last lines before it. With `video` off, `series/speaker` puts whoever talks in the place, cut from

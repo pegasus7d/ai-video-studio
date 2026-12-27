@@ -336,6 +336,8 @@ here so the next person finds the owner instead of writing a second one.
 | `Opening` | zod | `src/core/opening.ts` | what a film of a series opens with: the intro, this episode's title card and the hook's length (ADR 0052) | defined |
 | `AttachedSeries` | type | `src/api/attached-series.ts` | a chat message's pictures as a `Series` file, or why they cannot be one | defined |
 | `VoiceInfo` | interface | `src/shared/voice-list.ts` | a voice on offer: its name, what it sounds like, its language and its tool (ADR 0051) | defined |
+| `Feeling` / `Emotion` | type | `src/shared/feeling.ts` | how one line is said: what the speaker feels, how strongly, and a sound before the words (ADR 0053); in `TtsIn`, `BeatsOut` and `DialogueShot` | defined |
+| `Acting` / `ActedVoice` | interface | `src/shared/acted-voice.ts` | a voice tool that shows feeling: its voices with their seeds, and a `Feeling` as its own control (ADR 0053) | defined |
 | `CastOp` / `CastRow` | interface | `src/shared/cast.ts` | one change to the cast, and one character's or the narrator's voices and style, from `Series` (ADR 0051) | defined |
 | `CastSaid` | type | `src/shared/cast-intent.ts` | a change to the cast in plain words, as a `CastOp` or a refusal | defined |
 | `CastLine` | interface | `src/cli/cast-check.ts` | one line of a film: the voice from `BeatsOut` against the one in `TtsOut` | defined |
