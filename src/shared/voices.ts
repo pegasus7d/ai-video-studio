@@ -55,6 +55,16 @@ export function ttsText(text: string, langCode: string): string {
   return langCode === "a" || langCode === "b" ? text : splitSentences(text).join("\n");
 }
 
+/** Maya 2's voices with an hour or more of Hindi in their training, as its card names them; Kayal, the twentieth, has none. */
+const MAYA_HINDI = new Set(["Ahana", "Vaidehi", "Malini", "Charvi", "Jahnavi", "Anirban", "Nakul", "Vasant", "Siddhant", "Satvik",
+  "Abhay", "Nivedita", "Ishwari", "Ritvik", "Vrinda", "Sreekar", "Shaunak", "Akshat", "Tanushree"]);
+export const isMayaVoice = (voice: string): boolean => MAYA_HINDI.has(voice);
+
+const KOKORO_LANGUAGE: Record<string, string> = { a: "en", b: "en", e: "es", f: "fr", h: "hi", i: "it", j: "ja", p: "pt", z: "zh" };
+/** The language a voice speaks here, ISO 639-1; undefined for a name that is neither Kokoro's nor Maya's. */
+export const languageOfVoice = (voice: string): string | undefined =>
+  (isMayaVoice(voice) ? "hi" : /^[a-z][fm]_[a-z]+$/u.test(voice) ? KOKORO_LANGUAGE[voice[0]!] : undefined);
+
 /** The languages this pipeline can actually speak, for a UI or `avs doctor`. */
 export function spokenLanguages(): string[] {
   return Object.keys(BY_LANGUAGE);

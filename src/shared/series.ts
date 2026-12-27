@@ -4,6 +4,10 @@ import { extname, join, resolve } from "node:path";
 import { parse } from "yaml";
 import { z } from "zod";
 import { hashBytes, hashJson } from "@core/hash.ts";
+import { languageOfVoice } from "@shared/voices.ts";
+
+const Voice = z.string().refine((v) => languageOfVoice(v) !== undefined, { error: (i) => `${String(i.input)} is not a voice of Kokoro (e.g. af_bella) or a Hindi one of Maya 2 (e.g. Vasant)` });
+const speaking = (language: string) => Voice.refine((v) => languageOfVoice(v) === language, { error: (i) => `${String(i.input)} does not speak "${language}"` }).optional();
 
 /** A series bible (ADR 0043): `series/<id>/series.yaml` and the pictures it names. */
 const Bible = z.strictObject({
@@ -12,8 +16,8 @@ const Bible = z.strictObject({
   style: z.string().min(1),
   characters: z.record(z.string(), z.strictObject({
     picture: z.string().min(1), kind: z.string().min(1), role: z.string().min(1), look: z.string().min(1), ignore: z.string().min(1),
-    /** The Kokoro voice they talk in (ADR 0044); a film with a narrator needs none. */
-    voice: z.string().regex(/^[abefhijpz][fm]_[a-z]+$/u, "not a Kokoro voice, e.g. af_bella").optional(),
+    /** The voice they talk in (ADR 0044), Kokoro's or Maya's, or one for each language; a film with a narrator needs none. */
+    voice: z.union([Voice, z.strictObject({ en: speaking("en"), hi: speaking("hi") })]).optional(),
   })),
   places: z.record(z.string(), z.strictObject({
     picture: z.string().min(1), what: z.string().min(1), look: z.string().min(1), layout: z.string().min(1), ignore: z.string().min(1),
@@ -39,9 +43,14 @@ export function loadSeries(id: string, root = "series"): Series {
   return { ...bible, hash: hashJson({ file: hashBytes(readFileSync(file)), hashes }) };
 }
 
-/** The voice a character talks in: always the bible's, because a guess would change between films. */
-export function voiceOf(series: Series, name: string): string {
-  const voice = series.characters[name]?.voice;
+/** Who speaks Hindi for a character the bible gives no Hindi voice: the narrator the owner picked (ADR 0032). */
+const HINDI_DEFAULT = "Ritvik";
+
+/** The voice a character talks in, in the film's language: the bible's, because a guess would change between films. */
+export function voiceOf(series: Series, name: string, language = "en"): string {
+  const own = series.characters[name]?.voice;
+  const voice = typeof own === "object" ? own[language as "en" | "hi"] : own !== undefined && languageOfVoice(own) === language ? own : undefined;
+  if (voice === undefined && language === "hi") return HINDI_DEFAULT;
   if (voice === undefined) throw new Error(`${name} has no voice: give them one in the series.yaml of ${series.id}, e.g. voice: af_bella`);
   return voice;
 }

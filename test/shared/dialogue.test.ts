@@ -68,6 +68,16 @@ describe("its shots", () => {
   });
 });
 
+describe("a Hindi film", () => {
+  test("two who talk have two voices, each its own from the bible", () => {
+    const [juno, pim] = dialogueShots(series, script(shot("Juno", "चिंता मत करो।"), shot("Pim", "यह बहुत ऊँचा है।")), "hi");
+    expect(juno!.voice).toBe(voiceOf(series, "Juno", "hi"));
+    expect(pim!.voice).toBe(voiceOf(series, "Pim", "hi"));
+    expect(juno!.voice).not.toBe(pim!.voice);
+    expect([juno!.voice, pim!.voice]).not.toContain("Ritvik");
+  });
+});
+
 describe("a character's voice", () => {
   test("Juno and Pim each have their own", () => {
     expect(voiceOf(series, "Juno")).toMatch(/^[ab][fm]_[a-z]+$/u);
@@ -84,8 +94,27 @@ describe("a character's voice", () => {
     const mute = bible((y) => y.replaceAll(/^ {4}voice:.*\n/gmu, ""));
     expect(() => voiceOf(mute, "Pim")).toThrow("Pim has no voice");
   });
-  test("a voice Kokoro does not have the shape of is refused when the bible is read", () => {
-    expect(() => bible((y) => y.replace(/voice: \S+/u, "voice: Morgan"))).toThrow();
+  const junoSpeaks = (voice: string) => bible((y) => y.replace(/voice: .*/u, `voice: ${voice}`));
+  test("a voice neither Kokoro nor Maya has is refused when the bible is read", () => {
+    expect(() => junoSpeaks("Morgan")).toThrow("Morgan");
+    expect(() => junoSpeaks("{ en: af_bella, hi: vasant }")).toThrow("vasant"); // Maya's names are written as its card has them
+    expect(() => junoSpeaks("{ en: af_bella, hi: Kayal }")).toThrow("Kayal"); // Maya's one voice with no Hindi in its training
+  });
+  test("a voice under a language it does not speak is refused", () => {
+    expect(() => junoSpeaks("{ en: Vasant }")).toThrow("Vasant");
+    expect(() => junoSpeaks("{ hi: af_bella }")).toThrow("af_bella");
+  });
+  test("one voice is for the language it speaks; Maya's and Kokoro's Hindi ones both do", () => {
+    expect(voiceOf(junoSpeaks("Vasant"), "Juno", "hi")).toBe("Vasant");
+    expect(voiceOf(junoSpeaks("hf_beta"), "Juno", "hi")).toBe("hf_beta");
+    expect(() => voiceOf(junoSpeaks("Vasant"), "Juno", "en")).toThrow("Juno has no voice");
+  });
+  test("a character with a voice for each language speaks the film's", () => {
+    const s = junoSpeaks("{ en: af_bella, hi: Ahana }");
+    expect([voiceOf(s, "Juno", "en"), voiceOf(s, "Juno", "hi")]).toEqual(["af_bella", "Ahana"]);
+  });
+  test("in Hindi a character without a Hindi voice is Ritvik", () => {
+    expect(voiceOf(junoSpeaks("af_bella"), "Juno", "hi")).toBe("Ritvik");
   });
 });
 

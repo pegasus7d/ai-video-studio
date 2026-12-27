@@ -5,6 +5,7 @@ import { defineProvider } from "@core/provider.ts";
 import { streamJsonl } from "@core/sidecar.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
 import { coverage, cutPoints, groupLines } from "@shared/tts-groups.ts";
+import { isMayaVoice } from "@shared/voices.ts";
 import { pcmWav, readMonoPcm } from "@shared/wav.ts";
 import "@stages/tts/schema.ts";
 
@@ -17,7 +18,8 @@ import "@stages/tts/schema.ts";
  * Lines go three to a call, 40 words at most (`groupLines`); the sidecar returns what whisper-large-v3-turbo
  * heard, a group that came back short (a dropped line, as the Ishwari arm did) is asked once
  * more with another seed, and the group's audio is cut into one clip per shot at the pauses
- * between lines (`cutPoints`).
+ * between lines (`cutPoints`). In a film whose characters talk (ADR 0044) each line is in its speaker's voice, and
+ * a call has the lines of one voice only.
  */
 const SCRIPT = resolve("sidecars/mlx_maya.py");
 const python = (): string => process.env["AVS_PYTHON"] ?? resolve("sidecars/.venv/bin/python");
@@ -31,7 +33,7 @@ export default defineProvider<"tts", { voice: string; languages: string[]; model
   meta: {
     id: "mlx/maya2", stage: "tts", backend: "mlx",
     // 2.5 B params in bf16 (5.06 GB) plus whisper-large-v3-turbo (1.6 GB) resident beside it.
-    ramGB: 7.5, heavy: true, costPerUnit: 0, quality: 0.9, version: "1.1.0",
+    ramGB: 7.5, heavy: true, costPerUnit: 0, quality: 0.9, version: "1.2.0",
   },
   params: z.strictObject({
     /** A Maya 2 voice; the Hindi-trained ones are Ishwari, Vrinda, Nivedita, Tanushree, Ritvik, Abhay, Shaunak, Akshat. */
@@ -53,19 +55,27 @@ export default defineProvider<"tts", { voice: string; languages: string[]; model
     }
   },
 
-  async *run(units, params, ctx) {
-    if (units.length === 0) return;
+  async *run(all, params, ctx) {
+    if (all.length === 0) return;
     const language = ctx.request.language;
     if (!params.languages.includes(language)) {
-      for (const u of units) yield { unitId: u.unitId, ok: false, declined: true, error: `speaks ${params.languages.join(", ")}, not ${language}` };
+      for (const u of all) yield { unitId: u.unitId, ok: false, declined: true, error: `speaks ${params.languages.join(", ")}, not ${language}` };
       return;
     }
 
+    const units = all.filter((u) => u.input.voice === undefined || isMayaVoice(u.input.voice));
+    for (const u of all) if (!units.includes(u)) yield { unitId: u.unitId, ok: false, declined: true, error: `${u.input.voice} is not a voice of Maya's` };
+    if (units.length === 0) return;
+
     const texts = units.map((u) => u.input.text);
-    const groups = groupLines(texts);
+    const voices = units.map((u) => u.input.voice ?? params.voice);
+    const groups = [...new Set(voices)].flatMap((voice) => {
+      const theirs = [...units.keys()].filter((i) => voices[i] === voice);
+      return groupLines(theirs.map((i) => texts[i]!)).map((g) => g.map((k) => theirs[k]!));
+    });
     const jobs: Job[] = groups.map((g, n) => {
       const id = `maya-${String(n).padStart(4, "0")}`;
-      return { unitId: id, text: g.map((i) => texts[i]).join("\n"), outPath: join(ctx.workDir, "maya", `${id}.wav`), voice: params.voice, langCode: language, seed: units[g[0]!]!.seed };
+      return { unitId: id, text: g.map((i) => texts[i]).join("\n"), outPath: join(ctx.workDir, "maya", `${id}.wav`), voice: voices[g[0]!]!, langCode: language, seed: units[g[0]!]!.seed };
     });
     await mkdir(join(ctx.workDir, "maya"), { recursive: true });
     const speak = async (batch: Job[]): Promise<Map<string, Take | string>> => {

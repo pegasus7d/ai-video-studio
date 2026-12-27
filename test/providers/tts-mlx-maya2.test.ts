@@ -54,9 +54,9 @@ const ctxFor = (language: string, notes: string[] = []) => ({
   artifactPath: (_s: string, unitId: string, hash: string, ext: string) => join(dir, `${unitId}-${hash}.${ext}`),
   report: (_u: string, m: string) => notes.push(m), request: { language },
 });
-const collect = async (language: string, notes: string[] = []) => {
+const collect = async (language: string, notes: string[] = [], lines: readonly object[] = units) => {
   const out: Array<{ unitId: string; ok: boolean; declined?: boolean; out?: { audioPath: string; durationMs: number } }> = [];
-  for await (const r of provider.run(units as never, provider.params.parse({}), ctxFor(language, notes) as never)) out.push(r as never);
+  for await (const r of provider.run(lines as never, provider.params.parse({}), ctxFor(language, notes) as never)) out.push(r as never);
   return out;
 };
 
@@ -90,6 +90,28 @@ describe("mlx/maya2", () => {
       expect(r.out!.durationMs).toBeLessThanOrEqual(words * 250 + (i % 3 === 2 ? 600 : 400));
       expect(statSync(r.out!.audioPath).size).toBeGreaterThan(44);
     }
+  });
+
+  const talk = (...said: Array<[voice: string, text: string]>) => said.map(([voice, text], i) => ({ unitId: `talk-${i}`, inputHash: `t${i}`, seed: i, input: { text, voice } }));
+  const sentFor = async (lines: readonly object[]) => {
+    writeFileSync(jobs, "");
+    const out = await collect("hi", [], lines);
+    return { out, sent: readFileSync(jobs, "utf8").trim().split("\n").filter((l) => l !== "").map((l) => JSON.parse(l) as { text: string; voice: string }) };
+  };
+
+  test("two characters: each speaks in their own voice, and no call has lines of both", async () => {
+    const { out, sent } = await sentFor(talk(["Vasant", LINES[0]!], ["Ahana", LINES[1]!], ["Vasant", LINES[2]!], ["Ahana", LINES[3]!]));
+    expect(sent.map((j) => [j.voice, j.text])).toEqual([["Vasant", `${LINES[0]}\n${LINES[2]}`], ["Ahana", `${LINES[1]}\n${LINES[3]}`]]);
+    // Every line still comes back as its own shot's clip, as long as its own words.
+    expect(new Map(out.map((r) => [r.unitId, r.ok]))).toEqual(new Map([0, 1, 2, 3].map((i) => [`talk-${i}`, true])));
+    for (const r of out) expect(r.out!.durationMs).toBeGreaterThanOrEqual(LINES[Number(r.unitId.at(-1))]!.split(" ").length * 250);
+  });
+
+  test("a character with a Kokoro voice is passed on to Kokoro; the others are spoken here", async () => {
+    const { out, sent } = await sentFor(talk(["hf_beta", LINES[0]!], ["Vasant", LINES[1]!]));
+    expect(sent.map((j) => j.voice)).toEqual(["Vasant"]);
+    expect(out.find((r) => r.unitId === "talk-0")).toMatchObject({ ok: false, declined: true });
+    expect(out.find((r) => r.unitId === "talk-1")).toMatchObject({ ok: true });
   });
 
   test("the weights doctor checks: the model, its Mimi codec, and the whisper that checks it", () => {

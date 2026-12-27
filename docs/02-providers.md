@@ -196,14 +196,14 @@ years".
 | `script` | `fixture` | fixture | — | no | 0.5 | 1.1.0 |
 | `script` | `ollama/qwen` | ollama | 11 GB | **yes** | 0.7 | 1.8.0 |
 | `beats` | `naive` | fixture | — | no | 0.4 | 1.1.0 |
-| `beats` | `ollama/h3-dialogue` | ollama | 11 GB | **yes** | 0.8 | 1.0.0 |
+| `beats` | `ollama/h3-dialogue` | ollama | 11 GB | **yes** | 0.8 | 1.1.0 |
 | `beats` | `ollama/h3-shots` | ollama | 11 GB | **yes** | 0.8 | 1.0.0 |
 | `beats` | `ollama/qwen-beats` | ollama | 11 GB | **yes** | 0.7 | 1.12.0 |
 | `ingest` | `ffmpeg/probe` | ffmpeg | — | no | 1 | 1.5.0 |
 | `camera` | `mock/camera` | mock | — | no | 0.1 | 1.0.0 |
 | `camera` | `opencv/planar` | python | 0.3 GB | no | 0.5 | 1.0.0 |
 | `tts` | `mlx/kokoro` | mlx | 0.6 GB | no | 0.75 | 1.1.0 |
-| `tts` | `mlx/maya2` | mlx | 7.5 GB | **yes** | 0.9 | 1.1.0 |
+| `tts` | `mlx/maya2` | mlx | 7.5 GB | **yes** | 0.9 | 1.2.0 |
 | `tts` | `mock/tts` | mock | — | no | 0.1 | 1.0.0 |
 | `stt` | `mlx/whisper-small` | mlx | 2 GB | no | 0.8 | 1.2.0 |
 | `stt` | `mock/stt` | mock | — | no | 0.1 | 1.0.0 |

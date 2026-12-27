@@ -1,5 +1,5 @@
 import { access } from "node:fs/promises";
-import { langCodeFor, ttsText, voiceFor, voiceWarning } from "@shared/voices.ts";
+import { isMayaVoice, langCodeFor, ttsText, voiceFor, voiceWarning } from "@shared/voices.ts";
 import { resolve } from "node:path";
 import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
@@ -49,7 +49,10 @@ export default defineProvider<"tts", { voice: string; speed: number; model: stri
 
     const voice = voiceFor(ctx.request.language, params.voice);
     const jobs = units.map((unit) => {
-      const own = unit.input.voice ?? voice; // a character's, in a film where they talk (ADR 0044)
+      const theirs = unit.input.voice; // a character's, in a film where they talk (ADR 0044)
+      const maya = theirs !== undefined && isMayaVoice(theirs);
+      if (maya) ctx.report(unit.unitId, `Maya did not speak it, and Kokoro has no ${theirs}: spoken by ${voice}`);
+      const own = maya ? voice : theirs ?? voice;
       const langCode = langCodeFor(own);
       return {
         unitId: unit.unitId,

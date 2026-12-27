@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { loadSeries, voiceOf } from "@shared/series.ts";
 import provider from "@providers/beats/ollama-h3-dialogue.ts";
 
 /** ollama/h3-dialogue (ADR 0044): a scene of shots, one speaker each, by a stand-in Ollama that answers what it is told to. */
@@ -67,7 +68,7 @@ describe("ollama/h3-dialogue", () => {
     const r = await run("hi");
     if (!r.ok) throw new Error(r.error);
     const [beat] = r.out.beats;
-    expect(beat).toMatchObject({ text: "चिंता मत करो, सब ठीक हो जाएगा।", shot: { talk: { voice: "hf_alpha" } } });
+    expect(beat).toMatchObject({ text: "चिंता मत करो, सब ठीक हो जाएगा।", shot: { talk: { voice: voiceOf(loadSeries("juno-and-pim"), "Juno", "hi") } } });
     expect(beat!.shot!.prompt).toContain("one short Hindi line.");
     expect(beat!.shot!.prompt).toContain("<d>[Hindi] चिंता मत करो, सब ठीक हो जाएगा।</d>");
     expect(beat!.shot!.prompt).not.toContain("English");

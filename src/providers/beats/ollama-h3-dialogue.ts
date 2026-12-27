@@ -41,7 +41,7 @@ export default defineProvider<"beats", { series: string; model: string; temperat
   meta: {
     id: "ollama/h3-dialogue", stage: "beats", backend: "ollama",
     // The brain is 17.5 GB of weights, mapped: what the Mac can give it is its whole budget.
-    ramGB: 11, heavy: true, costPerUnit: 0, quality: 0.8, version: "1.0.0",
+    ramGB: 11, heavy: true, costPerUnit: 0, quality: 0.8, version: "1.1.0",
   },
   params: z.strictObject({
     /** The bible the film is about: a folder of `series/`. Whoever speaks needs a `voice` in it. */
