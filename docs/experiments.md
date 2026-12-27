@@ -1702,3 +1702,22 @@ Peak VRAM 13.3-14.6 GB. The session cost 5.69 units in all.
 - **An audio reference is not played back.** H3 speaks the line again, so an exact voice has to be put in afterwards.
 - **Look for near-repeated frames** (`repeats.sh`): every 4th frame in the first 2 s of the 480x832 clip. Cause unknown.
 - **Not tested:** 20 steps without turbo, 768p, the ControlNet, a depth blockout, the four-shot v2 prompt on full H3. An A100 and an L4 were both refused.
+
+## Two characters talk (`dialogue-3d`, ADR 0044)
+
+One 2-shot exchange, 2026-12-27: Juno, "Pim, watch this!", and Pim, "Wait, is it deep enough?". Turbo, 352x608, 141 frames (5.9 s) a shot, one take each, on a Colab T4 High-RAM.
+
+| | Seconds | Kept after the cut |
+|---|---|---|
+| Set-up (weights and binary) | 459 | |
+| Juno's shot | 549 | 1.6 s |
+| Pim's shot | 612 | 1.9 s |
+
+The run took 28 min and 0.71 units (89.22 to 88.51), session stopped at the end.
+
+- Each is alone in their shot, looks like their sheet, and their lips move with the line. Checked from frames and levels: nobody has listened, and no speech recognition was run.
+- **H3 said Juno's line twice**, at 0.35 s and 4.35 s, with her lips both times. The cut keeps one.
+- **A second Pim stood behind him in the first frames.** The cut takes them off too. The place picture shows both children, which is the likely cause.
+- Pim's line starts at 4.0 s, later than in the two clips before (2.9 and 3.3 s).
+- A click 0.4 s after Pim's line was taken for speech and kept his shot 0.5 s too long. Fixed: a sound under 80 ms with nothing close to it is left out.
+- The framing is wider than the medium close-up asked for, most of all on Juno.

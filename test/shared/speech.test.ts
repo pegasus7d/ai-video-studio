@@ -53,3 +53,8 @@ test("a real clip is cut to its line, picture and sound together", async () => {
   await make(quiet, "0");
   expect(await cutToSpeech(ffmpeg, quiet, out, 124)).toBeUndefined();
 }, 30_000);
+test("a click after the line is not part of it (Pim's shot, 2026-12-27); a last consonant is", () => {
+  near(speechSpan(sound([1, -85], [1.3, -18], [0.4, -90], [0.05, -30]), SR), 1000, 2300);
+  near(speechSpan(sound([1, -85], [1.3, -18], [0.06, -60], [0.05, -30], [0.5, -90]), SR), 1000, 2410);
+  expect(speechSpan(sound([1, -85], [0.05, -20], [1, -85]), SR)).toBeUndefined();
+});

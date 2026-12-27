@@ -16,6 +16,7 @@ Decision: a film can have characters who talk to each other. The brain writes sc
 - H3 only imitates the voice. How alike a character sounds from shot to shot has to be heard.
 - Nothing checks the words that H3 says. A take in which nobody is heard is refused; a wrong word is not.
 - A pause of over 0.9 s inside a line cuts the line in two, and a loud noise next to it is kept.
+- H3 can say a line twice in one shot (Juno did, both times with her lips); the louder one is kept.
 - English only. A line is at most 20 words.
 - No wide shot with both, no judging of two takes, no music yet: later steps.
 - Both play-park pictures we have show the two children. H3 is told to ignore them, and in one of three reel clips it did not. An empty hall would be better.
