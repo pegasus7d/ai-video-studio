@@ -48,8 +48,7 @@ A render provider consuming the `Timeline` IR. It gets canvas, segments, shots w
 Burns rects, word-level caption cues, audio tracks and an asset map, and knows nothing
 about any other renderer.
 
-This was validated once: moving from Remotion to HyperFrames cost one provider file plus
-the compositions (ADR 0012). **If a renderer swap needs more than that, the seam has
+**If a renderer swap needs more than that, the seam has
 leaked** — that is the standing test of the Timeline IR.
 
 A policy provider that dispatches between renderers resolves them by id through
@@ -69,18 +68,16 @@ Two rules it has to respect, and so does yours:
 - Pass the sub-provider its own params. `hybrid` hands `local/folder` an explicit
   `assign` map so the router's decision survives, rather than being re-derived.
 
-Watch the path conventions at that seam. `hybrid` built absolute paths while
-`local/folder` matched bare filenames; each was correct alone, and joining them produced
-`.../images/Users/.../images/punisher.jpg`. The standalone tests of both passed.
+Watch the path conventions at that seam: one side with absolute paths and the other matching bare filenames each pass alone
+and fail together.
 
 ## Before you add a seam
 
 ADR 0011: a seam — interface plus registry plus config routing — exists where **two real
 implementations exist today**. One implementation gets a function.
 
-`plugins/`, npm plugin loading and the `compose` `contribute()` hook were all dropped for
-having exactly one consumer. `Provider.weights()` was added because kokoro, whisper and
-flux all needed it — three callers, not a guess about a fourth.
+`Provider.weights()` is in the contract because Kokoro, Whisper and FLUX all need it. A plugin loader is not, because it would
+have one consumer.
 
 ---
 
@@ -90,8 +87,7 @@ Check `06-build-order.md`'s deferred table before adding one back; each entry ha
 reason, and the ADR process exists for disagreeing with it.
 
 Most likely to be re-proposed, per `CLAUDE.md`: an agentic orchestration framework
-(ADR 0013) and local generative video (ADR 0014; its two exceptions, 0026 and 0027, were
-ended by 0050). Both were argued through. If you
+(ADR 0013) and local generative video (ADR 0014, 0050). Both were argued through. If you
 disagree, write a superseding ADR — do not edit the old one and do not quietly implement
 the opposite.
 

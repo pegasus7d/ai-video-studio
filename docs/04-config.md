@@ -41,7 +41,7 @@ providers:
 
 `animate: off | hero | all` (default `hero`) is how much of a film is image-to-video
 (ADR 0027) wherever `video` routes a tool that animates a still; `avs run --animate` overrides it
-per run. None of our profiles routes one (ADR 0050); `comfy/workflow` can be one.
+per run. The shipped profiles route none, so their films are stills or painted shots; `comfy/workflow` can be one.
 
 `route` maps a stage to an **ordered chain**. `providers` holds each provider's own
 settings block, validated by that provider's `params` schema — which is why this schema
@@ -81,7 +81,12 @@ you to a default while looking like it had taken effect.
 | `mock` | none | no | what CI runs; the whole pipeline in ~0.1s |
 | `fast` | none | **yes** | watchable output in ~1s, no weights |
 | `voiced` | TTS + STT real | yes | hear it without paying for images |
-| `base` | all real | yes | the actual product |
+| `base` | voice, captions, FLUX | yes | a fixture's script with real voice and pictures |
+| `hybrid`, `hybrid-fast` | all real | yes | narrated films; the chat uses `hybrid-fast` |
+| `animated-3d`, `dialogue-3d` | all real, H3 on Colab | yes | animated films |
+| `footage` | Whisper | yes | your own clips |
+
+The rest are in `08-running.md`.
 
 `mock` deliberately needs no ffmpeg, so CI runs on a bare machine. The playable-MP4 gate
 is `bun run demo` on `base`, not on `mock`.
@@ -113,6 +118,7 @@ surprised when the manifest disagrees with the format.
 |---|---|---|
 | `long` | 1920x1080 | the main output |
 | `short` | 1080x1920 | vertical, 9:16 |
+| `animated` | 1080x1920 at 24 fps | films painted by H3 |
 | `demo` | 960x540 | renders in seconds while iterating |
 
 Both `short` dimensions are multiples of 16, so neither ffmpeg nor FLUX rounds them.
@@ -142,9 +148,14 @@ an unknown top-level key is an error rather than silently ignored.
 
 ---
 
-## Scaling out
+## Recipes
 
-`00-overview.md` notes that swapping to paid APIs is a config change, not a rewrite. That
-is this file: a `quality-paid.yaml` routing `script` and `image` at hosted providers would
-need provider implementations, but no change to core, pipeline, stages or any existing
-profile. Nothing in Phase 0 or 1 builds those — they are a Phase 2 line item.
+A recipe is a profile the chat, the Workflow panel or `avs recipe edit` has changed (ADR 0045). It has one more key,
+`wires`, which says what each step reads where that differs from the default. Saved ones live in `recipes/<id>.yaml` and are
+named like a profile: `--profile <id>`, or `use the <id> recipe` in the chat.
+
+```bash
+avs recipe show animated-3d
+avs recipe edit animated-3d --as one-take "set sdcpp/minimax-h3 takes=1"
+avs recipe estimate one-take --minutes 0.5
+```

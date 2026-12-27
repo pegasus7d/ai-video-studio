@@ -59,7 +59,7 @@ facts from `AGENTS.md`, so the two cannot drift apart.
 
 `docs/adr/` records decisions already argued through, with reasoning. Several of them look
 wrong at a glance and are not — ADR 0013 (no agentic framework) and ADR 0014 (no local
-generative video; its two exceptions, 0026 and 0027, were ended by 0050) are the two most likely to be re-proposed.
+generative video; animated shots are painted by H3 on Colab, 0043 and 0050) are the two most likely to be re-proposed.
 
 If you disagree with an ADR, **write a new one superseding it**. Do not edit the old one,
 and do not quietly implement the opposite.

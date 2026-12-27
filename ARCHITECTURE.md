@@ -4,25 +4,22 @@
 when someone types "make a video about X" and a video comes out. The per-topic docs in
 `docs/` go deeper on each piece; this one is the thread through them.*
 
-This was written against the code as it stands, not against the other docs. Where a
-doc and the code disagree, the code wins and the disagreement is called out in a line.
-
 ---
 
 ## What this is, in one paragraph
 
-ai-video-studio turns a topic into a 10–25 minute narrated story video — script, voice,
-images, motion and captions — entirely on a fanless 16 GB M4 MacBook Air, with no API
-and no marginal cost. One text box drives all of it: a topic generates, an instruction
-edits, "render it" renders. The shape of the architecture follows from one constraint:
+ai-video-studio turns a sentence into a video: a narrated film of stills, or an animated
+series film whose shots MiniMax H3 paints. It also joins and edits supplied clips. One text
+box drives all of it. Everything runs on a fanless 16 GB M4 MacBook Air except the painted
+shots, which go to a Colab GPU. The shape of the architecture follows from one constraint:
 **only one heavy model fits in memory at a time**, so the work is a deterministic DAG of
 stages, each stage runs one model over its whole batch and unloads, and every artifact
 is content-addressed so that nothing is ever computed twice.
 
-There is **no agent framework and no model in the control loop**. The units of work are
-pipeline *stages* served by *providers*; what the chat does with an utterance is decided
-by regular expressions (`src/shared/intent.ts`), and ADR 0013 records why. The word
-"agent" below, where it appears, is only ever a quotation.
+There is **no agent framework, and no model decides what the pipeline does next**. The units
+of work are pipeline *stages* served by *providers*. The chat reads a sentence with regular
+expressions first (`src/shared/intent.ts`); what they cannot read goes to an agent, a pack in
+`agents/` that runs between renders and can only propose typed edits (ADR 0016).
 
 ---
 
@@ -32,9 +29,9 @@ Three processes are involved, plus the models' own processes.
 
 | Where | What runs there | Started by |
 |---|---|---|
-| **Browser** | `ui/` — React. The chat page, the composer, the live run card. | you, at `http://127.0.0.1:4321` |
+| **Browser** | `ui/` — React. The chat page, the composer, the live run card, the Workflow panel. | you, at `http://127.0.0.1:4321` |
 | **Server** | `src/api/` — Hono. Routes the utterance, spawns renders, tails their logs, serves SSE. | `bun run ui` → `src/api/index.ts` |
-| **Detached child** | `src/cli/index.ts run …` — the pipeline. Owns the Governor, the manifest writes, the model processes. | `spawnRun()` in `src/api/supervise.ts` |
+| **Detached child** | `src/cli/index.ts run …` — the pipeline. Owns the Governor, the manifest writes, the model processes. | `spawnRun()` in `src/api/spawn-run.ts` |
 | **Sidecars** | `sidecars/mlx_*.py` — one Python process per stage batch; `ffmpeg`; the Ollama daemon over HTTP. | `src/core/sidecar.ts` / `src/shared/ollama.ts`, from inside the child |
 
 Mermaid needs a browser. This is the same flow in a terminal, `cat` and it is there:
@@ -154,13 +151,15 @@ is testable without a render. It calls `routeIntent()` in `src/shared/intent.ts`
 tries the `GENERATE` patterns first ("make a video about X", "/run X"), then, *only if
 the thread stands on a run*, `UNDO`, `RENDER`, `SHOW_FRAMES`, `SHOW_SHOTS`, `EXPLAIN`,
 and last `parseInstruction()` for an edit. Anything else is `unknown`, and `replyTo`
-turns that into `needs-model` with a hint — an honest refusal, not a guess. For
+turns that into `needs-model`: `src/api/edit-turn.ts` asks the profile's director (`editor` for a
+narrated film, `cutter` for clips), which proposes typed edits or asks one question. For
 `generate` and `render` it refuses when `busy`, because **the Governor is per-process
 and only the server can see that another render exists**.
 
 **Server, acting.** On `generate`, `chat.ts` mints `run_<base36 time>` and calls
-`spawnRun()` in `src/api/supervise.ts` with the chat's defaults: profile
-`hybrid-fast`, format `long`, four minutes, every registered stage in topo order.
+`spawnRun()` in `src/api/spawn-run.ts` with the chat's defaults: profile
+`hybrid-fast`, format `long`, four minutes, every registered stage in topo order. Words like "3D"
+or "talking scene" pick `animated-3d` or `dialogue-3d` instead, and a recipe the thread has changed beats both.
 `spawnRun` registers the run in `src/api/live.ts` (so the page can show the stages
 greyed out at once), writes `runs/<id>/fixture/topic.txt` and, if notes were pasted,
 `sources.md` (`src/api/fixture-dir.ts` — a typed topic becomes a fixture directory
@@ -208,7 +207,7 @@ from stdout. `sidecars/_proto.py` rebinds Python's `sys.stdout` to stderr at imp
 library's `print()` cannot corrupt the protocol; stderr lines come back as
 `stage:note` events, which is the "thinking" the run card shows. The Ollama providers
 (`ollama/qwen`, `ollama/qwen-beats`) talk HTTP to `127.0.0.1:11434` (the brain model:
-to a Colab T4 while it is up, `src/shared/brain.ts`) via
+to a Colab GPU while it is up, `src/shared/brain.ts`) via
 `src/shared/ollama.ts`; Ollama is a daemon this repo does not own. `ffmpeg/kenburns`
 runs ffmpeg through `runOrThrow()` in the same `sidecar.ts`. **Nothing outside
 `src/core/` spawns a subprocess**; `src/core/children.ts` tracks every child and kills
@@ -228,10 +227,8 @@ reads `GET /api/turns/:id/events` (`src/api/turns-route.ts`), live from
 
 A note on the chat's defaults, read from the code: `hybrid-fast` routes `script` to
 `[ollama/qwen, fixture]`. The `fixture` fallback reads `<fixtureDir>/script.txt`, and a
-fixture directory written from a typed topic has no `script.txt`. So in practice a chat
-render needs Ollama up; if it is down the fallback fails with "fixture script
-unreadable". *(Inferred from `profiles/hybrid-fast.yaml` and
-`src/providers/script/fixture.ts`; not exercised.)*
+fixture directory written from a typed topic has no `script.txt`. So a chat
+render needs Ollama up; if it is down the run fails with "fixture script unreadable".
 
 ---
 
@@ -248,7 +245,7 @@ flowchart TD
     R["run request<br/>topic, targetMinutes, sources, language, canvas, edits"]
     SC["script<br/>in: topic, minutes, sources<br/>out: title, body<br/>ollama/qwen then fixture"]
     BE["beats<br/>in: body<br/>out: beats with text and imagePrompt<br/>ollama/qwen-beats then naive"]
-    TT["tts, one unit per beat<br/>in: text<br/>out: audioPath, durationMs, sampleRate<br/>mlx/kokoro then mock/tts"]
+    TT["tts, one unit per beat<br/>in: text<br/>out: audioPath, durationMs, sampleRate<br/>mlx/maya2 for Hindi, mlx/kokoro, then mock/tts"]
     ST["stt, one unit per beat<br/>in: audioPath, text, durationMs<br/>out: words with startMs endMs<br/>mlx/whisper-small then mock/stt"]
     IM["image, one unit per beat<br/>in: prompt, width, height<br/>out: imagePath, width, height<br/>hybrid/photo-or-generate"]
     LF["local/folder<br/>a supplied photo"]
@@ -275,7 +272,7 @@ and STT artifacts reused (`docs/03-pipeline.md`), and what lets `avs redo image`
 one stage against frozen input.
 
 - **script** (`src/stages/script/`) is the root: its one unit's input is the run
-  request itself. `ollama/qwen` runs the only "agentic" loop in the repo — outline,
+  request itself. `ollama/qwen` runs a loop — outline,
   section, critique, revise, grounded revise — as a plain loop inside the provider
   (ADR 0013), recording every exchange through `ctx.recordLlm()` into `llm_calls`.
   `sources` is part of the unit's input, so editing the notes regenerates only the
@@ -303,12 +300,14 @@ one stage against frozen input.
 - **render** consumes only the Timeline. `ffmpeg/kenburns` builds an ASS caption file
   and one ffmpeg command. It knows nothing about the models that made its inputs,
   which is the renderer seam.
-- **video** and **upscale** have schemas in `src/stages/` but no `stage.ts`, are not in
-  the generated registry, and are routed to `none` in every profile. `none` is a legal
-  terminal: the video ships without them (ADR 0014).
+- **video** paints a series' shots with `sdcpp/minimax-h3` in the `animated-3d` and `dialogue-3d`
+  profiles, through `scripts/h3.sh` on a Colab GPU. Every other profile routes it to `none`, a
+  legal terminal: the film ships as stills (ADR 0014, 0050).
+- **ingest** and **transcribe** take the place of script, voices and pictures in a film of
+  supplied clips: what each clip is, and the words said in it.
+- **music** makes one bed for the film, and **finish** can make painted clips larger (off).
 
-The only stage that is pure is `compose`. Every other stage has at least one real
-provider and one `mock/*` provider, which is what lets `--profile mock` prove the whole
+The only stage that is pure is `compose`. `--profile mock` proves the whole
 pipeline in seconds with no weights on disk.
 
 ---
@@ -334,7 +333,7 @@ longer" is resolved against the shot's real duration *before* it becomes an op),
 `motion` from a fixed preset table, `level` in dB or `louder`/`quieter`, and `caption`
 with both words quoted. It returns `undefined` rather than a guess; the chat answers
 `needs-model` and says what would have worked. Numbers and quoted strings are exactly
-where a 7B model is weakest and a pattern is exact.
+where a language model is weakest and a pattern is exact.
 
 **An impossible edit is refused when typed, not when it renders.** `checkOp()` answers
 with a stable code a UI can branch on — `no-such-shot`, `shorter-than-narration`
@@ -344,9 +343,8 @@ history.
 
 **Staging writes a node, not a draft.** `chat.ts` writes each op to `edit_nodes`
 (`src/core/db/edits-schema.ts`) with `id = hashJson({ parent, op })`, `rootRunId`, the
-instruction as typed, and `evidence: "deterministic"` — recorded now so that once a
-model tier exists, "a regex read this" and "a 7B guessed this" are distinguishable in
-a bad video. The reply carries the new `head`, and the thread now stands on it. Staging
+instruction as typed, and `evidence: "deterministic"` — so "a pattern read this" and "a model proposed this"
+can be told apart in a bad video. The reply carries the new `head`, and the thread now stands on it. Staging
 is allowed while a render is going; only rendering is refused when busy.
 
 **Rendering is requested by node.** `submitEdit()` refuses to accept a folded document
@@ -407,13 +405,10 @@ artifactId = hashJson({ projectId, formatId, stage, unitId,
   non-finite numbers rejected. Two params blocks that differ only in authoring order hash
   the same.
 - `isFresh()` demands a stored **ok** row whose **files all still exist**. A recorded
-  error is history, not a cache hit; a row whose files were deleted once reported
-  "14 reused" while producing nothing.
+  error is history, not a cache hit.
 
 **`meta.version` must be bumped when a provider's behaviour changes.** Params cover
-params; only the version covers logic. `hybrid/photo-or-generate` learnt this at 1.1.0:
-a reuse penalty changed *which* image a beat got, nothing in the identity changed, and a
-run after the fix happily reused images chosen before it. The sanctioned way to change
+params; only the version covers logic. The sanctioned way to change
 what a provider produces is to change its version.
 
 **The trace is the manifest** (ADR 0010). There is no separate trace file. `artifacts`
@@ -455,16 +450,13 @@ is why `replyTo()` refuses `generate` and `render` while `live.list()` shows a r
 progress — **one render at a time is a rule enforced by the chat, not the kernel** — and
 why `CLAUDE.md` tells you to check `ps` before starting one from the CLI.
 
-**Fanless.** Long GPU batches throttle. The code does not yet pace for it: thermal
-polling is listed as owed in `docs/06-build-order.md`, and `governor.ts` says so in its
-header. The practical consequences are in `CLAUDE.md`: a render that seems stalled is
+**Fanless.** Long GPU batches throttle, and the code does not pace for it. The practical consequences are in `CLAUDE.md`: a render that seems stalled is
 more often throttled than hung, and `ps` lies about MLX memory — use `footprint`.
 
-**No local generative video** (ADR 0014). A 22B video model does not fit in 16 GB and no
-quantisation changes that; fifteen minutes of local text-to-video is roughly 28 hours
-against roughly 27 minutes for the same fifteen minutes as stills. The genre is stills
-over narration anyway. So the product is images plus Ken Burns, `video` routes to
-`none`, and a paid API for hero shots would be a profile change rather than a rewrite.
+**No local generative video** (ADR 0014). A 22B video model does not fit in 16 GB. Narrated films
+are stills with camera moves, and an animated film's shots are painted on a Colab GPU by
+`sdcpp/minimax-h3` (ADR 0043). A stage that costs GPU units is never run by a redo
+unless it is the stage named (ADR 0048), and the chat asks before a film above three units.
 
 **No agent framework** (ADR 0013). Every stage's inputs and outputs are known ahead of
 time; a framework would replace the typed `Stage`/`Provider` contracts with its own and
@@ -498,66 +490,11 @@ After any generator: `bun run gen:registry` rebuilds `src/generated/registry.ts`
 
 ---
 
-## Where the docs and the code disagree today
+## Not built
 
-The code wins. These are the places a reader of `docs/` would be misled, as of the
-commit this was written against.
-
-- `docs/11-chat.md` says the conversation lives in `localStorage` and lists "threads as
-  a table" as not built. Both are out of date: threads and messages are server-side
-  tables (`src/core/db/chat-schema.ts`, `src/core/thread-store.ts`), and the browser
-  keeps only the open thread's id. The `#/history` route it lists no longer exists
-  (`ui/src/App.tsx` routes `#/`, `#/runs/:id/edit`, and everything else to the status
-  page).
-- `docs/10-editing.md` says `JsonSchema` cannot express `enum`. It can now
-  (`src/shared/ollama.ts`); `docs/11-chat.md` has the current statement. `anyOf` is
-  still absent.
-- `docs/01-architecture.md` says the Governor checks Ollama's `/api/ps` before a heavy
-  MLX lease and polls `pmset -g therm`. `src/core/governor.ts` does neither; it is a
-  plain mutex with load/unload hooks. The only caller of `/api/ps` is `avs doctor`.
-  Ollama residency is handled by the providers' `unload()` plus the per-call
-  `keep_alive`, not by the Governor. `docs/03-pipeline.md` and `docs/06-build-order.md`
-  both say thermal pacing is not built, but also say "no Ollama provider exists yet to
-  need keep_alive", which is stale — two exist.
-- `docs/01-architecture.md`, `docs/05-extending.md` and ADR 0012 describe the
-  Remotion-to-HyperFrames renderer swap as having validated the Timeline seam. No
-  `render/hyperframes` provider is registered, `compositions/` is empty, and
-  `src/shared/composition.ts` says in its own header that no second renderer has ever
-  existed. `docs/06-build-order.md` lists it as still owed.
-- `AGENTS.md` opens with "Status: Phase 0, not yet implemented". `docs/06-build-order.md`
-  records the Phase 0 gate as met and Phase 2 as done.
-- `docs/00-overview.md`'s mental model draws a `music` stage. None exists.
-
----
-
-## Not built yet
-
-Stated here so that nothing above is read as more than it is. None of these appears in
-a diagram in this document.
-
-- **A model tier for the chat.** Anything the deterministic parser cannot handle —
-  "make it punchier" — is answered `needs-model` with a hint. The capability question
-  is now ANSWERED and the answer reversed twice: a 7B scored 30%, then 15%, then 85%
-  usable on the same twenty utterances, with only the instruction changing
-  (`docs/experiments.md`). So the model tier is viable and the instruction, not the
-  model, is the thing to get right. What is missing is the agent runtime that calls it.
-- **The agent seam.** `core/prompt.ts` and `core/agent-pack.ts` exist and two packs are
-  live (`agents/narrator`, `agents/shot-designer`), with their hashes reaching
-  `artifactId` through `Provider.identity()`. What does not exist yet is the Agent class
-  itself, the orchestration loop, the tool surface, the trace tables or the per-agent
-  eval harness. See `docs/plans/01-agents.md`; ADR 0016 is drafted there and not yet on
-  disk as an ADR.
 - **Per-shot render units.** An edit re-encodes the whole video.
-- **Thermal pacing** in the Governor, and budget accounting across concurrent light
-  leases.
-- **`upscale`, `video` and `music` stages**; `avs compare`; `bench`.
-- **A producer of Timeline IR v2.** The IR exists (ADR 0017: base track plus
-  overlays, text/solid/video/block elements, transitions, caption styles, audio
-  in/out-points, linked source audio), `ffmpeg/kenburns` refuses it by name and the
-  browser draws all of it but video and blocks. Nothing emits it yet: compose still
-  emits v1 for every film, which is what keeps every existing artifact a cache hit.
-- **Editing narration text.** `BeatsOut` is read by four `plan()` calls; change the
-  script through `sources.md` and re-run instead.
+- **Thermal pacing** in the Governor, and budget accounting across concurrent light leases.
+- **Editing narration text.** Change the script through `sources.md` and run again.
 
 ---
 
@@ -566,6 +503,6 @@ a diagram in this document.
 `docs/01-architecture.md` the seams and the generated DAG · `docs/03-pipeline.md` the
 loop in detail · `docs/02-providers.md` the model seam and the generated inventory ·
 `docs/10-editing.md` the edit vocabulary · `docs/11-chat.md` the chat ·
-`docs/plans/01-agents.md` and `docs/plans/02-animation.md` what is next ·
-`docs/adr/` — 0002 sidecars, 0004 batch-by-model, 0005 Timeline IR, 0010 the trace is
-the manifest, 0013 no agent framework, 0014 no generative video.
+
+`docs/adr/README.md` the decisions — 0002 sidecars, 0004 batch-by-model, 0005 Timeline IR, 0010 the trace is
+the manifest, 0016 agents, 0043 MiniMax H3, 0045 recipes, 0048 redo.

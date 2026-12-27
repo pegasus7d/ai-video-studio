@@ -19,11 +19,7 @@ with "No such filter: subtitles" deep inside a render. `ffmpeg-full` is keg-only
 carries libass, freetype, fontconfig and harfbuzz; the binary is found automatically, or
 set `AVS_FFMPEG`.
 
-**Bun must satisfy `engines.bun` in package.json.** Bun 1.2.17 has its test run
-SIGKILLed late, near the ffmpeg-spawning tests: macOS kills it with EXC_GUARD because it
-closes a file descriptor that was already closed and has since been reused by a guarded
-system descriptor (`~/Library/Logs/DiagnosticReports/bun.exe-*.ips`). 1.4.5 runs green.
-Bun does not enforce `engines`, and `bun run` hands nested `bun` calls to whatever is
+**Bun must satisfy `engines.bun` in package.json**: macOS kills the test run of an older one. Bun does not enforce `engines`, and `bun run` hands nested `bun` calls to whatever is
 first on PATH, so `bun --version` in one shell proves nothing about another. Check every
 copy with `which -a bun`. `test/scripts/bun-version.test.ts` fails by name when the wrong
 one runs the suite.
@@ -76,17 +72,15 @@ A character film is any profile that routes `lipsync`; the rig is named on its p
 rules: `characters/pip/rig.yaml`); `loadRig` refuses a rig whose drawing lacks a part
 it names.
 
-### Stills, and what animates (ADR 0050)
+### Stills, and what animates
 
 A narrated film (`hybrid`, `hybrid-fast`, `fast-animated`, `vertical`, `supplied`, `character`) is stills
 under a camera move: `video: [none]`, `animate: off`. The chat says so when somebody asks to animate one.
-A film made while they had clips keeps them when it is edited: a redo uses that run's own.
 Animated films are painted by H3, below.
 
-`--animate hero | all` and the `animate` op act only where `video` routes a tool that animates a still, which today
-is `comfy/workflow` with a workflow that takes `{{image}}`. Its clip becomes a seamless loop (ADR 0030, 0031,
-`shared/cinemagraph.ts`); one that barely moved or turned into another picture is dropped with a note.
-`bun run scripts/clip-check-set.ts <dir>` prints that check on a folder of labelled clips.
+`--animate hero | all` and the `animate` op act only where `video` routes a tool that animates a still, which is
+`comfy/workflow` with a workflow that takes `{{image}}`; no profile routes it. Its clip becomes a seamless loop (ADR 0030, 0031,
+`shared/cinemagraph.ts`), and one that barely moved or turned into another picture is dropped with a note.
 
 ### An animated series, painted by MiniMax H3 (ADR 0043)
 
@@ -143,50 +137,16 @@ bun run src/cli/index.ts recipe edit dialogue-3d --as dialogue-mac-test "off vid
 AVS_BRAIN_URL= bun run src/cli/index.ts recipe run dialogue-mac-test <dir> --format long   # AVS_BRAIN_URL empty: never Colab
 ```
 
-### On a Modal GPU (off)
+### Other GPUs (off)
 
-`scripts/gpu.sh` asks it only when `BACKENDS` names it, as it does Kaggle below.
-**Never run: there is no account or token**, so nothing here is measured, only tested offline. The Starter plan gives $30 of compute a month and bills by the second.
-Modal wants a payment card on file before it gives a GPU. **The pictures and the prompt go to that Modal account.**
+`scripts/gpu.sh` asks only Colab, then the Mac. Two more are written and **have never painted a shot**:
 
-To turn it on:
+| | Turn it on | Know first |
+|---|---|---|
+| Modal, `scripts/modal/run.sh` | the owner runs `uvx modal@1.7.1 token new`, sets a $25 workspace budget on modal.com, then `BACKENDS=modal scripts/h3.sh ...` | needs a payment card. The script refuses a job that could take the month past $25, counting only jobs from this Mac |
+| Kaggle, `scripts/kaggle/run.sh` | a token in `~/.kaggle/access_token`, `uv tool install kaggle`, then `scripts/kaggle/run.sh --check` | needs an account with a verified phone number; without one it gives no GPU and does not say so |
 
-1. The owner runs `uvx modal@1.7.1 token new`, which opens a browser. Never print or commit `~/.modal.toml`.
-2. At modal.com/settings/usage, set the workspace budget to $25. That is the limit Modal itself keeps.
-3. `scripts/modal/run.sh <job-dir> <out-dir>`, or `BACKENDS=modal scripts/h3.sh ...`. `GPU=A100-40GB` takes a faster card than the L4.
-
-- **The spend guard** refuses a job (exit 75) whose worst case, its time limits at list price, would take the month past $25. Modal's guide gives billing
-  figures only to the Team plan, so the month is what this Mac wrote down in `~/.config/avs/modal-spend.jsonl`, or Modal's figure where it
-  gives one and that is higher. The list does not see jobs from another computer or the dashboard; the budget of step 2 does.
-- The first job builds the image and downloads the weights, on a machine without a GPU. They stay in the volume `avs-weights`.
-- `QUEUE=180` seconds without a machine is exit 75. `TIMEOUT=2400` seconds of painting ends the job. `timings.json` has the seconds and the cost.
-- The prebuilt `sd-cli` holds code for the T4 and a portable form (PTX) that the driver compiles for a newer card at first use. So it should run on
-  an L4 and an A100 without a build; that is read from the file, not yet seen.
-
-### On a free Kaggle T4 (off)
-
-**Not yet usable here: on 2026-12-27 the account was given neither a GPU nor the internet** (`docs/experiments.md`, `kaggle`),
-so nothing below has painted a shot. Kaggle has no SSH, so a job is sent, waited for and fetched. **The frames, pictures and prompt go to
-that Kaggle account**, as a private dataset and a private kernel.
-
-1. Make an account at kaggle.com and **verify its phone number** (Settings). Without that Kaggle accepts the job, gives
-   it no GPU and no internet, and says nothing.
-2. Settings, API, create a token, and save it as `~/.kaggle/access_token` (`chmod 600`). Never commit or paste it.
-3. `uv tool install kaggle`, then:
-
-```bash
-kaggle quota                       # GPU hours left this week, out of 30
-scripts/kaggle/run.sh --check      # a minute, sends no files: is a GPU given, and the internet?
-scripts/kaggle/run.sh <job-dir> <out-dir>          # any job: a folder with a run.sh, which writes to $OUT
-```
-
-- The first job runs that check by itself, then sends the prebuilt `sd-cli` (83 MB, `AVS_COLAB_TGZ`) as the dataset `avs-sdcpp`, once. To replace it, delete
-  that dataset on kaggle.com. The job's own files are the dataset `avs-job`, whose older versions are deleted.
-- The weights are downloaded again in every job: nothing on the machine outlives it.
-- Exit 75 means Kaggle has no GPU for us (no token, less than half an hour of quota, a refused push, no GPU in the kernel, or
-  `QUEUE=180` seconds in the queue, after which the run is deleted). Exit 1 is the job's own failure, with the end of its log.
-- `TIMEOUT=3600` seconds ends a job that hangs. Stopping `run.sh` does not stop the kernel: `kaggle kernels delete <user>/avs-run` is meant to.
-- One job at a time: the kernel and the job's dataset have one name each.
+Both send the pictures and the prompt to that account. Never print or commit a token. Each script's header has its settings.
 
 ### The brain on a Colab GPU
 
@@ -208,7 +168,7 @@ Measured on 2026-12-26 with the two prompts of `docs/experiments.md` (`colab-bra
 |---|---|---|---|
 | Mac M4 | 24 tokens/s | 40 s, with a cold load | nothing |
 | Colab T4 | 12.7 tokens/s | 10 minutes after `up` | 1.32 units an hour (an ordinary T4) |
-| Colab L4 | not measured: Google had none | | |
+| Colab L4 | not yet tested | | |
 
 A T4 holds only 79% of the model, so **it is half as fast as the Mac**: worth it to keep the Mac's memory free for a
 render, not for speed. That is why `up` asks for an L4, whose 24 GB would hold all of it.
@@ -228,12 +188,11 @@ render, not for speed. That is why `up` asks for an L4, whose 24 GB would hold a
 
 ### ComfyUI (ADR 0041)
 
-For models sd.cpp does not run. Nothing uses it by default.
+For models sd.cpp does not run. Nothing uses it by default, and no workflow has finished on a GPU here.
 
 ```bash
 scripts/comfy/install.sh        # about 2 GB into vendor/ComfyUI, with its own venv; reads the weights already in models/
-bun scripts/comfy/run.ts workflows/comfy/wan2.1-vace-repaint.json out \
-  control=@depth.mp4 image=@reference.png prompt=@prompt.txt width=480 height=832 frames=17 seed=42
+bun scripts/comfy/run.ts workflows/comfy/<workflow>.json out image=@reference.png prompt=@prompt.txt seed=42
 ```
 
 `run.ts` starts the server, runs one workflow and stops the server. `name=@file` sends a file, or reads a `.txt` as text. In a film, put
@@ -241,15 +200,14 @@ bun scripts/comfy/run.ts workflows/comfy/wan2.1-vace-repaint.json out \
 
 | Workflow | Makes | Weights | Runs on |
 |---|---|---|---|
-| `wan2.1-vace-repaint` | depth frames painted over | VACE 1.3B, and the umt5 encoder in `models/comfy/text_encoders/` (its old copy went with Wan 2.2, ADR 0050) | the Mac |
-| `h3-reference` | MiniMax H3: 3 pictures and a blockout video as references, with sound | `fetch h3`, 50 GB | Colab; **not run yet** |
-| `h3-depth` | the same pictures, with Blender's depth frames as a ControlNet instead of the blockout video | `fetch h3` | Colab; **not run yet** |
-| `h3-shot` | Comfy-Org's own MiniMax H3 shot from up to 2 pictures, with sound; it can upscale inside the shot (ADR 0047) | `fetch h3-shot`, 42.7 GB | Colab; **not run yet** |
-| `seedvr2-x2` | a finished clip at twice its size, from the clip alone; the finish stage's default (ADR 0047) | `fetch seedvr2`, 4.0 GB | Colab, T4; **not run yet** |
-| `relayvsr-x2` | the same by another model (ADR 0046) | `fetch relayvsr`, 5.3 GB | Colab, T4; **not run yet** |
-| `h3r-upscale` | a finished clip drawn again by MiniMax H3 at a short side of 1536, with its own prompt and pictures (ADR 0042) | `fetch h3`; node pack `h3-upscale` | Colab, A100; **not run yet** |
-| `h3r-post` | film look over a clip: colour, halation, pro-mist, grain (ADR 0042) | none; node pack `looks` | the Mac, on its CPU; **not run yet** |
-| `ltx2.5-layout-to-render` | LTX-2.5: a 24 fps layout and one styled still, at twice the asked size | `fetch ltx`, 41 GB; node pack `ltx` | Colab; **not run yet** |
+| `h3-reference` | MiniMax H3: 3 pictures and a blockout video as references, with sound | `fetch h3`, 50 GB | Colab; **not yet tested** |
+| `h3-depth` | the same pictures, with depth frames as a ControlNet instead of the blockout video | `fetch h3` | Colab; **not yet tested** |
+| `h3-shot` | Comfy-Org's own MiniMax H3 shot from up to 2 pictures, with sound; it can upscale inside the shot (ADR 0047) | `fetch h3-shot`, 42.7 GB | Colab; **not yet tested** |
+| `seedvr2-x2` | a finished clip at twice its size, from the clip alone; the finish stage's default (ADR 0047) | `fetch seedvr2`, 4.0 GB | Colab, T4; **not yet tested** |
+| `relayvsr-x2` | the same by another model (ADR 0046) | `fetch relayvsr`, 5.3 GB | Colab, T4; **not yet tested** |
+| `h3r-upscale` | a finished clip drawn again by MiniMax H3 at a short side of 1536, with its own prompt and pictures (ADR 0042) | `fetch h3`; node pack `h3-upscale` | Colab, A100; **not yet tested** |
+| `h3r-post` | film look over a clip: colour, halation, pro-mist, grain (ADR 0042) | none; node pack `looks` | the Mac, on its CPU; **not yet tested** |
+| `ltx2.5-layout-to-render` | LTX-2.5: a 24 fps layout and one styled still, at twice the asked size | `fetch ltx`, 41 GB; node pack `ltx` | Colab; **not yet tested** |
 
 To add one: in ComfyUI choose *Export (API)*, save it in `workflows/comfy/`, and write `{{image}}`, `{{prompt}}`, `{{seed}}` and so on where the values go.
 A node pack it needs is read, then pinned in `install.sh`.
@@ -270,7 +228,7 @@ scripts/colab/comfy.sh tunnel &          # then AVS_COMFY_URL=http://127.0.0.1:8
 scripts/colab/comfy.sh stop              # always: an open session costs compute units
 ```
 
-Lightricks' LTX repositories are gated: accept the licence on both pages first, with the account the token belongs to. On a VM, `up`, `fetch h3` and `tunnel` have worked (2026-12-27, a T4); no workflow has finished on one yet.
+Lightricks' LTX repositories are gated: accept the licence on both pages first, with the account the token belongs to. `up`, `fetch h3` and `tunnel` work on a T4.
 
 #### Making a film's clips larger (the `finish` stage)
 
@@ -301,10 +259,10 @@ A clip finished without a server counts as done, so connecting one later does no
 | Bring up | `up T4 looks`, `fetch seedvr2` | `up T4 looks`, `fetch relayvsr` | `up A100 looks h3-upscale`, `fetch h3` |
 | 352x608 becomes | 704x1216 | 704x1216 | 1536x2656 |
 | Download to the VM | 4.0 GB | 5.3 GB | about 50 GB |
-| Time and units | **not known**: never run, and nothing to estimate from | **not known**, the same | **estimated, not measured**: on a T4 about 2.7 h (6 units) for a 6 s clip and 9 h (20 units) for a 20 s film; on an A100 not known |
+| Time and units | **not known**: not yet tested | **not known**, the same | **estimated, not measured**: on a T4 about 2.7 h (6 units) for a 6 s clip and 9 h (20 units) for a 20 s film; on an A100 not known |
 | Card memory | not known; if it runs out, set `split_latent` (node 66:105) in the file to true | not known; if it runs out, split the clip | its author: about 50 GB at 2688x1536. A T4 has 15 GB |
 
-The estimate scales our own H3 run on a T4 (sd.cpp, 480x832, 177.7 s a step) by pixels and frames, sampling only; ComfyUI may be faster or slower.
+The estimate scales a measured H3 run on a T4 (sd.cpp, 480x832, 177.7 s a step) by pixels and frames, sampling only; ComfyUI may be faster or slower.
 A T4 with high memory costs 2.17 units an hour (measured), from the moment `up` starts until `stop`.
 
 #### Upscaling inside the shot (`h3-shot`)
@@ -339,8 +297,7 @@ profile points at them, for `avs redo` too. The general profiles (`hybrid`,
 their own; with nothing attached, a hybrid film generates every image and its log says
 `no photos attached to this run`. With images attached, every one is used and nothing is
 generated (`using your 5 images, generating 0`) unless `--images` asks for more than were
-attached — then only the difference is. Only `spiderman` keeps a fixed folder,
-`fixtures/spiderman/images/` (its profile's comments show both routes).
+attached — then only the difference is.
 
 Generated pictures carry no lettering. Both MLX image providers strip words that ask for it
 (labeled, diagram, chart, sign, caption, numbers...) from every prompt and adds `no
@@ -378,12 +335,8 @@ clip whose shape is not the canvas's is drawn whole over a blurred fill of itsel
 frames were extracted and how long that took; extraction writes about 120 KB a frame at
 1080p into `runs/<id>/frames/`, scratch like the rest of `runs/`.
 
-Nothing measures a real clip any more (ADR 0050): hands, pose and the person's matte came from models that
-were removed. The stages stay (`shots`: `pyscenedetect/content`, else `ffmpeg/scene`; `camera`: `opencv/planar`,
-CPU only; `landmarks` and `matte`: made up, `mock-track`), and no profile routes the real ones.
-`avs tool read_tracks '{}'` summarises a film that was measured.
-
-On a measured footage film, an `effect` op (docs/10-editing.md) puts a reactive block on
+**Effects that follow a hand** work only on made-up measurements, `--profile mock-track`: no tool here finds hands or a person's
+outline in a real clip. There, an `effect` op (docs/10-editing.md) puts a reactive block on
 a clip: `star-particles` scatters from the hand and is drawn either side of the person
 (ADR 0025). Its motion is baked in `src/shared/bake/particles.ts` while the page is
 written, from the clip's hand track — every hand in view pushes — and the page draws
@@ -476,7 +429,7 @@ On a character film the Timeline check also runs `caption_over_narrator`: the ca
 column the composition draws (`composition/caption-zone.ts`) against the narrator's
 frame. Captions move to the free side by themselves, so it fires only when no readable
 column exists. A P0 finding turns the compose row red in the UI, with the finding as
-its header — it no longer ships as one grey note among eight.
+its header.
 
 `check_film --source pixels` samples each caption line and each shot at 25/50/75 %;
 a fault seen at one sample is `info`, held across two it gates. `verify_render` fixes
@@ -581,8 +534,8 @@ across a single generation. Use the `peakMemoryGB` the sidecar reports instead.
 
 | | |
 |---|---|
-| Money | zero — everything is local |
-| Disk | ~7 GB of weights for the `base` profile |
+| Money | nothing on the Mac; painted shots use Colab units (`avs recipe estimate`) |
+| Disk | 17.5 GB for the brain, ~7 GB for the voices, Whisper and FLUX |
 | Time | stills dominate: ~75-100 s a 720x1280 image with FLUX (`hybrid-fast`), ~180 s at the full 1080p of `hybrid` (ADR 0037); plus the judge's ~25 s a still and any redraw (ADR 0036) |
 
 `demo:fast` and `demo:mock` exist because iterating on script and pacing should not cost

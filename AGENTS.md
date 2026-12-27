@@ -1,11 +1,7 @@
 # ai-video-studio
 
-Turns a topic into a 10–25 minute narrated story video (history, mythology, true crime).
-Fully local, zero API cost. Secondary output: 30–60s vertical shorts from the same pipeline.
-
-> **Status: Phase 0, not yet implemented.** The commands below are the contract we are
-> building toward, not working code. See `docs/06-build-order.md` for what exists.
-> When Phase 0 lands, delete this block.
+Turns a sentence into a video: a narrated story, or an animated series film. It also joins and edits supplied clips.
+Runs on one Mac; animated shots are painted by MiniMax H3 on a Colab GPU.
 
 ## Run it first
 
@@ -71,7 +67,6 @@ bun run gen:stage --kind <name> [--upstream a,b] [--pure]    # new pipeline step
 bun run gen:registry   # rebuild the barrel (the others call it)
 bun run gen:docs       # rebuild the provider inventory in docs/02-providers.md
 bun run gen:diagram    # rebuild the pipeline diagram in docs/01-architecture.md
-bun run gen:crud       # new API resource (Phase 2, not built)
 ```
 
 **Never hand-create files in `src/providers/` or `src/stages/`.** The generators emit the
@@ -85,7 +80,7 @@ means forgetting one of them. Templates emit `throw new Error("not implemented")
   another provider. Resolve siblings by id through `ctx.providersFor()`, never by import.
 - **200-line file budget** — split per `docs/07-conventions.md`. Never into `utils.ts`.
 - **No `any`** — the one sanctioned narrowing cast lives in `registry.providersFor()`.
-- **`not implemented:` grep** — a scaffold cannot be merged unfinished.
+- **`not implemented` grep** — a scaffold cannot be merged unfinished.
 - **A system instruction in `src/`** — instructions are data (`agents/`, ADR 0016). The
   same model on one corpus scored 30%, 15% and 85% across three wordings, so behaviour
   that swings that far belongs in a file a person reviews, diffs and hashes.
