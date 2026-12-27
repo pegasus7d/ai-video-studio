@@ -76,11 +76,14 @@ export function slotsOf(workflow: unknown): WorkflowSlots {
     taken.add(name);
     return name;
   };
+  // One written for the studio: what holds a `{{name}}` is the shot's, filled by the provider, and no setting.
+  const filled = (v: unknown): boolean => typeof v === "string" && v.includes("{{");
   for (const n of seen(workflow)) {
     const load = LOADS[n.type];
     const kind = VALUES[n.type];
     const made = SAVES[n.type];
     if (made !== undefined) outputs.add(made);
+    if (filled(n.value(load?.[0] ?? "value"))) continue;
     if (load !== undefined) {
       inputs.push({ name: named(n.title, n.id), label: n.title, type: load[1], node: n.id, key: load[0], default: String(n.value(load[0]) ?? "") });
     } else if (kind !== undefined) {
@@ -125,14 +128,14 @@ export function fillSlots(workflow: unknown, values: Given): ApiGraph {
 /**
  * Why a workflow file does not fit a step, or undefined. A step is typed by what it gives and what
  * it needs back (picture, clip, sound), and a wrong workflow is refused when it is set, not when a
- * film is half made. One written for the studio, with `{{slots}}`, is its provider's own business.
+ * film is half made. What one with `{{slots}}` takes and makes is its provider's own business; its other settings are checked.
  */
 export function workflowProblem(path: string, step: { takes?: Medium; makes: Medium }, settings: Given = {}): string | undefined {
   if (!existsSync(resolve(path))) return `${path} is not there`;
   const text = readFileSync(resolve(path), "utf8");
-  if (text.includes("{{")) return undefined;
   try {
     const slots = slotsOf(JSON.parse(text) as unknown);
+    if (text.includes("{{")) return misfit(slots.settings, settings);
     const a = (m: Medium | undefined): string => `a ${m ?? "thing"}`;
     if (!slots.outputs.includes(step.makes)) return `this workflow makes ${slots.outputs.map(a).join(" and ") || "nothing it saves"}, and this step needs one that makes ${a(step.makes)}`;
     if (step.takes !== undefined && !slots.inputs.some((s) => s.type === step.takes)) return `this workflow takes ${slots.inputs.map((s) => a(s.type as Medium)).join(" and ") || "nothing"}, and this step gives it ${a(step.takes)}`;
@@ -176,4 +179,13 @@ export function forShot(
   if (JSON.stringify(graph).includes("{{")) return named;
   const bound = bindShot(slotsOf(graph), shot);
   return { files: bound.files, values: { ...bound.values, ...settings } };
+}
+
+/** A studio workflow without the pictures nobody gave: every node with an `{{image3}}` left over, and every link to it. */
+export function withPictures(graph: Record<string, { inputs: Record<string, unknown> }>, pictures: Record<string, string>): typeof graph {
+  const left = (v: unknown) => typeof v === "string" && /^\{\{image\d?\}\}$/u.test(v) && !(v.slice(2, -2) in pictures);
+  const gone = new Set(Object.entries(graph).filter(([, n]) => Object.values(n.inputs).some(left)).map(([id]) => id));
+  return Object.fromEntries(Object.entries(graph).filter(([id]) => !gone.has(id)).map(([id, node]) => [id, {
+    ...node, inputs: Object.fromEntries(Object.entries(node.inputs).filter(([, v]) => !(Array.isArray(v) && gone.has(String(v[0]))))),
+  }]));
 }

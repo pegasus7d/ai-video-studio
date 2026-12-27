@@ -27,6 +27,19 @@ export function unitsSpent(stages: ReadonlyArray<{ providerId: string; units: nu
 }
 
 /**
+ * Minutes for a film painted by `h3-shot.json` (ADR 0047), as sd.cpp's measured step would take: 177.7 s for 175 frames at
+ * 480x832, 20 steps. Its upscale runs half of them again at 1.5 times each side. Undefined: another kind of film.
+ * ponytail: its other settings (turbo, the factor) are not read, so with turbo this says too much.
+ */
+function templateMinutes(recipe: Profile, filmMinutes: number): number | undefined {
+  if (routeFor(recipe, "video") !== "comfy/workflow") return undefined;
+  const set = paramsFor(recipe, "comfy/workflow");
+  if (!String(set["workflow"]).endsWith("/h3-shot.json")) return undefined;
+  const steps = 20 + ((set["slots"] as Record<string, unknown> | undefined)?.["boolean_162"] === true ? 10 * 1.5 ** 2 : 0);
+  return filmMinutes * 24 * (177.7 / 175) * steps;
+}
+
+/**
  * What a recipe will spend on Colab for a film this long (ADR 0045, decision 8).
  *
  * ponytail: one tool costs units today, `sdcpp/minimax-h3`, so this reads its settings and
@@ -35,13 +48,17 @@ export function unitsSpent(stages: ReadonlyArray<{ providerId: string; units: nu
  */
 export function estimateOf(recipe: Profile, filmMinutes: number): Estimate {
   const h3 = routeFor(recipe, "video") === "sdcpp/minimax-h3" ? paramsFor(recipe, "sdcpp/minimax-h3") : undefined;
-  const minutes = h3 === undefined ? 0 : paintedMinutes({
+  const template = templateMinutes(recipe, filmMinutes);
+  const minutes = template ?? (h3 === undefined ? 0 : paintedMinutes({
     minutes: filmMinutes, takes: Number(h3["takes"] ?? 2), full: (h3["quality"] ?? "final") === "final",
-  });
+  }));
+  const upscales = routeFor(recipe, "finish") === "comfy/finish" && paramsFor(recipe, "comfy/finish")["upscale"] !== false;
   const units = minutes / 60 * UNITS_AN_HOUR;
   return {
     minutes, units, ask: units > ASK_ABOVE_UNITS,
-    says: units === 0 ? "no Colab units: it all runs on this machine" : `about ${units.toFixed(1)} units, ${spoken(minutes)} on a Colab T4`,
+    says: units === 0
+      ? (upscales ? "the upscale's Colab units, which are not known" : "no Colab units: it all runs on this machine")
+      : `about ${units.toFixed(1)} units, ${spoken(minutes)} on a Colab T4${template === undefined ? "" : " (not measured)"}${upscales ? ", and the upscale's, which are not known" : ""}`,
   };
 }
 

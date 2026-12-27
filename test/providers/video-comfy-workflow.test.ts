@@ -92,7 +92,7 @@ describe("comfy/workflow", () => {
     expect(of(file)).not.toBe(before);
   });
   test("every workflow in the repo is in the API format and asks only for what somebody fills", () => {
-    const all = { image: "i", image2: "i", image3: "i", control: "c", clip: "c", prompt: "p", width: 1, height: 1, full_width: 1, full_height: 1, frames: 1, fps: 1, seed: 1 };
+    const all = { image: "i", image2: "i", image3: "i", control: "c", clip: "c", prompt: "p", width: 1, height: 1, full_width: 1, full_height: 1, frames: 1, fps: 1, seed: 1, seconds: 1, shape: "s", color_match: "none" };
     const files = readdirSync("workflows/comfy").filter((f) => f.endsWith(".json"));
     expect(files.length).toBeGreaterThan(1);
     for (const f of files) expect(JSON.stringify(fillWorkflow(JSON.parse(readFileSync(join("workflows/comfy", f), "utf8")), all))).not.toContain("{{");

@@ -44,3 +44,22 @@ test("what a film spent: the time its painting took; nothing when it all ran her
   expect(unitsSpent([stage("sdcpp/minimax-h3", { units: 0 })])).toBe(0);
   expect(unitsSpent([stage("comfy/finish")])).toBeUndefined();
 });
+
+/** ADR 0047: what runs on a ComfyUI server is not free because it is not the painter's. */
+test("shots painted by the H3 template are asked about too, its upscale dearer; a still animated on the Mac is not", async () => {
+  const via = async (settings: Record<string, unknown>) => {
+    const r = await painted();
+    return estimateOf({ ...r, route: { ...r.route, video: ["comfy/workflow"] }, providers: { ...r.providers, "comfy/workflow": settings } }, 0.5);
+  };
+  const plain = await via({ workflow: "workflows/comfy/h3-shot.json" });
+  expect(plain).toMatchObject({ ask: true });
+  expect(plain.says).toContain("not measured");
+  // Half its 20 steps again, at 1.5 times each side.
+  expect((await via({ workflow: "workflows/comfy/h3-shot.json", slots: { boolean_162: true } })).units / plain.units).toBeCloseTo(2.125, 2);
+  expect((await via({ workflow: "workflows/comfy/wan2.2-ti2v.json" })).units).toBe(0);
+});
+
+test("an upscale's cost is said to be unknown, not nothing", async () => {
+  const r = await loadProfile("profiles/mock.yaml");
+  expect(estimateOf({ ...r, route: { ...r.route, finish: ["comfy/finish", "none"] } }, 1).says).toBe("the upscale's Colab units, which are not known");
+});

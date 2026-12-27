@@ -4,17 +4,19 @@ import { z } from "zod";
 import { hashBytes } from "@core/hash.ts";
 import { defineProvider } from "@core/provider.ts";
 import { comfyReady, openComfy } from "@shared/comfy.ts";
-import { forShot, SlotValues, workflowProblem } from "@shared/comfy-import.ts";
+import { forShot, SlotValues, withPictures, workflowProblem } from "@shared/comfy-import.ts";
 import { probeFile } from "@shared/video-probe.ts";
 import { FinishOut } from "@stages/finish/schema.ts";
 
 /**
- * The finish of a chosen take in ComfyUI (ADR 0042, 0046): it is made larger, by RelayVSR or, on a big GPU, by MiniMax H3
- * drawing it again, then the film look goes over it. The upscale needs a GPU server (AVS_COMFY_URL); the look runs on a CPU.
+ * The finish of a chosen take in ComfyUI (ADR 0042, 0046, 0047): it is made larger, by SeedVR2, by RelayVSR or, on a big GPU,
+ * by MiniMax H3 drawing it again, then the film look goes over it. The upscale needs a GPU server (AVS_COMFY_URL); the look runs on a CPU.
  */
 const Params = z.strictObject({
-  /** What makes it larger, or false for the look alone. `h3r-upscale.json` is the one for a big GPU. Each file sets its own size. */
-  upscale: z.union([z.literal(false), z.string().min(1)]).default("workflows/comfy/relayvsr-x2.json"),
+  /** What makes it larger, or false for the look alone: `seedvr2-x2.json`, `relayvsr-x2.json`, or `h3r-upscale.json` for a big GPU. Each file sets its own size. */
+  upscale: z.union([z.literal(false), z.string().min(1)]).default("workflows/comfy/seedvr2-x2.json"),
+  /** SeedVR2 only: bring the larger clip's colours back to the take's. `lab` is the closest; its author ships `none`. */
+  colorMatch: z.enum(["none", "lab", "wavelet", "adain"]).default("none"),
   look: z.union([z.literal(false), z.string().min(1)]).default("workflows/comfy/h3r-post.json"),
   /** A dropped-in workflow's own settings, by slot name (ADR 0045). */
   slots: SlotValues.optional(),
@@ -28,15 +30,6 @@ const Params = z.strictObject({
 const hashOf = (file: string | false) => (file !== false && existsSync(resolve(file)) ? hashBytes(readFileSync(resolve(file))) : "none");
 const read = (file: string) => JSON.parse(readFileSync(resolve(file), "utf8")) as Record<string, { inputs: Record<string, unknown> }>;
 
-/** The workflow without the pictures nobody gave: every node with an `{{image3}}` left over, and every link to it. */
-function withPictures(graph: ReturnType<typeof read>, pictures: Record<string, string>) {
-  const left = (v: unknown) => typeof v === "string" && /^\{\{image\d?\}\}$/u.test(v) && !(v.slice(2, -2) in pictures);
-  const gone = new Set(Object.entries(graph).filter(([, n]) => Object.values(n.inputs).some(left)).map(([id]) => id));
-  return Object.fromEntries(Object.entries(graph).filter(([id]) => !gone.has(id)).map(([id, node]) => [id, {
-    ...node, inputs: Object.fromEntries(Object.entries(node.inputs).filter(([, v]) => !(Array.isArray(v) && gone.has(String(v[0]))))),
-  }]));
-}
-
 const look = async (path: string) => {
   const p = await probeFile(path);
   return { ...p, frames: Math.round((p.durationMs / 1000) * p.fps) };
@@ -46,7 +39,7 @@ export default defineProvider<"finish", z.infer<typeof Params>>({
   meta: {
     id: "comfy/finish", stage: "finish", backend: "comfy",
     // ponytail: a guess until a look run on this Mac is measured; the upscale never runs here.
-    ramGB: 6, heavy: true, costPerUnit: 0, quality: 0.8, version: "2.0.0",
+    ramGB: 6, heavy: true, costPerUnit: 0, quality: 0.8, version: "3.0.0",
   },
   params: Params,
   identity: (params) => ({ upscale: hashOf(params.upscale), look: hashOf(params.look) }),
@@ -90,7 +83,7 @@ export default defineProvider<"finish", z.infer<typeof Params>>({
           const text = JSON.stringify(graph);
           // Only what the file has a slot for is sent: RelayVSR looks at the clip alone.
           const pictures = Object.fromEntries(u.input.references.map((p, i) => [i === 0 ? "image" : `image${i + 1}`, p] as const).filter(([name]) => text.includes(`{{${name}}}`)));
-          await step("upscale", withPictures(graph, pictures), pictures, { prompt: u.input.prompt });
+          await step("upscale", withPictures(graph, pictures), pictures, { prompt: u.input.prompt, color_match: params.colorMatch });
         }
         if (params.look !== false) await step("look", read(params.look), {}, {});
         if (done.length === 0) { yield { unitId: u.unitId, ok: false, error: "nothing could be done: the film keeps the clip as it was" }; continue; }
