@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
 const FAKE = `#!/bin/bash
 echo "$*" >> "$VM/calls"
 case "$1" in
-  sessions) cat "$VM/sessions" 2>/dev/null; exit 0 ;;
+  sessions) cat "$VM/sessions" 2>/dev/null || echo "[colab] No active sessions found on server." ;;
   new) echo "[comfy] gpu" > "$VM/sessions" ;;
   upload) cp "$4" "$VM/$(basename "$5")" ;;
   exec) echo "$FAIL@done \${FAIL:+1}\${FAIL:-0}"; echo "@exit 0" ;;

@@ -29,7 +29,7 @@ command -v colab >/dev/null || die "no colab CLI: uv tool install google-colab-c
 case ${1:-} in
   up)
     gpu=${2:-A100}; shift; [ $# = 0 ] || shift
-    live=$(colab sessions | grep '^\[' || true)
+    live=$(colab sessions | grep '^\[' | grep -v '^\[colab\] No active' || true)
     if ! grep -q "^\[$S\]" <<<"$live"; then
       [ -z "$live" ] || die "the account's GPU is in use: $live"
       colab new -s $S --gpu "$gpu" --high-mem # the weights, about 44 GB, wait in RAM
