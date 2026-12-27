@@ -12,7 +12,7 @@ const { path: ffmpeg } = await resolveFfmpeg();
 const make = (name: string, size: string, frames = 22) =>
   runCommand(ffmpeg, ["-v", "error", "-y", "-f", "lavfi", "-i", `testsrc=size=${size}:rate=24`, "-frames:v", String(frames), join(dir, name)]);
 /** Which step a graph is, by the node that does its work: the files are other people's, so their node names are not ours to choose. */
-const UPSCALERS = ["RelayVSRConditioning", "MMH3UltimateUpscale"];
+const UPSCALERS = ["SeedVR2Conditioning", "RelayVSRConditioning", "MMH3UltimateUpscale"];
 const nodeOf = (g: Graph, type: string) => Object.entries(g).find(([, n]) => n.class_type === type);
 const kindOf = (g: Graph) => (UPSCALERS.some((t) => nodeOf(g, t) !== undefined) ? "upscale" : "look");
 const clipOf = (g: Graph) => nodeOf(g, "LoadVideo")![1].inputs["file"];
@@ -73,8 +73,22 @@ describe("comfy/finish", () => {
     const bad = provider.params.safeParse({ look: "test/fixtures/comfy/flat-ui.json" });
     expect(!bad.success && bad.error.issues[0]).toMatchObject({ path: ["look"] });
   });
-  test("RelayVSR doubles the take by default, from the clip alone, then it gets the film look", async () => {
+  test("SeedVR2 doubles the take by default, its colours left as its author leaves them; matching them to the take is a setting", async () => {
     const r = await run();
+    expect(posted.map(kindOf)).toEqual(["upscale", "look"]);
+    const colours = () => nodeOf(posted[0]!, "SeedVR2PostProcessing")![1].inputs["color_correction_method"];
+    expect(nodeOf(posted[0]!, "KSampler")![1].inputs["seed"]).toBe(7);
+    expect(colours()).toBe("none");
+    expect(JSON.stringify(posted[0])).not.toContain("{{");
+    expect(sent.filter((n) => n.includes("still"))).toEqual([]);
+    expect(r).toMatchObject({ ok: true, out: { done: ["upscale", "look"] } });
+    posted = [];
+    await run({ colorMatch: "lab" });
+    expect(colours()).toBe("lab");
+    expect(provider.params.safeParse({ colorMatch: "sepia" }).success).toBe(false);
+  });
+  test("RelayVSR, when asked for, doubles the take from the clip alone, then it gets the film look", async () => {
+    const r = await run({ upscale: "workflows/comfy/relayvsr-x2.json" });
     expect(posted.map(kindOf)).toEqual(["upscale", "look"]);
     expect(nodeOf(posted[0]!, "RelayVSRConditioning")).toBeDefined();
     expect(sent.filter((n) => n.includes("still"))).toEqual([]);

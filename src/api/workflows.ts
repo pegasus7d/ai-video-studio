@@ -33,8 +33,6 @@ export function workflows(opts: { dir?: string } = {}): Hono {
     const path = normalize(c.req.query("path") ?? "");
     if (path === "" || isAbsolute(path) || path.startsWith("..") || !path.endsWith(".json") || !existsSync(path)) return c.json({ error: "not a workflow file in this repo" }, 400);
     const text = readFileSync(path, "utf8");
-    // One written for the studio is filled by its provider: it has no settings of its own to show.
-    if (text.includes("{{")) return c.json({ path, format: "api", inputs: [], settings: [], outputs: [] });
     try {
       return c.json(told(path, JSON.parse(text) as unknown));
     } catch (err) {

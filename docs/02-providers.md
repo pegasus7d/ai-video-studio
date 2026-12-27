@@ -173,8 +173,8 @@ the clips. No profile names it, and its Wan2.2 clips have not yet passed the che
 
 ## The finish of a chosen clip
 
-`comfy/finish` (ADR 0042, 0046) is the `finish` stage's provider. For each clip the film kept it runs two workflow files: `upscale` (default `relayvsr-x2.json`,
-twice the size on a T4; `h3r-upscale.json` for a big GPU) and `look` (default `h3r-post.json`). Either can be `false`. The upscale runs only where `AVS_COMFY_URL` names a GPU
+`comfy/finish` (ADR 0042, 0046, 0047) is the `finish` stage's provider. For each clip the film kept it runs two workflow files: `upscale` (default `seedvr2-x2.json`, twice
+the size; or `relayvsr-x2.json`, or `h3r-upscale.json` for a big GPU) and `look` (default `h3r-post.json`). Either can be `false`. The upscale runs only where `AVS_COMFY_URL` names a GPU
 server; the look runs on a CPU. compose plays the finished clip, or the clip as it was. No profile routes it: `docs/08-running.md` says how to turn it on and what it costs.
 
 ## Generated text is checked against its sources
@@ -225,10 +225,10 @@ years".
 | `matte` | `mock/matte` | mock | — | no | 0.1 | 1.0.0 |
 | `matte` | `sam2/tiny` | python | 4.5 GB | **yes** | 0.8 | 1.1.0 |
 | `motion` | `ollama/qwen-ambient` | ollama | 11 GB | **yes** | 0.6 | 1.1.0 |
-| `video` | `comfy/workflow` | comfy | 20 GB | **yes** | 0.6 | 1.0.0 |
+| `video` | `comfy/workflow` | comfy | 20 GB | **yes** | 0.6 | 1.1.0 |
 | `video` | `sdcpp/minimax-h3` | sdcpp | 11 GB | **yes** | 0.95 | 1.1.0 |
 | `video` | `sdcpp/wan2.2-ti2v-5b-q4` | sdcpp | 6 GB | **yes** | 0.7 | 2.5.0 |
-| `finish` | `comfy/finish` | comfy | 6 GB | **yes** | 0.8 | 2.0.0 |
+| `finish` | `comfy/finish` | comfy | 6 GB | **yes** | 0.8 | 3.0.0 |
 | `compose` | *(pure stage — no provider)* | — | — | — | — | — |
 | `judge` | `ollama/qwen3-vl` | ollama | 7.5 GB | **yes** | 0.8 | 1.1.0 |
 | `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 2.13.0 |

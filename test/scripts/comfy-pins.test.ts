@@ -7,7 +7,7 @@ const read = (f: string) => readFileSync(f, "utf8");
 const graph = (name: string) => JSON.parse(read(`workflows/comfy/${name}.json`)) as Graph;
 const fetched = (set: string) => new RegExp(`\\n  ${set}\\)[^]*?;;`, "u").exec(read("scripts/comfy/fetch.sh"))?.[0] ?? "";
 
-test.each([["relayvsr-x2", "relayvsr"], ["h3r-upscale", "h3"]])("%s loads only weights that `fetch %s` brings", (workflow, set) => {
+test.each([["seedvr2-x2", "seedvr2"], ["h3-shot", "h3-shot"], ["relayvsr-x2", "relayvsr"], ["h3r-upscale", "h3"]])("%s loads only weights that `fetch %s` brings", (workflow, set) => {
   const weights = Object.values(graph(workflow)).flatMap((n) => Object.values(n.inputs)).filter((v): v is string => typeof v === "string" && v.endsWith(".safetensors"));
   expect(weights.length).toBeGreaterThan(1);
   expect(weights.filter((w) => !fetched(set).includes(`/${w} `))).toEqual([]);

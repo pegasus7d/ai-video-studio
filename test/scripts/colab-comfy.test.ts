@@ -63,11 +63,11 @@ describe("ComfyUI on Colab", () => {
     expect(run(["fetch", "h3"]).code).toBe(0);
     expect(run(["fetch", "ltx"]).err).toContain("Hugging Face");
   });
-  test("fetches RelayVSR without a token: its weights are open", () => {
+  test.each(["seedvr2", "relayvsr", "h3-shot"])("fetches %s without a token: its weights are open", (set) => {
     writeFileSync(at("sessions"), "[comfy] gpu\n");
-    const r = run(["fetch", "relayvsr"]);
+    const r = run(["fetch", set]);
     expect(r.code).toBe(0);
-    expect(r.calls).toContain("fetch.sh relayvsr models");
+    expect(r.calls).toContain(`fetch.sh ${set} models`);
   });
   test("a step that fails on the VM is a failure here", () => {
     expect(run(["up"], { FAIL: "boom" }).code).not.toBe(0);
