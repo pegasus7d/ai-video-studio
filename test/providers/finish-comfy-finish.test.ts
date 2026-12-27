@@ -73,8 +73,9 @@ describe("comfy/finish", () => {
     const bad = provider.params.safeParse({ look: "test/fixtures/comfy/flat-ui.json" });
     expect(!bad.success && bad.error.issues[0]).toMatchObject({ path: ["look"] });
   });
-  test("SeedVR2 doubles the take by default, its colours left as its author leaves them; matching them to the take is a setting", async () => {
-    const r = await run();
+  test("SeedVR2, when asked for, doubles the take, its colours left as its author leaves them; matching them to the take is a setting", async () => {
+    const seed = { upscale: "workflows/comfy/seedvr2-x2.json" };
+    const r = await run(seed);
     expect(posted.map(kindOf)).toEqual(["upscale", "look"]);
     const colours = () => nodeOf(posted[0]!, "SeedVR2PostProcessing")![1].inputs["color_correction_method"];
     expect(nodeOf(posted[0]!, "KSampler")![1].inputs["seed"]).toBe(7);
@@ -83,12 +84,12 @@ describe("comfy/finish", () => {
     expect(sent.filter((n) => n.includes("still"))).toEqual([]);
     expect(r).toMatchObject({ ok: true, out: { done: ["upscale", "look"] } });
     posted = [];
-    await run({ colorMatch: "lab" });
+    await run({ ...seed, colorMatch: "lab" });
     expect(colours()).toBe("lab");
     expect(provider.params.safeParse({ colorMatch: "sepia" }).success).toBe(false);
   });
-  test("RelayVSR, when asked for, doubles the take from the clip alone, then it gets the film look", async () => {
-    const r = await run({ upscale: "workflows/comfy/relayvsr-x2.json" });
+  test("RelayVSR doubles the take by default, from the clip alone, then it gets the film look", async () => {
+    const r = await run();
     expect(posted.map(kindOf)).toEqual(["upscale", "look"]);
     expect(nodeOf(posted[0]!, "RelayVSRConditioning")).toBeDefined();
     expect(sent.filter((n) => n.includes("still"))).toEqual([]);

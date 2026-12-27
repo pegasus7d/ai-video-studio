@@ -169,7 +169,7 @@ the clips. No profile names it. `src/shared/comfy.ts` is the client; `docs/08-ru
 
 ## The finish of a chosen clip
 
-`comfy/finish` (ADR 0042, 0046, 0047) is the `finish` stage's provider. For each clip the film kept it runs two workflow files: `upscale` (default `seedvr2-x2.json`, twice
+`comfy/finish` (ADR 0042, 0046, 0047) is the `finish` stage's provider. For each clip the film kept it runs two workflow files: `upscale` (default `relayvsr-x2.json`; `seedvr2-x2.json` for a hero close-up, twice
 the size; or `relayvsr-x2.json`, or `h3r-upscale.json` for a big GPU) and `look` (default `h3r-post.json`). Either can be `false`. The upscale runs only where `AVS_COMFY_URL` names a GPU
 server; the look runs on a CPU. compose plays the finished clip, or the clip as it was. No profile routes it, and its upscales are **not yet tested** on a GPU: `docs/08-running.md` says how to turn it on.
 

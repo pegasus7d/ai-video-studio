@@ -14,7 +14,8 @@ import { FinishOut } from "@stages/finish/schema.ts";
  */
 const Params = z.strictObject({
   /** What makes it larger, or false for the look alone: `seedvr2-x2.json`, `relayvsr-x2.json`, or `h3r-upscale.json` for a big GPU. Each file sets its own size. */
-  upscale: z.union([z.literal(false), z.string().min(1)]).default("workflows/comfy/seedvr2-x2.json"),
+  // ponytail: RelayVSR is the default (owner 27 Dec: ~12x faster on a T4); SeedVR2 stays, pick it per take for a hero close-up.
+  upscale: z.union([z.literal(false), z.string().min(1)]).default("workflows/comfy/relayvsr-x2.json"),
   /** SeedVR2 only: bring the larger clip's colours back to the take's. `lab` is the closest; its author ships `none`. */
   colorMatch: z.enum(["none", "lab", "wavelet", "adain"]).default("none"),
   look: z.union([z.literal(false), z.string().min(1)]).default("workflows/comfy/h3r-post.json"),

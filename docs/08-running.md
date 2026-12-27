@@ -237,8 +237,8 @@ bun scripts/comfy/run.ts workflows/comfy/<workflow>.json out image=@reference.pn
 | `h3-reference` | MiniMax H3: 3 pictures and a blockout video as references, with sound | `fetch h3`, 50 GB | Colab; **not yet tested** |
 | `h3-depth` | the same pictures, with depth frames as a ControlNet instead of the blockout video | `fetch h3` | Colab; **not yet tested** |
 | `h3-shot` | Comfy-Org's own MiniMax H3 shot from up to 2 pictures, with sound; it can upscale inside the shot (ADR 0047) | `fetch h3-shot`, 42.7 GB | Colab; **not yet tested** |
-| `seedvr2-x2` | a finished clip at twice its size, from the clip alone; the finish stage's default (ADR 0047) | `fetch seedvr2`, 4.0 GB | Colab, T4; **not yet tested** |
-| `relayvsr-x2` | the same by another model (ADR 0046) | `fetch relayvsr`, 5.3 GB | Colab, T4; **not yet tested** |
+| `seedvr2-x2` | a finished clip at twice its size, from the clip alone; slow (about 9 min per 5 s clip on a T4), for hero close-ups | `fetch seedvr2`, 4.0 GB | Colab, T4; runs, quality not yet judged |
+| `relayvsr-x2` | the same by another model, about 12x faster (30–45 s per 5 s clip on a T4); the finish stage's default (ADR 0046) | `fetch relayvsr`, 5.3 GB | Colab, T4; runs, quality not yet judged |
 | `h3r-upscale` | a finished clip drawn again by MiniMax H3 at a short side of 1536, with its own prompt and pictures (ADR 0042) | `fetch h3`; node pack `h3-upscale` | Colab, A100; **not yet tested** |
 | `h3r-post` | film look over a clip: colour, halation, pro-mist, grain (ADR 0042) | none; node pack `looks` | the Mac, on its CPU; **not yet tested** |
 | `ltx2.5-layout-to-render` | LTX-2.5: a 24 fps layout and one styled still, at twice the asked size | `fetch ltx`, 41 GB; node pack `ltx` | Colab; **not yet tested** |
@@ -288,7 +288,7 @@ AVS_COMFY_URL=http://127.0.0.1:8189 bun run src/cli/index.ts redo finish --from-
 `redo finish` finishes the clips that run kept and puts the film together again; it paints nothing. `redo compose` never starts an upscale: it stops and says so (ADR 0048). Without `AVS_COMFY_URL` the clips get the film look only. `upscale: false` or `look: false` leaves that step out.
 A clip finished without a server counts as done, so connecting one later does not make it larger by itself: the same command, on that run, does.
 
-| | `seedvr2-x2` (default) | `relayvsr-x2` | `h3r-upscale` |
+| | `seedvr2-x2` | `relayvsr-x2` (default) | `h3r-upscale` |
 |---|---|---|---|
 | Bring up | `up T4 looks`, `fetch seedvr2` | `up T4 looks`, `fetch relayvsr` | `up A100 looks h3-upscale`, `fetch h3` |
 | 352x608 becomes | 704x1216 | 704x1216 | 1536x2656 |
