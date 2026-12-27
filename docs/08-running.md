@@ -182,12 +182,16 @@ avs recipe edit two-pass "add-workflow workflows/comfy/imported/my-upscale.json 
 
 ### Other GPUs (off)
 
-`scripts/gpu.sh` asks only Colab, then the Mac. Two more are written and **have never painted a shot**:
+`scripts/gpu.sh` asks only Colab, then the Mac. Two more are written. Modal has painted one shot; **Kaggle has painted none** (no T4 came in 15 minutes, 2026-12-27):
 
 | | Turn it on | Know first |
 |---|---|---|
 | Modal, `scripts/modal/run.sh` | the owner runs `uvx modal@1.7.1 token new`, sets a $25 workspace budget on modal.com, then `BACKENDS=modal scripts/h3.sh ...` | needs a payment card. The script refuses a job that could take the month past $25, counting only jobs from this Mac |
 | Kaggle, `scripts/kaggle/run.sh` | a token in `~/.kaggle/access_token`, `uv tool install kaggle`, then `scripts/kaggle/run.sh --check` | needs an account with a verified phone number; without one it gives no GPU and does not say so |
+
+Modal, measured on 2026-12-27 with one 124-frame 832x480 shot: a T4 paints it in 13.2 minutes for about $0.22 at list price, peak memory 19.3 GB and
+14.4 GB on the card, and SSIM against Colab's T4 is 0.997. The weights took 111 s the first time and stay in the Volume `avs-weights`. No L4, the
+script's default, came in 10 and then 20 minutes, so ask for `GPU=T4`. The script's own list also counts the wait for a card, which Modal does not bill.
 
 Both send the pictures and the prompt to that account. Never print or commit a token. Each script's header has its settings.
 
