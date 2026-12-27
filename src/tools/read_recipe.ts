@@ -12,7 +12,7 @@ import { estimateOf } from "@shared/estimate.ts";
 export default defineTool({
   meta: {
     name: "read_recipe", mutates: false, costs: "ms",
-    // ponytail: not offered to the local 7B until a pack and an eval ask for it.
+    // ponytail: not offered to the local brain until a pack and an eval ask for it.
     local: false,
     summary: "The thread's pipeline: nodes, their tools and settings, wires, and the Colab cost of a minute of film.",
   },

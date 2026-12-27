@@ -39,6 +39,22 @@ describe("set", () => {
   });
 });
 
+describe("a ComfyUI workflow on a step (milestone 2)", () => {
+  const comfy = async () => applyOps(await loadProfile("profiles/base.yaml"), [{ op: "tool", node: "video", tools: ["comfy/workflow", "none"] }]);
+  const then = async (ops: RecipeOp[]) => { const b = await comfy(); if (!b.ok) throw new Error(b.message); return applyOps(b.recipe, ops); };
+  test("a workflow of the wrong type for the step is refused when it is set", async () => {
+    const r = await then([{ op: "set", provider: "comfy/workflow", key: "workflow", value: "test/fixtures/comfy/flat-ui.json" }]);
+    expect(!r.ok && r.message).toMatch(/makes a picture.*needs one that makes a clip/u);
+  });
+  test("its slots are settings: set by name, checked by the workflow", async () => {
+    const file = { op: "set" as const, provider: "comfy/workflow", key: "workflow", value: "test/fixtures/comfy/video_1char_api.json" };
+    const ok = await then([file, { op: "set", provider: "comfy/workflow", key: "slots.seed", value: 9 }, { op: "set", provider: "comfy/workflow", key: "slots.style", value: "noir" }]);
+    expect(ok.ok && ok.recipe.providers["comfy/workflow"]?.["slots"]).toEqual({ seed: 9, style: "noir" });
+    const bad = await then([file, { op: "set", provider: "comfy/workflow", key: "slots.speed", value: 2 }]);
+    expect(!bad.ok && bad.message).toMatch(/no slot called speed/u);
+  });
+});
+
 describe("tool, off, on", () => {
   test("tool swaps a node's chain", async () => {
     const r = await fold([{ op: "tool", node: "tts", tools: ["mlx/kokoro", "mock/tts"] }]);

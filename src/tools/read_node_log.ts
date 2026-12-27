@@ -13,7 +13,7 @@ const clip = (s: string): string => (s.length > 2000 ? `${s.slice(0, 2000)} …`
 export default defineTool({
   meta: {
     name: "read_node_log", mutates: false, costs: "ms",
-    // ponytail: not offered to the local 7B until a pack and an eval ask for it.
+    // ponytail: not offered to the local brain until a pack and an eval ask for it.
     local: false,
     summary: "One node of a run: status, time, notes, errors and model calls. Omit the node to read the one the run failed at.",
   },

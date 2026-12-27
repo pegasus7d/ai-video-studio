@@ -13,7 +13,7 @@ import { defineTool, MANIFEST } from "@core/tool.ts";
 export default defineTool({
   meta: {
     name: "edit_recipe", mutates: true, costs: "ms",
-    // ponytail: not offered to the local 7B until a pack and an eval ask for it.
+    // ponytail: not offered to the local brain until a pack and an eval ask for it.
     local: false,
     summary: "Change the thread's pipeline with one to three ops: set, tool, off, on, wire, unwire.",
   },

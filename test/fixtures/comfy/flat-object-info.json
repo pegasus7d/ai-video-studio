@@ -1,0 +1,7 @@
+{
+  "LoadImage": { "input": { "required": { "image": [["example.png"], { "image_upload": true }] } } },
+  "ImageInvert": { "input": { "required": { "image": ["IMAGE"] } } },
+  "PrimitiveInt": { "input": { "required": { "value": ["INT", { "control_after_generate": true }] } } },
+  "ImageScaleBy": { "input": { "required": { "image": ["IMAGE"], "upscale_method": [["nearest-exact", "lanczos"]], "scale_by": ["FLOAT", { "default": 1 }], "seed": ["INT", { "control_after_generate": true }] } } },
+  "SaveImage": { "input": { "required": { "images": ["IMAGE"], "filename_prefix": ["STRING", { "default": "ComfyUI" }] } } }
+}

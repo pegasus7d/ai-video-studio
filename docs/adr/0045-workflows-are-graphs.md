@@ -69,7 +69,7 @@ One vocabulary, `RecipeOp`, checked before anything is written, like `EditOp` (`
 | `off` / `on` | "turn on upscale" | route to `[none]`, or back to the chain it had |
 | `wire` / `unwire` | "finish without the stills" | one input of one node |
 
-- Three tools: `read_node_log` (above), `read_recipe` (nodes, wires, tools on offer, settings) and `edit_recipe` (one to three ops, all checked before any is kept, typed refusals a model can retry from). A host agent can call them today; they are not offered to the local 7B until a pack and an eval ask for them. A film made in a thread whose recipe was chosen or changed runs that recipe.
+- Three tools: `read_node_log` (above), `read_recipe` (nodes, wires, tools on offer, settings) and `edit_recipe` (one to three ops, all checked before any is kept, typed refusals a model can retry from). A host agent can call them today; they are not offered to the local brain until a pack and an eval ask for them. A film made in a thread whose recipe was chosen or changed runs that recipe.
 - The hand calls the same code over HTTP. A drag or a form field is an op.
 - **Where ops live**: in the thread, as messages (`kind: "recipe"`, the ops, who made them). The thread's working recipe is its base recipe with those ops folded in order. No new table. So a hand edit appears in the chat as a line ("you set takes to 1") and a chat edit redraws the graph, from one source. Ceiling: a recipe can only be edited inside a thread; give ops their own table when that hurts.
 - Plain phrases ("use 1 take", "turn on upscale", "use kokoro for the voice", "save this as one-take", "use the one-take recipe") are matched without a model in `src/shared/recipe-intent.ts`, read against the thread's graph, before anything else the chat understands.
@@ -108,16 +108,29 @@ The workflow is fully usable from `avs` (owner, 2026-12-27), so an agent can deb
 
 ## Milestones
 
-1. **1a The live graph.** `GET /api/threads/:id/recipe` from the registry and a profile. React Flow beside the chat, lit by the run. Click: what the node made, its status, time and units. Logs and traces are the chat's (`read_node_log`), and a failed film is said in one line with its fix.
-2. **1b Settings, by hand and by chat.** `RecipeOp` `set` / `tool` / `off` / `on`, `read_recipe`, `edit_recipe`, ops in the thread, the intent phrases, a run started from the working recipe.
-3. **1c Wires.** `optional` on `Stage`, the filter in `runPipeline`, `wire` / `unwire`, refused wires in the UI.
-4. **1d Save and run a recipe.** `recipes/`, `save_recipe`, a list to pick from.
-5. **2 The estimate**, and asking above 3 units.
-6. **3 Free graphs (next, owner's ask):** the `nodes:` map, so a recipe can hold two nodes of one kind and add or remove any node; its own ADR.
-7. **4 A ComfyUI workflow is a node (later, owner's ask, not built):** a proven ComfyUI workflow (Mickmumpitz H3R-*, the official templates) runs as it is inside our graph. Drop in its JSON, in UI or API format; UI format is converted to API format first (as `agent/h3i_to_api.py` does in mickmumpitz-studio). The app finds its slots (image, prompt, seed, video, length) and shows them as the node's settings. It runs through `scripts/comfy/run.ts` on the Colab ComfyUI (ADR 0041: a separate program, spoken to over HTTP). The node is typed by what goes in and out (picture, clip, sound), so its wires are checked like any other. It needs milestone 3 first: two workflow nodes in one recipe are two nodes of one kind.
-8. **Later, each its own change:** joining reels and joining a film project as new stage kinds.
+1. **1 The workflow beside the chat (built).** The simple line of steps and the whole graph, lit by the run; a step's outputs on a click; settings by hand and by chat through `RecipeOp`; wires; recipes saved to `recipes/` and run; the Colab estimate and asking above 3 units; the chat's plain line and fix for a failed film; the `avs recipe` and `avs graph` commands.
+2. **2 A ComfyUI workflow is a node (built, owner's ask).** See below.
+3. **3 Free graphs (next, owner's ask):** the `nodes:` map, so a recipe can hold two nodes of one kind and add or remove any node; its own ADR.
+4. **Later, each its own change:** joining reels and joining a film project as new stage kinds.
 
 Every milestone: test first, mock profiles only, `bun run check` green, committed on `workflow-graph`, not merged.
+
+## A ComfyUI workflow is a node (milestone 2)
+
+A proven ComfyUI workflow (Mickmumpitz H3R-*, the official templates) runs as it is on a step of our graph. Nothing is written into it by hand.
+
+- **Drop it in.** `POST /api/workflows`, or the file field on the step, keeps the JSON exactly as it came in `workflows/comfy/imported/`. Both of ComfyUI's formats are taken.
+- **Its slots are found** (`src/shared/comfy-import.ts`), offline, from the nodes its author titled: a `LoadImage`, `LoadVideo` or `LoadAudio` is a picture, clip or sound going in; a `Primitive*` node is a setting (prompt parts, seed, length, a switch) named by its title, so "THIS SHOT" is `this_shot`; a `SaveVideo`, `SaveImage` or `SaveAudio` is what comes out. Muted and bypassed nodes, and nodes inside a subgraph, are not slots.
+- **They show as the step's settings**, under the `workflow` setting, and are set by the same `set` op as any other (`slots.seed`), by hand, by chat or by `avs recipe edit`.
+- **Typed by what goes in and out.** The Video step gives pictures and a prompt and needs a clip back; the Finish step gives a clip and needs a clip back. A workflow of the wrong type is refused when it is set, in words ("this workflow makes a picture, and this step needs one that makes a clip"), like any other wrong setting.
+- **It runs through the runner we have** (`runWorkflow`, so `scripts/comfy/run.ts`, `comfy/workflow` and `comfy/finish`), on the Colab ComfyUI or wherever `AVS_COMFY_URL` points (ADR 0041). A shot's own things are matched to the slots by type: the clip, the pictures in order, the prompt, the seed. A workflow written for the studio, with `{{slots}}`, runs as it always did.
+- **UI format is converted when it runs** (`src/shared/comfy-ui-to-api.ts`), after the method of `agent/h3i_to_api.py` (MIT), with the server's own node list (`/object_info`), which names the widget values a saved file keeps as a bare list.
+
+Limits, said plainly:
+- **Flat UI workflows only.** One with subgraphs or Set/Get nodes is refused with the way round: export the API format from ComfyUI and drop that in. `H3R-UPSCALE` as downloaded is such a file: its slots are found and shown, but it runs from its API export.
+- **Two steps take a workflow today**, Video and Finish, because a node is still a stage kind. A workflow as a free node anywhere in the graph, and two of them in one recipe, is milestone 3.
+- **Tested offline only**, against Mickmumpitz Studio's `post_api.json`, `video_1char_api.json` and the `H3R-UPSCALE` file (`test/fixtures/comfy/`, MIT) and a fake ComfyUI server. No Colab run has been made with a dropped-in workflow.
+- The prompt slot is found by name (`prompt`, `this_shot`); a workflow that calls it something else gets its prompt by setting that slot.
 
 ## Consequence
 

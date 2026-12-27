@@ -75,11 +75,14 @@ function apply(r: Profile, op: RecipeOp, base: Profile): string | undefined {
     case "set": {
       const provider = providerById(op.provider);
       if (provider === undefined) return `there is no tool called ${op.provider}`;
-      const next = { ...r.providers[op.provider], [op.key]: op.value };
+      // `slots.seed`: one value inside a setting that is itself a list of named values (a workflow's slots).
+      const [head, sub] = op.key.split(".") as [string, string | undefined];
+      const now = r.providers[op.provider] ?? {};
+      const next = { ...now, [head]: sub === undefined ? op.value : { ...(now[head] as Record<string, unknown> | undefined), [sub]: op.value } };
       const parsed = provider.params.safeParse(next);
       // Only what this op touched: `fixture` has no `fixtureDir` until a run gives it one.
       const mine = parsed.success ? undefined : parsed.error.issues.find((i) =>
-        i.path[0] === op.key || (i.code === "unrecognized_keys" && i.keys.includes(op.key)));
+        i.path[0] === head || (i.code === "unrecognized_keys" && i.keys.includes(head)));
       if (mine !== undefined) return `${op.provider} refuses ${op.key}=${String(op.value)}: ${mine.message}`;
       r.providers[op.provider] = next;
       return undefined;

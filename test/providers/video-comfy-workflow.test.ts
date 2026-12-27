@@ -46,6 +46,21 @@ const run = async (units: unknown[], params = {}) => {
 };
 
 describe("comfy/workflow", () => {
+  test("a workflow dropped in as it is: the shot goes into its own slots, then the node's settings (ADR 0045)", async () => {
+    const [r] = await run([unit("video-0009")], { workflow: "test/fixtures/comfy/video_1char_api.json", slots: { style: "noir" } });
+    const sent = posted.at(-1)!;
+    expect(sent["45"]!.inputs["value"]).toBe("a harbour");
+    expect(sent["38"]!.inputs["value"]).toBe(11);
+    expect(sent["41"]!.inputs["value"]).toBe("noir");
+    expect(sent["48"]!.inputs["image"]).toBe("sent.png"); // the name the server gave the uploaded still
+    expect(r).toMatchObject({ unitId: "video-0009", ok: true });
+  });
+  test("a workflow that makes no clip is refused as a setting, in words", () => {
+    const bad = provider.params.safeParse({ workflow: "test/fixtures/comfy/flat-ui.json" });
+    expect(!bad.success && bad.error.issues[0]).toMatchObject({ path: ["workflow"], message: "this workflow makes a picture, and this step needs one that makes a clip" });
+    const wrong = provider.params.safeParse({ workflow: "test/fixtures/comfy/video_1char_api.json", slots: { speed: 2 } });
+    expect(!wrong.success && wrong.error.issues[0]?.path).toEqual(["slots"]);
+  });
   test("is a heavy video provider, available where its server answers", async () => {
     expect(provider.meta).toMatchObject({ stage: "video", id: "comfy/workflow", backend: "comfy", heavy: true });
     expect(await provider.isAvailable()).toEqual({ ok: true });

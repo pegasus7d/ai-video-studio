@@ -6,6 +6,7 @@ import { defineProvider } from "@core/provider.ts";
 import { SLOW_AFTER_MS } from "@shared/animate.ts";
 import { clipVerdict, makeLoop } from "@shared/cinemagraph.ts";
 import { comfyReady, openComfy } from "@shared/comfy.ts";
+import { forShot, SlotValues, workflowProblem } from "@shared/comfy-import.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
 import { VideoOut } from "@stages/video/schema.ts";
 
@@ -22,6 +23,14 @@ const Params = z.strictObject({
   fps: z.number().positive().default(24),
   /** The model's size (Wan2.2 breaks up at 512x288: docs/experiments.md, `comfy`), long side first, turned to the canvas's orientation; a square canvas gets the short side twice. */
   size: z.tuple([z.number().int().positive(), z.number().int().positive()]).default([832, 480]),
+  /** A dropped-in workflow's own settings, by slot name (ADR 0045); one written for the studio, with {{slots}}, has none. */
+  slots: SlotValues.optional(),
+}).superRefine((p, ctx) => {
+  // Typed by what goes in and out: this step gives pictures and a prompt, and needs a clip back.
+  const why = workflowProblem(p.workflow, { makes: "clip" });
+  const wrong = why ?? workflowProblem(p.workflow, { makes: "clip" }, p.slots ?? {});
+  // A file that is missing or is no workflow at all fails when it runs, as it always did: only a real one of the wrong type is refused here.
+  if (wrong !== undefined && !/is not there$|^not a ComfyUI workflow/u.test(wrong)) ctx.addIssue({ code: "custom", path: [why === undefined ? "slots" : "workflow"], message: wrong });
 });
 const hashOf = (file: string) => (existsSync(file) ? hashBytes(readFileSync(file)) : "none");
 
@@ -52,8 +61,9 @@ export default defineProvider<"video", z.infer<typeof Params>>({
         const out = ctx.artifactPath("video", u.unitId, u.inputHash, "mp4");
         const t0 = performance.now();
         try {
-          const [raw] = await comfy.run({ graph, files: { image: imagePath }, outDir: `${out}.comfy`, signal: ctx.signal,
-            values: { prompt, width: w > h ? long : short, height: h > w ? long : short, frames, fps, seed: u.seed } });
+          const given = forShot(graph, { pictures: [imagePath], prompt, seed: u.seed },
+            { files: { image: imagePath }, values: { prompt, width: w > h ? long : short, height: h > w ? long : short, frames, fps, seed: u.seed } }, params.slots);
+          const [raw] = await comfy.run({ graph, ...given, outDir: `${out}.comfy`, signal: ctx.signal });
           const took = performance.now() - t0;
           const loop = await makeLoop(ffmpeg, { raw: raw!, still: imagePath, out, frames, fps, slow: durationMs > SLOW_AFTER_MS, signal: ctx.signal });
           ctx.report("video", `${u.unitId}: ${frames} frames in ${Math.round(took / 1000)}s`);

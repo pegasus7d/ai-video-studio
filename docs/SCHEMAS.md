@@ -430,3 +430,5 @@ IO but no provider.
 | `UseRecipe` | interface | `ui/src/lib/use-recipe.ts` | `RecipeView` and the three things the hand can do to it | defined |
 | `Step` / `StepStatus` | interface + type | `ui/src/lib/steps.ts` | a `RecipeNode` and its helpers' `StageView`s as one plain-named step with one line of status | defined |
 | `Said` | interface | `src/cli/recipe-command.ts` | what `avs recipe` and `avs graph` print, and their exit code | defined |
+| `Slot` / `WorkflowSlots` / `Medium` / `Shot` / `ApiGraph` / `SlotValues` | interface + type + zod | `src/shared/comfy-import.ts` | a dropped-in ComfyUI workflow's places for a film's things, typed picture, clip or sound; what a shot brings to them (ADR 0045, milestone 2) | defined |
+| `ObjectInfo` | type | `src/shared/comfy-ui-to-api.ts` | a ComfyUI server's node list, as `GET /object_info` answers | defined |

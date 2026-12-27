@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import type { RecipeNode, GraphSettings, NodeTrace, RecipeOp, SettingSchema } from "@/lib/recipe-types";
+import { FIELD, Setting } from "@/components/setting-field";
+import { WorkflowSlots } from "@/components/workflow-slots";
+import type { RecipeNode, GraphSettings, NodeTrace, RecipeOp } from "@/lib/recipe-types";
 import type { StageView } from "@/lib/types";
 
 /**
@@ -20,46 +22,28 @@ interface Props {
   onOps: (ops: RecipeOp[]) => void;
 }
 
-const FIELD = "h-7 w-full rounded-md border border-border bg-card px-2 text-xs focus:outline-none focus:ring-1 focus:ring-primary";
 const seconds = (ms: number): string => (ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`);
 const fileUrl = (path: string): string => `/api/file?path=${encodeURIComponent(path)}`;
 
-function Setting({ name, schema, value, onSet }: { name: string; schema: SettingSchema; value: unknown; onSet: (v: string | number | boolean) => void }) {
-  const id = `setting-${name}`;
-  const numeric = schema.type === "integer" || schema.type === "number";
-  const [draft, setDraft] = useState(String(value ?? ""));
-  useEffect(() => setDraft(String(value ?? "")), [value]);
-  const commit = (): void => { if (draft !== String(value ?? "")) onSet(numeric ? Number(draft) : draft); };
-  return (
-    <label htmlFor={id} className="grid grid-cols-[7rem_1fr] items-center gap-2 text-xs">
-      <span className="mono truncate text-muted-foreground">{name}</span>
-      {schema.enum !== undefined ? (
-        <select id={id} aria-label={name} className={FIELD} value={String(value ?? "")}
-                onChange={(e) => onSet(numeric ? Number(e.target.value) : e.target.value)}>
-          {schema.enum.map((o) => <option key={String(o)} value={String(o)}>{String(o)}</option>)}
-        </select>
-      ) : schema.type === "boolean" ? (
-        <input id={id} aria-label={name} type="checkbox" checked={value === true} onChange={(e) => onSet(e.target.checked)} />
-      ) : (
-        <input id={id} aria-label={name} className={FIELD} type={numeric ? "number" : "text"} value={draft}
-               min={schema.minimum} max={schema.maximum}
-               onChange={(e) => setDraft(e.target.value)} onBlur={commit}
-               onKeyDown={(e) => { if (e.key === "Enter") commit(); }} />
-      )}
-    </label>
-  );
-}
+/** The settings a ComfyUI workflow is named by: its own slots are shown under it (ADR 0045, milestone 2). */
+const WORKFLOW_KEYS = ["workflow", "look", "upscale"];
 
 function Settings({ settings, onOps }: { settings: GraphSettings; onOps: Props["onOps"] }) {
-  const keys = Object.keys(settings.schema.properties ?? {});
+  // A setting that is itself a list or a set of values (a size, a workflow's slots) is not one field.
+  const keys = Object.entries(settings.schema.properties ?? {}).filter(([, p]) => p.type !== "object" && p.type !== "array").map(([k]) => k);
   if (keys.length === 0) return <p className="text-xs text-muted-foreground">{settings.provider} has no settings.</p>;
+  const set = (key: string, value: string | number | boolean): void => onOps([{ op: "set", provider: settings.provider, key, value }]);
+  const file = WORKFLOW_KEYS.map((k) => [k, settings.values[k]] as const).find(([, v]) => typeof v === "string" && v.endsWith(".json"));
   return (
     <div className="flex flex-col gap-1.5">
       <p className="mono text-[11px] text-muted-foreground">{settings.provider}</p>
       {keys.map((key) => (
-        <Setting key={key} name={key} schema={settings.schema.properties![key]!} value={settings.values[key]}
-                 onSet={(value) => onOps([{ op: "set", provider: settings.provider, key, value }])} />
+        <Setting key={key} name={key} schema={settings.schema.properties![key]!} value={settings.values[key]} onSet={(value) => set(key, value)} />
       ))}
+      {file !== undefined && (
+        <WorkflowSlots path={file[1] as string} values={(settings.values["slots"] ?? {}) as Record<string, unknown>}
+                       onSet={(name, value) => set(`slots.${name}`, value)} onDropped={(path) => set(file[0], path)} />
+      )}
     </div>
   );
 }

@@ -50,6 +50,18 @@ const run = async (params = {}, references = [join(dir, "still.png")]) => {
 };
 
 describe("comfy/finish", () => {
+  test("the look can be a workflow dropped in as it is: H3R-POST takes the clip in its own slot (ADR 0045)", async () => {
+    const r = await run({ upscale: false, look: "test/fixtures/comfy/post_api.json", slots: {} });
+    expect(posted).toHaveLength(1);
+    expect(posted[0]!["1"]!).toMatchObject({ class_type: "LoadVideo" });
+    expect(String(posted[0]!["1"]!.inputs["file"])).toContain("take");
+    expect(posted[0]!["7"]!.inputs["amount"]).toBe(0.015);
+    expect(r).toMatchObject({ ok: true, out: { done: ["look"] } });
+  });
+  test("a look that does not take a clip and give one back is refused as a setting", () => {
+    const bad = provider.params.safeParse({ look: "test/fixtures/comfy/flat-ui.json" });
+    expect(!bad.success && bad.error.issues[0]).toMatchObject({ path: ["look"] });
+  });
   test("draws the take again near the size asked for, in its own shape, then gives that the film look", async () => {
     const r = await run();
     expect(posted.map((g) => ("redraw" in g ? "upscale" : "look"))).toEqual(["upscale", "look"]);
