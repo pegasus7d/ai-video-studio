@@ -87,3 +87,14 @@ describe("orderOf", () => {
     expect(clipWords(said, TWO, NAMES).rest).toBe(said);
   });
 });
+
+test("“put the Spider-Man clip first” needs no model, once there is a film to reorder", () => {
+  const ids = ["clip-0000", "clip-0001"], names = ["clip1-juno.mp4", "clip2-spiderman.mp4"];
+  const spans = ids.map(() => ({ inMs: 0, durationMs: 5000, rate: 1 }));
+  const read = (said: string) => clipWords(said, ids, names, spans);
+  const first = { ops: [{ op: "move", clip: "clip-0001", after: "start" }], rest: "" } as const;
+  expect(read("put the Spider-Man clip first")).toEqual(first as never);
+  expect(read("move the second clip to the start")).toEqual(first as never);
+  expect(read("put the first clip at the end")).toEqual({ ops: [{ op: "move", clip: "clip-0000", after: "clip-0001" }], rest: "" });
+  expect(read("put the title card first").rest).toBe("put the title card first");
+});

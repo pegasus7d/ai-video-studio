@@ -30,7 +30,7 @@ export function liveSpan(source: Source | undefined, inMs: number, outMs: number
 const DEAD = /^(?:(?:please|can you|could you)\s+)?(?:trim|cut|remove|take|get\s+rid\s+of|drop)\s+(?:(?:out|off|away)\s+)?(?:(?:the|all|any)\s+)*dead\s+(?:air|time|space|bits?|parts?|ends?|heads?|tails?)\b(.*)$/iu;
 const WHERE = /\b(?:please|out|off|away|from|at|in|on|of|the|its?|both|each|every|all|clips?|videos?|films?|first|second|third|fourth|fifth|last|1|2|3|4|5|one|start|beginning|front|end|ends|head|tail|and|or)\b/giu;
 
-export interface LiveClip { readonly inMs: number; readonly durationMs: number; readonly rate: number; readonly live?: { readonly inMs: number; readonly outMs: number } | undefined }
+export interface LiveClip { readonly inMs: number; readonly durationMs: number; readonly rate: number; /** How long it plays over the clip before it. */ readonly overMs?: number; readonly live?: { readonly inMs: number; readonly outMs: number } | undefined }
 
 /** Whether a clause asks for it, and of which end. `rest` is what it says besides. */
 export function deadAsked(clause: string): { start: boolean; end: boolean; where: string; rest: string } | undefined {

@@ -24,8 +24,7 @@ export interface FootageInput {
 const FULL = { x: 0, y: 0, w: 1, h: 1 };
 
 export function buildFootage(input: FootageInput): TimelineV2 {
-  const raw = laidOut(input);
-  return input.clipOps === undefined || input.clipOps.length === 0 ? raw : applyClipOps(raw, input.clipOps);
+  return applyClipOps(laidOut(input), input.clipOps ?? []);
 }
 
 function laidOut(input: FootageInput): TimelineV2 {

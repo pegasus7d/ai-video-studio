@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { editNodesFor } from "@core/edit-store.ts";
 import { createDb } from "@core/db/client.ts";
 import { budgetOf, type ToolContext } from "@core/tool.ts";
 import { runTool } from "@core/tool-run.ts";
@@ -68,6 +69,14 @@ describe("what reaches the history", () => {
     expect(res.ok).toBe(false);
     if (res.ok) return;
     expect(res.detail).toContain("shot-0099");
+  });
+});
+
+describe("one edit on two films", () => {
+  const stage = (run: string) => call({ run, facts, ops: [{ op: "retime", shot: "shot-0000", seconds: 9 }], instruction: "x" });
+  test("is in the history of both: the second film's was dropped, and its render said “no edit node”", async () => {
+    for (const run of ["run_one", "run_two", "run_two"]) expect((await stage(run)).ok).toBe(true);
+    expect(["run_one", "run_two"].map((run) => editNodesFor(createDb(dbPath), run).length)).toEqual([1, 1]);
   });
 });
 

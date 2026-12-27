@@ -45,11 +45,13 @@ export const CLIP_OPS = [
     op: z.literal("place"), asset: z.string().min(1), over: clip, slot: z.enum(SLOT_NAMES),
     fromMs: ms.default(0), seconds: z.number().positive().optional(),
   }),
-  /** The boundary INTO a clip. */
+  /** The boundary INTO a clip. Both clips play through it, so the film is `ms` shorter. */
   z.strictObject({
     op: z.literal("transition"), into: clip, kind: Transition.shape.kind,
     ms: z.number().int().min(80).max(1500).default(500),
   }),
+  /** Hear a clip before it is seen (`ms` > 0), or after (`ms` < 0): J and L cuts. */
+  z.strictObject({ op: z.literal("lead"), clip, ms: z.number().int().min(-1000).max(1000).refine((n) => Math.abs(n) >= 40, "under a frame") }),
   /** Keep or drop a clip's own sound, and its level: 0 is as loud as the other clips. */
   z.strictObject({ op: z.literal("audio"), clip, keep: z.boolean(), gainDb: z.number().min(-60).max(12).optional() }),
   /**

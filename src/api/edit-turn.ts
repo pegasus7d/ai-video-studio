@@ -56,10 +56,12 @@ export async function editTurn(t: EditTurn): Promise<Answered> {
 export function readClips(film: TimelineV2, said: string) {
   const clips = film.segments[0]?.shots ?? [];
   const names = clips.map((s) => film.sources?.[s.id.split(".")[0]!]?.name ?? s.id);
-  const spans = clips.map((s) => {
+  const spans = clips.map((s, i) => {
     const v = s.elements[0];
-    if (v?.kind !== "video") return { inMs: 0, rate: 1, durationMs: s.durationMs };
-    return { inMs: v.inMs, rate: v.rate, durationMs: s.durationMs, live: liveSpan(film.sources?.[v.assetId], v.inMs, v.inMs + Math.round(s.durationMs * v.rate)) };
+    const before = clips[i - 1];
+    const overMs = before === undefined ? 0 : before.startMs + before.durationMs - s.startMs;
+    if (v?.kind !== "video") return { inMs: 0, rate: 1, durationMs: s.durationMs, overMs };
+    return { overMs, inMs: v.inMs, rate: v.rate, durationMs: s.durationMs, live: liveSpan(film.sources?.[v.assetId], v.inMs, v.inMs + Math.round(s.durationMs * v.rate)) };
   });
   return clipWords(said, clips.map((s) => s.id), names, spans);
 }

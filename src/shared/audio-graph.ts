@@ -101,10 +101,12 @@ function clipWindow(t: AudioTrack | AudioTrackV2): string {
   if (t.inMs > 0 || t.outMs !== undefined) {
     parts.push(`atrim=start=${s(t.inMs)}${t.outMs === undefined ? "" : `:end=${s(t.outMs)}`}`, "asetpts=PTS-STARTPTS");
   }
-  if (t.fadeInMs > 0) parts.push(`afade=t=in:st=0:d=${s(t.fadeInMs)}`);
+  // Two clips fading over each other keep one loudness only on equal-power curves.
+  const curve = t.role === "source" ? ":curve=qsin" : "";
+  if (t.fadeInMs > 0) parts.push(`afade=t=in:st=0:d=${s(t.fadeInMs)}${curve}`);
   // A fade-out needs the clip's end, so the schema only allows one with an out-point.
   if (t.fadeOutMs > 0 && t.outMs !== undefined) {
-    parts.push(`afade=t=out:st=${s(t.outMs - t.inMs - t.fadeOutMs)}:d=${s(t.fadeOutMs)}`);
+    parts.push(`afade=t=out:st=${s(t.outMs - t.inMs - t.fadeOutMs)}:d=${s(t.fadeOutMs)}${curve}`);
   }
   return parts.map((p) => `${p},`).join("");
 }

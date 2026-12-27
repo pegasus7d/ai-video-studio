@@ -62,8 +62,9 @@ export function toCompositionV2(t: TimelineV2, opts: CompositionOptions): string
   const plans: ShotPlan[] = [];
   const base = shots.map((s, i) => {
     const into = shots[i + 1]?.transitionIn;
-    const holdMs = into === undefined || into.kind === "cut" ? 0 : into.durationMs;
     const startMs = seg.startMs + s.startMs;
+    // Under the next one's transition: footage overlaps and plays on; a still is held.
+    const holdMs = into === undefined || into.kind === "cut" ? 0 : Math.max(0, seg.startMs + shots[i + 1]!.startMs + into.durationMs - startMs - s.durationMs);
     const endMs = startMs + s.durationMs + holdMs;
     plans.push({ dom: `s${i}`, startMs, endMs, into: s.transitionIn });
     // An element that lasts to its shot's end lasts through the hold too.

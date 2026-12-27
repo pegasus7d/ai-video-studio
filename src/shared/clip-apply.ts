@@ -1,88 +1,20 @@
 import { ClipOp, SLOTS, type ClipOpInput } from "@core/clip-ops.ts";
-import { TimelineV2 } from "@core/timeline.ts";
-import type { Element, Transition } from "@core/timeline-elements.ts";
+import type { TimelineV2 } from "@core/timeline.ts";
 import { clipGain } from "@shared/audio-graph.ts";
+import { lengthOf, MIN_MS, read, refuse, write, type Clip } from "@shared/clip-film.ts";
+import { leadIn } from "@shared/clip-lead.ts";
 import { keptPieces, removalRanges } from "@shared/clip-words.ts";
 
 /**
  * Clip ops applied to a footage film (plan 07 §4.4, S7). Pure: film in, film out.
  *
  * The base track is a sequence — clips end to end, as compose lays them — so every op
- * edits the sequence and the positions are recomputed after it: a trim ripples, a
- * delete closes up, and nothing on the base track can overlap. Overlays are anchored
+ * edits the sequence and the positions are recomputed after it (`clip-film.ts`): a trim
+ * ripples, a delete closes up, and only a transition overlaps two clips. Overlays are anchored
  * to the clip they start over and move with it. A refusal is a `ClipRefusal` with a
  * stable code, thrown before any film is returned; compose replays only ops that were
  * accepted, so there it never fires.
  */
-export type ClipRefusalCode = "no-such-clip" | "overrun" | "too-short" | "overlap" | "inside-word"
-  | "no-such-words" | "no-transcript" | "no-sound" | "would-empty-video" | "not-footage" | "collateral" | "invalid";
-
-export class ClipRefusal extends Error {
-  constructor(readonly code: ClipRefusalCode, message: string) { super(message); }
-}
-
-interface Clip {
-  id: string; assetId: string; inMs: number; outMs: number; rate: number;
-  keepAudio: boolean; gainDb: number; fit: "cover" | "contain" | "blur"; transitionIn: Transition;
-}
-interface Pinned { element: Element; anchor: string; offsetMs: number }
-
-/** Shorter than this is a flash, not a clip. */
-const MIN_MS = 100;
-const lengthOf = (c: Clip): number => Math.round((c.outMs - c.inMs) / c.rate);
-const refuse = (code: ClipRefusalCode, message: string): never => { throw new ClipRefusal(code, message); };
-
-function read(t: TimelineV2): { clips: Clip[]; pinned: Pinned[] } {
-  const seg = t.segments[0];
-  if (t.segments.length !== 1 || seg === undefined) return refuse("not-footage", "a footage film is one segment of clips");
-  const clips = seg.shots.map((s): Clip => {
-    const v = s.elements[0];
-    if (s.elements.length !== 1 || v?.kind !== "video") return refuse("not-footage", `${s.id} is not a clip; clip ops edit footage films`);
-    const sound = t.audio.find((a) => a.linkId === v.id);
-    return { id: s.id, assetId: v.assetId, inMs: v.inMs, outMs: v.inMs + Math.round(v.durationMs * v.rate), rate: v.rate,
-      keepAudio: v.keepAudio, gainDb: sound?.gainDb ?? 0, fit: v.fit, transitionIn: s.transitionIn };
-  });
-  const pinned = seg.overlays.map((element) => {
-    const host = seg.shots.find((s) => element.startMs >= s.startMs && element.startMs < s.startMs + s.durationMs) ?? seg.shots[0]!;
-    return { element, anchor: host.id, offsetMs: element.startMs - host.startMs };
-  });
-  return { clips, pinned };
-}
-
-function write(t: TimelineV2, clips: ReadonlyArray<Clip>, pinned: ReadonlyArray<Pinned>): TimelineV2 {
-  const seg = t.segments[0]!;
-  let cursor = 0;
-  const at = new Map<string, { startMs: number; durationMs: number }>();
-  const shots = clips.map((c) => {
-    const place = { startMs: cursor, durationMs: lengthOf(c) };
-    at.set(c.id, place);
-    cursor += place.durationMs;
-    return { id: c.id, ...place, transitionIn: c.transitionIn, elements: [{
-      id: `${c.id}-v`, kind: "video" as const, assetId: c.assetId, inMs: c.inMs, rate: c.rate, fit: c.fit,
-      keepAudio: c.keepAudio, startMs: 0, durationMs: place.durationMs, z: 0, frame: { x: 0, y: 0, w: 1, h: 1 }, motion: [],
-    }] };
-  });
-  const overlays = pinned.flatMap((p) => {
-    const host = at.get(p.anchor);
-    if (host === undefined) return [];
-    // An overlay outlives a clip trimmed under it only up to the clip's end.
-    const durationMs = Math.min(p.element.durationMs, host.durationMs - p.offsetMs);
-    return durationMs <= 0 ? [] : [{ ...p.element, startMs: host.startMs + p.offsetMs, durationMs }];
-  });
-  const sound = shots.flatMap((s, i) => {
-    const c = clips[i]!;
-    return c.keepAudio ? [{ id: `${c.id}-v-audio`, assetId: c.assetId, role: "source" as const, linkId: `${c.id}-v`,
-      startMs: s.startMs, gainDb: c.gainDb, inMs: c.inMs, outMs: c.inMs + s.durationMs, fadeInMs: 0, fadeOutMs: 0 }] : [];
-  });
-  const draft = {
-    ...t,
-    segments: [{ ...seg, durationMs: Math.max(1, cursor), shots, overlays }],
-    audio: [...t.audio.filter((a) => a.role !== "source"), ...sound],
-  };
-  const parsed = TimelineV2.safeParse(draft);
-  return parsed.success ? parsed.data : refuse("invalid", parsed.error.issues[0]?.message ?? "the edited film does not parse");
-}
-
 /** `clip-0001` -> `clip-0001.1`, the first suffix nobody has. */
 function freshId(base: string, taken: ReadonlySet<string>): string {
   const root = base.split(".")[0]!;
@@ -101,7 +33,7 @@ export function applyClipOps(t: TimelineV2, ops: ReadonlyArray<ClipOpInput>): Ti
     const made = pieces.map(([inMs, outMs], k) => {
       const id = k === 0 ? c.id : freshId(c.id, taken);
       taken.add(id);
-      return { ...c, id, inMs, outMs, ...(k === 0 ? {} : { transitionIn: { kind: "cut" as const, durationMs: 80 } }) };
+      return { ...c, id, inMs, outMs, ...(k === 0 ? {} : { leadMs: 0, transitionIn: { kind: "cut" as const, durationMs: 80 } }), ...(k === pieces.length - 1 ? {} : { tailMs: 0 }) };
     });
     clips = clips.flatMap((x) => (x === c ? made : [x]));
   };
@@ -158,6 +90,7 @@ export function applyClipOps(t: TimelineV2, ops: ReadonlyArray<ClipOpInput>): Ti
         c.transitionIn = { kind: op.kind, durationMs: op.ms };
         break;
       }
+      case "lead": leadIn(clips, find(op.clip), op.ms, source); break;
       case "place": {
         const host = find(op.over);
         const src = source(op.asset) ?? refuse("no-such-clip", `There is no source ${op.asset} to place.`);

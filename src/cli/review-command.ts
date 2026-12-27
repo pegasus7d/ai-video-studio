@@ -2,8 +2,7 @@ import { join } from "node:path";
 import { createDb } from "@core/db/client.ts";
 import { artifactsUsedBy, latestRun } from "@core/manifest.ts";
 import { timelineFromArtifact } from "@core/timeline-read.ts";
-import { hashJson } from "@core/hash.ts";
-import { putEditNode } from "@core/edit-store.ts";
+import { editId, putEditNode } from "@core/edit-store.ts";
 import { describeOp } from "@shared/describe-op.ts";
 import { checkTimeline } from "@shared/film-check/timeline.ts";
 import type { FilmLevel } from "@shared/film-check/rules.ts";
@@ -62,7 +61,7 @@ export function reviewCommand(flags: Record<string, string>): number {
 
   let parent = flags["head"];
   for (const op of plan.ops) {
-    const id = hashJson(parent === undefined ? { op } : { parent, op });
+    const id = editId(runId, parent, op);
     putEditNode(db, {
       id, rootRunId: runId, ...(parent === undefined ? {} : { parentId: parent }),
       op: JSON.stringify(op), instruction: "avs review",

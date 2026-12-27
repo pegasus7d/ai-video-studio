@@ -2,9 +2,8 @@ import { z } from "zod";
 import { createDb } from "@core/db/client.ts";
 import { EditOp, isClipOp, type NarratedOp } from "@core/edits.ts";
 import { TimelineV2 } from "@core/timeline.ts";
-import { putEditNode } from "@core/edit-store.ts";
+import { editId, putEditNode } from "@core/edit-store.ts";
 import { defineTool, MANIFEST } from "@core/tool.ts";
-import { hashJson } from "@core/hash.ts";
 import { describeOp, inNames } from "@shared/describe-op.ts";
 import { checkClipOps, checkEffect, checkOp } from "@shared/edit-check.ts";
 import { resolvedTracks } from "@shared/effects.ts";
@@ -90,7 +89,7 @@ export default defineTool({
     let parent = head;
     const nodes: Array<{ id: string; op: unknown }> = [];
     for (const op of ops) {
-      const id = hashJson(parent === undefined ? { op } : { parent, op });
+      const id = editId(run, parent, op);
       putEditNode(db, {
         id, rootRunId: run, ...(parent === undefined ? {} : { parentId: parent }),
         op: JSON.stringify(op), instruction, evidence: ctx.caller, turnId: ctx.turnId ?? null, createdAt: new Date(),

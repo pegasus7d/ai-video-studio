@@ -5,7 +5,7 @@ import { characterFields } from "@core/timeline-character.ts";
 /**
  * Timeline v2's parts (ADR 0017; plan 02 §3, amended by plan 07 §4.0 F-ir).
  *
- * A segment is a BASE TRACK of shots that abut and never overlap — the invariant the
+ * A segment is a BASE TRACK of shots that abut, and overlap only under a transition — the invariant the
  * compose cursor, the shot catalogue and every edit depend on to keep narration and
  * cues aligned — plus OVERLAYS with absolute times above it, for the things that
  * span shots (a picture-in-picture, a title over a seam). A model fills these typed
@@ -97,7 +97,7 @@ export const CharacterElement = z.strictObject({ ...base, ...characterFields });
 
 export const Element = z.discriminatedUnion("kind", [ImageElement, TextElement, SolidElement, VideoElement, BlockElement, CharacterElement]);
 
-/** The boundary INTO a shot. The previous shot holds under it for `durationMs`. */
+/** The boundary INTO a shot. The previous shot plays on under it where the two overlap, and holds its last frame where they do not. */
 export const Transition = z.strictObject({
   kind: z.enum(["cut", "crossfade", "dip", "push", "blurSwap"]),
   durationMs: z.number().int().min(80).max(1500),
@@ -168,7 +168,9 @@ export const SegmentV2 = z
       const end = shot.startMs + shot.durationMs;
       if (end > seg.durationMs) issue(`shot ${shot.id} runs past the end of segment ${seg.id}`);
       const next = shots[i + 1];
-      if (next && next.startMs < end) issue(`shots ${shot.id} and ${next.id} overlap`);
+      // Two shots may share the length of the transition between them (ADR 0046), and nothing else.
+      const shared = next === undefined || next.transitionIn.kind === "cut" ? 0 : next.transitionIn.durationMs;
+      if (next && next.startMs + shared < end) issue(`shots ${shot.id} and ${next.id} overlap`);
       // A transition must not eat the shot it leaves; half is plan 02 §3.3's line.
       const t = next?.transitionIn;
       if (t && t.kind !== "cut" && t.durationMs > shot.durationMs / 2) {
