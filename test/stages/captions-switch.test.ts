@@ -24,7 +24,7 @@ const film: TimelineV1 = {
   audio: [{ id: "nar", assetId: "nar", role: "narration", startMs: 0, gainDb: 0 }],
 };
 const planned = async (out: object) => {
-  const units = await render.plan([{ stage: "compose", unitId: "compose-0000", out: { timelinePath: "t.json", timeline: film, ...out } } as never], { seed: 0 } as RunContext);
+  const units = await render.plan([{ stage: "compose", unitId: "compose-0000", out: { timelinePath: "t.json", timeline: film, ...out } } as never], { seed: 0, paramsFor: () => ({}) } as unknown as RunContext);
   return units[0]!.input.timeline;
 };
 const profile = (over: object = {}) => Profile.parse({ id: "p", route: {}, providers: {}, ...over });

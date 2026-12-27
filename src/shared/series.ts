@@ -26,6 +26,11 @@ const Bible = z.strictObject({
     /** The voice they talk in (ADR 0044); a film with a narrator needs none. */
     ...SPEAKS,
   })),
+  /**
+   * The clip every film of the series opens with, after its hook (ADR 0052): a file beside the bible, made once
+   * (`scripts/intro/`) and never by a run. Not part of `hash`: a new intro must not repaint a shot.
+   */
+  intro: z.string().min(1).optional(),
   /** Who tells the story, in a film that has a narrator; without one, the profile's voice does. */
   narrator: z.strictObject(SPEAKS).optional(),
   places: z.record(z.string(), z.strictObject({
@@ -50,8 +55,14 @@ export function loadSeries(id: string, root = "series"): Series {
     hashes.push(hashBytes(readFileSync(picture)));
     entry.picture = picture;
   }
+  if (bible.intro !== undefined) {
+    if (!existsSync(join(dir, bible.intro))) throw new Error(`series ${id} names an intro that is not there: ${bible.intro}`);
+    bible.intro = join(dir, bible.intro);
+  }
   // Not the absolute paths: another checkout of the same bible is the same bible.
-  return { ...bible, hash: hashJson({ file: hashBytes(readFileSync(file)), hashes }) };
+  // The bible is hashed without its `intro:` line, for the same reason the clip's bytes are left out.
+  const text = readFileSync(file, "utf8").split("\n").filter((l) => !/^intro:/u.test(l)).join("\n");
+  return { ...bible, hash: hashJson({ file: hashBytes(Buffer.from(text)), hashes }) };
 }
 
 /** Who speaks Hindi for a character the bible gives no Hindi voice: the narrator the owner picked (ADR 0032). */

@@ -1,0 +1,431 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A series intro, and an episode's title card</title>
+<style>
+  html { background: #000; }
+  body { margin: 0; overflow: hidden; }
+  canvas { display: block; }
+  /* Loads the face before the first frame is drawn. */
+  #font { position: absolute; left: -9999px; font-size: 40px; }
+</style>
+<canvas id="c" width="1920" height="1080"></canvas>
+<span id="font"></span>
+<script>
+// The whole intro is one function of the frame number: draw(n) paints frame n
+// and nothing else decides what is on screen (no clock, no Math.random), so
+// render.ts can ask for the frames one by one and always get the same film.
+// render.ts sets window.CONFIG before this runs: { face, presents, title } for the
+// intro, and { face, kicker, title } with ?mode=card for an episode's title card.
+//
+// Two layers, so a background painted on a GPU can go under the same words:
+//   ?layer=bg  the backgrounds alone (the banner's smoke, then the forest)
+//   ?layer=fg  everything that must stay crisp, on a transparent ground: the
+//              banner's words, the BD logo, the Hindi line, the title, the gold
+//              dust, and the fades from and to black
+// With neither, both are drawn, which is what bg under fg gives.
+const LAYER = new URLSearchParams(location.search).get("layer") ?? "all";
+if (LAYER === "fg") document.documentElement.style.background = document.body.style.background = "transparent";
+const CONFIG = window.CONFIG, CARD = new URLSearchParams(location.search).get("mode") === "card";
+const W = 1920, H = 1080, FPS = 30, SECONDS = CARD ? 2.5 : 7, FRAMES = FPS * SECONDS;
+const FONT = `"${CONFIG.face}", "Noto Serif Devanagari", "Devanagari Sangam MN", serif`;
+document.getElementById("font").style.fontFamily = FONT;
+document.getElementById("font").textContent = [CONFIG.presents, CONFIG.kicker, CONFIG.title].join(" ");
+const GOLD = ["#f6e3b0", "#d9b46c", "#a9803f"];
+
+// The cut list, in seconds.
+const T = {
+  bannerIn: [0, 0.8], wordsOut: [1.5, 1.95], sweep: [0.6, 1.5],
+  logoIn: [1.75, 2.25], hindi: [2.2, 2.65], logoGone: [3.0, 3.35], logoOut: [3.2, 3.8],
+  forestIn: [3.2, 3.8], title: [4.0, 5.2], out: [6.25, 6.97],
+};
+
+const c = document.getElementById("c"), g = c.getContext("2d");
+const clamp = (x) => Math.min(1, Math.max(0, x));
+const span = (t, [a, b]) => clamp((t - a) / (b - a));
+const inOut = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const out3 = (x) => 1 - Math.pow(1 - x, 3);
+const in3 = (x) => x * x * x;
+const sine = (x) => (1 - Math.cos(Math.PI * x)) / 2;
+
+function dice(seed) { // mulberry32
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function sheet(w, h) {
+  const s = document.createElement("canvas");
+  s.width = w; s.height = h;
+  return [s, s.getContext("2d")];
+}
+function picture(src) {
+  const i = new Image();
+  i.src = src;
+  return i.decode().then(() => i);
+}
+
+let banner, words, logo, forest, smoke, fog, dust, disc;
+const [tmp, tg] = sheet(W, H);
+const [tmp2, tg2] = sheet(W, H);
+
+/** A wide sheet of soft blobs that tiles sideways: gold smoke, and forest fog. */
+function haze(seed, colour, count) {
+  const w = W * 2, [s, x] = sheet(w, H), r = dice(seed);
+  for (let i = 0; i < count; i++) {
+    const cx = r() * w, cy = H * (0.15 + r() * 0.8), rad = 160 + r() * 340, a = 0.05 + r() * 0.09;
+    for (const dx of [-w, 0, w]) {
+      const grad = x.createRadialGradient(cx + dx, cy, 0, cx + dx, cy, rad);
+      grad.addColorStop(0, `rgba(${colour},${a})`);
+      grad.addColorStop(1, `rgba(${colour},0)`);
+      x.fillStyle = grad;
+      x.save(); x.translate(cx + dx, cy); x.scale(1.9, 0.55); x.translate(-cx - dx, -cy);
+      x.fillRect(cx + dx - rad, cy - rad, rad * 2, rad * 2);
+      x.restore();
+    }
+  }
+  return s;
+}
+
+function setup() {
+  smoke = haze(7, "214,176,110", 26);
+  fog = haze(23, "168,214,214", 30);
+
+  const r = dice(101);
+  dust = Array.from({ length: 110 }, () => ({
+    x: r() * W, y: r() * H, size: r() < 0.12 ? 5 + r() * 9 : 1 + r() * 2.4,
+    vx: (r() - 0.5) * 16, vy: -(6 + r() * 20), phase: r() * 6.283, rate: 1.2 + r() * 2.6, depth: 0.4 + r() * 0.6,
+  }));
+
+  // One soft gold dot, stamped for every mote.
+  const [d, dx] = sheet(64, 64), dot = dx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  dot.addColorStop(0, "rgba(255,236,190,1)");
+  dot.addColorStop(0.25, "rgba(236,196,120,0.55)");
+  dot.addColorStop(1, "rgba(236,196,120,0)");
+  dx.fillStyle = dot; dx.fillRect(0, 0, 64, 64);
+  disc = d;
+}
+
+/** A picture drawn to cover the frame, pushed in by `zoom` about its centre. */
+function cover(x, img, zoom, ox = 0, oy = 0) {
+  const s = Math.max(W / img.width, H / img.height) * zoom, w = img.width * s, h = img.height * s;
+  x.drawImage(img, (W - w) / 2 + ox, (H - h) / 2 + oy, w, h);
+}
+
+function motes(t, alpha, tint) {
+  g.save();
+  g.globalCompositeOperation = "lighter";
+  for (const p of dust) {
+    const x = ((p.x + p.vx * t + 30 * Math.sin(t * 0.5 + p.phase)) % W + W) % W;
+    const y = ((p.y + p.vy * t) % H + H) % H;
+    const twinkle = 0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.sin(t * p.rate + p.phase), 2);
+    g.globalAlpha = alpha * twinkle * p.depth * (p.size > 5 ? 0.22 : 0.85) * tint;
+    const d = p.size * 4;
+    g.drawImage(disc, x - d / 2, y - d / 2, d, d);
+  }
+  g.restore();
+}
+
+/** A sheet of haze sliding sideways, kept to the edges or the floor by `mask`. */
+function drift(tex, t, speed, alpha, mask) {
+  tg.clearRect(0, 0, W, H);
+  const x = ((t * speed) % tex.width + tex.width) % tex.width;
+  tg.globalCompositeOperation = "source-over";
+  tg.drawImage(tex, -x, 0);
+  tg.drawImage(tex, tex.width - x, 0);
+  tg.globalCompositeOperation = "destination-in";
+  tg.fillStyle = mask; tg.fillRect(0, 0, W, H);
+  g.save();
+  g.globalCompositeOperation = "screen";
+  g.globalAlpha = alpha;
+  g.drawImage(tmp, 0, 0);
+  g.restore();
+}
+
+/** The banner without its words: smoke and bokeh, pushed in, the wisps breathing. */
+function stingGround(t) {
+  const a = 1 - inOut(span(t, T.logoOut));
+  if (a <= 0) return;
+  const zoom = 1 + 0.045 * sine(span(t, [0, T.logoOut[1]]));
+  g.save();
+  g.globalAlpha = a;
+  cover(g, banner, zoom);
+  g.restore();
+
+  // The wisps: the banner's own sides laid over themselves, each sliding a few
+  // pixels its own way, so the smoke moves while the middle stays still.
+  const sides = g.createLinearGradient(0, 0, W, 0);
+  sides.addColorStop(0, "rgba(0,0,0,1)"); sides.addColorStop(0.2, "rgba(0,0,0,0.9)");
+  sides.addColorStop(0.34, "rgba(0,0,0,0)"); sides.addColorStop(0.66, "rgba(0,0,0,0)");
+  sides.addColorStop(0.8, "rgba(0,0,0,0.9)"); sides.addColorStop(1, "rgba(0,0,0,1)");
+  for (const [k, amp] of [[0, 1], [1, -1]]) {
+    tg.clearRect(0, 0, W, H);
+    tg.globalCompositeOperation = "source-over";
+    cover(tg, banner, zoom * 1.035, amp * (14 * Math.sin(t * 0.9 + k * 2) + 10 * t), 9 * Math.cos(t * 0.7 + k));
+    tg.globalCompositeOperation = "destination-in";
+    tg.fillStyle = sides; tg.fillRect(0, 0, W, H);
+    g.save();
+    g.globalCompositeOperation = "screen";
+    g.globalAlpha = a * 0.38;
+    g.drawImage(tmp, 0, 0);
+    g.restore();
+  }
+  drift(smoke, t, 46, a * 0.8, sides);
+}
+
+/** The banner's words, cut out of it, and the light that crosses them. */
+function stingWords(t) {
+  const a = out3(span(t, T.bannerIn)) * (1 - inOut(span(t, T.wordsOut)));
+  if (a <= 0) return;
+  const zoom = 1 + 0.045 * sine(span(t, [0, T.logoOut[1]]));
+  g.save();
+  g.globalAlpha = a;
+  cover(g, words, zoom);
+  g.restore();
+
+  const s = inOut(span(t, T.sweep));
+  if (s > 0 && s < 1) {
+    const x = W * (0.16 + 0.68 * s), band = g.createLinearGradient(x - 170, 0, x + 170, 60);
+    band.addColorStop(0, "rgba(255,255,255,0)"); band.addColorStop(0.5, "rgba(255,255,255,1)");
+    band.addColorStop(1, "rgba(255,255,255,0)");
+    tg.clearRect(0, 0, W, H);
+    tg.globalCompositeOperation = "source-over";
+    cover(tg, words, zoom);
+    tg.globalCompositeOperation = "destination-in";
+    tg.fillStyle = band; tg.fillRect(0, H * 0.43, W, H * 0.13);
+    g.save();
+    g.globalCompositeOperation = "lighter";
+    g.globalAlpha = a * 0.9 * Math.sin(Math.PI * s);
+    g.drawImage(tmp, 0, 0);
+    g.restore();
+  }
+}
+
+function monogram(t) {
+  // The ground goes nearly black behind the logo, whatever the ground is, and
+  // stays so until the logo has gone: the forest then comes up out of the dark.
+  const dim = inOut(span(t, T.logoIn)) * (1 - inOut(span(t, T.logoOut)));
+  if (dim <= 0) return;
+  g.fillStyle = `rgba(0,0,0,${0.86 * dim})`; g.fillRect(0, 0, W, H);
+  const a = inOut(span(t, T.logoIn)) * (1 - inOut(span(t, T.logoGone)));
+  if (a <= 0) return;
+  const life = span(t, [T.logoIn[0], T.logoOut[1]]);
+  const size = 520 * (0.965 + 0.05 * sine(life)), cx = W / 2, cy = H / 2 - 60;
+  const bloom = 0.55 + 0.45 * Math.sin(Math.PI * span(t, [T.logoIn[0], T.logoIn[0] + 1.3]));
+  g.save();
+  g.globalCompositeOperation = "lighter";
+  g.filter = "blur(34px)";
+  g.globalAlpha = a * 0.75 * bloom;
+  g.drawImage(logo, cx - size / 2, cy - size / 2, size, size);
+  g.filter = "blur(8px)";
+  g.globalAlpha = a * 0.4 * bloom;
+  g.drawImage(logo, cx - size / 2, cy - size / 2, size, size);
+  g.filter = "none";
+  g.globalAlpha = a;
+  g.drawImage(logo, cx - size / 2, cy - size / 2, size, size);
+  g.restore();
+
+  const h = out3(span(t, T.hindi)) * (1 - inOut(span(t, T.logoGone)));
+  if (h <= 0) return;
+  const y = cy + size / 2 + 118 + 14 * (1 - out3(span(t, T.hindi)));
+  g.save();
+  g.globalAlpha = h;
+  g.font = `78px ${FONT}`;
+  g.textAlign = "center"; g.textBaseline = "alphabetic";
+  const fill = g.createLinearGradient(0, y - 80, 0, y + 18);
+  fill.addColorStop(0, GOLD[0]); fill.addColorStop(0.55, GOLD[1]); fill.addColorStop(1, GOLD[2]);
+  g.shadowColor = "rgba(226,180,96,0.55)"; g.shadowBlur = 22;
+  g.fillStyle = fill;
+  g.fillText(CONFIG.presents, cx, y);
+  g.restore();
+}
+
+function seriesGround(t) {
+  const a = inOut(span(t, T.forestIn));
+  if (a <= 0) return;
+  const life = span(t, [T.forestIn[0], SECONDS]);
+  g.save();
+  g.globalAlpha = a;
+  cover(g, forest, 1.01 + 0.05 * sine(life), 0, -6 * sine(life));
+  g.restore();
+
+  // The moon, breathing: three slow waves that never line up.
+  const moon = 0.5 + 0.22 * Math.sin(t * 2.1) + 0.16 * Math.sin(t * 5.3 + 1) + 0.1 * Math.sin(t * 8.9 + 2);
+  const light = g.createRadialGradient(W * 0.56, H * 0.1, 0, W * 0.56, H * 0.1, 720);
+  light.addColorStop(0, `rgba(190,236,236,${0.3 * moon})`);
+  light.addColorStop(0.4, `rgba(120,200,205,${0.1 * moon})`);
+  light.addColorStop(1, "rgba(120,200,205,0)");
+  g.save();
+  g.globalCompositeOperation = "lighter";
+  g.globalAlpha = a;
+  g.fillStyle = light; g.fillRect(0, 0, W, H);
+  g.restore();
+
+  const floor = g.createLinearGradient(0, 0, 0, H);
+  floor.addColorStop(0, "rgba(0,0,0,0)"); floor.addColorStop(0.35, "rgba(0,0,0,0.35)");
+  floor.addColorStop(0.75, "rgba(0,0,0,1)"); floor.addColorStop(1, "rgba(0,0,0,0.6)");
+  drift(fog, t, 38, a * 0.75, floor);
+  drift(fog, t + 40, -21, a * 0.45, floor);
+
+}
+
+function seriesTitle(t) {
+  // A dark pool behind the words, so gold reads on teal.
+  const r = inOut(span(t, [T.title[0] - 0.5, T.title[1]]));
+  const cx = W / 2, cy = H * 0.5;
+  g.save();
+  g.translate(cx, cy); g.scale(1, 0.34);
+  const pool = g.createRadialGradient(0, 0, 0, 0, 0, 980);
+  pool.addColorStop(0, `rgba(2,10,12,${0.72 * r})`); pool.addColorStop(0.55, `rgba(2,10,12,${0.4 * r})`);
+  pool.addColorStop(1, "rgba(2,10,12,0)");
+  g.fillStyle = pool; g.fillRect(-1100, -1100, 2200, 2200);
+  g.restore();
+
+  title(t, cx, cy);
+}
+
+function title(t, cx, cy, when = T.title, size = 196) {
+  const s = span(t, when);
+  if (s <= 0) return;
+  // Long words are drawn smaller, so the line always fits the frame.
+  tg.font = `${size}px ${FONT}`;
+  size = Math.min(size, size * 1560 / tg.measureText(CONFIG.title).width);
+  const e = inOut(s), y = cy + size * 0.32, grow = 1 + 0.02 * sine(span(t, [when[0], SECONDS]));
+  const left = cx - 860, edge = left + 1720 * e, soft = 170;
+
+  // The words, in gold, wiped in from the left behind a soft edge.
+  tg.clearRect(0, 0, W, H);
+  tg.globalCompositeOperation = "source-over";
+  tg.font = `${size}px ${FONT}`;
+  tg.textAlign = "center"; tg.textBaseline = "alphabetic";
+  const fill = tg.createLinearGradient(0, y - size, 0, y + 40);
+  fill.addColorStop(0, "#fff3cf"); fill.addColorStop(0.45, GOLD[1]); fill.addColorStop(1, "#8f6a2e");
+  tg.fillStyle = fill;
+  tg.fillText(CONFIG.title, cx, y);
+
+  // The same words in white, kept only where the light is passing.
+  tg2.clearRect(0, 0, W, H);
+  tg2.globalCompositeOperation = "source-over";
+  tg2.drawImage(tmp, 0, 0);
+  tg2.globalCompositeOperation = "source-in";
+  tg2.fillStyle = "#fff"; tg2.fillRect(0, 0, W, H);
+  tg2.globalCompositeOperation = "destination-in";
+  const band = tg2.createLinearGradient(edge - soft * 1.3, 0, edge + soft * 0.5, 0);
+  band.addColorStop(0, "rgba(0,0,0,0)"); band.addColorStop(0.7, "rgba(0,0,0,1)"); band.addColorStop(1, "rgba(0,0,0,0)");
+  tg2.fillStyle = band; tg2.fillRect(0, 0, W, H);
+
+  if (e < 1) {
+    tg.globalCompositeOperation = "destination-in";
+    const wipe = tg.createLinearGradient(edge - soft, 0, edge + soft * 0.4, 0);
+    wipe.addColorStop(0, "rgba(0,0,0,1)"); wipe.addColorStop(1, "rgba(0,0,0,0)");
+    tg.fillStyle = wipe; tg.fillRect(0, 0, W, H);
+  }
+
+  g.save();
+  g.translate(cx, cy); g.scale(grow, grow); g.translate(-cx, -cy);
+  const pulse = 0.85 + 0.15 * Math.sin(t * 1.7);
+  g.globalCompositeOperation = "lighter";
+  g.filter = "blur(26px)"; g.globalAlpha = 0.6 * pulse; g.drawImage(tmp, 0, 0);
+  g.filter = "blur(7px)"; g.globalAlpha = 0.45 * pulse; g.drawImage(tmp, 0, 0);
+  g.filter = "none";
+  g.globalCompositeOperation = "source-over";
+  g.globalAlpha = 1;
+  g.shadowColor = "rgba(0,0,0,0.75)"; g.shadowBlur = 14; g.shadowOffsetY = 4;
+  g.drawImage(tmp, 0, 0);
+  g.shadowColor = "transparent";
+  g.globalCompositeOperation = "lighter";
+  g.globalAlpha = 0.85 * Math.sin(Math.PI * s);
+  g.filter = "blur(3px)";
+  g.drawImage(tmp2, 0, 0);
+  g.restore();
+}
+
+/** An episode's title card: its first scene, dimmed, a small line over the episode's name in the intro's gold. */
+const C = { in: [0, 0.45], kicker: [0.25, 0.8], title: [0.35, 1.25], out: [2.1, 2.47] };
+function card(t) {
+  cover(g, ground, 1.02 + 0.035 * sine(span(t, [0, SECONDS])));
+  g.fillStyle = "rgba(2,8,10,0.38)"; g.fillRect(0, 0, W, H);
+  const floor = g.createLinearGradient(0, 0, 0, H);
+  floor.addColorStop(0, "rgba(0,0,0,0)"); floor.addColorStop(0.75, "rgba(0,0,0,1)"); floor.addColorStop(1, "rgba(0,0,0,0.6)");
+  drift(fog, t, 38, 0.5, floor);
+  const cx = W / 2, cy = H * 0.54;
+  g.save();
+  g.translate(cx, cy - 40); g.scale(1, 0.4);
+  const pool = g.createRadialGradient(0, 0, 0, 0, 0, 980);
+  pool.addColorStop(0, "rgba(2,10,12,0.7)"); pool.addColorStop(0.55, "rgba(2,10,12,0.4)"); pool.addColorStop(1, "rgba(2,10,12,0)");
+  g.fillStyle = pool; g.fillRect(-1100, -1100, 2200, 2200);
+  g.restore();
+
+  const k = out3(span(t, C.kicker));
+  if (k > 0 && CONFIG.kicker) {
+    const y = cy - 165 + 12 * (1 - k);
+    g.save();
+    g.globalAlpha = k;
+    g.font = `84px ${FONT}`; g.textAlign = "center";
+    const fill = g.createLinearGradient(0, y - 70, 0, y + 16);
+    fill.addColorStop(0, GOLD[0]); fill.addColorStop(0.55, GOLD[1]); fill.addColorStop(1, GOLD[2]);
+    g.shadowColor = "rgba(0,0,0,0.8)"; g.shadowBlur = 16;
+    g.fillStyle = fill;
+    g.fillText(CONFIG.kicker, cx, y);
+    const w = 150 * k, line = g.createLinearGradient(cx - w, 0, cx + w, 0);
+    line.addColorStop(0, "rgba(217,180,108,0)"); line.addColorStop(0.5, "rgba(246,227,176,0.95)"); line.addColorStop(1, "rgba(217,180,108,0)");
+    g.shadowBlur = 0; g.fillStyle = line; g.fillRect(cx - w, y + 34, 2 * w, 2);
+    g.restore();
+  }
+  title(t, cx, cy + 45, C.title, 170);
+  motes(t, 0.8, 1);
+  const edge = g.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 1.05);
+  edge.addColorStop(0, "rgba(0,0,0,0)"); edge.addColorStop(1, "rgba(0,0,0,0.5)");
+  g.fillStyle = edge; g.fillRect(0, 0, W, H);
+  const dark = Math.max(1 - out3(span(t, C.in)), in3(span(t, C.out)));
+  if (dark > 0) { g.fillStyle = `rgba(0,0,0,${dark})`; g.fillRect(0, 0, W, H); }
+}
+
+function draw(frame) {
+  const t = frame / FPS;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.filter = "none";
+  g.clearRect(0, 0, W, H);
+  if (LAYER !== "fg") { g.fillStyle = "#000"; g.fillRect(0, 0, W, H); }
+  if (CARD) { card(t); return; }
+
+  if (LAYER !== "fg") {
+    stingGround(t);
+    seriesGround(t);
+    // Edges a little darker.
+    const edge = g.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 1.05);
+    edge.addColorStop(0, "rgba(0,0,0,0)"); edge.addColorStop(1, "rgba(0,0,0,0.5)");
+    g.fillStyle = edge; g.fillRect(0, 0, W, H);
+  }
+  if (LAYER === "bg") return;
+
+  const up = out3(span(t, T.bannerIn));
+  if (up < 1) { g.fillStyle = `rgba(0,0,0,${1 - up})`; g.fillRect(0, 0, W, H); }
+  stingWords(t);
+  monogram(t);
+  seriesTitle(t);
+  motes(t, up * (1 - 0.45 * inOut(span(t, T.forestIn))), 1);
+
+  const dark = in3(span(t, T.out));
+  if (dark > 0) { g.fillStyle = `rgba(0,0,0,${dark})`; g.fillRect(0, 0, W, H); }
+}
+
+let ground;
+window.ready = Promise.all([
+  document.fonts.load(`40px "${CONFIG.face}"`, CONFIG.title),
+  ...(CARD ? [picture("card-ground.png")] : [picture("banner-bg.png"), picture("words.png"), picture("logo.png"), picture("title-ground.png")]),
+]).then(([, a, w, l, f]) => {
+  if (CARD) ground = a; else { banner = a; words = w; logo = l; forest = f; }
+  setup();
+  window.draw = draw;
+  window.frames = FRAMES;
+  window.fontOk = document.fonts.check(`40px "${CONFIG.face}"`, CONFIG.title);
+  draw(0);
+  if (location.search.includes("play")) {
+    const t0 = performance.now();
+    const tick = () => { draw(Math.floor(((performance.now() - t0) / 1000 * FPS) % FRAMES)); requestAnimationFrame(tick); };
+    tick();
+  }
+});
+</script>

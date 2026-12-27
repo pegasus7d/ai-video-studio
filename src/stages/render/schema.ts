@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { Opening } from "@core/opening.ts";
 import { Timeline } from "@core/timeline.ts";
 
 export const RenderIn = z.strictObject({
@@ -7,9 +8,12 @@ export const RenderIn = z.strictObject({
   blocks: z.string().optional(),
   /** `lookFilesHash`: brand kits, vendored faces and the page runtime, which a browser render is drawn with. */
   look: z.string().optional(),
+  /** Absent for a film with no series intro, so no other key moves. */
+  opening: Opening.optional(),
 });
 export const RenderOut = z.strictObject({
   videoPath: z.string().min(1),
+  /** Of the file: the Timeline's length, plus the intro and the title card when the film has them. */
   durationMs: z.number().int().positive(),
   bytes: z.number().int().positive(),
 });

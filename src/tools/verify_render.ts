@@ -42,8 +42,10 @@ export default defineTool({
     if (timeline === undefined) {
       throw new Error(`run ${runId}: no compose artifact, so nothing says what was asked for`);
     }
-    const render = used.find((a) => a.stage === "render")?.out as { videoPath?: string } | null;
-    const v = await verifyRender(timeline, render?.videoPath);
+    const render = used.find((a) => a.stage === "render")?.out as { videoPath?: string; durationMs?: number } | null;
+    // A film of a series is longer than its Timeline by its intro and title card (ADR 0052): the renderer recorded by how much.
+    const storyMs = Math.max(0, ...timeline.segments.map((s) => s.startMs + s.durationMs));
+    const v = await verifyRender(timeline, render?.videoPath, Math.max(0, (render?.durationMs ?? storyMs) - storyMs));
     return {
       runId,
       ...(v.path === undefined ? {} : { path: v.path }),

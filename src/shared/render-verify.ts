@@ -49,8 +49,10 @@ export function expectationOf(t: Timeline): RenderExpectation {
   return { ...t.canvas, durationMs: end, audio: t.audio.length > 0 };
 }
 
-export async function verifyRender(t: Timeline, path: string | undefined): Promise<RenderVerdict> {
-  const expected = expectationOf(t);
+/** `openingMs`: what the film has before its story that the Timeline does not (ADR 0052). */
+export async function verifyRender(t: Timeline, path: string | undefined, openingMs = 0): Promise<RenderVerdict> {
+  const story = expectationOf(t);
+  const expected = { ...story, durationMs: story.durationMs + openingMs };
   const evidence = Object.fromEntries(RenderCheck.options.map((c) => [c, "not_run"])) as
     Record<RenderCheck, Evidence>;
   const problems: string[] = [];

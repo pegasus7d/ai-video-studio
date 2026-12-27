@@ -12,6 +12,7 @@ import { buildRenderArgs } from "@shared/ffmpeg.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
 import type { TimelineV1 } from "@core/timeline.ts";
 import { joinArgs, renderParts } from "@shared/render-parts.ts";
+import { addOpening } from "@shared/opening.ts";
 import { downgrade, requirements } from "@core/timeline-upgrade.ts";
 import "@stages/render/schema.ts";
 
@@ -42,8 +43,9 @@ export default defineProvider<"render", {
     // 1.9.0: BT.709 converted and tagged, 320k stereo, the mix levelled by one measured gain (ADR 0034).
     // 1.10.0: the bed is ducked under the voice (ADR 0035). 1.11.0: both.
     // 1.12.0: a film of more than 24 shots is drawn in parts and joined, its pictures not encoded again.
+    // 1.13.0: a film of a series with an intro is joined hook → intro → title card → story (ADR 0052).
     // 1.8 GB for 25 shots of 1080p, and three parts at once.
-    ramGB: 5.4, heavy: false, costPerUnit: 0, quality: 0.7, version: "1.12.0",
+    ramGB: 5.4, heavy: false, costPerUnit: 0, quality: 0.7, version: "1.13.0",
   },
   params: z.strictObject({
     crf: z.number().int().min(0).max(51).default(18),
@@ -134,8 +136,9 @@ export default defineProvider<"render", {
           await Promise.all(files.map((f) => rm(f, { force: true })));
         }
 
+        const openingMs = await addOpening(bin.path, outPath, unit.input.opening, timeline.canvas, ctx.signal);
         const { size } = await stat(outPath);
-        const durationMs = timeline.segments.reduce((t, s) => t + s.durationMs, 0);
+        const durationMs = timeline.segments.reduce((t, s) => t + s.durationMs, 0) + openingMs;
         // Only the mp4 is an artifact. The .ass is scratch in workDir, which is
         // disposable — recording it would leave a dangling path after `rm -rf runs/`,
         // the same failure the provider-scoped artifact store was introduced to fix.

@@ -116,6 +116,26 @@ shots are kept while it lives, so after a failure the same command goes on from 
 memory, which it asks for, uses 2.17 compute units an hour (measured). What was painted is kept by content in `.cache/h3`
 (`AVS_H3_CACHE`).
 
+
+### A series' intro and an episode's title card (ADR 0052)
+
+A series can name a clip every film of it opens with: `intro: intro.mp4` in `series/<id>/series.yaml`, the file beside it
+(`series/vikram-betaal/` has one). The renderer then joins the film as **hook → intro → title card → story**. Two optional
+files in the film's folder say the rest: `hook.txt`, the seconds of story shown before the intro (`8`), and `title-card.mp4`,
+this episode's card. A run or a redo never makes the intro; it joins the file that is there.
+
+Both clips are made by a tool, from one HTML page drawn frame by frame (Chrome and ffmpeg; no model):
+
+```bash
+bun run scripts/intro/render.ts intro <intro.json> --out series/<id>/intro.mp4 --work <a folder for its layers>
+bun run scripts/intro/render.ts card --kicker "भाग 1" --title "आधी रात का वचन" --ground <first-scene.png> --out <film>/title-card.mp4
+```
+
+`intro.json` names the banner, the logo, the two lines of text, the picture behind the title, and optionally two painted
+background clips and 7 s of music; the top of `scripts/intro/render.ts` lists every key. Each command checks its film (size,
+rate, length, no repeated frame) and writes a contact sheet beside it. Times in the chat and in an edit are still the
+story's own: the intro and the card are not on the Timeline.
+
 ### Characters who talk to each other (ADR 0044)
 
 ```bash

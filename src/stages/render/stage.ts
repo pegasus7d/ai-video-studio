@@ -1,6 +1,7 @@
 import { outOf } from "@core/manifest.ts";
 import { blockFilesHash } from "@core/block.ts";
 import { lookFilesHash } from "@shared/brand.ts";
+import { openingOf } from "@shared/opening.ts";
 import { defineStage, unit } from "@core/stage.ts";
 import { captionsDrawn } from "@core/timeline-read.ts";
 import { withoutCaptions } from "@core/timeline-upgrade.ts";
@@ -20,6 +21,10 @@ export default defineStage<"render">({
     const blocks = timeline.version === 2
       ? timeline.segments.flatMap((s) => [...s.shots.flatMap((x) => x.elements), ...s.overlays]).flatMap((e) => (e.kind === "block" ? [e.blockId] : []))
       : [];
-    return [unit("render-0000", { timeline, ...(blocks.length > 0 ? { blocks: blockFilesHash(blocks) } : {}), look: lookFilesHash() }, ctx.seed)];
+    const opening = await openingOf(ctx);
+    return [unit("render-0000", {
+      timeline, ...(blocks.length > 0 ? { blocks: blockFilesHash(blocks) } : {}), look: lookFilesHash(),
+      ...(opening === undefined ? {} : { opening }),
+    }, ctx.seed)];
   },
 });
