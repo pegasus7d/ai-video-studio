@@ -1,9 +1,0 @@
-{
-  "take": {"class_type": "LoadVideo", "inputs": {"file": "{{clip}}"}},
-  "take_frames": {"class_type": "GetVideoComponents", "inputs": {"video": ["take", 0]}},
-  "colour": {"class_type": "H3RColor", "inputs": {"images": ["take_frames", 0], "preset": "Film | Kodak Gold 200", "strength": 0.35}},
-  "halation": {"class_type": "H3RGlowHalation", "inputs": {"images": ["colour", 0], "seed": "{{seed}}", "gauge": "35mm", "amount": 0.5, "threshold_stops": 2.0, "orange": 0.35, "spill_only": 0.7, "remjet_removed": false, "radius_mult": 1.0}},
-  "grain": {"class_type": "H3RLookGrain", "inputs": {"images": ["halation", 0], "seed": "{{seed}}", "fps": ["take_frames", 2], "amount": 0.012, "size": 0.75, "color": 0.4, "response": "print"}},
-  "video": {"class_type": "CreateVideo", "inputs": {"images": ["grain", 0], "audio": ["take_frames", 1], "fps": ["take_frames", 2]}},
-  "save": {"class_type": "SaveVideo", "inputs": {"video": ["video", 0], "filename_prefix": "avs/look", "format": "mp4", "codec": "h264"}}
-}

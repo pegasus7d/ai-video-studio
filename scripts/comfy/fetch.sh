@@ -1,7 +1,8 @@
 #!/bin/bash
 # Weights for a workflow too big for the Mac, pinned and checked; for a Colab VM (scripts/colab/comfy.sh fetch).
-#   fetch.sh h3|ltx <models-dir>
-#   h3   ~50 GB: MiniMax H3 for h3-reference, h3-depth and h3-upscale. Its licence wants an application first from the EU, the UK, South Korea and the USA.
+#   fetch.sh relayvsr|h3|ltx <models-dir>
+#   relayvsr  5.3 GB: RelayVSR x2 (Apache-2.0) for relayvsr-x2.
+#   h3   ~50 GB: MiniMax H3 for h3-reference, h3-depth and h3r-upscale. Its licence wants an application first from the EU, the UK, South Korea and the USA.
 #   ltx  ~41 GB: LTX-2.5 and Layout to Render. Gated: HF_TOKEN of an account that accepted the licence on both pages.
 set -euo pipefail
 D=$2
@@ -17,6 +18,11 @@ get() { # <folder> <url> <sha256>
 }
 pids=()
 case $1 in
+  relayvsr)
+    R=$HF/Comfy-Org/RelayVSR/resolve/202c35eb0a5bb64b7017d5a09ea9acea87b7a081
+    get diffusion_models $R/diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors 240e75e0c17cf2845d559b25254a230ff7458f81449d7a8c5e7e3fb8275c7b3c & pids+=($!)
+    get vae $R/vae/relayvsr_flash_vae_x2_fp32.safetensors b5bb0339acb5b52545911ea29a51b4c5b805776a779222b5a14591571f42e21c & pids+=($!)
+    ;;
   h3)
     H=$HF/Comfy-Org/MiniMax-H3/resolve/7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e
     get diffusion_models $H/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors 9255f52b6677845ad238f20dfaafa94727053694127ab7f255c048f0f9365779 & pids+=($!)
@@ -37,6 +43,6 @@ case $1 in
     get latent_upscale_models $M/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors eb5a71fe4068ee87ccdb1c3aa635e547ca76bd2d30ae20ae889f2c325c0677e8 & pids+=($!)
     get loras $L/ltx-2.5-22b-ic-lora-layout-to-render-1.0.safetensors 77567d81d71b4df558d622dffc0ec218ba1e22c69b2932f6fa12f34772697eae & pids+=($!)
     ;;
-  *) echo "fetch what? h3 or ltx" >&2; exit 1 ;;
+  *) echo "fetch what? relayvsr, h3 or ltx" >&2; exit 1 ;;
 esac
 for p in "${pids[@]}"; do wait "$p"; done

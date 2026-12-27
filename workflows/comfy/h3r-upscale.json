@@ -1,0 +1,847 @@
+{
+ "8": {
+  "inputs": {
+   "unet_name": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+   "weight_dtype": "default"
+  },
+  "class_type": "UNETLoader",
+  "_meta": {
+   "title": "Load Diffusion Model",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "9": {
+  "inputs": {
+   "clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+   "type": "minimax",
+   "device": "default"
+  },
+  "class_type": "CLIPLoader",
+  "_meta": {
+   "title": "Load CLIP",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "10": {
+  "inputs": {
+   "vae_name": "minimax_h3_video_vae_fp16.safetensors"
+  },
+  "class_type": "VAELoader",
+  "_meta": {
+   "title": "Load VAE",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "11": {
+  "inputs": {
+   "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+  },
+  "class_type": "VAELoader",
+  "_meta": {
+   "title": "Load VAE",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "15": {
+  "inputs": {
+   "lora_name": "minimax_h3_turbo_v4_step600_ema_pruned_comfyui.safetensors",
+   "strength_model": 1,
+   "model": [
+    "8",
+    0
+   ]
+  },
+  "class_type": "LoraLoaderModelOnly",
+  "_meta": {
+   "title": "TURBO LoRA (8-step speed-up)",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "19": {
+  "inputs": {
+   "value": true
+  },
+  "class_type": "PrimitiveBoolean",
+  "_meta": {
+   "title": "TURBO? (on: 4 re-draw steps · off: 13 steps, ~3× slower)",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "25": {
+  "inputs": {
+   "value": "avs"
+  },
+  "class_type": "PrimitiveString",
+  "_meta": {
+   "title": "NAME (output folder)",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "27": {
+  "inputs": {
+   "value": "{{seed}}"
+  },
+  "class_type": "PrimitiveInt",
+  "_meta": {
+   "title": "Seed",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "30": {
+  "inputs": {
+   "value": "A real live-action film shot: a real camera photograph in motion with true-to-life detail, natural unretouched skin texture with visible fine pores, real hair strands and real eyes, real fabrics and materials, a sharp 35 mm cinema lens with real depth of field, one large soft key light with gentle fill and soft highlight roll-off, natural daylight and neutral, accurate colour. Every frame looks like footage from a Japanese independent film."
+  },
+  "class_type": "PrimitiveStringMultiline",
+  "_meta": {
+   "title": "STYLE",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "32": {
+  "inputs": {
+   "value": "The taxi rank in front of the small station of a coastal town in rural Japan, late evening: two white taxis under the station canopy's fluorescent light, a shuttered kiosk, a drink vending machine glowing beside the entrance, wet asphalt reflecting the lights, a few parked bicycles and the dark harbour road beyond. Cool fluorescent light from the canopy, warm sodium streetlights further back, a soft sea breeze."
+  },
+  "class_type": "PrimitiveStringMultiline",
+  "_meta": {
+   "title": "WORLD",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "34": {
+  "inputs": {
+   "value": "{{prompt}}"
+  },
+  "class_type": "PrimitiveStringMultiline",
+  "_meta": {
+   "title": "THIS SHOT",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "37": {
+  "inputs": {
+   "image": "{{image}}"
+  },
+  "class_type": "LoadImage",
+  "_meta": {
+   "title": "REF IMAGE 1",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "39": {
+  "inputs": {
+   "image": "{{image2}}"
+  },
+  "class_type": "LoadImage",
+  "_meta": {
+   "title": "REF IMAGE 2",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "41": {
+  "inputs": {
+   "image": "{{image3}}"
+  },
+  "class_type": "LoadImage",
+  "_meta": {
+   "title": "REF IMAGE 3",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "46": {
+  "inputs": {
+   "file": "{{clip}}"
+  },
+  "class_type": "LoadVideo",
+  "_meta": {
+   "title": "YOUR CLIP (the approved shot)",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "47": {
+  "inputs": {
+   "video": [
+    "46",
+    0
+   ]
+  },
+  "class_type": "GetVideoComponents",
+  "_meta": {
+   "title": "YOUR CLIP · frames + sound",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "50": {
+  "inputs": {
+   "image": [
+    "47",
+    0
+   ]
+  },
+  "class_type": "GetImageSize",
+  "_meta": {
+   "title": "YOUR CLIP · size + frames",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "59": {
+  "inputs": {
+   "source": [
+    "138:57",
+    0
+   ]
+  },
+  "class_type": "PreviewAny",
+  "_meta": {
+   "title": "FINAL PROMPT (check)",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "131": {
+  "inputs": {
+   "filename_prefix": [
+    "139:129",
+    0
+   ],
+   "format": "mp4",
+   "format.codec": "h264",
+   "format.codec.encoding": "re-encode",
+   "format.codec.encoding.crf": 15,
+   "codec": "auto",
+   "video": [
+    "139:126",
+    0
+   ]
+  },
+  "class_type": "SaveVideo",
+  "_meta": {
+   "title": "RESULT · upscaled",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "136": {
+  "inputs": {
+   "filename_prefix": [
+    "139:134",
+    0
+   ],
+   "images": [
+    "139:132",
+    0
+   ]
+  },
+  "class_type": "SaveImage",
+  "_meta": {
+   "title": "WorkflowSaver (first frame + workflow)",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "138:55": {
+  "inputs": {
+   "string": [
+    "34",
+    0
+   ],
+   "find": "{STYLE}",
+   "replace": [
+    "30",
+    0
+   ]
+  },
+  "class_type": "StringReplace",
+  "_meta": {
+   "title": "fill {STYLE}",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "138:57": {
+  "inputs": {
+   "string": [
+    "138:55",
+    0
+   ],
+   "find": "{WORLD}",
+   "replace": [
+    "32",
+    0
+   ]
+  },
+  "class_type": "StringReplace",
+  "_meta": {
+   "title": "fill {WORLD}",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "138:61": {
+  "inputs": {
+   "prompt": [
+    "138:57",
+    0
+   ],
+   "width": [
+    "50",
+    0
+   ],
+   "height": [
+    "50",
+    1
+   ],
+   "length": [
+    "50",
+    2
+   ],
+   "ref_image_size": "match",
+   "clip": [
+    "9",
+    0
+   ],
+   "vae": [
+    "10",
+    0
+   ],
+   "audio_vae": [
+    "11",
+    0
+   ],
+   "ref_images.ref_image_0": [
+    "37",
+    0
+   ],
+   "ref_images.ref_image_1": [
+    "39",
+    0
+   ],
+   "ref_images.ref_image_2": [
+    "41",
+    0
+   ]
+  },
+  "class_type": "MiniMaxH3ReferenceToVideo",
+  "_meta": {
+   "title": "MiniMax H3 Reference to Video",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "139:17": {
+  "inputs": {
+   "shift_video": 12,
+   "shift_audio": 3,
+   "model": [
+    "15",
+    0
+   ]
+  },
+  "class_type": "MiniMaxH3SigmaShift",
+  "_meta": {
+   "title": "TURBO · sigma shift",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "139:21": {
+  "inputs": {
+   "switch": [
+    "19",
+    0
+   ],
+   "on_false": [
+    "139:23",
+    0
+   ],
+   "on_true": [
+    "139:17",
+    0
+   ]
+  },
+  "class_type": "ComfySwitchNode",
+  "_meta": {
+   "title": "TURBO · model",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "139:23": {
+  "inputs": {
+   "shift_video": 12,
+   "shift_audio": 3,
+   "model": [
+    "8",
+    0
+   ]
+  },
+  "class_type": "MiniMaxH3SigmaShift",
+  "_meta": {
+   "title": "NORMAL · sigma shift",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "139:92": {
+  "inputs": {
+   "upscale_method": "lanczos",
+   "scale_by": 2,
+   "image": [
+    "47",
+    0
+   ]
+  },
+  "class_type": "ImageScaleBy",
+  "_meta": {
+   "title": "UPSCALE · pre-scale ×2 (lanczos, no RealESRGAN)",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "139:94": {
+  "inputs": {
+   "expression": "((a * 1536 / min(a, b)) + 31) // 32 * 32",
+   "values.a": [
+    "50",
+    0
+   ],
+   "values.b": [
+    "50",
+    1
+   ]
+  },
+  "class_type": "ComfyMathExpression",
+  "_meta": {
+   "title": "UPSCALE · size w",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "139:97": {
+  "inputs": {
+   "expression": "((b * 1536 / min(a, b)) + 31) // 32 * 32",
+   "values.a": [
+    "50",
+    0
+   ],
+   "values.b": [
+    "50",
+    1
+   ]
+  },
+  "class_type": "ComfyMathExpression",
+  "_meta": {
+   "title": "UPSCALE · size h",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "139:100": {
+  "inputs": {
+   "upscale_method": "lanczos",
+   "width": [
+    "139:94",
+    1
+   ],
+   "height": [
+    "139:97",
+    1
+   ],
+   "crop": "center",
+   "image": [
+    "139:92",
+    0
+   ]
+  },
+  "class_type": "ImageScale",
+  "_meta": {
+   "title": "UPSCALE · to output size",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "139:101": {
+  "inputs": {
+   "pixels": [
+    "139:100",
+    0
+   ],
+   "vae": [
+    "10",
+    0
+   ]
+  },
+  "class_type": "VAEEncode",
+  "_meta": {
+   "title": "UPSCALE · encode picture",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "139:103": {
+  "inputs": {
+   "audio": [
+    "47",
+    1
+   ],
+   "vae": [
+    "11",
+    0
+   ]
+  },
+  "class_type": "VAEEncodeAudio",
+  "_meta": {
+   "title": "UPSCALE · encode sound",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "139:106": {
+  "inputs": {
+   "video_latent": [
+    "139:101",
+    0
+   ],
+   "audio_latent": [
+    "139:103",
+    0
+   ]
+  },
+  "class_type": "LTXVConcatAVLatent",
+  "_meta": {
+   "title": "UPSCALE · picture + sound",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "139:107": {
+  "inputs": {
+   "chunk_length": 68,
+   "temporal_overlap": 17,
+   "anchor_strength": 0.999
+  },
+  "class_type": "MMH3TemporalSplitParams",
+  "_meta": {
+   "title": "UPSCALE · chunk length (frames)",
+   "cnr_id": "Comfyui-MMH3-UltimateUpscale"
+  }
+ },
+ "139:108": {
+  "inputs": {
+   "upscale_width": [
+    "139:94",
+    1
+   ],
+   "upscale_height": [
+    "139:97",
+    1
+   ],
+   "tile_size_mode": "rows_cols",
+   "tile_width": 2176,
+   "tile_height": 1536,
+   "grid_rows": 1,
+   "grid_cols": 2,
+   "spatial_w_overlap": 256,
+   "spatial_h_overlap": 128,
+   "fade_width": 64,
+   "fade_height": 64,
+   "min_tile_size": 256,
+   "overlap_mode": "earlier",
+   "overlap_blend": "linear"
+  },
+  "class_type": "MMH3SpatialSplitParams",
+  "_meta": {
+   "title": "UPSCALE · one row of tiles",
+   "cnr_id": "Comfyui-MMH3-UltimateUpscale"
+  }
+ },
+ "139:109": {
+  "inputs": {
+   "scheduler": "beta",
+   "steps": 4,
+   "denoise": 0.25,
+   "model": [
+    "139:21",
+    0
+   ]
+  },
+  "class_type": "BasicScheduler",
+  "_meta": {
+   "title": "UPSCALE · 4 steps, denoise 0.25",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "139:111": {
+  "inputs": {
+   "noise_seed": [
+    "27",
+    0
+   ]
+  },
+  "class_type": "RandomNoise",
+  "_meta": {
+   "title": "UPSCALE · noise",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "139:113": {
+  "inputs": {
+   "sampler_name": "sa_solver"
+  },
+  "class_type": "KSamplerSelect",
+  "_meta": {
+   "title": "UPSCALE · sampler",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "139:114": {
+  "inputs": {
+   "cfg": 1,
+   "model": [
+    "139:21",
+    0
+   ],
+   "conditioning": [
+    "138:61",
+    0
+   ],
+   "latent": [
+    "139:106",
+    0
+   ],
+   "noise": [
+    "139:111",
+    0
+   ],
+   "sampler": [
+    "139:122",
+    0
+   ],
+   "sigmas": [
+    "139:120",
+    0
+   ],
+   "temporal_split_param": [
+    "139:107",
+    0
+   ],
+   "spatial_split_param": [
+    "139:108",
+    0
+   ]
+  },
+  "class_type": "MMH3UltimateUpscale",
+  "_meta": {
+   "title": "UPSCALE · MMH3 Ultimate Upscale",
+   "cnr_id": "Comfyui-MMH3-UltimateUpscale"
+  }
+ },
+ "139:117": {
+  "inputs": {
+   "scheduler": "beta",
+   "steps": 13,
+   "denoise": 0.25,
+   "model": [
+    "139:21",
+    0
+   ]
+  },
+  "class_type": "BasicScheduler",
+  "_meta": {
+   "title": "UPSCALE · NORMAL · 13 steps, denoise 0.25",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "139:119": {
+  "inputs": {
+   "sampler_name": "res_multistep"
+  },
+  "class_type": "KSamplerSelect",
+  "_meta": {
+   "title": "UPSCALE · NORMAL · sampler",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "139:120": {
+  "inputs": {
+   "switch": [
+    "19",
+    0
+   ],
+   "on_false": [
+    "139:117",
+    0
+   ],
+   "on_true": [
+    "139:109",
+    0
+   ]
+  },
+  "class_type": "ComfySwitchNode",
+  "_meta": {
+   "title": "UPSCALE · TURBO · sigmas",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "139:122": {
+  "inputs": {
+   "switch": [
+    "19",
+    0
+   ],
+   "on_false": [
+    "139:119",
+    0
+   ],
+   "on_true": [
+    "139:113",
+    0
+   ]
+  },
+  "class_type": "ComfySwitchNode",
+  "_meta": {
+   "title": "UPSCALE · TURBO · sampler",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "139:124": {
+  "inputs": {
+   "samples": [
+    "139:114",
+    0
+   ],
+   "vae": [
+    "10",
+    0
+   ]
+  },
+  "class_type": "VAEDecode",
+  "_meta": {
+   "title": "UPSCALE · decode",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "139:126": {
+  "inputs": {
+   "fps": 24,
+   "bit_depth": "auto",
+   "color_space": "sRGB",
+   "chroma_subsampling": "auto",
+   "codec": "none",
+   "images": [
+    "139:124",
+    0
+   ],
+   "audio": [
+    "47",
+    1
+   ]
+  },
+  "class_type": "CreateVideo",
+  "_meta": {
+   "title": "UPSCALE · video",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "139:128": {
+  "inputs": {
+   "value": "RealH3/Upscale/{NAME}/{NAME}_up"
+  },
+  "class_type": "PrimitiveString",
+  "_meta": {
+   "title": "UPSCALE · output path template",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "139:129": {
+  "inputs": {
+   "string": [
+    "139:128",
+    0
+   ],
+   "find": "{NAME}",
+   "replace": [
+    "25",
+    0
+   ]
+  },
+  "class_type": "StringReplace",
+  "_meta": {
+   "title": "UPSCALE · output path",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "139:132": {
+  "inputs": {
+   "batch_index": 0,
+   "length": 1,
+   "image": [
+    "139:124",
+    0
+   ]
+  },
+  "class_type": "ImageFromBatch",
+  "_meta": {
+   "title": "first frame",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "139:133": {
+  "inputs": {
+   "value": "RealH3/Upscale/{NAME}/{NAME}_up_workflow"
+  },
+  "class_type": "PrimitiveString",
+  "_meta": {
+   "title": "output path template",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ },
+ "139:134": {
+  "inputs": {
+   "string": [
+    "139:133",
+    0
+   ],
+   "find": "{NAME}",
+   "replace": [
+    "25",
+    0
+   ]
+  },
+  "class_type": "StringReplace",
+  "_meta": {
+   "title": "output path",
+   "cnr_id": "comfy-core",
+   "ver": "0.37.0"
+  }
+ }
+}

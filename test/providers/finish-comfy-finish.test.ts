@@ -11,22 +11,33 @@ const dir = mkdtempSync(join(tmpdir(), "avs-finish-"));
 const { path: ffmpeg } = await resolveFfmpeg();
 const make = (name: string, size: string, frames = 22) =>
   runCommand(ffmpeg, ["-v", "error", "-y", "-f", "lavfi", "-i", `testsrc=size=${size}:rate=24`, "-frames:v", String(frames), join(dir, name)]);
+/** Which step a graph is, by the node that does its work: the files are other people's, so their node names are not ours to choose. */
+const UPSCALERS = ["RelayVSRConditioning", "MMH3UltimateUpscale"];
+const nodeOf = (g: Graph, type: string) => Object.entries(g).find(([, n]) => n.class_type === type);
+const kindOf = (g: Graph) => (UPSCALERS.some((t) => nodeOf(g, t) !== undefined) ? "upscale" : "look");
+const clipOf = (g: Graph) => nodeOf(g, "LoadVideo")![1].inputs["file"];
+const H3R = "workflows/comfy/h3r-upscale.json";
 type Graph = Record<string, { class_type: string; inputs: Record<string, unknown> }>;
 let posted: Graph[] = [];
+let sent: string[] = [];
 let upscaled = "large.mp4";
 let refuse = "";
 const server = Bun.serve({ port: 0, async fetch(req) {
   const path = new URL(req.url).pathname.replace("/api", "");
-  if (path === "/upload/image") return Response.json({ name: ((await req.formData()).get("image") as File).name });
+  if (path === "/upload/image") {
+    const { name } = (await req.formData()).get("image") as File;
+    sent.push(name);
+    return Response.json({ name });
+  }
   if (path === "/prompt") {
     const { prompt } = (await req.json()) as { prompt: Graph };
-    const kind = "redraw" in prompt ? "upscale" : "look";
+    const kind = kindOf(prompt);
     if (kind === refuse) return Response.json({ error: { message: "out of memory" } }, { status: 400 });
     posted.push(prompt);
     return Response.json({ prompt_id: kind });
   }
   const id = path.split("/history/")[1];
-  if (id !== undefined) return Response.json({ [id]: { status: { status_str: "success", messages: [] }, outputs: { save: { images: [{ filename: `${id}.mp4`, subfolder: "", type: "output" }] } } } });
+  if (id !== undefined) return Response.json({ [id]: { status: { status_str: "success", messages: [] }, outputs: { a: { images: [{ filename: "first-frame.png", subfolder: "", type: "output" }] }, b: { images: [{ filename: `${id}.mp4`, subfolder: "", type: "output" }] } } } });
   if (path === "/view") return new Response(Bun.file(join(dir, new URL(req.url).searchParams.get("filename") === "upscale.mp4" ? upscaled : "large.mp4")));
   return Response.json({});
 } });
@@ -35,7 +46,7 @@ beforeAll(async () => {
   process.env["AVS_COMFY_URL"] = `http://127.0.0.1:${server.port}`;
   await Promise.all([make("take.mp4", "352x608"), make("large.mp4", "704x1216"), make("short.mp4", "704x1216", 5), make("still.png", "64x64", 1)]);
 });
-afterEach(() => { posted = []; upscaled = "large.mp4"; refuse = ""; });
+afterEach(() => { posted = []; sent = []; upscaled = "large.mp4"; refuse = ""; });
 afterAll(async () => {
   if (saved === undefined) delete process.env["AVS_COMFY_URL"]; else process.env["AVS_COMFY_URL"] = saved;
   await server.stop(true);
@@ -62,22 +73,32 @@ describe("comfy/finish", () => {
     const bad = provider.params.safeParse({ look: "test/fixtures/comfy/flat-ui.json" });
     expect(!bad.success && bad.error.issues[0]).toMatchObject({ path: ["look"] });
   });
-  test("draws the take again near the size asked for, in its own shape, then gives that the film look", async () => {
+  test("RelayVSR doubles the take by default, from the clip alone, then it gets the film look", async () => {
     const r = await run();
-    expect(posted.map((g) => ("redraw" in g ? "upscale" : "look"))).toEqual(["upscale", "look"]);
-    expect(posted[0]!["reference"]!.inputs).toMatchObject({ width: 672, height: 1184, length: 22, prompt: "a harbour" });
-    expect(posted[1]!["take"]!.inputs["file"]).toContain("upscale");
+    expect(posted.map(kindOf)).toEqual(["upscale", "look"]);
+    expect(nodeOf(posted[0]!, "RelayVSRConditioning")).toBeDefined();
+    expect(sent.filter((n) => n.includes("still"))).toEqual([]);
+    expect(clipOf(posted[1]!)).toContain("upscale");
     expect(r).toMatchObject({ ok: true, out: { clipPath: join(dir, "finish-0000.mp4"), width: 704, height: 1216, done: ["upscale", "look"] } });
   });
-  test("asks only for the pictures there are, and leaves no link to one there is not", async () => {
-    await run();
-    expect(posted[0]!["reference"]!.inputs["ref_images.ref_image_0"]).toEqual(["picture1", 0]);
-    expect(JSON.stringify(posted[0])).not.toMatch(/picture[23]|image[23]/u);
+  test("H3R-UPSCALE, when asked for, gets the shot's own prompt and the clip's size, and only the pictures there are", async () => {
+    await run({ upscale: H3R });
+    const [g] = posted;
+    const h3 = nodeOf(g!, "MiniMaxH3ReferenceToVideo")![1].inputs;
+    expect(Object.values(g!).some((n) => n.inputs["value"] === "a harbour")).toBe(true);
+    expect(Object.keys(h3).filter((k) => k.startsWith("ref_images"))).toEqual(["ref_images.ref_image_0"]);
+    expect(g![(h3["width"] as [string, number])[0]]!.class_type).toBe("GetImageSize");
+    const ids = new Set(Object.keys(g!));
+    expect(Object.values(g!).flatMap((n) => Object.values(n.inputs)).filter((v): v is [string, number] => Array.isArray(v)).filter(([id]) => !ids.has(id))).toEqual([]);
+    expect(JSON.stringify(g)).not.toContain("{{");
+    posted = [];
+    await run({ upscale: H3R }, ["still.png", "still.png", "still.png"].map((f) => join(dir, f)));
+    expect(Object.keys(nodeOf(posted[0]!, "MiniMaxH3ReferenceToVideo")![1].inputs).filter((k) => k.startsWith("ref_images"))).toHaveLength(3);
   });
   test("an upscale that fails or loses frames costs only the upscale: the take still gets the look", async () => {
     refuse = "upscale";
     expect(await run()).toMatchObject({ ok: true, out: { done: ["look"] } });
-    expect(posted[0]!["take"]!.inputs["file"]).toContain("take");
+    expect(clipOf(posted[0]!)).toContain("take");
     refuse = "";
     upscaled = "short.mp4";
     expect(await run()).toMatchObject({ ok: true, out: { done: ["look"] } });
@@ -91,11 +112,4 @@ describe("comfy/finish", () => {
     const of = (p: object) => JSON.stringify(provider.identity?.(provider.params.parse(p)));
     expect(of({ look: "workflows/comfy/h3-depth.json" })).not.toBe(of({}));
   });
-});
-
-test("the re-draw names every setting its pieces node requires: the API fills in no defaults", async () => {
-  const graph = await Bun.file("workflows/comfy/h3-upscale.json").json() as Record<string, { inputs: Record<string, unknown> }>;
-  // MMH3TemporalSplitParams at the commit install.sh pins.
-  expect(Object.keys(graph["pieces"]!.inputs).sort()).toEqual(["anchor_strength", "auto_split", "chunk_length", "cut_min_shot_frames",
-    "cut_threshold", "temporal_overlap", "temporal_tile_mode", "tiled_boundary_shift", "tiled_overlap_mode"]);
 });
