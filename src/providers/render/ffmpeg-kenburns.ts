@@ -1,4 +1,4 @@
-import { mkdir, stat, writeFile } from "node:fs/promises";
+import { mkdir, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { z } from "zod";
 import { defineProvider } from "@core/provider.ts";
@@ -10,8 +10,13 @@ import { FONTS_DIR, loadBrand } from "@shared/brand.ts";
 import { mixGain } from "@shared/audio-graph.ts";
 import { buildRenderArgs } from "@shared/ffmpeg.ts";
 import { resolveFfmpeg } from "@shared/ffmpeg-bin.ts";
+import type { TimelineV1 } from "@core/timeline.ts";
+import { joinArgs, renderParts } from "@shared/render-parts.ts";
 import { downgrade, requirements } from "@core/timeline-upgrade.ts";
 import "@stages/render/schema.ts";
+
+/** Parts of a long film drawn at the same time: a pan is one thread, and three are 5.4 GB. */
+const AT_ONCE = 3;
 
 /**
  * Stills + Ken Burns + burned ASS captions, straight out of ffmpeg. This ships the
@@ -36,7 +41,9 @@ export default defineProvider<"render", {
     // 1.8.0: a Devanagari word is drawn in the vendored Noto Sans Devanagari, by its own cell (ADR 0032).
     // 1.9.0: BT.709 converted and tagged, 320k stereo, the mix levelled by one measured gain (ADR 0034).
     // 1.10.0: the bed is ducked under the voice (ADR 0035). 1.11.0: both.
-    ramGB: 0.5, heavy: false, costPerUnit: 0, quality: 0.7, version: "1.11.0",
+    // 1.12.0: a film of more than 24 shots is drawn in parts and joined, its pictures not encoded again.
+    // 1.8 GB for 25 shots of 1080p, and three parts at once.
+    ramGB: 5.4, heavy: false, costPerUnit: 0, quality: 0.7, version: "1.12.0",
   },
   params: z.strictObject({
     crf: z.number().int().min(0).max(51).default(18),
@@ -90,25 +97,42 @@ export default defineProvider<"render", {
           ]),
         );
 
-        let assPath: string | undefined;
-        const cues = timeline.segments.flatMap((s) => s.captions);
-        if (cues.length > 0) {
+        const kit = loadBrand(params.brand);
+        const mode = params.captionMode ?? kit.captions.style;
+        const captionsOf = async (film: TimelineV1, name: string): Promise<string | undefined> => {
+          const cues = film.segments.flatMap((s) => s.captions);
+          if (cues.length === 0) return undefined;
           if (!bin.hasLibass) throw new Error(`${bin.path} cannot burn captions: built without libass`);
-          assPath = join(ctx.workDir, `${unit.unitId}.ass`);
-          const kit = loadBrand(params.brand);
-          const mode = params.captionMode ?? kit.captions.style;
-          await writeFile(assPath, isPreset(mode) ? presetAss(cues, timeline.canvas, kit, mode) : buildAss(cues, {
-            ...DEFAULT_ASS_STYLE, playResX: timeline.canvas.width, playResY: timeline.canvas.height,
+          const assPath = join(ctx.workDir, `${name}.ass`);
+          await writeFile(assPath, isPreset(mode) ? presetAss(cues, film.canvas, kit, mode) : buildAss(cues, {
+            ...DEFAULT_ASS_STYLE, playResX: film.canvas.width, playResY: film.canvas.height,
           }, mode));
-        }
-
-        const gainDb = await mixGain(bin.path, timeline.audio, timeline.audio.map((t) => assetPaths.get(t.assetId) ?? t.assetId), ctx.signal);
-        const args = buildRenderArgs({
-          gainDb,
-          timeline, assetPaths, assPath, outPath,
+          return assPath;
+        };
+        const draw = async (film: TimelineV1, name: string, to: string, gainDb: number) => await runOrThrow(bin.path, buildRenderArgs({
+          gainDb, timeline: film, assetPaths, assPath: await captionsOf(film, name), outPath: to,
           crf: params.crf, preset: params.preset, fit: params.fit, fontsDir: resolve(FONTS_DIR),
-        });
-        await runOrThrow(bin.path, args, { signal: ctx.signal });
+        }), { signal: ctx.signal });
+
+        const audioPaths = timeline.audio.map((t) => assetPaths.get(t.assetId) ?? t.assetId);
+        const gainDb = await mixGain(bin.path, timeline.audio, audioPaths, ctx.signal);
+        const parts = renderParts(timeline);
+        if (parts.length === 1) await draw(timeline, unit.unitId, outPath, gainDb);
+        else {
+          const files = parts.map((_, k) => join(ctx.workDir, `${unit.unitId}-part-${k}.mp4`));
+          const waiting = [...parts.entries()];
+          let done = 0;
+          await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+            for (let next = waiting.shift(); next !== undefined; next = waiting.shift()) {
+              await draw(next[1], `${unit.unitId}-part-${next[0]}`, files[next[0]]!, 0);
+              ctx.report(unit.unitId, `part ${++done} of ${parts.length} drawn`);
+            }
+          }));
+          const listPath = join(ctx.workDir, `${unit.unitId}-parts.txt`);
+          await writeFile(listPath, files.map((f) => `file '${resolve(f).replaceAll("'", "'\\''")}'\n`).join(""));
+          await runOrThrow(bin.path, joinArgs({ film: timeline, audioPaths, listPath, gainDb, outPath }), { signal: ctx.signal });
+          await Promise.all(files.map((f) => rm(f, { force: true })));
+        }
 
         const { size } = await stat(outPath);
         const durationMs = timeline.segments.reduce((t, s) => t + s.durationMs, 0);

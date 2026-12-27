@@ -1,6 +1,9 @@
 import type { ClipOp } from "@core/clip-ops.ts";
+import { outOf } from "@core/manifest.ts";
 import { defineStage, unit } from "@core/stage.ts";
 import { musicOf } from "@shared/clip-said.ts";
+import { SILENT_SHOT_MS } from "@shared/dialogue.ts";
+import { BeatsOut } from "@stages/beats/schema.ts";
 import { MusicIn, MusicOut } from "@stages/music/schema.ts";
 
 /**
@@ -32,8 +35,8 @@ const lengthOf = (upstream: ReadonlyArray<{ stage: string; out: unknown }>, stag
 
 export default defineStage<"music">({
   kind: "music",
-  upstream: ["tts", "ingest"],
-  optional: ["tts", "ingest"], // a narrated film has no clips, a film of clips no voice
+  upstream: ["tts", "ingest", "beats"],
+  optional: ["tts", "ingest", "beats"], // a narrated film has no clips, a film of clips no voice
   io: { in: MusicIn, out: MusicOut },
 
   async plan(upstream, ctx) {
@@ -45,9 +48,12 @@ export default defineStage<"music">({
     // No narration, no bed. A silent film with a drone under it is a different
     // product, and nothing has asked for one.
     if (durationMs <= 0) return [];
+    // A shot in which nobody speaks (ADR 0044) has no recording, and is still time in the film.
+    const beats = upstream.find((a) => a.stage === "beats");
+    const silent = beats === undefined ? 0 : outOf(beats, BeatsOut).beats.filter((b) => b.shot?.talk !== undefined && b.shot.talk.voice === undefined).length;
 
     return [unit("music-0000", {
-      durationMs: Math.round(durationMs) + FILM_BREATH_MS,
+      durationMs: Math.round(durationMs) + silent * SILENT_SHOT_MS + FILM_BREATH_MS,
       // One word, from the request's language-neutral default for now. A
       // Direction will own this (docs/plans/03-direction.md); until then the
       // bed is the same calm one for every film, which is still better than

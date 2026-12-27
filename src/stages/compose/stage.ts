@@ -90,8 +90,8 @@ export default defineStage<"compose">({
     const beats = told.map((beat) => {
       const audio = tts.get(beat.index);
       const picture = image.get(beat.index);
-      const talks = beat.shot?.talk !== undefined;
-      if (audio === undefined && !talks) throw new Error(`compose.plan: no tts for beat ${beat.index}`);
+      const talks = beat.shot?.talk !== undefined && video.has(beat.index); // with no clip nothing else says the line, so the recording is heard
+      if (audio === undefined && beat.shot?.talk === undefined) throw new Error(`compose.plan: no tts for beat ${beat.index}`);
       if (picture === undefined) throw new Error(`compose.plan: no image for beat ${beat.index}`);
 
       const audioAsset = `nar-${pad(beat.index)}`;

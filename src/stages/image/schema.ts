@@ -5,6 +5,8 @@ export const ImageIn = z.strictObject({
   prompt: z.string().min(1), width: z.number().int().positive(), height: z.number().int().positive(),
   /** The picture to use as it is, for a painted shot: its place (ADR 0043). */
   still: z.string().min(1).optional(),
+  /** Whoever the shot is of, in a film whose characters talk (ADR 0044): their sheet, and which way they look. */
+  speaker: z.strictObject({ picture: z.string().min(1), faces: z.enum(["left", "right"]) }).optional(),
 });
 /** width/height are what the model PRODUCED, which is not always what was requested:
  *  FLUX rounds both down to a multiple of 16, so 960x540 comes back as 960x528. */

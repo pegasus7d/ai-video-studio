@@ -165,8 +165,7 @@ export async function direct(opts: DirectOptions): Promise<DirectResult> {
     const said = { ...(answer.args as Record<string, unknown>) };
     const fixed = opts.repair?.(tool.meta.name, said) ?? { args: said, repairs: [] };
     const given = typeof opts.inject === "function" ? opts.inject(calls) : opts.inject ?? {};
-    // A tool is given only the injected keys it takes: a strict input refuses the rest, and
-    // check_film refused every call of a footage turn for "facts", "instruction", "film".
+    // Only the injected keys it takes: check_film's strict input refused every call of a footage turn for "facts", "instruction", "film".
     const shape = (tool.input as { shape?: Record<string, unknown> }).shape;
     const extra = shape === undefined ? given : Object.fromEntries(Object.entries(given).filter(([k]) => k in shape));
     const repaired = fixed.repairs.length === 0 ? {} : { repaired: fixed.repairs };

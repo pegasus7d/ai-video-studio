@@ -2,7 +2,7 @@ import { z } from "zod";
 import { loadPack } from "@core/agent-pack.ts";
 import { compose } from "@core/prompt.ts";
 import { defineProvider } from "@core/provider.ts";
-import { DialogueScript, dialogueShots, scriptProblem } from "@shared/dialogue.ts";
+import { dialogueParts, DialogueScript, dialogueShots, scriptProblem } from "@shared/dialogue.ts";
 import { chat, evict, hasModel, isUp, NUM_PREDICT, tuned, type JsonSchema } from "@shared/ollama.ts";
 import { bibleOf, loadSeries, storedRefs, type Series } from "@shared/series.ts";
 import "@stages/beats/schema.ts";
@@ -13,15 +13,27 @@ import "@stages/beats/schema.ts";
  */
 const WRITER = loadPack("agents", "dialogue-writer");
 
-const scriptSchema = (series: Series): JsonSchema => {
+/** `share`: a part of a long film is one scene of about that many shots. Asked in words alone, the brain wrote 6 of 12. */
+const scriptSchema = (series: Series, share?: number): JsonSchema => {
   const words = { type: "string" } as const;
   const object = (properties: Record<string, JsonSchema>): JsonSchema => ({ type: "object", properties, required: Object.keys(properties) });
-  const list = (items: JsonSchema): JsonSchema => ({ type: "array", items });
+  const list = (items: JsonSchema, count: { minItems?: number; maxItems?: number }): JsonSchema => ({ type: "array", items, ...count });
   const shot = object({
     who: { type: "string", enum: Object.keys(series.characters) }, line: words, opens: words, action: words, ends: words, camera: words, sounds: words,
   });
-  return object({ scenes: list(object({ place: { type: "string", enum: Object.keys(series.places) }, shots: list(shot) })) });
+  const [scenes, shots] = share === undefined ? [{}, {}] : [{ minItems: 1, maxItems: 1 }, { minItems: Math.ceil(share * 0.8), maxItems: share }];
+  return object({ scenes: list(object({ place: { type: "string", enum: Object.keys(series.places) }, shots: list(shot, shots) }), scenes) });
 };
+
+/** A part of a long film as the story it is asked for: where the film is going, what this part tells, and what was just said. */
+function partOf(whole: string, part: { story: string; shots: number }, i: number, of: number, before: DialogueScript): string {
+  const said = before.scenes.flatMap((s) => s.shots).filter((s) => s.line.trim() !== "").slice(-10).map((s) => `${s.who}: ${s.line}`);
+  return [
+    `The whole film, in ${of} parts:`, whole, "",
+    `Write ONLY part ${i + 1} of ${of} now, in about ${part.shots} shots:`, part.story,
+    ...(said.length === 0 ? [] : ["", "The last lines before this part. Go on from them, and do not say them again:", ...said]),
+  ].join("\n");
+}
 
 let loaded: string | undefined;
 
@@ -56,24 +68,33 @@ export default defineProvider<"beats", { series: string; model: string; temperat
         // ponytail: English only, as the voices of the bible and the prompt's [English] are; another language needs both.
         if (ctx.request.language !== "en") throw new Error(`a film whose characters talk is in English, not "${ctx.request.language}"`);
         const series = loadSeries(params.series);
-        const { system, user } = compose(WRITER.template, {
-          run: { bible: bibleOf(series) }, turn: { topic: ctx.request.topic, story: unit.input.body, shots: String(params.maxShots) },
-        });
-        const ask = async (prompt: string, purpose: string) => DialogueScript.safeParse(JSON.parse(await chat(tuned({
-          model: params.model, temperature: params.temperature, signal: ctx.signal, system, prompt, schema: scriptSchema(series), purpose, numPredict: NUM_PREDICT,
-          onCall: (call) => ctx.recordLlm({ unitId: unit.unitId, ...call }),
-        })))).data;
-        const wrong = (s: DialogueScript | undefined) => (s === undefined ? "it is not a list of scenes" : scriptProblem(series, s, params.maxShots));
+        const parts = dialogueParts(unit.input.body, params.maxShots);
+        const script: DialogueScript = { scenes: [] };
+        for (const [i, part] of parts.entries()) {
+          const at = parts.length === 1 ? "" : `part ${i + 1} of ${parts.length}: `;
+          const story = parts.length === 1 ? part.story : partOf(unit.input.body, part, i, parts.length, script);
+          const { system, user } = compose(WRITER.template, {
+            run: { bible: bibleOf(series) }, turn: { topic: ctx.request.topic, story, shots: String(part.shots) },
+          });
+          const ask = async (prompt: string, purpose: string) => DialogueScript.safeParse(JSON.parse(await chat(tuned({
+            model: params.model, temperature: params.temperature, signal: ctx.signal, system, prompt, schema: scriptSchema(series, parts.length === 1 ? undefined : part.shots), purpose, numPredict: NUM_PREDICT,
+            onCall: (call) => ctx.recordLlm({ unitId: unit.unitId, ...call }),
+          })))).data;
+          const wrong = (s: DialogueScript | undefined) => (s === undefined ? "it is not a list of scenes" : scriptProblem(series, s, part.shots));
 
-        ctx.report(unit.unitId, `writing a scene for ${Object.keys(series.characters).join(" and ")}`);
-        let script = await ask(user, "dialogue");
-        const why = wrong(script);
-        if (why !== undefined) {
-          ctx.report(unit.unitId, `asked again (${why})`);
-          script = await ask(`${user}\n\nYou wrote:\n${JSON.stringify(script)}\n\nIt was rejected: ${why}. Give the whole script again with that put right.`, "dialogue:repair");
+          ctx.report(unit.unitId, `${at}writing a scene for ${Object.keys(series.characters).join(" and ")}`);
+          let written = await ask(user, "dialogue");
+          // One wrong answer in a long film would throw away all the parts before it, so a part has a second repair.
+          for (let tries = parts.length === 1 ? 1 : 2; tries > 0; tries--) {
+            const why = wrong(written);
+            if (why === undefined) break;
+            ctx.report(unit.unitId, `${at}asked again (${why})`);
+            written = await ask(`${user}\n\nYou wrote:\n${JSON.stringify(written)}\n\nIt was rejected: ${why}. Give the whole script again with that put right.`, "dialogue:repair");
+          }
+          const still = wrong(written);
+          if (written === undefined || still !== undefined) throw new Error(`${at}no usable script: ${still}`);
+          script.scenes.push(...written.scenes);
         }
-        const still = wrong(script);
-        if (script === undefined || still !== undefined) throw new Error(`no usable script: ${still}`);
 
         const beats = await Promise.all(dialogueShots(series, script).map(async ({ text, prompt, about, refs, voice }, index) => ({
           index, text, shot: { prompt, about, refs: await storedRefs(refs, ctx.artifactsDir), talk: voice === undefined ? {} : { voice } },

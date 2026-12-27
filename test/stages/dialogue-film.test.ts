@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { buildTimeline, type ComposeInput } from "@stages/compose/build.ts";
 import { withAnimation } from "@stages/compose/animate.ts";
 import compose from "@stages/compose/stage.ts";
+import image from "@stages/image/stage.ts";
 import tts from "@stages/tts/stage.ts";
 import video from "@stages/video/stage.ts";
 
@@ -9,7 +10,7 @@ import video from "@stages/video/stage.ts";
 const shot = (over: object) => ({ prompt: "p", about: "a", refs: ["/r/juno.jpg", "/r/park.jpg"], ...over });
 const beats = [
   { index: 0, text: "Pim, watch this!", shot: shot({ talk: { voice: "af_bella" } }) },
-  { index: 1, text: "Please be careful.", shot: shot({ talk: { voice: "af_sky" } }) },
+  { index: 1, text: "Please be careful.", shot: shot({ refs: ["/r/pim.jpg", "/r/park.jpg"], talk: { voice: "af_sky" } }) },
   { index: 2, text: "The girl grins", shot: shot({ talk: {} }) },
 ];
 const ctx = { seed: 0, artifactsDir: "/s", report: () => {}, request: { animate: "off", language: "en", edits: { shots: {}, captions: {} }, canvas: { width: 1080, height: 1920, fps: 24 } } } as never;
@@ -59,4 +60,28 @@ describe("the film", () => {
       { text: "Hello", startMs: 2300, endMs: 3000 }, { text: "you", startMs: 3000, endMs: 3700 },
     ]);
   });
+});
+
+describe("without a video model", () => {
+  const film = async () => {
+    const [u] = await compose.plan(made as never, ctx);
+    const input = u!.input as ComposeInput;
+    return withAnimation(buildTimeline(input), input);
+  };
+  test("nothing else says the lines, so the recordings are heard, one after the other", async () => {
+    expect((await film()).audio.map((a) => [a.role, a.assetId, a.startMs])).toEqual([["narration", "nar-0000", 300], ["narration", "nar-0001", 2100]]);
+  });
+  test("a shot in which nobody speaks is long enough to see", async () => {
+    const shots = (await film()).segments[0]!.shots;
+    expect(shots.at(-1)).toMatchObject({ id: "shot-0002", startMs: 3900, durationMs: 2000 });
+  });
+});
+
+test("a picture is told who speaks in it and which way they look, the same all film long; a narrated one is not", async () => {
+  const units = await image.plan([made[0]] as never, ctx);
+  expect(units.map((u) => u.input.speaker)).toEqual([
+    { picture: "/r/juno.jpg", faces: "right" }, { picture: "/r/pim.jpg", faces: "left" }, { picture: "/r/juno.jpg", faces: "right" },
+  ]);
+  const narrated = { stage: "beats", unitId: "beats-0000", out: { beats: [{ index: 0, text: "a", shot: shot({}) }] } };
+  expect((await image.plan([narrated] as never, ctx))[0]!.input).not.toHaveProperty("speaker");
 });

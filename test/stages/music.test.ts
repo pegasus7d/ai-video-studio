@@ -14,7 +14,14 @@ describe("music stage", () => {
     // Planning from the script's word count would guess, and a bed that ends
     // before the voice does is worse than no bed.
     expect(music.kind).toBe("music");
-    expect(music.upstream).toEqual(["tts", "ingest"]);
+    expect(music.upstream).toEqual(["tts", "ingest", "beats"]);
+  });
+
+  test("a shot of a talking film in which nobody speaks has no recording, and the bed plays through it", async () => {
+    const shot = (talk: object) => ({ prompt: "p", about: "a", refs: ["/r.jpg"], talk });
+    const beats = [{ index: 0, text: "Hi.", shot: shot({ voice: "af_sky" }) }, { index: 1, text: "looks", shot: shot({}) }];
+    const [u] = await music.plan([{ stage: "beats", unitId: "beats-0000", out: { beats } }, { stage: "tts", unitId: "tts-0000", out: { durationMs: 2000 } }] as never, { seed: 0 } as never);
+    expect(u?.input.durationMs).toBe(2000 + 2000 + 2300);
   });
 
   test("one unit for the film, not one a beat", async () => {

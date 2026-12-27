@@ -16,6 +16,9 @@ export const DialogueScript = z.object({
 export type DialogueScript = z.infer<typeof DialogueScript>;
 type Shot = DialogueScript["scenes"][number]["shots"][number];
 
+/** A shot of a talking film with no line and no clip: long enough to see a face. The bed plays through it. */
+export const SILENT_SHOT_MS = 2000;
+
 /** About 9 s of Kokoro: with the seconds H3 waits before it speaks, near the longest clip it paints. */
 const MAX_LINE_WORDS = 20;
 
@@ -41,6 +44,18 @@ export function scriptProblem(series: Series, script: DialogueScript, maxShots: 
     if (problem !== undefined) return `${at}: ${problem}`;
   }
   return all.some(({ shot }) => shot.line.trim() !== "") ? undefined : "nobody says anything in it";
+}
+
+/** About what the brain writes in one answer, with room to spare. */
+const PART_SHOTS = 20;
+
+/** A long film is more than one answer: each paragraph of its story is a part, with its share of the shots. */
+export function dialogueParts(story: string, maxShots: number): Array<{ story: string; shots: number }> {
+  if (maxShots <= PART_SHOTS) return [{ story, shots: maxShots }];
+  const parts = story.split(/\n\s*\n/u).map((p) => p.trim()).filter((p) => p !== "");
+  const shots = Math.floor(maxShots / parts.length);
+  if (shots > PART_SHOTS) throw new Error(`a film of ${maxShots} shots is written a paragraph at a time, ${PART_SHOTS} shots at most in each: give its story at least ${Math.ceil(maxShots / PART_SHOTS)} paragraphs, with an empty line between (it has ${parts.length})`);
+  return parts.map((p) => ({ story: p, shots: Math.max(1, shots) }));
 }
 
 /** One shot, ready to be a beat: `text` is the line, or without one what is seen. */
