@@ -1,0 +1,66 @@
+import { useEffect, useState, type ComponentType } from "react";
+import { AudioLines, BookOpen, Clapperboard, Film, Image as ImageIcon, Mic, MonitorPlay, Music, Scissors, Sparkles } from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { Step, StepStatus } from "@/lib/steps";
+import type { NodeTrace } from "@/lib/recipe-types";
+
+/**
+ * The film's steps as one straight line of big cards (owner, 2026-12-27): an icon, a plain
+ * name, one line of status, and a small look at what the step made. Colour is the status:
+ * grey waiting, blue running, green done, red failed. Tool and settings only on a click.
+ */
+const ICON: Record<string, ComponentType<{ className?: string }>> = {
+  script: BookOpen, beats: Clapperboard, tts: Mic, image: ImageIcon, video: Film, music: Music, finish: Sparkles, compose: Scissors, render: MonitorPlay,
+};
+const COLOUR: Record<StepStatus, { card: string; ink: string }> = {
+  off: { card: "border-dashed border-border opacity-50", ink: "text-muted-foreground" },
+  waiting: { card: "border-border", ink: "text-muted-foreground" },
+  running: { card: "border-running bg-running/10", ink: "text-running" },
+  done: { card: "border-success/60 bg-success/5", ink: "text-success" },
+  failed: { card: "border-destructive bg-destructive/10", ink: "text-destructive" },
+};
+const fileUrl = (path: string): string => `/api/file?path=${encodeURIComponent(path)}`;
+
+/** The first thing the step made, small: a picture, a clip's first frame, or a mark for sound. */
+function Thumb({ runId, step }: { runId: string; step: string }) {
+  const [path, setPath] = useState<string>();
+  useEffect(() => {
+    let live = true;
+    void fetch(`/api/runs/${runId}/trace?stage=${step}`)
+      .then((r) => r.json() as Promise<NodeTrace>)
+      .then((t) => { if (live) setPath(t.units.flatMap((u) => u.paths).find((p) => /\.(png|jpe?g|webp|mp4|webm|mov|wav|m4a|mp3)$/u.test(p))); })
+      .catch(() => undefined);
+    return () => { live = false; };
+  }, [runId, step]);
+  if (path === undefined) return null;
+  const box = "h-12 w-12 shrink-0 rounded-md object-cover";
+  if (/\.(png|jpe?g|webp)$/u.test(path)) return <img src={fileUrl(path)} alt="" loading="lazy" className={box} />;
+  if (/\.(mp4|webm|mov)$/u.test(path)) return <video src={fileUrl(path)} muted preload="metadata" className={box} />;
+  return <span className={cn(box, "flex items-center justify-center bg-muted")}><AudioLines className="h-5 w-5 text-muted-foreground" /></span>;
+}
+
+export function StepList({ steps, runId, open, onOpen }: {
+  steps: Step[]; runId?: string | undefined; open?: string | undefined; onOpen: (id: string) => void;
+}) {
+  return (
+    <ol aria-label="steps" className="mx-auto flex max-w-md flex-col items-stretch px-4 py-4">
+      {steps.map((s, i) => {
+        const Icon = ICON[s.id] ?? Film;
+        return (
+          <li key={s.id} className="flex flex-col items-stretch">
+            {i > 0 && <span aria-hidden className="mx-auto h-4 w-px bg-border" />}
+            <button type="button" data-step={s.id} data-status={s.status} onClick={() => onOpen(s.id)} aria-pressed={open === s.id}
+                    className={cn("flex items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition hover:brightness-125", COLOUR[s.status].card, open === s.id && "ring-1 ring-primary")}>
+              <Icon className={cn("h-5 w-5 shrink-0", COLOUR[s.status].ink)} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium">{s.name}</span>
+                <span className={cn("block text-xs", s.status === "failed" ? "text-destructive" : "text-muted-foreground")}>{s.line}</span>
+              </span>
+              {runId !== undefined && s.status === "done" && <Thumb runId={runId} step={s.id} />}
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

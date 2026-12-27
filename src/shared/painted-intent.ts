@@ -31,15 +31,20 @@ const CLIP_S = 175 / 24;
 const PREVIEW_S = 771;
 const FINAL_S = 26 * 60;
 
-const spoken = (minutes: number): string => {
+export const spoken = (minutes: number): string => {
   const m = Math.round(minutes);
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 === 0 ? "" : ` ${m % 60} min`}`;
 };
 
-/** What will be painted and how long it takes. One take has nothing to pick from, so its final is painted straight away. */
-export function paintedSaid(o: { minutes: number; takes: number; full: boolean }): string {
+/** Minutes of a Colab T4 for a film this long. One take has nothing to pick from, so its final is painted straight away. */
+export function paintedMinutes(o: { minutes: number; takes: number; full: boolean }): number {
   const previews = o.full && o.takes === 1 ? 0 : o.takes * PREVIEW_S;
-  const time = spoken((o.minutes * 60 / CLIP_S) * (previews + (o.full ? FINAL_S : 0)) / 60);
+  return (o.minutes * 60 / CLIP_S) * (previews + (o.full ? FINAL_S : 0)) / 60;
+}
+
+/** What will be painted and how long it takes. */
+export function paintedSaid(o: { minutes: number; takes: number; full: boolean }): string {
+  const time = spoken(paintedMinutes(o));
   return `${o.full ? "full quality" : "small previews"}, about ${time} on a Colab T4 (estimate)${o.full ? "" : " — ask for “full quality” when you like it"}`;
 }
 

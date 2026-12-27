@@ -4,6 +4,8 @@ import { ChatTurn } from "@/components/chat-turn";
 import { Composer } from "@/components/composer";
 import { Sidebar } from "@/components/sidebar";
 import { HOME_LINE, starters } from "@/components/starters";
+import { GraphSide } from "@/components/graph-side";
+import { workflowSaid } from "@/lib/workflow-open";
 import { useThread } from "@/lib/use-thread";
 import { useUploads } from "@/lib/use-uploads";
 import { waitingFor } from "@/lib/waiting";
@@ -38,7 +40,8 @@ export function ChatPage() {
 
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth" }); }, [turns]);
 
-  const send = useCallback(async (text: string) => {
+  const send = useCallback(async (text: string, confirmed = false) => {
+    if (workflowSaid(text)) return; // "show the workflow": the panel, not a message
     // A thread exists before the first word, so every message has somewhere to live.
     const id = threadId ?? await thread.start();
     // Consumed by this message: the chips move out of the composer and into the
@@ -54,7 +57,7 @@ export function ChatPage() {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          text, threadId: id,
+          text, threadId: id, ...(confirmed ? { confirmed } : {}),
           ...(carried.length === 0 ? {} : { attachments: carried }),
           ...(runId === undefined ? {} : { runId }),
           ...(head === undefined ? {} : { head }),
@@ -88,7 +91,7 @@ export function ChatPage() {
   }, [busy, turns, waiting?.on, reload]);
 
   return (
-    <div className="flex h-screen">
+    <div className="relative flex h-screen">
       <Sidebar
         threads={threads}
         {...(threadId === undefined ? {} : { currentId: threadId })}
@@ -98,7 +101,7 @@ export function ChatPage() {
         onDelete={thread.remove}
       />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <header className="flex items-center justify-end px-6 py-4">
+      <header className="flex items-center justify-end py-4 pl-6 pr-32">
         <nav className="flex items-center gap-4">
           {runId !== undefined && (
             <span className="mono text-[11px] text-muted-foreground">
@@ -136,6 +139,7 @@ export function ChatPage() {
           <main className="flex-1 px-6">
             <div className="mx-auto flex max-w-3xl flex-col gap-5 py-4">
               {turns.map((t: Turn, i: number) => <ChatTurn key={i} turn={t} threadId={threadId}
+                onSay={(said, yes) => void send(said, yes)}
                 // The server says what came of the rest a moment after the film ends.
                 onMade={() => setTimeout(thread.reload, 1500)}
                 // Only the newest answer says where the film stands; a replayed older one must not.
@@ -172,6 +176,7 @@ export function ChatPage() {
         </>
       )}
     </div>
+    <GraphSide threadId={threadId} runId={runId} version={turns.length} ensureThread={thread.start} onChanged={reload} />
     </div>
   );
 }

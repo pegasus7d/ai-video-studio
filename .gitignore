@@ -50,3 +50,6 @@ evals/track/out/
 
 # sd.cpp checkout and build (scripts/build-sdcpp.sh)
 vendor/
+
+# a run's own copy of the recipe it ran, by content (ADR 0045)
+recipes/.work/

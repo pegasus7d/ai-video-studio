@@ -15,6 +15,8 @@ export interface Stage<K extends StageKind> {
 
   /** Stage kinds whose artifacts `plan()` reads. Drives the pipeline's topo-sort. */
   readonly upstream: ReadonlyArray<StageKind>;
+  /** The `upstream` kinds this stage plans without (ADR 0045). An input not listed is required: its wire cannot be cut, nor its node switched off. */
+  readonly optional?: ReadonlyArray<StageKind>;
 
   /**
    * A pure stage has no provider and supplies `run` itself (ADR 0005: `compose`).

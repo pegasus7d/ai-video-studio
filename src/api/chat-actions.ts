@@ -16,7 +16,10 @@ import type { SpawnOptions } from "@api/spawn-run.ts";
 import { PAINTED, paintedRun } from "@api/painted-run.ts";
 import { animateSaid } from "@shared/animate.ts";
 import type { AnimateLevel } from "@core/config/profile.schema.ts";
-import { loadProfile, routeFor } from "@core/config/load.ts";
+import { loadRecipe, routeFor } from "@core/config/load.ts";
+import { createDb } from "@core/db/client.ts";
+import { MANIFEST } from "@core/tool.ts";
+import { recipeForRun } from "@api/chat-recipe.ts";
 import { providersFor } from "@core/registry.ts";
 
 /**
@@ -39,17 +42,24 @@ export async function doGenerate(opts: {
   attachments: ReadonlyArray<string>;
   /** The whole sentence: "3D", "cartoon" or "full quality" in it makes a painted film (ADR 0043), unless a profile is named. */
   said?: string | undefined;
+  /** The person said yes to an estimate above three Colab units (ADR 0045). */
+  confirmed?: boolean | undefined;
 }): Promise<Answered> {
   const painted = opts.said === undefined || opts.profileId !== undefined ? undefined : await paintedRun({ ...opts, said: opts.said });
   if (painted?.ok === false) return { status: 400, body: { kind: "refused", reason: painted.reason } };
   const topic = painted?.topic ?? opts.topic;
+  // The thread's own recipe, if somebody changed it, and the Colab units it would spend.
+  const recipe = await recipeForRun(createDb(MANIFEST), opts.threadId, { minutes: opts.minutes, confirmed: opts.confirmed, painted: painted === undefined ? undefined : { quality: painted.quality, profileId: painted.profileId } });
+  if ("ask" in recipe) return { status: 200, body: { kind: "estimate", says: recipe.ask.says, units: recipe.ask.units, minutes: recipe.ask.minutes, text: opts.said ?? "" } };
   const ctx = toolContext({
     caller: "chat",
     ...(opts.threadId === undefined
       ? {} : { threadId: opts.threadId, attachments: opts.attachments }),
     ...(opts.profileId === undefined ? {} : { profileId: opts.profileId }),
     formatId: opts.formatId,
-    ...(painted === undefined ? {} : { ...PAINTED, profileId: painted.profileId, quality: painted.quality, ...(painted.series === undefined ? {} : { series: painted.series }) }),
+    // A changed recipe is what runs, and its own quality setting wins over the words'.
+    ...(painted === undefined ? {} : { ...PAINTED, profileId: painted.profileId, ...(recipe.recipeRules === true ? {} : { quality: painted.quality }), ...(painted.series === undefined ? {} : { series: painted.series }) }),
+    ...(recipe.profileId === undefined ? {} : { profileId: recipe.profileId }),
     minutes: opts.minutes,
     ...(opts.sources === undefined ? {} : { sources: opts.sources }),
   });
@@ -86,7 +96,7 @@ export async function doGenerate(opts: {
  * when it can: the chat must not promise animation the machine cannot make (i2v #8).
  */
 export async function videoMissing(profileId: string): Promise<string | undefined> {
-  const id = routeFor(await loadProfile(`profiles/${profileId}.yaml`), "video");
+  const id = routeFor(await loadRecipe(profileId), "video");
   if (id === undefined || id === "none") return `no image-to-video model in the ${profileId} profile`;
   const a = await providersFor("video").find((p) => p.meta.id === id)?.isAvailable();
   return a === undefined ? `${id} is not registered` : a.ok ? undefined : a.reason;

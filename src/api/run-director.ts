@@ -1,5 +1,5 @@
 import { loadPack } from "@core/agent-pack.ts";
-import { loadProfile } from "@core/config/load.ts";
+import { loadRecipe } from "@core/config/load.ts";
 import { direct } from "@core/agent-run.ts";
 import { decisionSchema } from "@core/decision.ts";
 import { createDb } from "@core/db/client.ts";
@@ -50,7 +50,7 @@ export async function directorOf(
   profileId: string,
 ): Promise<{ readonly pack: string; readonly model?: string | undefined } | undefined> {
   try {
-    return (await loadProfile(`profiles/${profileId}.yaml`)).director;
+    return (await loadRecipe(profileId)).director;
   } catch {
     return undefined;
   }

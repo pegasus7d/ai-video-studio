@@ -16,6 +16,9 @@ export type Reply =
   | { kind: "needs-model"; instruction: string; hint: string }
   | { kind: "ask"; question: string; turnId?: string }
   | { kind: "thinking"; turnId: string; /** Where its edit left the film, once it staged one. */ head?: string }
+  /** A recipe change (ADR 0045), by the hand or the chat; and a run waiting for a yes to its Colab units. */
+  | { kind: "recipe"; base: string; described: string[]; by: string; next?: string }
+  | { kind: "estimate"; says: string; units: number; minutes: number; text: string }
   | { kind: "refused"; reason?: string; /** What a tool said, when it was a tool that refused. */ error?: string }
   | { kind: "ignored" };
 
