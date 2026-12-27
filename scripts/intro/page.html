@@ -26,7 +26,8 @@
 const LAYER = new URLSearchParams(location.search).get("layer") ?? "all";
 if (LAYER === "fg") document.documentElement.style.background = document.body.style.background = "transparent";
 const CONFIG = window.CONFIG, CARD = new URLSearchParams(location.search).get("mode") === "card";
-const W = 1920, H = 1080, FPS = 30, SECONDS = CARD ? 2.5 : 7, FRAMES = FPS * SECONDS;
+// A spoken card is as long as its line, and its title waits for the name to be said (render.ts --line).
+const W = 1920, H = 1080, FPS = 30, SECONDS = CARD ? (CONFIG.seconds ?? 2.5) : 7, FRAMES = Math.round(FPS * SECONDS);
 const FONT = `"${CONFIG.face}", "Noto Serif Devanagari", "Devanagari Sangam MN", serif`;
 document.getElementById("font").style.fontFamily = FONT;
 document.getElementById("font").textContent = [CONFIG.presents, CONFIG.kicker, CONFIG.title].join(" ");
@@ -342,7 +343,8 @@ function title(t, cx, cy, when = T.title, size = 196) {
 }
 
 /** An episode's title card: its first scene, dimmed, a small line over the episode's name in the intro's gold. */
-const C = { in: [0, 0.45], kicker: [0.25, 0.8], title: [0.35, 1.25], out: [2.1, 2.47] };
+const NAME = CONFIG.titleAt ?? 0.35;
+const C = { in: [0, 0.45], kicker: [0.25, 0.8], title: [NAME, NAME + 0.9], out: [SECONDS - 0.4, SECONDS - 0.03] };
 function card(t) {
   cover(g, ground, 1.02 + 0.035 * sine(span(t, [0, SECONDS])));
   g.fillStyle = "rgba(2,8,10,0.38)"; g.fillRect(0, 0, W, H);

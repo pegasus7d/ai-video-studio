@@ -131,6 +131,10 @@ bun run scripts/intro/render.ts intro <intro.json> --out series/<id>/intro.mp4 -
 bun run scripts/intro/render.ts card --kicker "भाग 1" --title "आधी रात का वचन" --ground <first-scene.png> --out <film>/title-card.mp4
 ```
 
+A card is 2.5 s and silent. With `--line said.wav` it is spoken: it lasts as long as the line and half a second more, and
+the title appears when the name is said, which is taken to be after the line's longest pause (`--name-at 1.4` says it
+outright). `--music theme.wav --music-from 13.9` lays the line over a soft bed from that point of the tune.
+
 `intro.json` names the banner, the logo, the two lines of text, the picture behind the title, and optionally two painted
 background clips and 7 s of music; the top of `scripts/intro/render.ts` lists every key. Each command checks its film (size,
 rate, length, no repeated frame) and writes a contact sheet beside it. Times in the chat and in an edit are still the
