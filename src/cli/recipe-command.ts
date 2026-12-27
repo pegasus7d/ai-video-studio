@@ -57,7 +57,7 @@ export async function recipeCommand(args: ReadonlyArray<string>, w: Where = {}):
     const graph = graphOf(recipe);
     if (flags["json"] !== undefined) return { code: 0, out: `${JSON.stringify(graph, null, 2)}\n` };
     const lines = graph.nodes.map((n) => {
-      const settings = n.settings.flatMap((s) => Object.entries(s.values).map(([k, v]) => `${k}=${String(v)}`)).join(" ");
+      const settings = n.settings.flatMap((s) => Object.entries(s.values).map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v) : String(v)}`)).join(" ");
       const from = graph.wires.filter((x) => x.to === n.id).map((x) => x.from).join(", ");
       return `${pad(n.id, 11)} ${pad(n.on ? "on" : "off", 4)} ${pad(n.pure ? "(the studio)" : n.tools.join(" > "), 34)} ${settings}${from === "" ? "" : `  <- ${from}`}`.trimEnd();
     });

@@ -17,6 +17,8 @@ export interface StageView {
   notes: string[];
   errors: string[];
   startedAt?: number;
+  /** When its newest unit landed. */
+  lastUnitAt?: number;
   endedAt?: number;
   skipReason?: string;
 }
@@ -30,4 +32,6 @@ export interface RunView {
   topic?: string;
   stages: StageView[];
   outputs: string[];
+  /** Colab units it spent, once it is over; absent when that is not known. */
+  units?: number;
 }

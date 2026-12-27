@@ -5,7 +5,7 @@ import { nodeTrace } from "@core/node-trace.ts";
 import { diagnosisOf } from "@shared/diagnose.ts";
 import { graphOf } from "@core/recipe-graph.ts";
 import { MANIFEST } from "@core/tool.ts";
-import { estimateOf } from "@shared/estimate.ts";
+import { estimateOf, unitsAMinute } from "@shared/estimate.ts";
 import { pick, recordOps, saveAs, workingRecipe, type Working } from "@core/thread-recipe.ts";
 
 /**
@@ -30,7 +30,7 @@ export function recipes(opts: RecipesOptions = {}): Hono {
   app.get("/threads/:id/recipe", async (c) => c.json(view(await workingRecipe(db(), c.req.param("id"), dir))));
 
   app.post("/threads/:id/recipe/ops", async (c) => {
-    const done = await recordOps(db(), c.req.param("id"), (await body(c))["ops"], "hand", dir);
+    const done = await recordOps(db(), c.req.param("id"), (await body(c))["ops"], "hand", dir, unitsAMinute);
     return done.ok
       ? c.json({ ...view(done.working), described: done.described })
       : c.json({ error: done.message }, 400);

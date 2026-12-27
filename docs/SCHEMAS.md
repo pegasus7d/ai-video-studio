@@ -424,6 +424,8 @@ IO but no provider.
 | `Folded` | type | `src/core/recipe.ts` | `Profile` after ops, or the op refused and why | defined |
 | `RecipeGraph` / `RecipeNode` / `GraphWire` / `GraphSettings` | interface | `src/core/recipe-graph.ts` | a `Profile` and the registry, as the page draws them; kept nowhere | defined |
 | `Working` / `Recorded` / `Done` | interface + type | `src/core/thread-recipe.ts` | a thread's base recipe with its `RecipeOp` messages folded; the answer to keeping ops, and to saving or picking | defined |
+| `OpAbout` | interface | `src/core/thread-recipe.ts` | kept beside each `RecipeOp`: the node a setting's tool works for, and what the setting was | defined |
+| `Asked` | interface | `ui/src/lib/workflow-open.ts` | the run, and the step of it, a film in the chat asked the Workflow panel to show | defined |
 | `RecipeSaid` | type | `src/shared/recipe-intent.ts` | `RecipeOp`s, a save or a pick, read from plain words | defined |
 | `Estimate` | interface | `src/shared/estimate.ts` | a `Profile`'s Colab minutes and units for a film's length, and whether to ask | defined |
 | `RecipeAnswer` / `ForRun` | interface + type | `src/api/chat-recipe.ts` | the chat's reply to a recipe change; the recipe a run from a thread takes, or the `Estimate` to ask about | defined |

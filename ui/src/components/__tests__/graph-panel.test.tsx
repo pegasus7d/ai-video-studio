@@ -57,6 +57,10 @@ describe("the workflow, simply", () => {
     await waitFor(() => expect(card("script").textContent).toContain("The story could not be written."));
     expect(card("script").getAttribute("data-status")).toBe("failed");
   });
+  test("asked for one step, it opens there", () => {
+    render(<GraphPanel view={view} recipes={[]} focus={{ runId: "r", step: "script" }} onOps={() => undefined} onPick={() => undefined} onSave={() => undefined} />);
+    expect(card("script").getAttribute("aria-pressed")).toBe("true");
+  });
   test("the header says which recipe this is and what a minute of film costs", () => {
     show();
     expect(screen.getByText(/about 1\.1 units/u)).toBeDefined();
@@ -95,9 +99,13 @@ describe("canWire", () => {
 
 describe("in the chat", () => {
   test("a hand edit reads as yours, a chat edit as the studio's", () => {
-    render(<RecipeTurn by="hand" described={["sdcpp/minimax-h3: takes = 1"]} />);
+    render(<RecipeTurn by="hand" described={["sdcpp/minimax-h3: takes = 1"]} ops={[{ op: "set", provider: "sdcpp/minimax-h3", key: "takes", value: 1 }]} about={[{ node: "video", was: 2 }]} units={7.7} />);
     expect(screen.getByText(/You changed the recipe/u)).toBeDefined();
-    expect(screen.getByText("sdcpp/minimax-h3: takes = 1")).toBeDefined();
+    expect(screen.getByText("Video: 1 take (was 2) · next film about 7.7 units a minute")).toBeDefined();
+  });
+  test("a recipe picked or saved is said as it was", () => {
+    render(<RecipeTurn by="hand" described={["now on the mock recipe"]} ops={[]} />);
+    expect(screen.getByText("now on the mock recipe")).toBeDefined();
   });
   test("an estimate above three units waits for a yes", () => {
     let said = 0;
@@ -115,7 +123,7 @@ describe("in the chat", () => {
     let fixed = 0;
     render(<FailedTurn runId="run_f" onFix={() => { fixed += 1; }} />);
     await waitFor(() => expect(screen.getByText(/this film has none/u)).toBeDefined());
-    fireEvent.click(screen.getByRole("button", { name: "Let ollama/qwen write the script" }));
+    fireEvent.click(screen.getByRole("button", { name: "Let Qwen write the script" }));
     expect(fixed).toBe(1);
     globalThis.fetch = real;
   });

@@ -3,6 +3,7 @@ import { createDb } from "@core/db/client.ts";
 import { RecipeOp } from "@core/recipe.ts";
 import { recordOps } from "@core/thread-recipe.ts";
 import { defineTool, MANIFEST } from "@core/tool.ts";
+import { unitsAMinute } from "@shared/estimate.ts";
 
 /**
  * Change a thread's recipe (ADR 0045): a setting, a node's tool, a node on or off, a wire.
@@ -23,7 +24,7 @@ export default defineTool({
   }),
   output: z.strictObject({ base: z.string(), described: z.array(z.string()) }),
   run: async ({ thread, ops }, ctx) => {
-    const done = await recordOps(createDb(ctx.dbPath ?? MANIFEST), thread, ops, ctx.caller);
+    const done = await recordOps(createDb(ctx.dbPath ?? MANIFEST), thread, ops, ctx.caller, undefined, unitsAMinute);
     if (!done.ok) throw new Error(done.message);
     return { base: done.working.base, described: done.described };
   },

@@ -2,7 +2,7 @@ import { Workflow, X } from "lucide-react";
 import { GraphPanel } from "@/components/graph-panel";
 import { useRecipe } from "@/lib/use-recipe";
 import { useRun } from "@/lib/use-run";
-import { useWorkflowOpen } from "@/lib/workflow-open";
+import { openWorkflow, useAsked, useWorkflowOpen } from "@/lib/workflow-open";
 
 /**
  * The workflow panel (ADR 0045, decision 4), closed until asked for. A wide window splits:
@@ -14,7 +14,8 @@ export function GraphSide({ threadId, runId, version, ensureThread, onChanged }:
   version: number;
   ensureThread: () => Promise<string>; onChanged: () => void;
 }) {
-  const run = useRun(runId);
+  const asked = useAsked(runId);
+  const run = useRun(asked?.runId ?? runId);
   const { open, set } = useWorkflowOpen(run);
   // Asked again as the film moves: which recipe a run took is only on record once it has started.
   const moved = run === undefined ? 0 : 1 + run.stages.filter((s) => s.status !== "pending").length;
@@ -32,12 +33,12 @@ export function GraphSide({ threadId, runId, version, ensureThread, onChanged }:
     <aside aria-label="workflow" className="fixed inset-0 z-20 flex flex-col bg-background lg:static lg:z-auto lg:h-screen lg:w-[40%] lg:min-w-[24rem] lg:border-l lg:border-border">
       <div className="flex items-center justify-between px-3 pt-2 text-xs font-medium">
         <span className="flex items-center gap-1.5"><Workflow className="h-3.5 w-3.5" /> Workflow</span>
-        <button type="button" onClick={() => set(false)} aria-label="Close the workflow" title="Close" className="rounded-md p-1 text-muted-foreground hover:text-foreground">
+        <button type="button" onClick={() => openWorkflow(false)} aria-label="Close the workflow" title="Close" className="rounded-md p-1 text-muted-foreground hover:text-foreground">
           <X className="h-4 w-4" />
         </button>
       </div>
       <div className="min-h-0 flex-1">
-        <GraphPanel view={recipe.view} recipes={recipe.recipes} run={run} error={recipe.error}
+        <GraphPanel view={recipe.view} recipes={recipe.recipes} run={run} focus={asked} error={recipe.error}
                     onOps={recipe.apply} onPick={recipe.pick} onSave={recipe.save} />
       </div>
     </aside>

@@ -4,7 +4,7 @@ import { applyOps } from "@core/recipe.ts";
 import { graphOf } from "@core/recipe-graph.ts";
 import { appendMessage, messagesFor } from "@core/thread-store.ts";
 import { diagnosisOf } from "@shared/diagnose.ts";
-import { estimateOf, type Estimate } from "@shared/estimate.ts";
+import { estimateOf, unitsAMinute, type Estimate } from "@shared/estimate.ts";
 import { recipeSaid } from "@shared/recipe-intent.ts";
 import { pick, recordOps, saveAs, snapshot, workingRecipe } from "@core/thread-recipe.ts";
 
@@ -24,9 +24,9 @@ export async function fixReply(db: Db, threadId: string, o: { recipesDir?: strin
   }).at(-1);
   const fix = last === undefined ? undefined : (await diagnosisOf(db, last, o))?.fix;
   if (fix === undefined) return undefined;
-  const done = await recordOps(db, threadId, fix.ops, "chat", o.recipesDir);
+  const done = await recordOps(db, threadId, fix.ops, "chat", o.recipesDir, unitsAMinute);
   if (!done.ok) return undefined;
-  return { status: 200, body: { kind: "recipe", base: done.working.base, ops: fix.ops, described: done.described, by: "chat", next: "Ask for the film again to make it with this." } };
+  return { status: 200, body: { kind: "recipe", base: done.working.base, ops: fix.ops, described: done.described, about: done.about, units: done.units, by: "chat", next: "Ask for the film again to make it with this." } };
 }
 
 export async function recipeReply(db: Db, threadId: string, text: string, recipesDir = "recipes"): Promise<RecipeAnswer | undefined> {
@@ -39,9 +39,9 @@ export async function recipeReply(db: Db, threadId: string, text: string, recipe
     return { status, body: { kind: "refused", reason } };
   };
   if (said.kind === "ops") {
-    const done = await recordOps(db, threadId, said.ops, "chat", recipesDir);
+    const done = await recordOps(db, threadId, said.ops, "chat", recipesDir, unitsAMinute);
     return done.ok
-      ? { status: 200, body: { kind: "recipe", base: done.working.base, ops: said.ops, described: done.described, by: "chat" } }
+      ? { status: 200, body: { kind: "recipe", base: done.working.base, ops: said.ops, described: done.described, about: done.about, units: done.units, by: "chat" } }
       : refused(done.message);
   }
   const done = said.kind === "save"

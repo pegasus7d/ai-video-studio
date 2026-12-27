@@ -50,7 +50,7 @@ export function Hero({ run, poster }: { run: RunView; poster?: string }) {
         </p>
         <p className="mono text-xs text-muted-foreground">
           {done
-            ? run.status === "failed" ? "open the stage marked with a cross" : "the profile may route render at none"
+            ? run.status === "failed" ? "what went wrong is below" : "the profile may route render at none"
             : run.stages.find((s) => s.status === "running")?.notes.at(-1)
               ?? "starting"}
         </p>
