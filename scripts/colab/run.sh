@@ -5,8 +5,8 @@
 #   scripts/colab/run.sh --stop
 #
 # The session `avs` stays up for the next job, with the weights on it, and ends itself after 15 minutes without work
-# (AVS_BRAIN_IDLE_MIN), because it costs units. AVS_COLAB_TGZ is the prebuilt CUDA sd-cli. The work on the VM is
-# remote.py. Exit 75: no GPU, or Colab was lost on the way, so the next backend is asked. Any other: the job failed.
+# (AVS_BRAIN_IDLE_MIN), because it costs units. The VM fetches sd-cli's official build; AVS_COLAB_TGZ is our own, sent
+# only when that one does not run. The work on the VM is remote.py. Exit 75: no GPU, or Colab was lost on the way, so the next backend is asked. Any other: the job failed.
 # ponytail: one job at a time, no lock around the session.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -34,9 +34,9 @@ fi
 [ ! -f "$TGZ" ] || KEY=$(shasum -a 256 "$TGZ" | cut -c1-12)
 COPYFILE_DISABLE=1 tar czf "$TMP/job.tgz" -C "$1" .
 send "$TMP/job.tgz"
-NEED=$(step need) || die "the session does not answer"
-step prepare & PREPARE=$!
-if [[ $NEED == *NEED_BINARY* ]]; then
+step prepare | tee "$TMP/prepared" || die "the weights did not come"
+if grep -q NEED_BINARY "$TMP/prepared"; then
+  NEED=$(step need) || die "the session does not answer"
   # In small parts, because the CLI puts a whole file into one request; and without the static library.
   if [ -f "$TGZ" ]; then
     tar cf - --exclude '*.a' "@$TGZ" | gzip -n | split -b "${PART:-4m}" - "$TMP/sd.tgz.$KEY."
@@ -45,9 +45,6 @@ if [[ $NEED == *NEED_BINARY* ]]; then
   export -f send die; export S PAUSE
   find "$TMP" -name 'sd.tgz.*' -print0 | xargs -0 -P 2 -I{} bash -c 'send "$1"' _ {} || die "sd-cli did not get there"
   echo "sd-cli sent after $((SECONDS - T0)) s"
-fi
-wait $PREPARE || die "the weights did not come"
-if [[ $NEED == *NEED_BINARY* ]]; then
   BUILT=$(step binary | tee /dev/stderr) || die "no sd-cli runs there"
   if [[ $BUILT == *REBUILT* ]]; then
     colab download -s $S /content/sdcpp-cuda-t4.tgz "$TGZ.new"

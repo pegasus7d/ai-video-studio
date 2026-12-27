@@ -1611,6 +1611,28 @@ Files: `~/Lab/refs/evidence/sculta-2026-12-27/` (`blender-left-sculta-right.mp4`
   written with Blender's numbers for the set, camera and timing to copy from.
 - **Not tried:** a Sculta set exported to GLB and loaded into the Blender scene, the first idea before the question became the whole shot.
 
+## Colab set-up without the Mac's uplink (`colab-setup`)
+
+**2026-12-27 · Tesla T4, high memory · sd.cpp `f59e0ce`, the official CUDA 12 build, against our own `bebb0a4` · `scripts/colab/run.sh`**
+
+The same H3 shot (39 frames, 352x608, same seed) on a fresh VM. Files: `~/Lab/refs/evidence/colab-setup-2026-12-27/`.
+
+| | `sd-cli` sent from the Mac | `sd-cli` from GitHub |
+|---|---|---|
+| set-up | 481 s | **276 s** |
+| waiting for a T4 | 144 s, two refusals in it | no refusal |
+| `sd-cli` | 278 s for 83 MB | 1.18 GB in 51 s, unpacked in 25 s, beside the weights |
+| weights, 32.3 GB | 249 s, a lost connection in it | 230 s |
+| job | 332 s | 335 s |
+
+- **The picture is the same**: SSIM 1.000000 over all frames, and the same peak of 14,379 MiB.
+- **About 93 s of the 205 s saved is luck**: the first run was refused a T4 twice.
+- **`hf-xet` was no faster than curl** (`HF_XET_HIGH_PERFORMANCE=1`, no token): the 13.1 GB text encoder took 159 s to arrive, against about 100 s by curl on
+  2026-12-26. One run each, on different VMs. It was taken out again.
+- **The check was 71 s of the last file's 230.** `sha256sum` takes half as long as `shasum` there (1.7 s against 3.3 s for 0.6 GB), and is used now. **Not yet run
+  in a whole set-up.**
+- **Google Drive was not tried**: 32.3 GB is more than the free 15 GB, and mounting may ask for consent in a browser.
+
 ## Kaggle as a free GPU (`kaggle`)
 
 **2026-12-27 · Kaggle CLI 2.2.6, asked for `NvidiaTeslaT4` with the internet on · `scripts/kaggle/run.sh --check`**

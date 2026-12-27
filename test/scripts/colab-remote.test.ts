@@ -6,8 +6,8 @@ import { join, resolve } from "node:path";
 /** The VM's half of run.sh: what it does not do twice, and what it says of a job that fails. */
 let vm: string;
 const at = (f: string) => join(vm, f);
-const step = (STEP: string) => Bun.spawnSync(["python3", resolve("scripts/colab/remote.py")], {
-  env: { ...process.env, STEP, KEY: "k", AVS_COLAB_ROOT: vm, IDLE_MIN: "0" , TBE_RUNTIME_ADDR: "127.0.0.1:1" },
+const step = (STEP: string, env: Record<string, string> = {}) => Bun.spawnSync(["python3", resolve("scripts/colab/remote.py")], {
+  env: { ...process.env, STEP, KEY: "k", AVS_COLAB_ROOT: vm, IDLE_MIN: "0" , TBE_RUNTIME_ADDR: "127.0.0.1:1", ...env },
 });
 /** A job that needs its weight and the binary, counts its runs, and fails while `broken` is there. */
 const RUN = (vm: string) => `cat m/weight bin/sd-cli in/prompt.txt > "$OUT/out.mp4" && printf x >> "${vm}/paints"; echo "CUDA out of memory" > "$OUT/out.log"; [ ! -f "${vm}/broken" ]`;
@@ -40,6 +40,40 @@ describe("the VM's half of a job", () => {
     made("an owl");
     expect(count("paints")).toBe(2);
     expect(count("fetches")).toBe(1);
+  });
+
+  describe("sd-cli from the official release", () => {
+    /** A release whose sd-cli says `says`, as the VM would fetch it. */
+    const release = (body: string) => {
+      rmSync(at("bin"), { recursive: true });
+      mkdirSync(at("zip"));
+      writeFileSync(at("zip/sd-cli"), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+      Bun.spawnSync(["zip", "-qj", at("sd.zip"), at("zip/sd-cli")]);
+      const sha = new Bun.CryptoHasher("sha256").update(readFileSync(at("sd.zip"))).digest("hex");
+      send("an eagle");
+      return { AVS_SDCPP_URL: `file://${at("sd.zip")}`, AVS_SDCPP_SHA: sha };
+    };
+
+    test("is fetched while the weights are, and the job finds it", () => {
+      const r = step("prepare", release("echo commit f59e0ce"));
+      expect(r.exitCode).toBe(0);
+      expect(r.stdout.toString()).not.toContain("NEED_BINARY");
+      step("job");
+      expect(count("paints")).toBe(1); // it reads bin/sd-cli
+      expect(count("fetches")).toBe(1);
+    });
+
+    test("one that does not run, or is not the pinned file, is taken away and the Mac's is asked for", () => {
+      const env = release("exit 1");
+      for (const e of [env, { ...env, AVS_SDCPP_SHA: "0" }]) {
+        const r = step("prepare", e);
+        expect(r.exitCode).toBe(0);
+        expect(r.stdout.toString()).toContain("NEED_BINARY");
+        expect(existsSync(at("bin/sd-cli"))).toBe(false);
+        rmSync(at("m/sdcpp.zip"), { force: true });
+      }
+      expect(count("fetches")).toBe(1); // the weights are there all the same
+    });
   });
 
   test("an idle brain gives its VM back; one that is asked something does not", async () => {

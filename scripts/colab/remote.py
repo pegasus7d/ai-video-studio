@@ -13,8 +13,12 @@ from concurrent.futures import ThreadPoolExecutor, wait
 
 ROOT = os.environ.get("AVS_COLAB_ROOT", "/content")  # the test points it at a folder
 BIN = f"{ROOT}/bin/sd-cli"
-# stable-diffusion.cpp with MiniMax H3, for when the prebuilt binary does not run here.
+# stable-diffusion.cpp with MiniMax H3: the official build for Ubuntu 24.04 and CUDA 12, its libraries included, and the
+# same commit to build when neither that nor the binary from the Mac runs here.
 COMMIT = "f59e0ce23af831ceae58de19a8b96ef4ae48ed46"
+RELEASE = os.environ.get("AVS_SDCPP_URL", "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1338-f59e0ce/"
+                         "sd-master-f59e0ce-bin-Linux-Ubuntu-24.04-x86_64-cuda12.zip")
+RELEASE_SHA = os.environ.get("AVS_SDCPP_SHA", "820db8bc223a38f1aff9b7a6778eba87bfaa0f2f824ab0674d1137acf6e6e67b")
 
 
 def fetch(name, url, sha):
@@ -40,6 +44,27 @@ def runs():
     r = subprocess.run([BIN, "--version"], capture_output=True, text=True) if os.path.exists(BIN) else None
     print("no sd-cli yet" if r is None else (r.stdout + r.stderr).strip()[-600:], flush=True)
     return r is not None and r.returncode == 0
+
+
+def release():
+    """Fetches the official sd-cli, or leaves none, and then the Mac sends its own."""
+    if os.path.exists(BIN):
+        return
+    try:
+        print(fetch("sdcpp.zip", RELEASE, RELEASE_SHA), flush=True)
+        t0 = time.time()
+        subprocess.run(["unzip", "-oq", f"{ROOT}/m/sdcpp.zip", "-d", f"{ROOT}/bin"], check=True)
+        print(f"unpacked in {time.time() - t0:.0f} s", flush=True)
+        # Without its CUDA half it would run all the same, on the CPU, for hours.
+        gpu = f"{ROOT}/bin/libggml-cuda.so"
+        if os.path.exists(gpu) and "not found" in subprocess.run(["ldd", gpu], capture_output=True, text=True).stdout:
+            raise RuntimeError("its CUDA libraries are not all there")
+        if not runs():
+            raise RuntimeError("it does not run here")
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as e:
+        print(f"no official sd-cli: {e}", flush=True)
+        shutil.rmtree(f"{ROOT}/bin", ignore_errors=True)
+        os.makedirs(f"{ROOT}/bin")
 
 
 def binary():
@@ -85,8 +110,15 @@ def prepare():
         open(f"{ROOT}/ollama.log", "a").close()
         watch(lambda *a, **k: subprocess.Popen(*a, start_new_session=True, **k))
     job = unpacked()
-    if os.path.exists(f"{job}/prepare.sh"):
-        subprocess.run(["bash", "prepare.sh"], cwd=job, check=True)
+    with ThreadPoolExecutor(1) as beside:
+        sdcli = beside.submit(release)
+        if os.path.exists(f"{job}/prepare.sh"):
+            r = subprocess.run(["bash", "prepare.sh"], cwd=job, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+            print(r.stdout[-3000:], flush=True)
+            r.check_returncode()
+        sdcli.result()
+    if not os.path.exists(BIN):
+        print("NEED_BINARY", flush=True)
 
 
 def key_of(job):
