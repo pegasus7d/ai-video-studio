@@ -15,7 +15,7 @@
   "latent_video": {"class_type": "VAEEncode", "inputs": {"pixels": ["larger", 0], "vae": ["vae", 0]}},
   "latent_audio": {"class_type": "VAEEncodeAudio", "inputs": {"audio": ["take_frames", 1], "vae": ["audio_vae", 0]}},
   "latent": {"class_type": "LTXVConcatAVLatent", "inputs": {"video_latent": ["latent_video", 0], "audio_latent": ["latent_audio", 0]}},
-  "pieces": {"class_type": "MMH3TemporalSplitParams", "inputs": {"temporal_tile_mode": "standard", "chunk_length": 68, "temporal_overlap": 17, "anchor_strength": 0.999}},
+  "pieces": {"class_type": "MMH3TemporalSplitParams", "inputs": {"temporal_tile_mode": "standard", "chunk_length": 68, "temporal_overlap": 17, "anchor_strength": 0.999, "auto_split": false, "cut_threshold": 4, "cut_min_shot_frames": 34, "tiled_overlap_mode": "overlap-linear", "tiled_boundary_shift": false}},
   "noise": {"class_type": "RandomNoise", "inputs": {"noise_seed": "{{seed}}"}},
   "sampler": {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "sa_solver"}},
   "sigmas": {"class_type": "BasicScheduler", "inputs": {"model": ["shift", 0], "scheduler": "beta", "steps": 4, "denoise": 0.25}},

@@ -22,6 +22,15 @@ describe("finish stage", () => {
       ["finish-0001", { clipPath: "/art/v1.mp4", prompt: "a harbour 1", references: ["/art/i1.png"] }, 11],
     ]);
   });
+  test("a painted shot is drawn again from its own H3 prompt and pictures, not the narration and the place alone (ADR 0043)", async () => {
+    const shot = { prompt: "subject_definitions: <Picture 1> <Picture 2>", about: "he lands", refs: ["/art/refs/hero.jpg", "/art/refs/roof.jpg"] };
+    const painted = [{ stage: "beats", unitId: "beats-0000", out: { beats: [{ index: 0, text: "line 0", shot }, beats[1]] } }, ...upstream.slice(1)];
+    const units = await stage.plan(painted as never, ctx);
+    expect(units.map((u) => u.input)).toEqual([
+      { clipPath: "/art/v0.mp4", prompt: shot.prompt, references: shot.refs },
+      { clipPath: "/art/v1.mp4", prompt: "a harbour 1", references: ["/art/i1.png"] },
+    ]);
+  });
   test("a film without clips has nothing to finish", async () => {
     expect(await stage.plan(upstream.filter((a) => a.stage !== "video") as never, ctx)).toEqual([]);
   });
