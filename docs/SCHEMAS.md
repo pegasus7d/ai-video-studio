@@ -411,3 +411,24 @@ IO but no provider.
 | `camera` (`CameraIn`, `CameraOut`) | `src/stages/camera/schema.ts` re-exports `src/shared/tracks.ts` — one clip in; the camera path file, share locked, load ms, peak GB out (S14) | defined |
 | `CameraFrame`, `CameraPath` | `src/shared/tracks.ts` — the file a `camera` artifact points at: per sampled frame an anchor->frame homography in fractions of the frame, or `unresolved` with the reason, by refinement | defined |
 | `transcribe` | `src/stages/transcribe/schema.ts` — an ingested clip with sound in; its words, in source time, out (S7) | defined |
+
+## Recipes (ADR 0045)
+
+| Name | Kind | Owning file | Derived from | Status |
+|---|---|---|---|---|
+| `RecipeOp` | zod + type | `src/core/recipe.ts` | what the chat and the hand can change about a recipe: `set`, `tool`, `off`, `on`, `wire`, `unwire`. A recipe itself is a `Profile` | defined |
+| `Folded` | type | `src/core/recipe.ts` | `Profile` after ops, or the op refused and why | defined |
+| `RecipeGraph` / `RecipeNode` / `GraphWire` / `GraphSettings` | interface | `src/core/recipe-graph.ts` | a `Profile` and the registry, as the page draws them; kept nowhere | defined |
+| `Working` / `Recorded` / `Done` | interface + type | `src/core/thread-recipe.ts` | a thread's base recipe with its `RecipeOp` messages folded; the answer to keeping ops, and to saving or picking | defined |
+| `RecipeSaid` | type | `src/shared/recipe-intent.ts` | `RecipeOp`s, a save or a pick, read from plain words | defined |
+| `Estimate` | interface | `src/shared/estimate.ts` | a `Profile`'s Colab minutes and units for a film's length, and whether to ask | defined |
+| `RecipeAnswer` / `ForRun` | interface + type | `src/api/chat-recipe.ts` | the chat's reply to a recipe change; the recipe a run from a thread takes, or the `Estimate` to ask about | defined |
+| `Diagnosis` | interface | `src/shared/diagnose.ts` | a failed node in one plain line, and the `RecipeOp`s that would fix it | defined |
+| `RecipesOptions` | interface | `src/api/recipes.ts` | where the recipe routes read: a temp db and folder in tests | defined |
+| `RecipeView` / `NodeTrace` / `SettingSchema` | interface | `ui/src/lib/recipe-types.ts` | mirrors `RecipeGraph`, `RecipeOp` and the answer of `GET /api/runs/:id/trace` | defined |
+| `NodeStatus` | type | `ui/src/lib/graph-layout.ts` | `StageStatus` plus `off` (the recipe's) and `reused` | defined |
+| `UseRecipe` | interface | `ui/src/lib/use-recipe.ts` | `RecipeView` and the three things the hand can do to it | defined |
+| `Step` / `StepStatus` | interface + type | `ui/src/lib/steps.ts` | a `RecipeNode` and its helpers' `StageView`s as one plain-named step with one line of status | defined |
+| `Said` | interface | `src/cli/recipe-command.ts` | what `avs recipe` and `avs graph` print, and their exit code | defined |
+| `Slot` / `WorkflowSlots` / `Medium` / `Shot` / `ApiGraph` / `SlotValues` | interface + type + zod | `src/shared/comfy-import.ts` | a dropped-in ComfyUI workflow's places for a film's things, typed picture, clip or sound; what a shot brings to them (ADR 0045, milestone 2) | defined |
+| `ObjectInfo` | type | `src/shared/comfy-ui-to-api.ts` | a ComfyUI server's node list, as `GET /object_info` answers | defined |

@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createDb } from "@core/db/client.ts";
-import { loadFormat, loadProfile } from "@core/config/load.ts";
+import { loadFormat, loadRecipe } from "@core/config/load.ts";
 import { runById, stageRunsFor } from "@core/manifest.ts";
 import { runPipeline, type RunEvent } from "@pipeline/run.ts";
 import { applyOverrides } from "@cli/redo.ts";
@@ -57,7 +57,7 @@ export async function redoCommand(
   const edited = await editsFlag(flags["edits"]);
   if (!edited.ok) { process.stderr.write(`${edited.error}\n`); return 2; }
 
-  const loaded = await loadProfile(`profiles/${prior.profileId}.yaml`);
+  const loaded = await loadRecipe(prior.profileId);
   // Reproduce the injection `avs run` makes, or the fixture provider's params differ
   // and `script` recomputes on identical input.
   if (prior.fixtureDir !== "") {

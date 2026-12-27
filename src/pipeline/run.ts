@@ -11,7 +11,7 @@ import { topoSort } from "@pipeline/topo.ts";
 import { makeContext } from "@pipeline/context.ts";
 import { pathsFor, persist } from "@pipeline/persist.ts";
 import { resolveChain } from "@pipeline/resolve.ts";
-import { chainFor } from "@core/config/load.ts";
+import { chainFor, inputsOf } from "@core/config/load.ts";
 import { Governor } from "@core/governor.ts";
 
 export interface RunOptions {
@@ -92,7 +92,7 @@ export async function runPipeline(opts: RunOptions): Promise<RunResult> {
       continue;
     }
 
-    const upstream = stage.upstream.flatMap((k) => produced.get(k) ?? []);
+    const upstream = inputsOf(opts.profile, stage).flatMap((k) => produced.get(k) ?? []);
     const rows: Artifact[] = [];
     const stageStarted = Date.now();
     let [plannedCount, reusedCount] = [0, 0];

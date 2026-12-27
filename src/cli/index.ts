@@ -2,7 +2,7 @@
 import { mkdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createDb } from "@core/db/client.ts";
-import { loadFormat, loadProfile } from "@core/config/load.ts";
+import { loadFormat, loadProfile, loadRecipe } from "@core/config/load.ts";
 import { atClipRate, defaultFormat } from "@shared/footage-format.ts";
 import { runPipeline } from "@pipeline/run.ts";
 import { makeRunLog } from "@cli/run-log.ts";
@@ -14,6 +14,7 @@ import { diffPromptsCommand } from "@cli/diff-command.ts";
 import { checkFilmCommand } from "@cli/check-film-command.ts";
 import { redoCommand } from "@cli/redo-command.ts";
 import { characterCommand } from "@cli/character-command.ts";
+import { workflowCommand } from "@cli/recipe-command.ts";
 import { USAGE } from "@cli/usage.ts";
 import { parseFlags } from "@cli/flags.ts";
 import { animateFlag } from "@cli/animate-flag.ts";
@@ -27,8 +28,7 @@ async function main(argv: string[]): Promise<number> {
   if (command === "redo") return redoCommand(tail, parseFlags, report);
   if (command === "check-film") return checkFilmCommand(parseFlags(tail));
   if (command === "character") return characterCommand(tail);
-
-  const agent = await agentVerb(command, tail);
+  const agent = await agentVerb(command, tail) ?? await workflowCommand(command, tail, main); // `recipe` and `graph` (ADR 0045)
   if (agent !== undefined) return agent;
 
   if (command === "diff-prompts") return diffPromptsCommand(parseFlags(tail));
@@ -101,7 +101,7 @@ async function main(argv: string[]): Promise<number> {
   // Optional reference material. Without it a local model invents history confidently.
   const sources = (await readIfPresent(join(fixtureDir, "sources.md"))) ?? "";
 
-  const profile = await loadProfile(`profiles/${profileId}.yaml`);
+  const profile = await loadRecipe(profileId);
   const format = await atClipRate(await loadFormat(`formats/${formatId}.yaml`), fixtureDir);
   const animate = animateFlag(flags["animate"]);
   if (!animate.ok) { process.stderr.write(`${animate.error}\n`); return 2; }

@@ -10,6 +10,7 @@ import { FilmCheck, type EvidenceState, type Finding } from "@/components/film-c
 import { FrameGrid } from "@/components/frame-grid";
 import { Hero } from "@/components/hero";
 import { StageRow } from "@/components/stage-row";
+import { EstimateTurn, FailedTurn, RecipeTurn } from "@/components/recipe-turn";
 import { useFrames } from "@/lib/use-frames";
 import { useRun } from "@/lib/use-run";
 import type { Turn } from "@/lib/chat-types";
@@ -21,12 +22,14 @@ import type { Turn } from "@/lib/chat-types";
  * not a frozen log line. That is what makes a stream work for something that takes
  * fifteen minutes: the message you posted keeps telling you the truth.
  */
-export function ChatTurn({ turn, threadId, onReply, onMade }: {
+export function ChatTurn({ turn, threadId, onReply, onMade, onSay }: {
   turn: Turn; threadId?: string | undefined;
   /** A director's turn ended. */
   onReply?: ((reply: TurnReply) => void) | undefined;
   /** A run that had more asked of it is over: the server is about to say what came of the rest. */
   onMade?: (() => void) | undefined;
+  /** Say something for the person: a yes to an estimate, or "fix it". */
+  onSay?: ((text: string, confirmed?: boolean) => void) | undefined;
 }) {
   if (turn.role === "you") {
     const files = turn.attachments ?? [];
@@ -64,7 +67,7 @@ export function ChatTurn({ turn, threadId, onReply, onMade }: {
 
   const r = turn.reply;
   switch (r.kind) {
-    case "run": return <RunTurn runId={r.runId} topic={r.topic} shape={r.shape} pictures={r.pictures} animate={r.animate} then={r.then} onMade={onMade} />;
+    case "run": return <RunTurn runId={r.runId} topic={r.topic} shape={r.shape} pictures={r.pictures} animate={r.animate} then={r.then} onMade={onMade} onFix={onSay === undefined ? undefined : () => onSay("fix it")} />;
     // A director turn: streamed while it runs, replayed from its rows after a reload,
     // ending in its own answer, so the chat never re-fetches the thread to learn it.
     case "thinking": return <TurnStream turnId={r.turnId} runCard={(id) => <RunTurn runId={id} />} onReply={onReply} />;
@@ -87,6 +90,8 @@ export function ChatTurn({ turn, threadId, onReply, onMade }: {
         {r.turnId !== undefined && <TurnTrace turnId={r.turnId} />}
       </Card>
     );
+    case "recipe": return <RecipeTurn described={r.described} by={r.by} next={r.next} />;
+    case "estimate": return <EstimateTurn says={r.says} onConfirm={onSay === undefined ? undefined : () => onSay(r.text, true)} />;
     case "frames": return <FramesTurn runId={r.runId} />;
     case "check": return <CheckTurn runId={r.runId} />;
     case "shots": return (
@@ -127,7 +132,7 @@ export function shownStages<T extends { status: string; skipReason?: string | un
 }
 
 /** Live: subscribes to the run rather than snapshotting it. */
-function RunTurn({ runId, topic, shape, pictures, animate, then, onMade }: { then?: string | undefined; onMade?: (() => void) | undefined; runId: string; topic?: string | undefined; shape?: string | undefined; pictures?: string | undefined; animate?: string | undefined }) {
+function RunTurn({ runId, topic, shape, pictures, animate, then, onMade, onFix }: { then?: string | undefined; onMade?: (() => void) | undefined; runId: string; topic?: string | undefined; shape?: string | undefined; pictures?: string | undefined; animate?: string | undefined; onFix?: (() => void) | undefined }) {
   const run = useRun(runId);
   const frames = useFrames(runId, run?.status === "running");
   const image = run?.stages.find((s) => s.stage === "image");
@@ -142,7 +147,7 @@ function RunTurn({ runId, topic, shape, pictures, animate, then, onMade }: { the
   return (
     <div className="flex flex-col gap-2">
       {topic !== undefined && (
-        <p className="flex items-center gap-2 text-xs text-muted-foreground">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
           <Film className="h-3 w-3" /> making “{topic}”
           {shape !== undefined && <span>· {shape} — say “make it {shape.startsWith("9:16") ? "landscape" : "vertical"}” to change</span>}
           {pictures !== undefined && <span>· {pictures}</span>}
@@ -153,6 +158,7 @@ function RunTurn({ runId, topic, shape, pictures, animate, then, onMade }: { the
       {run !== undefined && (
         <>
           <Hero run={run} {...(frames.at(-1) !== undefined ? { poster: frames.at(-1)!.path } : {})} />
+          {run.status === "failed" && <FailedTurn runId={runId} onFix={onFix} />}
           <FrameGrid frames={frames} expected={expected} />
           <div className="flex flex-col gap-1">
             {shownStages(run.stages).map((s) => <StageRow key={s.stage} stage={s} />)}

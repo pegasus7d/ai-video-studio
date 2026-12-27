@@ -1,14 +1,8 @@
 import { Hono } from "hono";
 import { join } from "node:path";
 import { createDb } from "@core/db/client.ts";
-import { isFootage } from "@core/timeline-read.ts";
 import { filmOf, timelineOf } from "@api/film-of.ts";
 import { shotFacts } from "@api/edit-graph.ts";
-import { downgrade } from "@core/timeline-upgrade.ts";
-import { checkTimeline, TIMELINE_RULES } from "@shared/film-check/timeline.ts";
-import { evidenceOf } from "@shared/film-check/rules.ts";
-import { checkFootage, FOOTAGE_RULES } from "@shared/film-check/footage.ts";
-import { TimelineV1 } from "@core/timeline.ts";
 import { replyTo, type ChatContext } from "@api/chat-reply.ts";
 import { splitNotes } from "@shared/split-notes.ts";
 import { contextFor as toolContext } from "@api/tool-context.ts";
@@ -22,6 +16,7 @@ import { editNodesFor } from "@core/edit-store.ts";
 import { consumeUploads, releaseUploads } from "@api/upload-store.ts";
 import { appendMessage, listThreads, renameThread } from "@core/thread-store.ts";
 import { threads } from "@api/threads.ts";
+import { recipeReply } from "@api/chat-recipe.ts";
 import * as live from "@api/live.ts";
 
 /**
@@ -48,24 +43,6 @@ function contextFor(runId: string | undefined, head: string | undefined): ChatCo
 export function chat(): Hono {
   const app = new Hono();
   app.route("/", threads());
-
-  /**
-   * What is weak about this film, as numbers.
-   *
-   * Recomputed from the compose artifact on every request rather than stored:
-   * a finding is a function of the timeline, the timeline is content-addressed,
-   * and a stored report could disagree with the film it describes.
-   */
-  app.get("/runs/:id/film-check", (c) => {
-    const film = filmOf(c.req.param("id"));
-    if (film === undefined) return c.json({ error: "no timeline for that run" }, 404);
-    if (isFootage(film)) {
-      const findings = checkFootage(film);
-      return c.json({ findings, evidence: evidenceOf(FOOTAGE_RULES, findings) });
-    }
-    const findings = checkTimeline(TimelineV1.parse(downgrade(film)));
-    return c.json({ findings, evidence: evidenceOf(TIMELINE_RULES, findings) });
-  });
 
   app.post("/chat", async (c) => {
     const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
@@ -106,6 +83,9 @@ export function chat(): Hono {
         renameThread(db(), threadId, reply.kind === "generate" ? reply.topic : text.slice(0, 60));
       }
     }
+    // The recipe first (ADR 0045): it answers only words that name something in this thread's graph.
+    const recipe = threadId === undefined ? undefined : await recipeReply(db(), threadId, text).catch(() => undefined);
+    if (recipe !== undefined) return c.json(recipe.body, recipe.status);
     /** A message that started nothing did not use its files: the retry still carries them. */
     const giveBack = (answer: { kind?: unknown }): void => {
       if (threadId !== undefined && (answer.kind === "refused" || answer.kind === "ask")) releaseUploads(db(), threadId, names);
@@ -136,7 +116,7 @@ export function chat(): Hono {
           ...(typeof body["profile"] === "string" ? { profileId: body["profile"] } : {}),
           ...(sources === undefined ? {} : { sources }),
           ...(threadId === undefined ? {} : { threadId }),
-          attachments: names, said: text,
+          attachments: names, said: text, confirmed: body["confirmed"] === true,
         }).catch(threw);
         remember(out.body);
         return c.json(out.body, out.status);

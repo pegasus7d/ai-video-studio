@@ -17,6 +17,7 @@ export default defineStage<"judge">({
   kind: "judge",
   // Stages reach each other through the manifest, never by import.
   upstream: ["beats", "image", "video"],
+  optional: ["video"],
   io: { in: JudgeIn, out: JudgeOut },
 
   async plan(upstream, ctx) {

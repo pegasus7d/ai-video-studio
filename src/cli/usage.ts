@@ -12,6 +12,10 @@ avs doctor [--profile <id>] [--fetch]
 avs trace  [--run <id>] [--project <id>] [--stage <kind>] [--unit <id>] [--failed] [--json]
            [--llm [--full]]   every LLM prompt and response, in order
 avs timeline [--run <id>] [--failed] [--json]   one run step by step: stage > unit > model call
+avs graph --run <id> [--json]                    a run as its workflow: each node's status, time, units, outputs, and why it failed
+avs recipe list | show <id> [--json] | check <id> | estimate <id> [--minutes <n>]
+avs recipe edit <id> [--as <name>] <op> ...      set <tool> <key>=<value> | tool <node> <a,b> | off|on <node> | wire|unwire <from> <to>
+avs recipe run <id> <fixture-dir>                the same as avs run, with that recipe
 avs chat <link | thr_id> [--json]   one chat debugged: every turn, every run it started, then problems
            (refused turns, failed runs, stage errors, foreign attachments, missing files)
 avs check-film [--run <id>] [--json]   what is weak about a film, as numbers

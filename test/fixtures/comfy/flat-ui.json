@@ -1,0 +1,12 @@
+{ "version": 0.4, "last_node_id": 7, "last_link_id": 6,
+  "nodes": [
+    { "id": 1, "type": "LoadImage", "title": "YOUR PICTURE", "mode": 0, "inputs": [], "outputs": [{ "name": "IMAGE", "type": "IMAGE", "links": [1] }, { "name": "MASK", "type": "MASK", "links": [] }], "widgets_values": ["example.png", "image"] },
+    { "id": 2, "type": "Reroute", "mode": 0, "inputs": [{ "name": "", "type": "*", "link": 1 }], "outputs": [{ "name": "", "type": "IMAGE", "links": [2] }] },
+    { "id": 3, "type": "ImageInvert", "title": "skipped", "mode": 4, "inputs": [{ "name": "image", "type": "IMAGE", "link": 2 }], "outputs": [{ "name": "IMAGE", "type": "IMAGE", "links": [3] }] },
+    { "id": 4, "type": "PrimitiveInt", "title": "Seed", "mode": 0, "inputs": [], "outputs": [{ "name": "INT", "type": "INT", "links": [4] }], "widgets_values": [7, "fixed"] },
+    { "id": 5, "type": "ImageScaleBy", "title": "bigger", "mode": 0, "inputs": [{ "name": "image", "type": "IMAGE", "link": 3 }, { "name": "seed", "type": "INT", "link": 4 }], "outputs": [{ "name": "IMAGE", "type": "IMAGE", "links": [5] }], "widgets_values": ["lanczos", 2, 0, "randomize"] },
+    { "id": 6, "type": "SaveImage", "title": "RESULT", "mode": 0, "inputs": [{ "name": "images", "type": "IMAGE", "link": 5 }], "outputs": [], "widgets_values": ["avs/out"] },
+    { "id": 7, "type": "MarkdownNote", "mode": 0, "inputs": [], "outputs": [], "widgets_values": ["read me"] }
+  ],
+  "links": [[1, 1, 0, 2, 0, "IMAGE"], [2, 2, 0, 3, 0, "IMAGE"], [3, 3, 0, 5, 0, "IMAGE"], [4, 4, 0, 5, 1, "INT"], [5, 5, 0, 6, 0, "IMAGE"]]
+}

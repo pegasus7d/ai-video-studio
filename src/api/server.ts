@@ -16,6 +16,9 @@ import { uploads } from "@api/uploads.ts";
 import { submitEdit } from "@api/submit-edit.ts";
 import { tools } from "@api/tools-route.ts";
 import { turns } from "@api/turns-route.ts";
+import { recipes } from "@api/recipes.ts";
+import { workflows } from "@api/workflows.ts";
+import { recipePath } from "@core/config/load.ts";
 
 /**
  * A read-mostly HTTP view of the pipeline, plus job submission.
@@ -161,7 +164,7 @@ export function createServer(): Hono {
     // corpse four seconds later, and a person who typed `hybrid-fastt` deserves to
     // be told now.
     const missing = [
-      existsSync(resolve("profiles", `${profileId}.yaml`)) ? "" : `profile "${profileId}"`,
+      recipePath(profileId) !== undefined ? "" : `profile "${profileId}"`,
       existsSync(resolve("formats", `${formatId}.yaml`)) ? "" : `format "${formatId}"`,
     ].filter((m) => m !== "");
     if (missing.length > 0) {
@@ -181,6 +184,8 @@ export function createServer(): Hono {
 
   app.route("/api", editor());
   app.route("/api", chat());
+  app.route("/api", recipes());
+  app.route("/api", workflows());
   app.route("/api", uploads());
   app.route("/api/tools", tools());
   app.route("/api/turns", turns());

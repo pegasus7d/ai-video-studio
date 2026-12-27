@@ -1,0 +1,126 @@
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { stringify } from "yaml";
+import type { Db } from "@core/db/client.ts";
+import { loadRecipe, recipePath } from "@core/config/load.ts";
+import type { Profile } from "@core/config/profile.schema.ts";
+import { hashJson } from "@core/hash.ts";
+import { runById } from "@core/manifest.ts";
+import { applyOps, RecipeOp } from "@core/recipe.ts";
+import { appendMessage, messagesFor } from "@core/thread-store.ts";
+
+/**
+ * A thread's recipe (ADR 0045): its base, with the ops said in the thread folded in order.
+ *
+ * The ops ARE messages (`kind: "recipe"`), so a hand edit shows in the chat and a chat edit
+ * redraws the graph from one source, and there is no second table to disagree with it.
+ * ponytail: a recipe can only be edited inside a thread; give ops a table when that hurts.
+ */
+export const DEFAULT_RECIPE = "animated-3d";
+
+export interface Working {
+  readonly base: string;
+  readonly ops: ReadonlyArray<RecipeOp>;
+  readonly recipe: Profile;
+  /** Somebody chose or changed it here: a run from this thread uses it, not the chat's own pick. */
+  readonly edited: boolean;
+}
+
+interface Said { kind?: unknown; base?: unknown; ops?: unknown; runId?: unknown }
+
+export async function workingRecipe(db: Db, threadId: string, recipesDir = "recipes"): Promise<Working> {
+  let base: string | undefined;
+  let ops: RecipeOp[] = [];
+  let lastRun: string | undefined;
+  for (const m of messagesFor(db, threadId)) {
+    const said = JSON.parse(m.payload) as Said;
+    if (said.kind === "run" && typeof said.runId === "string") lastRun = said.runId;
+    if (said.kind !== "recipe" || typeof said.base !== "string") continue;
+    // Another base is another recipe: what was changed on the old one does not follow.
+    if (said.base !== base) [base, ops] = [said.base, []];
+    ops.push(...RecipeOp.array().parse(said.ops ?? []));
+  }
+  const edited = base !== undefined;
+  // Untouched, the graph is the pipeline of the film the thread last made, else the painted one.
+  const ran = lastRun === undefined ? undefined : runById(db, lastRun)?.profileId;
+  base ??= ran !== undefined && recipePath(ran, recipesDir) !== undefined ? ran : DEFAULT_RECIPE;
+  const folded = applyOps(await loadRecipe(base, recipesDir), ops);
+  // Kept ops were checked when they were said; a stage that changed since is the only way here.
+  if (!folded.ok) throw new Error(`this thread's recipe no longer folds: ${folded.message}`);
+  return { base, ops, recipe: folded.recipe, edited };
+}
+
+/** An op in a line a person reads; said the same in the chat and on the command line. */
+export const describeOp = (op: RecipeOp): string => {
+  switch (op.op) {
+    case "set": return `${op.provider}: ${op.key} = ${String(op.value)}`;
+    case "tool": return `${op.node} uses ${op.tools.join(", then ")}`;
+    case "off": return `${op.node} is off`;
+    case "on": return `${op.node} is on`;
+    case "wire": return `${op.from} now feeds ${op.to}`;
+    case "unwire": return `${op.from} no longer feeds ${op.to}`;
+  }
+};
+
+export type Recorded =
+  | { readonly ok: true; readonly described: string[]; readonly working: Working }
+  | { readonly ok: false; readonly message: string };
+
+/** Check ops against the thread's recipe and keep them as one message, or keep nothing. */
+export async function recordOps(
+  db: Db, threadId: string, raw: unknown, by: string, recipesDir = "recipes",
+): Promise<Recorded> {
+  const parsed = RecipeOp.array().min(1).max(3).safeParse(raw);
+  if (!parsed.success) return { ok: false, message: `not recipe ops: ${parsed.error.issues[0]?.message ?? "bad input"}` };
+  const now = await workingRecipe(db, threadId, recipesDir);
+  const folded = applyOps(now.recipe, parsed.data);
+  if (!folded.ok) return { ok: false, message: folded.message };
+  const described = parsed.data.map(describeOp);
+  appendMessage(db, {
+    threadId, role: "studio",
+    payload: JSON.stringify({ kind: "recipe", base: now.base, ops: parsed.data, described, by }),
+  });
+  return { ok: true, described, working: await workingRecipe(db, threadId, recipesDir) };
+}
+
+/** Stand the thread on a recipe. Its earlier ops belong to the recipe it stood on before. */
+function standOn(db: Db, threadId: string, base: string, said: string, by: string): void {
+  appendMessage(db, { threadId, role: "studio", payload: JSON.stringify({ kind: "recipe", base, ops: [], described: [said], by }) });
+}
+
+export function writeRecipe(path: string, id: string, recipe: Profile): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, stringify({ ...recipe, id }));
+}
+
+/** A run's own copy of what it ran, named by content, so the film can be redone after the recipe moves on. Returns the id `--profile` takes. */
+export function snapshot(recipe: Profile, recipesDir = "recipes"): string {
+  const id = `.work/${hashJson(recipe).slice(0, 12)}`;
+  writeRecipe(join(recipesDir, `${id}.yaml`), id, recipe);
+  return id;
+}
+
+const NAME = /^[a-z0-9][a-z0-9-]{0,63}$/u;
+export type Done = { readonly ok: true; readonly said: string } | { readonly ok: false; readonly status: 400 | 409; readonly message: string };
+
+/** Write the thread's recipe to `recipes/<id>.yaml` and stand the thread on it. */
+export async function saveAs(db: Db, threadId: string, id: string, o: { overwrite: boolean; by: string; recipesDir?: string }): Promise<Done> {
+  const dir = o.recipesDir ?? "recipes";
+  if (!NAME.test(id)) return { ok: false, status: 400, message: "a recipe's name is lower-case letters, digits and dashes" };
+  // `profiles/` is written by hand, and a recipe of the same name would hide it from `--profile`.
+  if (existsSync(join("profiles", `${id}.yaml`))) return { ok: false, status: 400, message: `${id} is a profile's name; pick another` };
+  const path = join(dir, `${id}.yaml`);
+  if (existsSync(path) && !o.overwrite) return { ok: false, status: 409, message: `${id} is already saved; say so to write over it` };
+  writeRecipe(path, id, (await workingRecipe(db, threadId, dir)).recipe);
+  const said = `saved as the ${id} recipe`;
+  standOn(db, threadId, id, said, o.by);
+  return { ok: true, said };
+}
+
+/** Stand the thread on a saved recipe or a profile. */
+export function pick(db: Db, threadId: string, id: string, o: { by: string; recipesDir?: string }): Done {
+  if (recipePath(id, o.recipesDir ?? "recipes") === undefined) return { ok: false, status: 400, message: `there is no recipe called "${id}"` };
+  const said = `now on the ${id} recipe`;
+  standOn(db, threadId, id, said, o.by);
+  return { ok: true, said };
+}

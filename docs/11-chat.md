@@ -44,10 +44,21 @@ database, no model — so the decision is testable without a render.
 | `render it` | renders from where the thread stands |
 | `undo` | steps back one edit; nothing is deleted |
 | `show me the frames` | the grid, live if the run is going |
+| `use 1 take`, `turn on upscale`, `use kokoro for the voice` | the thread's recipe changes (ADR 0045); the next film made here uses it |
+| `save this as one-take`, `use the one-take recipe` | the recipe is written to `recipes/`, or the thread stands on a saved one |
 | `make it punchier` | **refused honestly** — needs the model, which is not wired up |
 
 Numbers past ten work, because the first instruction anyone typed was "twelve
 seconds" and the table stopped at ten.
+
+## The pipeline beside it
+
+The right half of the page is the open thread's recipe as a graph (ADR 0045): a node a stage,
+lit by the run, a wire an input. A click opens a node: its tool and settings, which can be
+changed there, and what it made. There is no log on the page: when a film fails, the run's
+card says in one line what went wrong and offers the fix, and `fix it` makes it. A change made by hand is a message in
+the thread like one made by words, so each side shows the other's at once. Above three Colab
+units a film waits for a yes.
 
 ---
 

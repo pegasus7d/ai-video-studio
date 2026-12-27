@@ -7,6 +7,8 @@ import { hashBytes } from "@core/hash.ts";
 import type { Availability } from "@core/provider.ts";
 import { runCommand } from "@core/sidecar.ts";
 import { lastWords } from "@shared/time-l.ts";
+import { fillSlots, formatOf } from "@shared/comfy-import.ts";
+import { uiToApi, type ObjectInfo } from "@shared/comfy-ui-to-api.ts";
 
 /**
  * ComfyUI (GPL-3.0) as an engine the studio calls over HTTP and never imports (ADR 0041).
@@ -15,8 +17,9 @@ import { lastWords } from "@shared/time-l.ts";
  */
 type Graph = Record<string, { class_type: string; inputs: Record<string, unknown> }>;
 type Values = Readonly<Record<string, string | number>>;
+type Given = Readonly<Record<string, string | number | boolean>>;
 interface Host { readonly signal: AbortSignal; readonly report: (message: string) => void }
-interface Job { readonly base: string; readonly graph: unknown; readonly files: Readonly<Record<string, string>>; readonly values: Values;
+interface Job { readonly base: string; readonly graph: unknown; readonly files: Readonly<Record<string, string>>; readonly values: Given;
   readonly outDir: string; readonly signal: AbortSignal; readonly pollMs?: number }
 
 const comfyDir = () => resolve(process.env["AVS_COMFY_DIR"] ?? "vendor/ComfyUI");
@@ -49,6 +52,18 @@ export function fillWorkflow(graph: unknown, values: Values): Graph {
   }) as Graph;
 }
 
+/**
+ * The graph to post. One written for the studio has `{{name}}` slots. One dropped in as it is (ADR 0045) has none:
+ * its own titled nodes are the slots, and a saved (UI-format) file is first turned into the API format with this server's node list.
+ */
+async function readyWorkflow(base: string, graph: unknown, values: Given, signal: AbortSignal): Promise<Graph> {
+  if (JSON.stringify(graph).includes("{{")) return fillWorkflow(graph, values as Values);
+  if (formatOf(graph) === "api") return fillSlots(graph, values);
+  const info = await fetch(`${base}/api/object_info`, { signal });
+  if (!info.ok) throw new Error(`ComfyUI would not list its nodes: ${info.status}`);
+  return fillSlots(uiToApi(graph, (await info.json()) as ObjectInfo), values);
+}
+
 /** One workflow: files up, graph posted, waited for, and what its save nodes wrote brought into `outDir`. */
 export async function runWorkflow(job: Job): Promise<string[]> {
   const { base, signal } = job;
@@ -63,7 +78,7 @@ export async function runWorkflow(job: Job): Promise<string[]> {
     if (!r.ok) throw new Error(`ComfyUI refused ${basename(path)}: ${r.status}`);
     sent[name] = ((await r.json()) as { name: string }).name;
   }
-  const r = await post("/prompt", { prompt: fillWorkflow(job.graph, { ...job.values, ...sent }) }, signal);
+  const r = await post("/prompt", { prompt: await readyWorkflow(base, job.graph, { ...job.values, ...sent }, signal) }, signal);
   const reply = (await r.json()) as { prompt_id?: string; error?: { message: string }; node_errors?: Record<string, { errors: { message: string; details: string }[] }> };
   if (reply.prompt_id === undefined) {
     const why = Object.entries(reply.node_errors ?? {}).flatMap(([id, n]) => n.errors.map((e) => `${id}: ${e.message} (${e.details})`));

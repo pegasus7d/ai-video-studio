@@ -38,6 +38,7 @@ export default defineStage<"compose">({
   // 1.2.0: every shot over 4 s is split, not only an overlong one. 1.1.0: an overlong shot is several moves over its picture (sub-shots.ts).
   version: "1.3.0",
   upstream: ["beats", "tts", "stt", "image", "music", "ingest", "transcribe", "lipsync", "landmarks", "matte", "camera", "video", "finish"],
+  optional: ["beats", "tts", "stt", "image", "music", "ingest", "transcribe", "lipsync", "landmarks", "matte", "camera", "video", "finish"], // a narrated film has no footage, a footage film no beats
   io: { in: ComposeIn, out: ComposeOut },
 
   async plan(upstream, ctx) {

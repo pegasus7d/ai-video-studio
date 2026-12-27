@@ -3,11 +3,15 @@
  * One workflow through ComfyUI, by hand: the Mac's (started for it and stopped after) or AVS_COMFY_URL's.
  *   bun scripts/comfy/run.ts <workflow.json> <out-dir> name=value ... name=@file ...
  * `@` sends a file, or reads the text of a .txt. A number is sent as a number.
+ * A workflow with no `{{slots}}` is run as it is: a name is then one of its own slots, which `--slots` lists.
  */
 import { readFileSync } from "node:fs";
 import { openComfy } from "../../src/shared/comfy.ts";
+import { slotsOf } from "../../src/shared/comfy-import.ts";
 
 const [workflow, outDir, ...pairs] = process.argv.slice(2);
+// `run.ts <workflow.json> --slots`: what a workflow dropped in as it is takes and makes (ADR 0045). No server is asked.
+if (outDir === "--slots" && workflow !== undefined) { console.log(JSON.stringify(slotsOf(JSON.parse(readFileSync(workflow, "utf8"))), null, 2)); process.exit(0); }
 if (workflow === undefined || outDir === undefined) throw new Error("run.ts <workflow.json> <out-dir> name=value ... name=@file ...");
 const files: Record<string, string> = {};
 const values: Record<string, string | number> = {};

@@ -24,6 +24,7 @@ export default defineStage<"video">({
   kind: "video",
   // Stages reach each other through the manifest, never by import.
   upstream: ["beats", "image", "tts", "motion"],
+  optional: ["motion"],
   io: { in: VideoIn, out: VideoOut },
 
   async plan(upstream, ctx) {

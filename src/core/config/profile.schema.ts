@@ -17,6 +17,8 @@ export const Profile = z.strictObject({
   id: z.string().min(1),
   route: z.record(z.string().min(1), z.array(z.string().min(1)).min(1)),
   providers: z.record(z.string().min(1), z.record(z.string(), z.unknown())).default({}),
+  /** A recipe's wires (ADR 0045): for a stage named here, the inputs it reads, a subset of its `upstream`. A stage not named reads all of them. */
+  wires: z.record(z.string().min(1), z.array(z.string().min(1))).optional(),
   /**
    * The language of the finished video, as ISO 639-1.
    *

@@ -11,6 +11,12 @@ import { checkOp } from "@shared/edit-check.ts";
 import { hashJson } from "@core/hash.ts";
 import { shotFacts } from "@api/edit-graph.ts";
 import * as live from "@api/live.ts";
+import { downgrade } from "@core/timeline-upgrade.ts";
+import { checkTimeline, TIMELINE_RULES } from "@shared/film-check/timeline.ts";
+import { evidenceOf } from "@shared/film-check/rules.ts";
+import { checkFootage, FOOTAGE_RULES } from "@shared/film-check/footage.ts";
+import { TimelineV1 } from "@core/timeline.ts";
+
 
 /**
  * The editor's HTTP surface: read a run's timeline, turn an instruction into a typed
@@ -30,6 +36,24 @@ const db = (): ReturnType<typeof createDb> => createDb(join("artifacts", "manife
 
 export function editor(): Hono {
   const app = new Hono();
+
+  /**
+   * What is weak about this film, as numbers.
+   *
+   * Recomputed from the compose artifact on every request rather than stored:
+   * a finding is a function of the timeline, the timeline is content-addressed,
+   * and a stored report could disagree with the film it describes.
+   */
+  app.get("/runs/:id/film-check", (c) => {
+    const film = filmOf(c.req.param("id"));
+    if (film === undefined) return c.json({ error: "no timeline for that run" }, 404);
+    if (isFootage(film)) {
+      const findings = checkFootage(film);
+      return c.json({ findings, evidence: evidenceOf(FOOTAGE_RULES, findings) });
+    }
+    const findings = checkTimeline(TimelineV1.parse(downgrade(film)));
+    return c.json({ findings, evidence: evidenceOf(TIMELINE_RULES, findings) });
+  });
 
   app.get("/runs/:id/timeline", (c) => {
     const runId = c.req.param("id");

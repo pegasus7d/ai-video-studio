@@ -4,6 +4,7 @@ import { z } from "zod";
 import { hashBytes } from "@core/hash.ts";
 import { defineProvider } from "@core/provider.ts";
 import { comfyReady, openComfy } from "@shared/comfy.ts";
+import { forShot, SlotValues, workflowProblem } from "@shared/comfy-import.ts";
 import { probeFile } from "@shared/video-probe.ts";
 import { FinishOut } from "@stages/finish/schema.ts";
 
@@ -17,6 +18,14 @@ const Params = z.strictObject({
   look: z.union([z.literal(false), z.string().min(1)]).default("workflows/comfy/film-look.json"),
   /** The upscaled picture's size in millions of pixels; the take keeps its shape. */
   megapixels: z.number().min(0.2).max(2).default(0.8),
+  /** A dropped-in workflow's own settings, by slot name (ADR 0045). */
+  slots: SlotValues.optional(),
+}).superRefine((p, ctx) => {
+  // Typed by what goes in and out: each of this step's workflows takes a clip and gives a clip back.
+  for (const key of ["upscale", "look"] as const) {
+    const why = p[key] === false ? undefined : workflowProblem(p[key], { takes: "clip", makes: "clip" });
+    if (why !== undefined && !/is not there$|^not a ComfyUI workflow/u.test(why)) ctx.addIssue({ code: "custom", path: [key], message: why });
+  }
 });
 const hashOf = (file: string | false) => (file !== false && existsSync(resolve(file)) ? hashBytes(readFileSync(resolve(file))) : "none");
 const read = (file: string) => JSON.parse(readFileSync(resolve(file), "utf8")) as Record<string, { inputs: Record<string, unknown> }>;
@@ -60,7 +69,9 @@ export default defineProvider<"finish", z.infer<typeof Params>>({
         const step = async (name: "upscale" | "look", graph: unknown, files: Record<string, string>, values: Record<string, string | number>) => {
           const t0 = performance.now();
           try {
-            const [made] = await comfy.run({ graph, files: { clip, ...files }, values: { ...values, seed: u.seed }, outDir: `${out}.${name}`, signal: ctx.signal });
+            const given = forShot(graph, { clip, pictures: u.input.references, prompt: u.input.prompt, seed: u.seed },
+              { files: { clip, ...files }, values: { ...values, seed: u.seed } }, params.slots);
+            const [made] = await comfy.run({ graph, ...given, outDir: `${out}.${name}`, signal: ctx.signal });
             const got = await look(made!);
             if (got.frames !== take.frames) throw new Error(`${got.frames} frames, not ${take.frames}`);
             [clip, now] = [made!, got];
