@@ -91,16 +91,21 @@ export function chat(): Hono {
     const giveBack = (answer: { kind?: unknown }): void => {
       if (threadId !== undefined && (answer.kind === "refused" || answer.kind === "ask")) releaseUploads(db(), threadId, names);
     };
-    const remember = (payload: { kind?: unknown }): void => {
-      giveBack(payload);
+    const keep = (payload: { kind?: unknown }): void => {
       if (threadId === undefined) return;
       appendMessage(db(), { threadId, role: "studio", payload: JSON.stringify(payload) });
     };
+    const remember = (payload: { kind?: unknown }): void => { giveBack(payload); keep(payload); };
 
     if (clips !== undefined && threadId !== undefined) {
       const out = clips.kind === "film" ? await doFootage(clips, { threadId }).catch(threw) : { status: 200 as const, body: { ...clips } };
       remember(out.body);
-      if (typeof out.body["then"] === "string") void editWhenMade(String(out.body["runId"]), out.body["then"], profile, remember);
+      if (typeof out.body["then"] === "string") {
+        // An edit refused later has not left the clips unused: the film is made of them.
+        const made = String(out.body["runId"]);
+        void editWhenMade(made, out.body["then"], profile, (p) => (live.get(made)?.status === "failed" ? remember : keep)(p))
+          .catch((err: unknown) => keep({ kind: "refused", reason: `I could not finish that: ${err instanceof Error ? err.message : String(err)}` } as { kind: unknown }));
+      }
       return c.json(out.body, out.status);
     }
 

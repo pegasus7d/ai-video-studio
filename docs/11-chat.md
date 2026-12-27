@@ -160,10 +160,14 @@ refused: it cannot be added yet.
 What else the message says is read without a model first (`shared/clip-intent.ts`): a
 clause counts only when every word in it is understood. A transition at the joins
 ("with a crossfade", "slow", "0.3 second"), background music ("add background music", "quieter", "tense") and a length for the whole film ("trim to 20
-seconds") go into the first render. Anything else
-waits for the film and then goes to the cutter (except "trim the first clip to 5 seconds", which is
-arithmetic: the 7B read it as where the clip starts), as if you had typed it next; the run card
-shows it as `next:`. It waits in memory, so a server restart mid-render forgets it.
+seconds") go into the first render. Anything else waits for the film; the run card shows it as `next:`.
+Once the film is made (`editWhenMade`), what the words settle now that the clips are measured ("trim the dead air",
+"let Pim's voice start just before the cut") is staged one edit at a time and **rendered at once**, as a second run:
+an edit that cannot be done is said and does not stop the others. Only the clauses nobody could read go to the cutter,
+on the film that gives. It waits in memory, so a server restart mid-render forgets it.
+
+A turn of the editing model always ends: one answer may take 3 minutes, the model's loading included, and then the turn
+says in one line that nothing was changed. `/threads/:id/messages` carries how each turn `ended`, and its `reason`.
 
 The filename is load-bearing: the image stage matches a beat to a photograph by the
 words in the filename, so `peter-parker.jpg` is the whole reason a beat about Peter

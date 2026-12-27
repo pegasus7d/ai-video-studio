@@ -159,6 +159,6 @@ describe("one edit after another", () => {
     appendMessage(db(), { threadId: t, role: "studio", payload: JSON.stringify({ kind: "thinking", turnId: "turn_a" }) });
     putToolCall(db(), { turnId: "turn_a", seq: 0, tool: "reply", caller: "cutter", args: {}, ok: true, durationMs: 0, result: { kind: "staged", head: "node_9" } });
     const body = await (await chat().request(`/threads/${t}/messages`)).json() as { messages: Array<{ payload: unknown }> };
-    expect(body.messages[0]?.payload).toEqual({ kind: "thinking", turnId: "turn_a", head: "node_9" });
+    expect(body.messages[0]?.payload).toEqual({ kind: "thinking", turnId: "turn_a", ended: "staged", head: "node_9" });
   });
 });

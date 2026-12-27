@@ -162,4 +162,12 @@ export const defineTool = <I, O>(t: Tool<I, O>): Tool<I, O> => t;
  * grep for is a cast somebody can check.
  */
 export type AnyTool = Tool<never, unknown>;
+/**
+ * Of the facts a caller holds, those this tool takes: a strict input refuses the rest, and
+ * check_film refused every call of a footage turn for "facts", "instruction", "film".
+ */
+export const taken = (tool: AnyTool, facts: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> => {
+  const shape = (tool.input as { shape?: Record<string, unknown> }).shape;
+  return shape === undefined ? facts : Object.fromEntries(Object.entries(facts).filter(([k]) => k in shape));
+};
 export const erase = <I, O>(t: Tool<I, O>): AnyTool => t as unknown as AnyTool;

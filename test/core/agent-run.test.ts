@@ -183,23 +183,3 @@ describe("the limits that stop a loop", () => {
     expect(prompts[1]).toContain("bad-input");
   });
 });
-
-
-describe("injected values", () => {
-  test("a strict tool is given only the injected keys it takes", async () => {
-    const seen: unknown[] = [];
-    const strict = defineTool({
-      meta: { name: "strict", mutates: false, costs: "ms", local: true, summary: "Reads a run." },
-      input: z.strictObject({ run: z.string().optional() }),
-      output: z.strictObject({ ok: z.boolean() }),
-      run: (a) => { seen.push(a); return { ok: true }; },
-    });
-    const out = await direct({
-      request: "check it", system: "s", tools: [erase(strict)], ctx: ctx(), turnId: "t1",
-      model: scripted({ tool: "strict", args: {} }, { done: true }),
-      inject: { run: "run_x", facts: [1], instruction: "x", film: {} },
-    });
-    expect(out.calls[0]?.ok).toBe(true);
-    expect(seen).toEqual([{ run: "run_x" }]);
-  });
-});

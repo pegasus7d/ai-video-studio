@@ -385,6 +385,8 @@ ADR 0037: it cost 15 min on one reel); route `judge: [ollama/qwen3-vl, none]` to
 `scripts/check-join.sh <clip1> <clip2> [film.mp4]` says whether a join really holds those two clips: it
 compares frames of the FILE with frames of the clips (SSIM), and measures the sound of each. Run it on the
 clips a person sent before saying their join works.
+`scripts/check-conversation.sh <clip1> <clip2> <film.mp4>` checks two talking clips joined as a conversation: no dead
+air at either end or where they meet, and the second voice heard before its picture.
 
 For `--profile footage`, put clips (`.mp4 .mov .m4v .webm`) in `<dir>/video/`; they play
 in name order, or in the order `video/order.txt` lists them (one name a line). Nothing else in the directory is needed. With no `--format` (or

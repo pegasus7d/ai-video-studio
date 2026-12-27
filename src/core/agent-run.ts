@@ -1,4 +1,4 @@
-import { type AnyTool, type ToolCallRecord, type ToolContext } from "@core/tool.ts";
+import { taken, type AnyTool, type ToolCallRecord, type ToolContext } from "@core/tool.ts";
 import { runTool } from "@core/tool-run.ts";
 import { gateOf, looked, type DirectResult, type Goal, type Measured } from "@core/agent-goal.ts";
 
@@ -164,11 +164,7 @@ export async function direct(opts: DirectOptions): Promise<DirectResult> {
 
     const said = { ...(answer.args as Record<string, unknown>) };
     const fixed = opts.repair?.(tool.meta.name, said) ?? { args: said, repairs: [] };
-    const given = typeof opts.inject === "function" ? opts.inject(calls) : opts.inject ?? {};
-    // A tool is given only the injected keys it takes: a strict input refuses the rest, and
-    // check_film refused every call of a footage turn for "facts", "instruction", "film".
-    const shape = (tool.input as { shape?: Record<string, unknown> }).shape;
-    const extra = shape === undefined ? given : Object.fromEntries(Object.entries(given).filter(([k]) => k in shape));
+    const extra = taken(tool, typeof opts.inject === "function" ? opts.inject(calls) : opts.inject ?? {});
     const repaired = fixed.repairs.length === 0 ? {} : { repaired: fixed.repairs };
     opts.onStart?.({ tool: tool.meta.name, args: { ...fixed.args, ...extra }, ...why });
     const res = await runTool(tool, { ...fixed.args, ...extra }, {

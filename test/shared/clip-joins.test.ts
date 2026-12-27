@@ -119,9 +119,14 @@ describe("sound that leads or trails its picture", () => {
 
   test("the words for it", () => {
     const ids = ["clip-0000", "clip-0001"], names = ["juno.mp4", "pim.mp4"];
-    const read = (said: string) => clipWords(said, ids, names);
+    const read = (said: string) => clipWords(said, ids, names, ids.map(() => ({ inMs: 0, durationMs: 5000, rate: 1, live: undefined })));
     expect(read("let me hear Pim's clip before we see it")).toEqual({ ops: [{ op: "lead", clip: "clip-0001", ms: 250 }], rest: "" });
     expect(read("start the sound of the second clip 0.4 s early")).toEqual({ ops: [{ op: "lead", clip: "clip-0001", ms: 400 }], rest: "" });
+    for (const said of ["let Pim's voice start just before the cut", "start Pim's voice before the cut", "have Pim's line come in slightly before the picture cuts"]) {
+      expect(read(said)).toEqual({ ops: [{ op: "lead", clip: "clip-0001", ms: 250 }], rest: "" });
+    }
+    // Something else falling before the cut is not a sound leading its picture.
+    expect(read("trim Pim's clip just before the cut").ops).toEqual([]);
     expect(read("let the first clip's sound run on into the next")).toEqual({ ops: [{ op: "lead", clip: "clip-0000", ms: -250 }], rest: "" });
   });
 });

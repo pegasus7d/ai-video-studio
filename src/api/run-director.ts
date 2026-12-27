@@ -32,6 +32,8 @@ export interface DirectorRequest {
   /** The film itself: a footage film is edited by clip ops, checked against it. */
   readonly film?: Timeline;
   readonly head?: string;
+  /** The longest the model may be silent before the turn ends and says so. */
+  readonly quietMs?: number;
   /** Told how the turn ended, once: a refusal gives the message's files back. */
   readonly onReply?: (reply: Record<string, unknown>) => void;
 }
@@ -44,6 +46,9 @@ export interface DirectorRequest {
 export function packFor(film: Timeline | undefined, configured: string): string {
   return film !== undefined && isFootage(film) ? "cutter" : configured;
 }
+
+/** The first answer loads the model: 78 s was measured on this Mac. */
+const QUIET_MS = 180_000;
 
 /** Which agent (and model) a profile names, or none. Absent means the feature is off. */
 export async function directorOf(
@@ -86,12 +91,22 @@ export async function runDirector(
     `${s.id}  ${(s.durationMs / 1000).toFixed(1)}s (min ${(s.durationMs / 1000).toFixed(1)}s) — ` +
     `"${s.cues.slice(0, 9).join(" ")}"`).join("\n");
 
+  const quietMs = req.quietMs ?? QUIET_MS;
+  let silent: string | undefined;
+  const ask = localModel({ system: pack.template.system, tools: kit, model: req.model ?? pack.model.id, maxMs: quietMs,
+    schema: decisionSchema(kit, { vocabulary: footage === undefined ? "shots" : "clips" }),
+    onError: (err) => {
+      const late = err instanceof Error && err.name === "TimeoutError";
+      silent = late ? `The editing model did not answer within ${Math.ceil(quietMs / 1000)} s, so nothing was changed. Say it again, or name the clip and the change.`
+        : `The editing model could not be used, so nothing was changed: ${err instanceof Error ? err.message : String(err)}`;
+    } });
+
   const out = await direct({
     request: `${req.request}\n\nThe film:\n${catalogue}`,
     system: pack.template.system,
     tools: kit,
-    model: localModel({ system: pack.template.system, tools: kit, model: req.model ?? pack.model.id,
-      schema: decisionSchema(kit, { vocabulary: footage === undefined ? "shots" : "clips" }) }),
+    // Silent once is silent: asking again would wait as long again.
+    model: (prompt) => (silent === undefined ? ask(prompt) : Promise.resolve({ done: true })),
     ctx: {
       caller: req.director,
       busy: () => false,
@@ -118,7 +133,7 @@ export async function runDirector(
   }
   return {
     kind: "refused",
-    reason: out.reason ?? "I could not turn that into a change I am allowed to make.",
+    reason: silent ?? out.reason ?? "I could not turn that into a change I am allowed to make.",
     turnId,
   };
 }

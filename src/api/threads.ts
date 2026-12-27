@@ -5,7 +5,7 @@ import { runById } from "@core/manifest.ts";
 import {
   adoptRun, createThread, deleteThread, listThreads, messagesFor, renameThread,
 } from "@core/thread-store.ts";
-import { headOfTurn } from "@api/turn-events.ts";
+import { endOfTurn } from "@api/turn-events.ts";
 import * as live from "@api/live.ts";
 import { gatherChat } from "@api/chat-debug.ts";
 import { renderChat } from "@cli/chat-report.ts";
@@ -67,11 +67,10 @@ export function threads(): Hono {
   app.get("/threads/:id/messages", (c) => {
     const d = db();
     const rows = messagesFor(d, c.req.param("id"));
-    // A director's turn is stored as its id; where it left the film is read from its answer.
+    // A director's turn is stored as its id; how it ended is read from its answer.
     const payloadOf = (raw: string): unknown => {
       const p = JSON.parse(raw) as { kind?: string; turnId?: string };
-      const head = p.kind === "thinking" && p.turnId !== undefined ? headOfTurn(d, p.turnId) : undefined;
-      return head === undefined ? p : { ...p, head };
+      return p.kind === "thinking" && p.turnId !== undefined ? { ...p, ...endOfTurn(d, p.turnId) } : p;
     };
     return c.json({
       messages: rows.map((m) => ({ role: m.role, seq: m.seq, payload: payloadOf(m.payload), at: m.createdAt.getTime() })),
