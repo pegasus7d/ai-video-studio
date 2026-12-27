@@ -25,12 +25,12 @@ const scriptSchema = (series: Series, share?: number): JsonSchema => {
   return object({ scenes: list(object({ place: { type: "string", enum: Object.keys(series.places) }, shots: list(shot, shots) }), scenes) });
 };
 
-/** A part of a long film as the story it is asked for: where the film is going, what this part tells, and what was just said. */
-function partOf(whole: string, part: { story: string; shots: number }, i: number, of: number, before: DialogueScript): string {
+/** A part of a long film as the story it is asked for: what was told, what this part tells, and what was just said. Never what comes later: the brain told it at once. */
+function partOf(parts: ReadonlyArray<{ story: string; shots: number }>, i: number, before: DialogueScript): string {
   const said = before.scenes.flatMap((s) => s.shots).filter((s) => s.line.trim() !== "").slice(-10).map((s) => `${s.who}: ${s.line}`);
   return [
-    `The whole film, in ${of} parts:`, whole, "",
-    `Write ONLY part ${i + 1} of ${of} now, in about ${part.shots} shots:`, part.story,
+    ...(i === 0 ? [] : ["What was told already, not to be told again:", ...parts.slice(0, i).map((p) => p.story), ""]),
+    `This is part ${i + 1} of ${parts.length} of the film. Tell only this, moment by moment, in about ${parts[i]!.shots} shots, and stop where it stops:`, parts[i]!.story,
     ...(said.length === 0 ? [] : ["", "The last lines before this part. Go on from them, and do not say them again:", ...said]),
   ].join("\n");
 }
@@ -72,7 +72,7 @@ export default defineProvider<"beats", { series: string; model: string; temperat
         const script: DialogueScript = { scenes: [] };
         for (const [i, part] of parts.entries()) {
           const at = parts.length === 1 ? "" : `part ${i + 1} of ${parts.length}: `;
-          const story = parts.length === 1 ? part.story : partOf(unit.input.body, part, i, parts.length, script);
+          const story = parts.length === 1 ? part.story : partOf(parts, i, script);
           const { system, user } = compose(WRITER.template, {
             run: { bible: bibleOf(series) }, turn: { topic: ctx.request.topic, story, shots: String(part.shots) },
           });

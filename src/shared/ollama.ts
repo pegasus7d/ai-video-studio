@@ -60,6 +60,9 @@ export const tuned = (opts: ChatOptions): ChatOptions => ({
 /** A runaway answer ends here instead of holding the stage: about 3000 English words. */
 export const NUM_PREDICT = 4096;
 
+/** An answer that takes this long is not coming. */
+const ANSWER_MS = 20 * 60_000;
+
 /**
  * How long Ollama keeps a model resident after a request.
  *
@@ -104,8 +107,9 @@ export async function chat(opts: ChatOptions): Promise<string> {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ ...body, ...keep }),
-    ...(opts.signal === undefined ? {} : { signal: opts.signal }),
-  });
+    // Bun's own limit is 5 minutes, and a part of a long film took longer on a busy Mac.
+    timeout: false, signal: AbortSignal.any([AbortSignal.timeout(ANSWER_MS), ...(opts.signal === undefined ? [] : [opts.signal])]),
+  } as RequestInit);
   // Colab first when it holds this model; whatever goes wrong there, the Mac answers.
   const colab = await colabBrain(opts.model);
   let res = colab === undefined ? undefined : await ask(colab, { keep_alive: -1 }).catch(() => undefined);
