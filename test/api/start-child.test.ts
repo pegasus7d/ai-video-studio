@@ -52,3 +52,14 @@ test("stopped before its first line: on disk, and said as what it was", () => {
   expect(live.get("run_c5")).toMatchObject({ status: "failed", reason: "You stopped it before it began." });
   expect(log("run_c5")).toContain("You stopped it before it began.");
 });
+
+test("a run whose folder is deleted before its process ends is let go quietly", async () => {
+  mkdirSync(join(dir, "runs", "run_c9"), { recursive: true });
+  // Its own process: an error thrown on exit belongs to no test, and would fail whichever one is running.
+  const code = `const { startChild } = await import(${JSON.stringify(join(import.meta.dir, "../../src/api/start-child.ts"))});
+    startChild("run_c9", ["0.3"], "sleep");
+    require("node:fs").rmSync("runs/run_c9", { recursive: true });
+    setTimeout(() => process.exit(0), 900);`;
+  const p = Bun.spawn(["bun", "--tsconfig-override", join(import.meta.dir, "../../tsconfig.json"), "-e", code], { cwd: dir, stderr: "pipe" });
+  expect([await p.exited, await new Response(p.stderr).text()]).toEqual([0, ""]);
+});

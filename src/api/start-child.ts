@@ -24,6 +24,7 @@ export function startChild(runId: string, argv: ReadonlyArray<string>, program =
   };
   child.on("error", (err) => { ended(`It could not be started: ${err.message}`); });
   child.on("exit", (code, signal) => {
+    if (!existsSync(errors)) return; // the run was deleted while its process was still ending
     const said = readFileSync(errors, "utf8").trim().split("\n").at(-1)?.slice(0, 300) ?? "";
     ended(signal !== null ? `Its process was killed (${signal}), by the system or by hand.` : `It ended with code ${code ?? "?"}${said === "" ? " and said nothing" : `: ${said}`}`);
   });

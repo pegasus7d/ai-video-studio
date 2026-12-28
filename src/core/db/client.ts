@@ -1,3 +1,5 @@
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 import { Database } from "bun:sqlite";
 import { drizzle, type BunSQLiteDatabase } from "drizzle-orm/bun-sqlite";
 import { migrate } from "drizzle-orm/bun-sqlite/migrator";
@@ -15,6 +17,8 @@ const MIGRATIONS = new URL("../../../drizzle", import.meta.url).pathname;
  * stage's CURRENT `io.out` schema rather than trusting what was written.
  */
 export function createDb(path: string): Db {
+  // SQLite makes the file but not its folder, and a fresh checkout has no artifacts/ yet.
+  mkdirSync(dirname(path), { recursive: true });
   const sqlite = new Database(path);
   if (path !== ":memory:") sqlite.exec("PRAGMA journal_mode = WAL;");
   sqlite.exec("PRAGMA foreign_keys = ON;");
