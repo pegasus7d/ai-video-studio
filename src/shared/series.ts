@@ -23,6 +23,8 @@ const Bible = z.strictObject({
   style: z.string().min(1),
   characters: z.record(z.string(), z.strictObject({
     picture: z.string().min(1), kind: z.string().min(1), role: z.string().min(1), look: z.string().min(1), ignore: z.string().min(1),
+    /** Their other pictures, by what each shows; `face` is their close-up (ADR 0056). */
+    pictures: z.record(z.string(), z.string().min(1)).optional(),
     /** The voice they talk in (ADR 0044); a film with a narrator needs none. */
     ...SPEAKS,
   })),
@@ -49,12 +51,14 @@ export function loadSeries(id: string, root = "series"): Series {
   if (!existsSync(file)) throw new Error(`no series bible at ${join(root, id)}/series.yaml`);
   const bible = parseBible(readFileSync(file, "utf8"));
   const hashes: string[] = [];
-  for (const entry of [...Object.values(bible.characters), ...Object.values(bible.places)]) {
-    const picture = join(dir, entry.picture);
-    if (!existsSync(picture)) throw new Error(`series ${id} names a picture that is not there: ${entry.picture}`);
+  const found = (name: string): string => {
+    const picture = join(dir, name);
+    if (!existsSync(picture)) throw new Error(`series ${id} names a picture that is not there: ${name}`);
     hashes.push(hashBytes(readFileSync(picture)));
-    entry.picture = picture;
-  }
+    return picture;
+  };
+  for (const entry of [...Object.values(bible.characters), ...Object.values(bible.places)]) entry.picture = found(entry.picture);
+  for (const { pictures = {} } of Object.values(bible.characters)) for (const [what, name] of Object.entries(pictures)) pictures[what] = found(name);
   if (bible.intro !== undefined) {
     if (!existsSync(join(dir, bible.intro))) throw new Error(`series ${id} names an intro that is not there: ${bible.intro}`);
     bible.intro = join(dir, bible.intro);

@@ -1,0 +1,19 @@
+# An episode's scene with nothing real in it (ADR 0056): `avs episode make <id> --profile mock-episode`, a second a scene.
+# `mock/check` leaves a small test film as long as the scene, so the scenes can really be joined.
+id: mock-episode
+animate: off
+
+route:
+  script: [fixture]
+  beats:  [episode/scene]
+  tts:    [mock/tts]
+  stt:    [mock/stt]
+  image:  [series/place]
+  video:  [mock/video]
+  music:  [none]
+  sfx:    [library/cc0, none]
+  render: [mock/render]
+  check:  [mock/check]
+
+providers:
+  mock/tts: { wordsPerMinute: 150, sampleRate: 24000 }

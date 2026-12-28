@@ -124,6 +124,7 @@ A demo shows a real product doing a real thing. Numbers, not adjectives:
 ```
   capture        ms       Click through a web app with Playwright; a screenshot per step and where each target was.
   check_film     ms       Timing, pacing and legibility faults in a run's film, worst first.
+  edit_episode   ms       Change an episode's plan: a scene, a shot's line, feeling, voice or picture, or add and remove them.
   edit_recipe    ms       Change the thread's pipeline with one to three ops: set, tool, off, on, wire, unwire.
   find_block     ms       Up to five motion-graphics blocks matching a few words, with what each lets you fill.
   generate       minutes  Make a new film about a topic. Costs real minutes of GPU.
@@ -132,6 +133,7 @@ A demo shows a real product doing a real thing. Numbers, not adjectives:
   plan           ms       Name the steps you will take, in order, before taking them (at most five).
   probe_video    ms       What a rendered file actually is: length, size, frame rate and how loud it is.
   propose_edit   ms       Stage up to three edit ops against a film; refused ops stage nothing.
+  read_episode   ms       An episode's scenes with their shots, lines and feelings, what is wrong with each, and which are made.
   read_node_log  ms       One node of a run: status, time, notes, errors and model calls. Omit the node to read the one the run failed at.
   read_recipe    ms       The thread's pipeline: nodes, their tools and settings, wires, and the Colab cost of a minute of film.
   read_timeline  ms       The shots (or, for footage, the clips and overlays by stable id), their timings and words, for a run (default: the latest).

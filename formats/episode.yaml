@@ -1,0 +1,7 @@
+# A scene of an episode and the episode itself (ADR 0056): 16:9 at the 24 frames a second MiniMax H3 paints.
+id: episode
+canvas:
+  width: 1920
+  height: 1080
+  fps: 24
+container: mp4

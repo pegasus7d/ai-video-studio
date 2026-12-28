@@ -29,13 +29,15 @@ import motionStage from "@stages/motion/stage.ts";
 import videoStage from "@stages/video/stage.ts";
 import finishStage from "@stages/finish/stage.ts";
 import composeStage from "@stages/compose/stage.ts";
-import judgeStage from "@stages/judge/stage.ts";
 import renderStage from "@stages/render/stage.ts";
+import checkStage from "@stages/check/stage.ts";
+import judgeStage from "@stages/judge/stage.ts";
 import shotsStage from "@stages/shots/stage.ts";
 import workflowStage from "@stages/workflow/stage.ts";
 
 import scriptFixture from "@providers/script/fixture.ts";
 import scriptOllamaQwen from "@providers/script/ollama-qwen.ts";
+import beatsEpisodeScene from "@providers/beats/episode-scene.ts";
 import beatsNaive from "@providers/beats/naive.ts";
 import beatsOllamaH3Dialogue from "@providers/beats/ollama-h3-dialogue.ts";
 import beatsOllamaH3Shots from "@providers/beats/ollama-h3-shots.ts";
@@ -49,6 +51,7 @@ import ttsMlxMaya2 from "@providers/tts/mlx-maya2.ts";
 import ttsMlxVoxcpm2 from "@providers/tts/mlx-voxcpm2.ts";
 import ttsMlxZonos3 from "@providers/tts/mlx-zonos3.ts";
 import ttsMock from "@providers/tts/mock.ts";
+import ttsTakesBest from "@providers/tts/takes-best.ts";
 import sttMlxWhisper from "@providers/stt/mlx-whisper.ts";
 import sttMock from "@providers/stt/mock.ts";
 import imageHybridPhotoOrGenerate from "@providers/image/hybrid-photo-or-generate.ts";
@@ -72,10 +75,12 @@ import videoMockVideo from "@providers/video/mock-video.ts";
 import videoSdcppMinimaxH3 from "@providers/video/sdcpp-minimax-h3.ts";
 import finishComfyFinish from "@providers/finish/comfy-finish.ts";
 import finishMockFinish from "@providers/finish/mock-finish.ts";
-import judgeOllamaQwen3Vl from "@providers/judge/ollama-qwen3-vl.ts";
 import renderBrowserHyperframes from "@providers/render/browser-hyperframes.ts";
 import renderFfmpegKenburns from "@providers/render/ffmpeg-kenburns.ts";
 import renderMock from "@providers/render/mock.ts";
+import checkFfmpegSceneCheck from "@providers/check/ffmpeg-scene-check.ts";
+import checkMockCheck from "@providers/check/mock-check.ts";
+import judgeOllamaQwen3Vl from "@providers/judge/ollama-qwen3-vl.ts";
 import shotsFfmpegScene from "@providers/shots/ffmpeg-scene.ts";
 import shotsPyscenedetectContent from "@providers/shots/pyscenedetect-content.ts";
 import workflowComfyPass from "@providers/workflow/comfy-pass.ts";
@@ -99,8 +104,9 @@ export const STAGES: ReadonlyArray<Stage<StageKind>> = [
   videoStage,
   finishStage,
   composeStage,
-  judgeStage,
   renderStage,
+  checkStage,
+  judgeStage,
   shotsStage,
   workflowStage,
 ];
@@ -108,6 +114,7 @@ export const STAGES: ReadonlyArray<Stage<StageKind>> = [
 export const PROVIDERS = [
   scriptFixture,
   scriptOllamaQwen,
+  beatsEpisodeScene,
   beatsNaive,
   beatsOllamaH3Dialogue,
   beatsOllamaH3Shots,
@@ -121,6 +128,7 @@ export const PROVIDERS = [
   ttsMlxVoxcpm2,
   ttsMlxZonos3,
   ttsMock,
+  ttsTakesBest,
   sttMlxWhisper,
   sttMock,
   imageHybridPhotoOrGenerate,
@@ -144,10 +152,12 @@ export const PROVIDERS = [
   videoSdcppMinimaxH3,
   finishComfyFinish,
   finishMockFinish,
-  judgeOllamaQwen3Vl,
   renderBrowserHyperframes,
   renderFfmpegKenburns,
   renderMock,
+  checkFfmpegSceneCheck,
+  checkMockCheck,
+  judgeOllamaQwen3Vl,
   shotsFfmpegScene,
   shotsPyscenedetectContent,
   workflowComfyPass,

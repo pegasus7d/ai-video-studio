@@ -31,6 +31,8 @@ export const ComposeIn = z.strictObject({
     /** Character films only, so every other film's inputHash is what it was. */
     mouth: z.array(z.tuple([z.number().int().nonnegative(), z.number().int().min(0).max(3)])).optional(),
     gesture: Gesture.optional(),
+    /** A shot of an episode's scene (ADR 0056): how long it is without a line, and quiet before and after the one it has. */
+    seconds: z.number().positive().optional(), airMs: z.tuple([z.number().int(), z.number().int()]).optional(),
   })),
   /** The rig the narrator is drawn as, from the `lipsync` artifacts; absent for every other film. */
   character: z.string().min(1).optional(),

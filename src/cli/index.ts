@@ -26,7 +26,7 @@ async function main(argv: string[]): Promise<number> {
 
   if (command === "redo") return redoCommand(tail, parseFlags, report);
   if (command === "check-film") return checkFilmCommand(parseFlags(tail));
-  const agent = await agentVerb(command, tail) ?? await workflowCommand(command, tail, main); // `recipe` and `graph` (ADR 0045)
+  const agent = await agentVerb(command, tail, main) ?? await workflowCommand(command, tail, main); // `recipe` and `graph` (ADR 0045)
   if (agent !== undefined) return agent;
 
   if (command === "diff-prompts") return diffPromptsCommand(parseFlags(tail));

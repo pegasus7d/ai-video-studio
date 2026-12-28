@@ -100,6 +100,14 @@ const ONE_TOOL: Readonly<Record<string, PlainSetting>> = {
   "hybrid/photo-or-generate:threshold": s("How close a match must be", "Higher uses your own pictures less often and draws more."),
   "ffmpeg/scene:threshold": s("Cut sensitivity", "Lower finds more cuts in the footage."),
   "pyscenedetect/content:threshold": s("Cut sensitivity", "Lower finds more cuts in the footage."),
+  "takes/best:takes": s("Takes a line", "How many times each line is recorded, to keep the one heard best."),
+  "takes/best:tools": s("Voice tools", "Which voice tools speak, in order. Each says the lines of its own voices."),
+  "takes/best:ear": s("Who listens", "The listening model that hears each take."),
+  "takes/best:minMs": s("Shortest line", "In thousandths of a second. A shorter one is only pointed out."),
+  "takes/best:maxMs": s("Longest line", "In thousandths of a second. A longer one stops the scene before it is painted."),
+  "takes/best:bed": s("Sound to listen over", "Leave empty to use the scene's own background sound."),
+  "ffmpeg/scene-check:lufs": s("Loudness", "How loud every scene is made, in LUFS. The joined film is made -14."),
+  "ffmpeg/scene-check:judgeProvider": s("Who looks at the shots", "The model that compares each painted shot with its plan. Empty: nobody."),
   "mock/finish:scale": s("Enlarge by", "How many times larger the clip is made."),
 };
 

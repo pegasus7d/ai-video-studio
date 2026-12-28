@@ -1,0 +1,29 @@
+# One scene of an episode (ADR 0056): `avs episode make <id>` writes the scene's folder and runs this over it.
+#
+# The scene's shot table is the film's shots, with no model. Each line is recorded three times and the one Whisper hears
+# best over the scene's night is kept; a line over 4 s stops the run here, before anything is paid for. H3 paints the TALK
+# and ACT shots on a Colab GPU, 9 minutes a shot, with our recording in their mouths (ADR 0054); a STILL costs nothing.
+# `check` brings the sound to -16 LUFS and looks for a picture that stands still, black and silence.
+id: episode
+animate: off
+
+route:
+  script: [fixture]
+  beats:  [episode/scene]
+  tts:    [takes/best]   # no mock: H3 would be given silence to say
+  stt:    [mlx/whisper-small]
+  image:  [series/place]
+  motion: [none]
+  video:  [sdcpp/minimax-h3]
+  judge:  [none]   # `check` asks the judge about the painted shots
+  finish: [none]   # [comfy/finish, none] makes the clips larger with RelayVSR, on a GPU server (AVS_COMFY_URL)
+  music:  [none]   # a scene's bed is one of its sounds
+  sfx:    [library/cc0, mlx/stable-audio-3, none]
+  render: [browser/hyperframes]
+  check:  [ffmpeg/scene-check]
+
+providers:
+  takes/best: { takes: 3 }
+  sdcpp/minimax-h3: { model: turbo, quality: final, preview: 352x608, final: 480x832, takes: 1 }
+  browser/hyperframes: { crf: 18, preset: medium, scale: 1, brand: neutral }
+  ffmpeg/scene-check: { judgeProvider: ollama/qwen3-vl }

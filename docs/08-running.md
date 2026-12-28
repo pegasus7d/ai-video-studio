@@ -208,6 +208,38 @@ avs recipe edit two-pass "remove-node finish-2"
 avs recipe edit two-pass "add-workflow workflows/comfy/imported/my-upscale.json after=video"   # a ComfyUI workflow as a step, or why it cannot be one
 ```
 
+### An episode, scene by scene (ADR 0056)
+
+A longer film of a series, planned as scenes. Each scene is made and checked on its own, then they are joined.
+
+```bash
+avs episode import episode-2 ~/plans/episode-2 --series vikram-betaal   # PLAN.md and SCENE-<n>.md become episodes/episode-2/episode.yaml
+avs episode new episode-3 --series vikram-betaal                        # or begin an empty one
+avs episode plan episode-2 ~/plans/episode-2/SCENE-3.md                 # a table changed since: PLAN.md, or one scene's
+avs episode check episode-2                # what is wrong with the plan, and with the scenes that are made
+avs episode say episode-2 "scene 7 shot 2 feeling sad 2"                # anything the chat understands, below
+avs episode approve episode-2 betaal-face  # you looked at this picture beside the approved close-ups; or --all
+avs episode make episode-2 --scene 3       # one scene; without --scene, every scene that is not made, one after another
+avs episode show episode-2                 # which scenes are made; --json for a script
+avs episode show episode-2 --scene 3       # its shots, and how much of its last run was used again
+avs episode join episode-2                 # the film, with its chapters; --anyway joins a scene that has a fault
+```
+
+1. **The plan.** `PLAN.md` has a table with a row a scene (`#`, Time, Scene, Place, Who, What happens, Mood). `SCENE-<n>.md` has a
+   `**Bed:**` line and a row a shot: `#`, Kind (TALK, ACT or STILL), Picture → what moves, Voice (`Asha sad 2`), Line, Secs, Sound
+   effects. A word in bold in a line is a key word: a take in which it is not heard is not used.
+2. **The pictures** go into `episodes/<id>/pictures/`, named as in the table. The series' own pictures are found too:
+   its places, its characters and their `pictures:` (`madansena-face`). A talking shot is painted with the speaker's `face` beside it.
+3. **Sounds** are names of the library (`owl-hoot @1.5` is 1.5 s into the shot) or words to make one from (`a rope snapping ×2`).
+4. **Making** asks first when it may cost more than 3 Colab units (`--yes`). A made scene is used as it is until its plan changes, and
+   then only what changed is made. `take: 2` on a shot paints that one again.
+5. **The film.** `titleCard:` and `endScreen:` in `episode.yaml` name files in the episode's folder; the intro is the series' own.
+
+The Workflow panel has all of it under **Episode**. In the chat: "make the next scene", "scene 7 shot 2 line: …", "scene 7 shot 2
+feeling sad 2", "paint scene 7 shot 2 again", "approve the pictures of scene 7", "join the episode", or a scene's table pasted after
+"scene 7:". "new episode episode-3 in vikram-betaal" starts one. `--profile mock-episode` makes and joins it all in seconds, with
+nothing real in it: a way to see that a plan holds together. `AVS_EPISODE_PROFILE=mock-episode bun run ui` does the same for the tab and the chat.
+
 ### Other GPUs (off)
 
 `scripts/gpu.sh` asks only Colab, then the Mac. Two more are written. Modal has painted one shot; **Kaggle has painted none** (no T4 came in 15 minutes, 2026-12-27):

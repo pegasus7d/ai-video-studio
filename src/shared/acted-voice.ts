@@ -27,7 +27,7 @@ const TRIES = 3, MIN_COVERAGE = 0.85, MAX_EXTRA = 1.3;
 /** The quietest a line is left, dBFS: a whisper came out at -41, which a film's mix buries. Its peak stops at -1. */
 const QUIETEST_DB = -24, PEAK_DB = -1;
 
-type TtsIn = Feeling & { readonly text: string; readonly voice?: string | undefined; readonly style?: string | undefined };
+type TtsIn = Feeling & { readonly text: string; readonly voice?: string | undefined; readonly style?: string | undefined; readonly take?: number | undefined };
 type TtsOut = { audioPath: string; durationMs: number; sampleRate: number; voice?: string | undefined };
 interface Take { readonly audioPath: string; readonly sampleRate: number; readonly durationMs: number; readonly words: ReadonlyArray<{ readonly word: string }> }
 
@@ -78,7 +78,7 @@ export async function* speakActed(tool: Acting, all: ReadonlyArray<WorkUnit<TtsI
     }
     const { control, missing } = tool.control(voice, { emotion, intensity, sound });
     if (missing !== undefined) ctx.report(u.unitId, `${voice} cannot ${missing}: the line is said without it`);
-    jobs.push({ unit: u, said: voice, job: { unitId: u.unitId, text, voice: own.name, seed: own.seed, langCode: language, control, outPath: join(ctx.workDir, tool.engine, `${u.unitId}.wav`) } });
+    jobs.push({ unit: u, said: voice, job: { unitId: u.unitId, text, voice: own.name, seed: own.seed + 100 * ((u.input.take ?? 1) - 1), langCode: language, control, outPath: join(ctx.workDir, tool.engine, `${u.unitId}.wav`) } });
   }
   if (jobs.length === 0) return;
   await mkdir(join(ctx.workDir, tool.engine), { recursive: true });

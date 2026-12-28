@@ -62,6 +62,9 @@ units a film waits for a yes.
 
 ---
 
+The panel's **Episode** tab is an episode instead of a film (ADR 0056): each scene and the join are its steps, and a scene opens on its shots.
+The chat changes the same plan; its words are in [08-running.md](08-running.md#an-episode-scene-by-scene-adr-0056).
+
 ## Why messages are live
 
 A message carries a **reference**, never a copy of pipeline state. A `run` message

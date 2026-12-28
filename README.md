@@ -15,6 +15,7 @@ Everything runs on the Mac except the animated shots, which are painted on a Goo
 |---|---|
 | `make a 30 second 3D reel about Juno jumping into the foam pit` | an **animated film**: every shot painted whole, with its sound, by MiniMax H3 |
 | `make a talking scene about who jumps first` | **characters who talk to each other**, one speaker a shot, each in their own voice |
+| the **Episode** tab, or `avs episode make <id>` | an **episode**: a plan of scenes, each made and checked on its own, then joined with intro and end screen |
 | `make a video about how rain begins` | a **narrated film**: stills under a camera move, with a voice and music |
 | `make a hindi reel about ants with this narration: "…"` | the same in Hindi, **speaking your words** exactly |
 | `join these with a crossfade` (with clips attached) | your **own clips** as one film, ready to edit |
@@ -142,6 +143,7 @@ avs timeline                                              # the last run step by
 avs chat "http://127.0.0.1:4321/#/t/thr_…"                # everything that happened in a chat, problems last
 avs redo image --from-run <id> --set providers.mlx/flux2-klein.steps=6      # one step again, the rest kept
 avs recipe list                                           # also: show, check, estimate, edit, run
+avs episode import ep-2 <dir> --series vikram-betaal      # an episode from its tables; then check, make, join
 avs recipe estimate animated-3d --minutes 0.5             # what a film would cost in Colab units
 ```
 
@@ -153,7 +155,8 @@ avs recipe estimate animated-3d --minutes 0.5             # what a film would co
 | `hybrid`, `hybrid-fast` | narrated films; `fast` draws smaller pictures and scales them up |
 | `fast-animated`, `character` | narrated films drawn in the browser; `character` adds a drawn narrator |
 | `footage` | your own clips, from `<dir>/video/` |
-| `mock`, `mock-animated` | the whole pipeline with no models |
+| `episode` | one scene of an episode; `avs episode make` runs it |
+| `mock`, `mock-animated`, `mock-episode` | the whole pipeline with no models |
 
 ## Off by default
 

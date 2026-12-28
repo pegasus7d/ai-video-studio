@@ -8,6 +8,8 @@ describe("video routing", () => {
     test(`${file}: painted shots in the 3d profiles, stills everywhere else, and no promise to animate them`, async () => {
       const profile = await loadProfile(file);
       const video = [...chainFor(profile, "video")];
+      if (file.endsWith("/episode.yaml")) return expect(video).toEqual(["sdcpp/minimax-h3"]); // ADR 0056: a scene's TALK and ACT shots
+      if (file.endsWith("/mock-episode.yaml")) return expect(video).toEqual(["mock/video"]);
       if (/(?:animated|dialogue)-3d\.yaml$/u.test(file)) return expect(video).toEqual(["sdcpp/minimax-h3"]);
       expect(video).toEqual(["none"]);
       expect([...chainFor(profile, "motion")].filter((id) => id !== "none")).toEqual([]);

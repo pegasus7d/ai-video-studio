@@ -4,7 +4,7 @@ import { outOf } from "@core/manifest.ts";
 import { defineStage, unit } from "@core/stage.ts";
 import { BeatsOut } from "@stages/beats/schema.ts";
 import { ComposeIn, ComposeOut } from "@stages/compose/schema.ts";
-import { buildTimeline, type ComposeInput } from "@stages/compose/build.ts";
+import { buildTimeline, type ComposeInput, SCENE_AIR_MS } from "@stages/compose/build.ts";
 import { buildFootage } from "@stages/compose/footage.ts";
 import { IngestOut } from "@stages/ingest/schema.ts";
 import { TranscribeOut } from "@stages/transcribe/schema.ts";
@@ -120,6 +120,7 @@ export default defineStage<"compose">({
         index: beat.index, text: beat.text, imageAsset,
         // Where characters talk, the clip has the voice already (ADR 0044, 0054): the recording is not laid again, and times only the words.
         ...(audio === undefined || talks ? {} : { audioAsset, audioDurationMs: audio.durationMs }),
+        ...(beat.shot?.seconds === undefined ? {} : { seconds: beat.shot.seconds }), ...(beat.shot?.start === undefined || audio === undefined || talks ? {} : { airMs: [...SCENE_AIR_MS] as [number, number] }),
         ...(moreImageAssets.length === 0 ? {} : { moreImageAssets }),
         ...(picture.source !== undefined && picture.source === image.get(beat.index - 1)?.source ? { held: true } : {}),
         words: !talks ? words : moving?.speech === undefined ? [] : wordsOver(words, moving.speech),

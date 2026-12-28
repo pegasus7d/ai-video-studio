@@ -18,7 +18,7 @@ export default defineStage<"image">({
     return beats.map((beat) =>
       unit(`image-${String(beat.index).padStart(4, "0")}`, {
         prompt: beat.imagePrompt ?? beat.text, width, height,
-        ...(beat.shot === undefined ? {} : { still: beat.shot.refs.at(-1)! }),
+        ...(beat.shot === undefined ? {} : { still: beat.shot.start ?? beat.shot.refs.at(-1)! }),
         ...(beat.shot?.talk === undefined ? {} : { speaker: { picture: beat.shot.refs[0]!, faces: seen.indexOf(beat.shot.refs[0]!) % 2 === 0 ? "right" as const : "left" as const } }),
       }, ctx.seed + beat.index));
   },

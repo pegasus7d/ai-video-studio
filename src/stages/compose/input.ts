@@ -1,6 +1,9 @@
 import type { Edits } from "@core/edits.ts";
 import type { Gesture } from "@core/timeline-character.ts";
 
+/** Before and after a line heard over a still of an episode's scene (ADR 0056): what the shots of Episode 1 had. */
+export const SCENE_AIR_MS = [600, 500] as const;
+
 /** What the compose fold (`build.ts`) is given; split from it on the 200-line budget. */
 export interface ComposeBeat {
   readonly index: number;
@@ -18,6 +21,9 @@ export interface ComposeBeat {
   /** A character film only (`character.ts`): this beat's mouth track and the gesture named for it. */
   readonly mouth?: ReadonlyArray<readonly [number, number]> | undefined;
   readonly gesture?: Gesture | undefined;
+  /** A shot of an episode's scene (ADR 0056): how long it is without a line, and the quiet before and after the one it has. */
+  readonly seconds?: number | undefined;
+  readonly airMs?: readonly [number, number] | undefined;
   /** This beat's image-to-video clip (ADR 0027, `animate.ts`) and how long it runs. */
   readonly animation?: { readonly assetId: string; readonly durationMs: number; /** A painted shot (ADR 0043). */ readonly frames?: number } | undefined;
 }

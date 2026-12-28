@@ -9,6 +9,10 @@ export const TtsIn = z.strictObject({
   style: z.string().min(1).optional(),
   /** How this one line is said (ADR 0053); a voice that takes no feeling says it plainly. */
   ...FEELING,
+  /** Another go at the line: a voice that keeps its seed moves on from it. Absent: the first. */
+  take: z.number().int().min(1).optional(),
+  /** The words the scene turns on (ADR 0056), for a tool that picks among takes. */
+  keys: z.array(z.string().min(1)).optional(),
 });
 export const TtsOut = z.strictObject({
   audioPath: z.string().min(1),

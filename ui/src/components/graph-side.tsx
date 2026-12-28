@@ -1,8 +1,11 @@
+import { useState } from "react";
 import { Workflow, X } from "lucide-react";
+import { EpisodePanel } from "@/components/episode-panel";
 import { GraphPanel } from "@/components/graph-panel";
 import { useRecipe } from "@/lib/use-recipe";
 import { useRun } from "@/lib/use-run";
 import { openWorkflow, useAsked, useWorkflowOpen } from "@/lib/workflow-open";
+import { cn } from "@/lib/utils";
 
 /**
  * The workflow panel (ADR 0045, decision 4), closed until asked for. A wide window splits:
@@ -16,6 +19,7 @@ export function GraphSide({ threadId, runId, version, ensureThread, onChanged }:
 }) {
   const asked = useAsked(runId);
   const run = useRun(asked?.runId ?? runId);
+  const [tab, setTab] = useState<"film" | "episode">("film");
   const { open, set } = useWorkflowOpen(run, threadId === undefined);
   // Asked again as the film moves: which recipe a run took is only on record once it has started.
   const moved = run === undefined ? 0 : 1 + run.stages.filter((s) => s.status !== "pending").length;
@@ -32,14 +36,20 @@ export function GraphSide({ threadId, runId, version, ensureThread, onChanged }:
   return (
     <aside aria-label="workflow" className="fixed inset-0 z-20 flex flex-col bg-background lg:static lg:z-auto lg:h-screen lg:w-[40%] lg:min-w-[24rem] lg:border-l lg:border-border">
       <div className="flex items-center justify-between px-3 pt-2 text-xs font-medium">
-        <span className="flex items-center gap-1.5"><Workflow className="h-3.5 w-3.5" /> Workflow</span>
+        <span className="flex items-center gap-1.5"><Workflow className="h-3.5 w-3.5" /> Workflow
+          {(["film", "episode"] as const).map((t) => (
+            <button key={t} type="button" aria-pressed={t === tab} onClick={() => setTab(t)} className={cn("ml-1 rounded-md px-2 py-0.5 font-normal", t === tab ? "bg-muted text-foreground" : "text-muted-foreground")}>
+              {t === "film" ? "This film" : "Episode"}
+            </button>
+          ))}
+        </span>
         <button type="button" onClick={() => openWorkflow(false)} aria-label="Close the workflow" title="Close" className="rounded-md p-1 text-muted-foreground hover:text-foreground">
           <X className="h-4 w-4" />
         </button>
       </div>
       <div className="min-h-0 flex-1">
-        <GraphPanel view={recipe.view} recipes={recipe.recipes} run={run} focus={asked} error={recipe.error}
-                    onOps={recipe.apply} onWorkflow={recipe.addWorkflow} onPick={recipe.pick} onSave={recipe.save} />
+        {tab === "episode" ? <EpisodePanel version={version} /> : <GraphPanel view={recipe.view} recipes={recipe.recipes} run={run} focus={asked} error={recipe.error}
+                    onOps={recipe.apply} onWorkflow={recipe.addWorkflow} onPick={recipe.pick} onSave={recipe.save} />}
       </div>
     </aside>
   );

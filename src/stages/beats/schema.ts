@@ -30,7 +30,11 @@ export const BeatsOut = z.strictObject({
        * A shot of a film whose characters talk (ADR 0044): nobody narrates over it. With `voice`, `text` is the line said in
        * the picture, in that voice, by `who`, changed as `style` says and with this line's feeling (ADR 0053); without, nobody speaks and `text` is what is seen.
        */
-      talk: z.strictObject({ who: z.string().min(1).optional(), voice: z.string().min(1).optional(), style: z.string().min(1).optional(), ...FEELING }).optional(),
+      talk: z.strictObject({ who: z.string().min(1).optional(), voice: z.string().min(1).optional(), style: z.string().min(1).optional(), ...FEELING, keys: z.array(z.string().min(1)).optional() }).optional(),
+      /** A shot of an episode's scene (ADR 0056): the picture it opens on; whether it stays a still, never painted; and how long it is without a line. */
+      start: z.string().min(1).optional(), still: z.literal(true).optional(), seconds: z.number().positive().optional(),
+      /** Another go at painting this shot; absent: the first. */
+      take: z.number().int().min(2).optional(),
       /** The series' own narrator (ADR 0051), when its cast names a voice or a style for them. */
       narrator: z.strictObject({ voice: z.string().min(1).optional(), style: z.string().min(1).optional() }).optional(),
     }).optional(),

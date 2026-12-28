@@ -22,6 +22,8 @@ export type Reply =
   | { kind: "estimate"; says: string; units: number; minutes: number; text: string }
   /** Who speaks as whom, changed (ADR 0051), with the voice to hear. */
   | { kind: "cast"; says: string; voice: string; style: string }
+  /** An episode, changed or looked at (ADR 0056). */
+  | { kind: "episode"; id: string; says: string }
   | { kind: "refused"; reason?: string; /** What a tool said, when it was a tool that refused. */ error?: string }
   | { kind: "ignored" };
 
