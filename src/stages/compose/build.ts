@@ -4,7 +4,7 @@ import { SILENT_SHOT_MS } from "@shared/dialogue.ts";
 import { H3_FPS } from "@shared/h3-prompt.ts";
 import type { Point } from "@shared/demo-zoom.ts";
 import type { ComposeInput } from "@stages/compose/input.ts";
-export type { ComposeBeat, ComposeInput } from "@stages/compose/input.ts";
+export { type ComposeBeat, type ComposeInput, SCENE_AIR_MS } from "@stages/compose/input.ts";
 
 /**
  * A painted shot lasts exactly its frames (ADR 0043). The cut is put on the film's frame grid from the
@@ -47,9 +47,10 @@ export function buildTimeline(input: ComposeInput, focus: Readonly<Record<string
     // The breath is part of the shot, not a gap between shots: a gap would be
     // a blank frame, which the check rightly calls a P0.
     // A beat with no narration is a clip with its own sound, already cut with a breath each side (ADR 0044).
-    const leadMs = isFirst && beat.audioAsset !== undefined ? leadInMs : 0;
-    const breathMs = leadMs + (isLast && beat.audioAsset !== undefined ? tailMs : 0);
-    const silentMs = beat.audioAsset === undefined && beat.animation === undefined ? SILENT_SHOT_MS : 1;
+    const [airBefore, airAfter] = beat.airMs ?? [0, 0];
+    const leadMs = isFirst && beat.airMs === undefined && beat.audioAsset !== undefined ? leadInMs : airBefore;
+    const breathMs = leadMs + (isLast && beat.airMs === undefined && beat.audioAsset !== undefined ? tailMs : airAfter);
+    const silentMs = beat.audioAsset === undefined && beat.animation === undefined ? (beat.seconds ?? 0) * 1000 || SILENT_SHOT_MS : 1;
     const narrationMs = Math.max(silentMs, Math.round(beat.audioDurationMs ?? 0)) + breathMs;
     // An absolute target, per the edit vocabulary: "shot 3 = 7 seconds".
     const durationMs = edit?.seconds !== undefined ? Math.max(1, Math.round(edit.seconds * 1000))

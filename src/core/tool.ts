@@ -67,6 +67,8 @@ export interface ToolContext {
    * behaving differently depending on who ran first.
    */
   readonly dbPath?: string;
+  /** Where the episodes are (ADR 0056); absent: `episodes/`. */
+  readonly episodesDir?: string;
   /**
    * Start a run. A capability rather than an import, for the same reason `busy` is:
    * a tool may not reach into `api/` (it is the surface `api/` calls), and a context

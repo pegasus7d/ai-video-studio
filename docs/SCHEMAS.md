@@ -454,3 +454,21 @@ IO but no provider.
 | `Said` | interface | `src/cli/recipe-command.ts` | what `avs recipe` and `avs graph` print, and their exit code | defined |
 | `Slot` / `WorkflowSlots` / `Shot` / `ApiGraph` / `SlotValues` | interface + type + zod | `src/shared/comfy-import.ts` | a dropped-in ComfyUI workflow's places for a film's things, typed picture, clip or sound; what a shot brings to them (ADR 0045, milestone 2) | defined |
 | `ObjectInfo` | type | `src/shared/comfy-ui-to-api.ts` | a ComfyUI server's node list, as `GET /object_info` answers | defined |
+
+## Episodes (ADR 0056)
+
+| Name | Kind | Owning file | Derived from | Status |
+|---|---|---|---|---|
+| `Episode` / `EpisodeScene` / `EpisodeShot` | zod + type | `src/shared/episode.ts` | an episode's plan, `episodes/<id>/episode.yaml`: scenes, and a table of shots in each | defined |
+| `EpisodeOp` / `EpisodeFolded` / `EpisodeChanged` | zod + types | `src/shared/episode-ops.ts` | what the panel, the chat, the CLI and a director can change about an `Episode`; the plan after ops, or why not; the same once written | defined |
+| `PlanProblem` | interface | `src/shared/episode-check.ts` | what is wrong with an `EpisodeScene` before anything is made | defined |
+| `SceneBrief` | zod + type | `src/shared/episode-scene.ts` | an `EpisodeScene` with its speakers and picture files resolved: the story its run is made from | defined |
+| `EpisodePrompt` | interface | `src/shared/episode-prompt.ts` | an `EpisodeShot` as H3 is told it | defined |
+| `SceneState` / `EpisodePlaces` | interface | `src/shared/episode-make.ts` | a scene and the newest film of its plan; where plans and films are kept | defined |
+| `SceneChecked` (`CheckOut`) / `CheckIn` / `SceneFinding` / `Placed` | zod + type | `src/shared/scene-checked.ts` | what the `check` stage (`src/stages/check/schema.ts`) knows of a finished scene, and the join reads | defined |
+| `Fault` | interface | `src/shared/film-measure.ts` | a frozen, black or silent stretch, as ffmpeg measured it | defined |
+| `Take` / `Wanted` | interface | `src/shared/take-pick.ts` | one take of a line as Whisper heard it, and what the line needs | defined |
+| `Part` / `JoinFiles` / `Joined` | interface | `src/shared/episode-join.ts` | one piece of the film; the intro and the cards; the joined film with its chapters and faults | defined |
+| `EpisodeSaid` | type | `src/shared/episode-intent.ts` | `EpisodeOp`s, or making, joining, showing, approving, read from plain words | defined |
+| `Act` / `EpisodeOptions` | type + interface | `src/api/episode-act.ts` | the answer to making a scene or joining: started, refused, or the `Estimate` to agree to; where the routes read | defined |
+| `EpisodeView` / `EpisodeSceneView` / `EpisodeShotView` / `EpisodeFinding` | interface | `ui/src/lib/episode-types.ts` | mirrors `GET /api/episodes/:id` | defined |

@@ -196,6 +196,7 @@ for each step.
 |---|---|---|---|---|---|---|
 | `script` | `fixture` | fixture | — | no | 0.5 | 1.1.0 |
 | `script` | `ollama/qwen` | ollama | 11 GB | **yes** | 0.7 | 1.8.0 |
+| `beats` | `episode/scene` | fixture | — | no | 1 | 1.0.0 |
 | `beats` | `naive` | fixture | — | no | 0.4 | 1.1.0 |
 | `beats` | `ollama/h3-dialogue` | ollama | 11 GB | **yes** | 0.8 | 1.4.0 |
 | `beats` | `ollama/h3-shots` | ollama | 11 GB | **yes** | 0.8 | 1.0.0 |
@@ -209,6 +210,7 @@ for each step.
 | `tts` | `mlx/voxcpm2` | mlx | 8 GB | **yes** | 0.85 | 1.0.0 |
 | `tts` | `mlx/zonos3` | mlx | 6.5 GB | **yes** | 0.9 | 1.0.0 |
 | `tts` | `mock/tts` | mock | — | no | 0.1 | 1.0.0 |
+| `tts` | `takes/best` | mlx | 11 GB | **yes** | 0.95 | 1.0.0 |
 | `stt` | `mlx/whisper-small` | mlx | 2 GB | no | 0.8 | 1.2.0 |
 | `stt` | `mock/stt` | mock | — | no | 0.1 | 1.0.0 |
 | `image` | `hybrid/photo-or-generate` | mock | — | no | 0.9 | 1.5.0 |
@@ -228,21 +230,23 @@ for each step.
 | `matte` | `mock/matte` | mock | — | no | 0.1 | 1.0.0 |
 | `motion` | `ollama/qwen-ambient` | ollama | 11 GB | **yes** | 0.6 | 1.1.0 |
 | `video` | `comfy/workflow` | comfy | 20 GB | **yes** | 0.6 | 1.1.0 |
-| `video` | `mock/video` | mock | — | no | 0.1 | 1.0.0 |
+| `video` | `mock/video` | mock | — | no | 0.1 | 1.1.0 |
 | `video` | `sdcpp/minimax-h3` | sdcpp | 11 GB | **yes** | 0.95 | 1.2.0 |
 | `finish` | `comfy/finish` | comfy | 6 GB | **yes** | 0.8 | 3.0.0 |
 | `finish` | `mock/finish` | mock | — | no | 0.1 | 1.0.0 |
 | `compose` | *(pure stage — no provider)* | — | — | — | — | — |
-| `judge` | `ollama/qwen3-vl` | ollama | 7.5 GB | **yes** | 0.8 | 1.1.0 |
 | `render` | `browser/hyperframes` | browser | 0.8 GB | no | 0.85 | 2.14.0 |
 | `render` | `ffmpeg/kenburns` | ffmpeg | 5.4 GB | no | 0.7 | 1.13.0 |
 | `render` | `mock/render` | mock | — | no | 0.1 | 1.1.0 |
+| `check` | `ffmpeg/scene-check` | ffmpeg | 6 GB | no | 0.9 | 1.0.0 |
+| `check` | `mock/check` | mock | — | no | 0.1 | 1.0.0 |
+| `judge` | `ollama/qwen3-vl` | ollama | 7.5 GB | **yes** | 0.8 | 1.1.0 |
 | `shots` | `ffmpeg/scene` | ffmpeg | — | no | 0.5 | 1.0.0 |
 | `shots` | `pyscenedetect/content` | python | 0.3 GB | no | 0.7 | 1.0.0 |
 | `workflow` | `comfy/pass` | comfy | 20 GB | **yes** | 0.6 | 1.0.1 |
 | `workflow` | `mock/pass` | mock | — | no | 0.1 | 1.0.0 |
 
-46 providers across 21 stages.
+50 providers across 22 stages.
 
 RAM is measured, not estimated — see `07-conventions.md`. `heavy` means at
 most one resident at a time, which the Governor enforces.

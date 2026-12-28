@@ -93,6 +93,7 @@ export function ChatTurn({ turn, threadId, onReply, onMade, onSay }: {
     );
     case "recipe": return <RecipeTurn described={r.described} ops={r.ops} about={r.about} units={r.units} by={r.by} next={r.next} />;
     case "cast": return <CastTurn says={r.says} voice={r.voice} style={r.style} />;
+    case "episode": return <Card className="whitespace-pre-line px-3.5 py-3 text-sm">{r.says}</Card>;
     case "estimate": return <EstimateTurn says={r.says} onConfirm={onSay === undefined ? undefined : () => onSay(r.text, true)} />;
     case "frames": return <FramesTurn runId={r.runId} />;
     case "check": return <CheckTurn runId={r.runId} />;

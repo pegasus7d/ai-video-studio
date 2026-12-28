@@ -52,7 +52,7 @@ export default defineStage<"video">({
       .map((g) => [g.owner, Math.max(...g.beats.map((i) => (tts.get(i)?.durationMs ?? 0) + BREATH_MS))]));
     // A painted shot does not loop, and each of its frames is paid for: its own line, and compose's breath only where it is (ADR 0043).
     const painted = (b: (typeof beats)[number]) => (b.shot?.talk?.voice !== undefined ? tts.get(b.index)!.durationMs + SPEAKS_AFTER_MS
-      : Math.max(1000 * (ctx.request.edits.shots[`shot-${pad(b.index)}`]?.seconds ?? 0), b.shot?.talk !== undefined ? SILENT_MS : tts.get(b.index)!.durationMs + (b === beats[0] ? LEAD_IN_MS : 0) + (b === beats.at(-1) ? TAIL_MS : 0)));
+      : Math.max(1000 * (ctx.request.edits.shots[`shot-${pad(b.index)}`]?.seconds ?? b.shot?.seconds ?? 0), b.shot?.talk !== undefined ? SILENT_MS : tts.get(b.index)!.durationMs + (b === beats[0] ? LEAD_IN_MS : 0) + (b === beats.at(-1) ? TAIL_MS : 0)));
     return ready.filter((b) => longest.has(b.index)).map((b) => unit(`video-${pad(b.index)}`, {
       imagePath: image.get(b.index)!.imagePath,
       // TODO(vision-caption): a supplied still has no imagePrompt, so the narration stands in
@@ -63,6 +63,6 @@ export default defineStage<"video">({
       width, height,
       ...(b.shot === undefined ? {} : { refs: b.shot.refs, about: b.shot.about }),
       ...(b.shot?.talk?.voice === undefined ? {} : { voicePath: tts.get(b.index)!.audioPath }),
-    }, ctx.seed + b.index));
+    }, ctx.seed + b.index + 100_000 * ((b.shot?.take ?? 1) - 1)));
   },
 });

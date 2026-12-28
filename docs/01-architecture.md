@@ -107,10 +107,10 @@ because it is the code. `bun run gen:diagram --check` is a gate.
 ```mermaid
 flowchart LR
   script["<b>script</b><br/>fixture<br/>ollama/qwen (heavy 11GB)"]
-  beats["<b>beats</b><br/>naive<br/>ollama/h3-dialogue (heavy 11GB)<br/>ollama/h3-shots (heavy 11GB)<br/>ollama/qwen-beats (heavy 11GB)"]
+  beats["<b>beats</b><br/>episode/scene<br/>naive<br/>ollama/h3-dialogue (heavy 11GB)<br/>ollama/h3-shots (heavy 11GB)<br/>ollama/qwen-beats (heavy 11GB)"]
   ingest["<b>ingest</b><br/>ffmpeg/probe"]
   camera["<b>camera</b><br/>mock/camera<br/>opencv/planar"]
-  tts["<b>tts</b><br/>mlx/kokoro<br/>mlx/libra (heavy 3.5GB)<br/>mlx/maya2 (heavy 7.5GB)<br/>mlx/voxcpm2 (heavy 8GB)<br/>mlx/zonos3 (heavy 6.5GB)<br/>mock/tts"]
+  tts["<b>tts</b><br/>mlx/kokoro<br/>mlx/libra (heavy 3.5GB)<br/>mlx/maya2 (heavy 7.5GB)<br/>mlx/voxcpm2 (heavy 8GB)<br/>mlx/zonos3 (heavy 6.5GB)<br/>mock/tts<br/>takes/best (heavy 11GB)"]
   stt["<b>stt</b><br/>mlx/whisper-small<br/>mock/stt"]
   image["<b>image</b><br/>hybrid/photo-or-generate<br/>local/folder<br/>mlx/flux2-klein (heavy 6.5GB)<br/>mock/image<br/>series/place<br/>series/speaker"]
   music["<b>music</b><br/>ffmpeg/bed<br/>mlx/ace-step-1.5 (heavy 13GB)"]
@@ -123,8 +123,9 @@ flowchart LR
   video["<b>video</b><br/>comfy/workflow (heavy 20GB)<br/>mock/video<br/>sdcpp/minimax-h3 (heavy 11GB)"]
   finish["<b>finish</b><br/>comfy/finish (heavy 6GB)<br/>mock/finish"]
   compose["<b>compose</b><br/>pure stage"]
-  judge["<b>judge</b><br/>ollama/qwen3-vl (heavy 7.5GB)"]
   render["<b>render</b><br/>browser/hyperframes<br/>ffmpeg/kenburns<br/>mock/render"]
+  check["<b>check</b><br/>ffmpeg/scene-check<br/>mock/check"]
+  judge["<b>judge</b><br/>ollama/qwen3-vl (heavy 7.5GB)"]
   shots["<b>shots</b><br/>ffmpeg/scene<br/>pyscenedetect/content"]
   workflow["<b>workflow</b><br/>comfy/pass (heavy 20GB)<br/>mock/pass"]
   script --> beats
@@ -165,10 +166,14 @@ flowchart LR
   camera --> compose
   video --> compose
   finish --> compose
+  compose --> render
+  beats --> check
+  compose --> check
+  video --> check
+  render --> check
   beats --> judge
   image --> judge
   video --> judge
-  compose --> render
   ingest --> shots
 ```
 

@@ -32,6 +32,7 @@ export const STEPS: ReadonlyArray<Kind> = [
   { id: "finish", name: "Finish", doing: "finishing the shots", each: "finishing shot", helpers: ["upscale"] },
   { id: "compose", name: "Edit", doing: "editing the film", helpers: ["ingest", "shots", "transcribe", "landmarks", "matte", "camera"] },
   { id: "render", name: "Final film", doing: "making the final film" },
+  { id: "check", name: "Check", doing: "checking the film" },
 ];
 /** A dropped-in workflow (ADR 0049): not one of the film's own steps, so it has no place in the line until a wire gives it one. */
 const WORKFLOW: Kind = { id: "workflow", name: "Workflow", doing: "running the workflow", each: "working on shot" };

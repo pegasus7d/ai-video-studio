@@ -22,9 +22,9 @@ export function animatedBeats(indices: ReadonlyArray<number>, level: AnimateLeve
   });
 }
 
-/** The series shots painted whole, whatever the animate level (ADR 0043). Never over a supplied photograph. */
-export function paintedBeats(beats: ReadonlyArray<{ index: number; shot?: unknown }>, image: ReadonlyMap<number, { source?: string | undefined }>, shots: Edits["shots"]): number[] {
-  return beats.filter((b) => b.shot !== undefined && image.has(b.index) && image.get(b.index)?.source === undefined && shots[shotId(b.index)]?.cut !== true).map((b) => b.index);
+/** The series shots painted whole, whatever the animate level (ADR 0043). Never over a supplied photograph, nor one an episode keeps still (ADR 0056). */
+export function paintedBeats(beats: ReadonlyArray<{ index: number; shot?: { readonly still?: true | undefined } | undefined }>, image: ReadonlyMap<number, { source?: string | undefined }>, shots: Edits["shots"]): number[] {
+  return beats.filter((b) => b.shot !== undefined && b.shot.still !== true && image.has(b.index) && image.get(b.index)?.source === undefined && shots[shotId(b.index)]?.cut !== true).map((b) => b.index);
 }
 
 /**

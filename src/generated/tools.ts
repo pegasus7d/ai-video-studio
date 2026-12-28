@@ -7,6 +7,7 @@ import type { Tool } from "@core/tool.ts";
 
 import capture from "@tools/capture.ts";
 import checkFilm from "@tools/check_film.ts";
+import editEpisode from "@tools/edit_episode.ts";
 import editRecipe from "@tools/edit_recipe.ts";
 import findBlock from "@tools/find_block.ts";
 import generate from "@tools/generate.ts";
@@ -15,6 +16,7 @@ import lookFilm from "@tools/look_film.ts";
 import plan from "@tools/plan.ts";
 import probeVideo from "@tools/probe_video.ts";
 import proposeEdit from "@tools/propose_edit.ts";
+import readEpisode from "@tools/read_episode.ts";
 import readNodeLog from "@tools/read_node_log.ts";
 import readRecipe from "@tools/read_recipe.ts";
 import readTimeline from "@tools/read_timeline.ts";
@@ -26,6 +28,7 @@ import verifyRender from "@tools/verify_render.ts";
 export const TOOLS: ReadonlyArray<Tool<never, unknown>> = [
   capture as unknown as Tool<never, unknown>,
   checkFilm as unknown as Tool<never, unknown>,
+  editEpisode as unknown as Tool<never, unknown>,
   editRecipe as unknown as Tool<never, unknown>,
   findBlock as unknown as Tool<never, unknown>,
   generate as unknown as Tool<never, unknown>,
@@ -34,6 +37,7 @@ export const TOOLS: ReadonlyArray<Tool<never, unknown>> = [
   plan as unknown as Tool<never, unknown>,
   probeVideo as unknown as Tool<never, unknown>,
   proposeEdit as unknown as Tool<never, unknown>,
+  readEpisode as unknown as Tool<never, unknown>,
   readNodeLog as unknown as Tool<never, unknown>,
   readRecipe as unknown as Tool<never, unknown>,
   readTimeline as unknown as Tool<never, unknown>,

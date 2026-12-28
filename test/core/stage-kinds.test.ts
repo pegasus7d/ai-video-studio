@@ -12,6 +12,7 @@ import "@stages/compose/schema.ts";
 import "@stages/render/schema.ts";
 import "@stages/video/schema.ts";
 import "@stages/upscale/schema.ts";
+import "@stages/check/schema.ts";
 import "@stages/sfx/schema.ts";
 import "@stages/workflow/schema.ts";
 import "@stages/finish/schema.ts";
@@ -29,7 +30,7 @@ import "@stages/music/schema.ts";
 type Expected =
   | "script" | "beats" | "tts" | "stt" | "image"
   | "compose" | "render" | "video" | "upscale" | "music" | "ingest" | "transcribe" | "lipsync"
-  | "shots" | "landmarks" | "matte" | "camera" | "motion" | "judge" | "finish" | "workflow" | "sfx";
+  | "shots" | "landmarks" | "matte" | "camera" | "motion" | "judge" | "finish" | "workflow" | "sfx" | "check";
 
 /** Compile-time equality. A missing augmentation makes `bun run typecheck` fail. */
 type Equals<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
@@ -37,7 +38,7 @@ const KINDS_MATCH: Equals<StageKind, Expected> = true;
 
 // Each kind resolves to its own IO types, which is what makes `route("tts")` typed.
 const TTS_IN_IS_TEXT: Equals<StageIn<"tts">, {
-  text: string; voice?: string | undefined; style?: string | undefined; intensity?: number | undefined; sound?: "laugh" | "gasp" | "sigh" | undefined;
+  text: string; voice?: string | undefined; style?: string | undefined; intensity?: number | undefined; sound?: "laugh" | "gasp" | "sigh" | undefined; take?: number | undefined; keys?: string[] | undefined;
   emotion?: "laughing" | "angry" | "whispering" | "scared" | "sad" | "happy" | "screaming" | undefined;
 }> = true;
 const STT_OUT_HAS_WORDS: Equals<
