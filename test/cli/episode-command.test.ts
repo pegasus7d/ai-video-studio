@@ -2,8 +2,11 @@ import { afterAll, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createDb } from "@core/db/client.ts";
+import { runs, stageRuns } from "@core/db/schema.ts";
 import { episodeCommand } from "@cli/episode-command.ts";
 import { loadEpisode } from "@shared/episode.ts";
+import { prepareScene } from "@shared/episode-make.ts";
 
 const root = mkdtempSync(join(tmpdir(), "episode-cli-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -48,4 +51,33 @@ test("nothing is joined while a scene is missing, and an unknown episode or verb
   expect(await avs("join", "ep-1")).toMatchObject({ code: 1, out: expect.stringContaining("scene 7 is not made") });
   expect((await avs("show", "nope")).out).toContain("ep-1");
   expect((await avs("dance")).out).toContain("avs episode import");
+});
+
+test("a plan is begun and written from the terminal: new, plan <file>, and the chat's own words", async () => {
+  expect(await avs("new", "ep-2", "--series", "nobody")).toMatchObject({ code: 2, out: expect.stringContaining("vikram-betaal") });
+  expect((await avs("new", "ep-2", "--series", "vikram-betaal", "--title", "Second")).code).toBe(0);
+  expect((await avs("new", "ep-2", "--series", "vikram-betaal")).code).toBe(2);
+  expect((await avs("plan", "ep-2", "test/fixtures/episode/PLAN.md")).code).toBe(0);
+  expect(loadEpisode("ep-2", o.root)).toMatchObject({ title: "Second", scenes: [{ n: 7 }, { n: 12 }, { n: 13 }] });
+  expect((await avs("plan", "ep-2", "test/fixtures/episode/SCENE-7.md")).code).toBe(0);
+  expect(loadEpisode("ep-2", o.root).scenes[0]!.shots.length).toBe(4);
+  expect((await avs("plan", "ep-2", "test/fixtures/episode/none.md")).code).toBe(2);
+
+  expect(await avs("say", "ep-2", "scene 7 shot 2 feeling sad 2")).toMatchObject({ code: 0, out: expect.stringContaining("scene 7, shot 02") });
+  expect(loadEpisode("ep-2", o.root).scenes[0]!.shots[1]).toMatchObject({ emotion: "sad", intensity: 2 });
+  expect((await avs("say", "ep-2", "make scene 7")).out).toContain("no picture called");
+  expect((await avs("say", "ep-2", "dance")).code).toBe(2);
+});
+
+test("one scene is shown shot by shot, with what its last run made new and what it used again", async () => {
+  const db = createDb(o.dbPath);
+  const e = loadEpisode("ep-1", o.root);
+  db.insert(runs).values({ runId: "run_1", projectId: "ep-1-scene-7", fixtureDir: prepareScene(e, 7, o), profileId: "mock-episode", formatId: "episode", topic: "t", targetMinutes: 1, seed: 1, startedAt: new Date() }).run();
+  db.insert(stageRuns).values({ runId: "run_1", stage: "tts", seq: 1, providerId: "x", planned: 3, reused: 2, produced: 1, failed: 0, durationMs: 1, startedAt: new Date() }).run();
+  const { code, out } = await avs("show", "ep-1", "--scene", "7", "--profile", "mock-episode");
+  expect(code).toBe(0);
+  expect(out).toMatch(/02\s+TALK.*डरो मत/u);
+  expect(out).toMatch(/tts\s+2 used again, 1 made/u);
+  expect((await avs("show", "ep-1", "--scene", "99")).code).toBe(2);
+  expect(JSON.parse((await avs("show", "ep-1", "--json")).out)).toMatchObject({ id: "ep-1", scenes: [{ n: 7 }, { n: 12 }, { n: 13 }] });
 });

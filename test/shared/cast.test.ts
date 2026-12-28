@@ -39,9 +39,27 @@ describe("setCast", () => {
       expect(row("Pim")?.voices.hi).toBe(voice);
     }
   });
-  test("Vikram and Betaal have the voices that were picked for them", () => {
-    const cast = castOf(loadSeries("vikram-betaal"));
-    expect(cast.map((r) => [r.who, r.voices.hi])).toEqual([["Vikram", "Arjun"], ["Betaal", "Bob"], ["Yogi", undefined], ["Narrator", undefined]]);
+  test("everybody of Episode 1 has the voice that was picked for them, and no two share one", () => {
+    const series = loadSeries("vikram-betaal");
+    expect(castOf(series).map((r) => [r.who, r.voices.hi])).toEqual([
+      ["Vikram", "Arjun"], ["Betaal", "Bob"], ["Yogi", "Vasant"], ["Madansena", "Asha"], ["Samudradatta", "Jon"], ["Somdatt", "Sam"], ["Thief", "Omar"], ["Narrator", undefined],
+    ]);
+    expect(castProblem(series, Object.keys(series.characters), "hi")).toBeUndefined();
+  });
+  test("a character's other pictures are found, change the bible's hash, and must be there", () => {
+    const { characters } = loadSeries("vikram-betaal");
+    expect(Object.fromEntries(Object.entries(characters).map(([who, c]) => [who, Object.keys(c.pictures ?? {})]))).toEqual({
+      Vikram: [], Betaal: ["face", "hanging"], Yogi: [], Madansena: ["face", "garden"], Samudradatta: ["face"], Somdatt: ["face"], Thief: ["face"],
+    });
+    const before = fresh();
+    const plain = loadSeries(id, root).hash;
+    writeFileSync(yaml, before.replace("    picture: pim.jpg", "    picture: pim.jpg\n    pictures: { face: pim-face.jpg }"));
+    expect(() => loadSeries(id, root)).toThrow("names a picture that is not there: pim-face.jpg");
+    writeFileSync(join(root, id, "pim-face.jpg"), "one");
+    const one = loadSeries(id, root);
+    expect(one.characters["Pim"]?.pictures).toEqual({ face: join(root, id, "pim-face.jpg") });
+    writeFileSync(join(root, id, "pim-face.jpg"), "two");
+    expect(new Set([plain, one.hash, loadSeries(id, root).hash]).size).toBe(3);
   });
   test("the narrator has a row, and a voice of their own", () => {
     fresh();

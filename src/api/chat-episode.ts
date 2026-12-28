@@ -2,11 +2,9 @@ import type { Answered } from "@api/answered.ts";
 import { type Act, type EpisodeOptions, makeScene, scenesNow, startJoin } from "@api/episode-act.ts";
 import type { Db } from "@core/db/client.ts";
 import { appendMessage, messagesFor } from "@core/thread-store.ts";
-import { Episode, episodeIds, hashOf, loadEpisode, picturesOf, said as wrong, saveEpisode } from "@shared/episode.ts";
+import { episodeIds, hashOf, loadEpisode, picturesOf } from "@shared/episode.ts";
 import { episodeSaid, newEpisodeSaid } from "@shared/episode-intent.ts";
-import { changeEpisode, type EpisodeOp } from "@shared/episode-ops.ts";
-import { scenesFromTable } from "@shared/episode-tables.ts";
-import { seriesIds } from "@shared/cast.ts";
+import { changeAll, type EpisodeOp, newEpisode } from "@shared/episode-ops.ts";
 
 /**
  * The chat's half of an episode (ADR 0056): words become the ops the panel makes, or start what its buttons start. Undefined
@@ -21,12 +19,9 @@ export async function episodeReply(db: Db, threadId: string, text: string, o: Ep
 
   const fresh = newEpisodeSaid(text);
   if (fresh !== undefined) {
-    if (episodeIds(o.root).includes(fresh.id)) return refused(`There is an episode ${fresh.id} already.`);
-    if (!seriesIds(o.seriesRoot).includes(fresh.series)) return refused(`There is no series ${fresh.series}; there is ${seriesIds(o.seriesRoot).join(", ")}.`);
-    const made = Episode.safeParse({ id: fresh.id, title: fresh.title ?? fresh.id, series: fresh.series, scenes: scenesFromTable(fresh.table) });
-    if (!made.success) return refused(wrong(made.error));
-    saveEpisode(made.data, o.root);
-    const { scenes } = made.data;
+    const made = newEpisode(fresh, o.root, o.seriesRoot);
+    if (!made.ok) return refused(made.message);
+    const { scenes } = made.episode;
     return answer({ kind: "episode", id: fresh.id, says: `${fresh.id} is there${scenes.length === 0 ? ". Paste its plan, a row a scene, after the word \"plan\"" : ` with ${scenes.length} scenes`}. Paste a scene's shots after "scene ${scenes[0]?.n ?? 1}:"; its pictures go into episodes/${fresh.id}/pictures/.` });
   }
 
@@ -47,14 +42,9 @@ export async function episodeReply(db: Db, threadId: string, text: string, o: Ep
     return a.runId === undefined ? answer({ kind: "episode", id, says: a.says }) : answer({ kind: "run", runId: a.runId, topic: a.says }, 202);
   };
   const change = (ops: EpisodeOp[], notes: ReadonlyArray<string> = []): Answered => {
-    // Twenty at a time is a guard on what one caller sends; a long plan is one change all the same.
-    const says: string[] = [];
-    for (let i = 0; i < ops.length; i += 20) {
-      const done = changeEpisode(id, ops.slice(i, i + 20), o.root);
-      if (!done.ok) return refused(done.message);
-      says.push(...done.described);
-    }
-    return answer({ kind: "episode", id, says: [...says, ...notes].join("\n") });
+    const done = changeAll(id, ops, o.root);
+    if (!done.ok) return refused(done.message);
+    return answer({ kind: "episode", id, says: [...done.described, ...notes].join("\n") });
   };
   // Its words were understood, so what goes wrong now is its answer, not another reading of them.
   try { switch (said.kind) {

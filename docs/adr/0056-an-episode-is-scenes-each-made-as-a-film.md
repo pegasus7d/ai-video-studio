@@ -8,7 +8,8 @@ Decision: the way Episode 1 was made by hand is a feature. An episode is one fil
 - **The plan is the shot list; no model writes it.** `episode/scene` turns each row into a shot. The tables people write (`PLAN.md`, `SCENE-<n>.md`) are read by their headings. What cannot be read is said, with its shot, and never guessed: "teasing" is not one of the seven feelings.
 - **Three kinds of shot.** TALK: H3 paints it with our recording. ACT: H3 paints it, nobody speaks. STILL: a slow move over the picture, which is free, and a line can be heard over it. H3 opens on the picture itself, where a dialogue film puts characters into a place.
 - **Nothing is made twice.** A scene's folder is named by its content: plan, picture bytes, sounds. While that is unchanged the scene is not run at all. When it changes, the run is in the same project, and shots are numbered in tens, so an unchanged line, picture or clip is found again and a new shot in between moves no other. `take` on a shot paints that shot again and nothing else.
-- **One way to change it.** The panel, the chat, `avs episode edit` and the director's `edit_episode` all send the same ops to `changeEpisode`: all are kept, or none, with the reason.
+- **A character can have more pictures than one** in the series: `pictures: { face: …, garden: … }`, by what each shows. `face` is their approved close-up, and H3 is given it beside a talking shot's own picture. Nothing else reads the names yet; a shot names the file. Series without the field are unchanged.
+- **One way to change it.** The panel, the chat, `avs episode say` and `edit` and the director's `edit_episode` all send the same ops to `changeEpisode`: all are kept, or none, with the reason.
 
 The checks, each a fault of Episode 1:
 

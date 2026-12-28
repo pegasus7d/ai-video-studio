@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { Episode, EpisodeScene, EpisodeShot, EPISODES_DIR, loadEpisode, said, saveEpisode } from "@shared/episode.ts";
+import { Episode, EpisodeScene, EpisodeShot, EPISODES_DIR, episodeIds, loadEpisode, said, saveEpisode } from "@shared/episode.ts";
+import { scenesFromTable } from "@shared/episode-tables.ts";
+import { seriesIds } from "@shared/cast.ts";
 
 /**
  * What the chat, the hand and `avs episode edit` can change about an episode (ADR 0056), as typed values, like a recipe's
@@ -106,4 +108,25 @@ export function changeEpisode(episodeId: string, raw: unknown, root = EPISODES_D
     saveEpisode(done.episode, root);
     return { ok: true, episode: done.episode, described: ops.data.map(describeEpisodeOp) };
   } catch (err) { return { ok: false, message: err instanceof Error ? err.message : String(err) }; }
+}
+
+/** A change of any length: twenty at a time is a guard on what one caller sends, and a long plan is one change all the same. */
+export function changeAll(episodeId: string, ops: ReadonlyArray<EpisodeOp>, root = EPISODES_DIR): { ok: true; described: string[] } | { ok: false; message: string } {
+  const described: string[] = [];
+  for (let i = 0; i < ops.length; i += 20) {
+    const done = changeEpisode(episodeId, ops.slice(i, i + 20), root);
+    if (!done.ok) return done;
+    described.push(...done.described);
+  }
+  return { ok: true, described };
+}
+
+/** A new plan, with its table of scenes or with none yet; what is wrong with it, if anything. */
+export function newEpisode(n: { id: string; series: string; title?: string | undefined; table?: string }, root = EPISODES_DIR, seriesRoot = "series"): { ok: true; episode: Episode } | { ok: false; message: string } {
+  if (episodeIds(root).includes(n.id)) return { ok: false, message: `There is an episode ${n.id} already.` };
+  if (!seriesIds(seriesRoot).includes(n.series)) return { ok: false, message: `There is no series ${n.series}; there is ${seriesIds(seriesRoot).join(", ")}.` };
+  const made = Episode.safeParse({ id: n.id, title: n.title ?? n.id, series: n.series, scenes: scenesFromTable(n.table ?? "") });
+  if (!made.success) return { ok: false, message: said(made.error) };
+  saveEpisode(made.data, root);
+  return { ok: true, episode: made.data };
 }

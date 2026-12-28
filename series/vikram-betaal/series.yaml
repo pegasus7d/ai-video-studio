@@ -1,6 +1,8 @@
 # Vikram aur Betaal, the channel's first series (ADR 0043). The pictures here are the ones the owner approved on
-# 27 Dec 2026; a new one is added only after the owner has seen it. Vikram's and Betaal's voices were picked from the
-# emotion test of 27 Dec 2026 (ADR 0053); the Yogi has none yet, and a line of his is spoken by the default narrator.
+# 27 and 28 Dec 2026; a new one is added only after the owner has seen it. The voices are the ones of Episode 1 (ADR 0053).
+# `pictures:` are a character's other approved pictures, by what they show. `face` is their close-up: a talking shot is
+# painted with it beside its own picture (ADR 0056). Vikram's and the Yogi's close-ups are of one place, so they stay with the episode.
+# Not here: the friend and the sister-in-law of Episode 1 (voices Nina and Aliya). They have no approved picture of their own.
 # `intro:` is the clip every film of the series opens with, after its hook (ADR 0052). It was made once with
 # scripts/intro/ (painted backgrounds, theme A) and no run makes it again. logo.jpg is the channel's, kept beside it.
 id: vikram-betaal
@@ -21,6 +23,7 @@ characters:
     ignore: the plain grey-teal background of the picture
   Betaal:
     picture: betaal.png
+    pictures: { face: betaal-face.png, hanging: betaal-hanging.png }
     voice: Bob
     kind: old ghost
     role: the ghost who tells the stories; witty and mischievous, never frightening. He ends every story with a riddle
@@ -31,12 +34,57 @@ characters:
     ignore: the plain grey background of the picture
   Yogi:
     picture: yogi.png
+    voice: Vasant
     kind: old man
     role: the mystery man who sent Vikram to fetch Betaal; calm and polite, and hiding his plan
     look: >-
       one thin old ascetic with grey-blue skin, a long grey beard, grey hair tied in a high knot and a stern face, a long
       dark worn robe tied at the waist, strings of brown prayer beads round his neck and in his left hand, a tall wooden
       staff in his right hand, barefoot
+    ignore: the plain grey-teal background of the picture
+  Madansena:
+    picture: madansena-wedding.png
+    pictures: { face: madansena-face.png, garden: madansena-garden.png }
+    voice: Asha
+    kind: young woman
+    role: the bride of the midnight promise; honest and brave. She keeps her word even when it frightens her
+    look: >-
+      one grown woman of about 25 with large brown eyes, a red mark on her forehead, a gold nose ring and a long black braid
+      over her shoulder, a dark red silk sari with wide gold borders drawn over her head, a high gold-worked collar, long
+      sleeves, a gold jewel at her hairline, gold earrings, necklaces, bangles and anklets, barefoot
+    ignore: the plain grey-teal background of the picture
+  Samudradatta:
+    picture: samudradatta.png
+    pictures: { face: samudradatta-face.png }
+    voice: Jon
+    kind: husband
+    role: Madansena's husband; gentle and trusting. He is hurt by her promise, and lets her keep it
+    look: >-
+      one young man with dark hair to his jaw parted in the middle, a thick black moustache, a small red dot on his
+      forehead, small gold earrings and a necklace of gold beads, a blue cloth with a gold border over his left shoulder and
+      bare chest, gold arm bands, a cream dhoti with a gold border and brown sandals
+    ignore: the plain grey background of the picture
+  Somdatt:
+    picture: somdatt.png
+    pictures: { face: somdatt-face.png }
+    voice: Sam
+    kind: young man
+    role: the man who makes Madansena promise to come; hot-headed, then ashamed of what he asked
+    look: >-
+      one lean young man with messy dark brown hair, dark stubble and no moustache, heavy eyebrows and a frown, a sleeveless
+      green top with a green cloth wrapped over it and tied at the waist, a worn cream dhoti, a thin metal bracelet on each
+      wrist, barefoot
+    ignore: the plain grey background of the picture
+  Thief:
+    picture: thief.png
+    pictures: { face: thief-face.png }
+    voice: Omar
+    kind: thief
+    role: the robber on the midnight road; rough and mocking, and honest enough to respect somebody who keeps her word
+    look: >-
+      one wiry middle-aged man with swept-back grey hair, thick black eyebrows and brown eyes, a black cloth over his nose
+      and mouth, a ragged dark hood and scarf, a torn brown shirt, short olive trousers, a knife held down in his right
+      hand, barefoot
     ignore: the plain grey-teal background of the picture
 places:
   forest:
@@ -79,3 +127,45 @@ places:
       carpet, dark red curtains and a golden throne on a low platform with two golden lions
     layout: the throne is at the far end in the middle, pillars stand in a row on each side, the carpet runs from the front to the throne
     ignore: nothing; the picture shows only the place
+  garden:
+    picture: garden.png
+    what: a flowering palace garden on a spring day
+    look: >-
+      a sunny stone courtyard garden with a green lotus pond, trees full of pink flowers, garlands of orange marigolds hung
+      between carved pillars, fallen petals on the paving and a pale palace wall behind in soft haze
+    layout: the pond is in the front in the middle, a paved path leads from it to the palace, trees and pillars stand on both sides
+    ignore: nothing; the picture shows only the place
+  midnight-road:
+    picture: midnight-road.png
+    what: a lonely forest road at midnight
+    look: >-
+      an empty dirt road through huge old trees with thick roots and hanging vines, teal mist, a full moon behind the leaves
+      and hard moon shadows on the ground
+    layout: the road runs from the front to the middle and fades into mist, a large tree stands on each side, the moon is high right of the middle
+    ignore: nothing; the picture shows only the place
+  somdatt-house:
+    picture: somdatt-house.png
+    what: the yard of Somdatt's small house at night
+    look: >-
+      a small house with cracked mud walls, red clay roof tiles and dark shuttered windows round a bare yard, one wooden door
+      half open with warm light inside and a small oil lamp on its step, potted plants, a full moon and stars
+    layout: the lit door is left of the middle with one step in front of it, the yard is open on the right, the moon is above the roof
+    ignore: nothing; the picture shows only the place
+  wedding-chamber:
+    picture: wedding-chamber.png
+    what: the wedding chamber at night
+    look: >-
+      a dark stone room with carved wooden pillars, a carved wooden bed with a red and gold cover under red cloth and marigold
+      garlands, small oil lamps and marigolds on the floor, and moonlight falling through one open window
+    layout: the bed is on the left, the open window with the moon is on the right, the floor between them is empty
+    ignore: nothing; the picture shows only the place
+  walk:
+    picture: walk.png
+    what: the forest path Vikram carries Betaal along
+    look: >-
+      a stony path through a misty blue forest at night, with huge bent trees, thick roots and hanging vines arching over
+      both sides and a pale moon behind the mist
+    layout: the path runs from the front to the back in the middle, a bent tree stands on each side
+    ignore: >-
+      the king with the torch and the ghost on his back, who stand in the middle; only the path, the trees and the mist are
+      the place

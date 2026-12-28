@@ -22,17 +22,19 @@ export type SceneBrief = z.infer<typeof SceneBrief>;
 export function sceneBrief(e: Episode, n: number, pictures: Readonly<Record<string, string>>, o: { paths?: boolean; seriesRoot?: string } = {}): string {
   const scene = e.scenes.find((s) => s.n === n);
   if (scene === undefined) throw new Error(`there is no scene ${n} in ${e.id}`);
+  const kept = (path: string): z.infer<typeof PictureFile> => ({ path: o.paths === false ? "" : path, hash: hashOf(path) });
   const file = (name: string): z.infer<typeof PictureFile> => {
     const path = pictures[name];
     if (path === undefined) throw new Error(`scene ${n}: there is no picture called ${name}`);
-    return { path: o.paths === false ? "" : path, hash: hashOf(path) };
+    return kept(path);
   };
   const series = loadSeries(e.series, o.seriesRoot);
   const speakers = Object.fromEntries([...new Set(scene.shots.flatMap((s) => s.voice ?? []))].map((voice) => {
     const name = speakerOf(e, voice, o.seriesRoot);
     const [own, cast] = [e.people[name], series.characters[name]];
-    const look = own?.look ?? cast?.look;
-    return [voice, { name, ...(look === undefined ? {} : { look }), ...(cast?.voiceStyle === undefined ? {} : { style: cast.voiceStyle }), ...(own?.picture === undefined ? {} : { closeUp: file(own.picture) }) }];
+    const look = own?.look ?? cast?.look, face = own?.picture === undefined ? cast?.pictures?.["face"] : undefined;
+    const closeUp = own?.picture !== undefined ? file(own.picture) : face === undefined ? undefined : kept(face);
+    return [voice, { name, ...(look === undefined ? {} : { look }), ...(cast?.voiceStyle === undefined ? {} : { style: cast.voiceStyle }), ...(closeUp === undefined ? {} : { closeUp }) }];
   }));
   return JSON.stringify(SceneBrief.parse({
     episode: e.id, title: e.title, style: series.style, language: e.language, scene, speakers,
@@ -45,9 +47,9 @@ export function sceneShots(b: SceneBrief) {
   const language = TALKS_IN[b.language] ?? "English";
   return b.scene.shots.map((s) => {
     const speaker = s.voice === undefined ? undefined : b.speakers[s.voice];
-    const start = b.pictures[s.picture]!.path;
-    const closeUp = speaker?.closeUp?.path;
-    const refs = closeUp === undefined || closeUp === start ? [start] : [start, closeUp];
+    const { path: start, hash } = b.pictures[s.picture]!;
+    // By content: the episode may keep its own copy of the close-up the series has.
+    const refs = s.kind !== "TALK" || speaker?.closeUp === undefined || speaker.closeUp.hash === hash ? [start] : [start, speaker.closeUp.path];
     const talks = s.line !== undefined && s.voice !== undefined;
     return {
       index: shotIndex(s.id), text: s.line ?? s.moves, refs, start,

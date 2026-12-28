@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import provider from "@providers/beats/episode-scene.ts";
 import { sceneBrief } from "@shared/episode-scene.ts";
 import { episodeFromTables } from "@shared/episode-tables.ts";
@@ -33,6 +33,13 @@ describe("episode/scene: a shot table becomes the film's shots, with no model", 
     expect(beats[1]!.shot!.prompt).toContain("[Hindi] डरो मत, मदनसेना।");
     expect(beats[1]!.shot!.prompt).toContain("happy");
     expect(beats[3]!.shot!.prompt).toContain("No dialogue.");
+  });
+  test("a talking shot is painted with the speaker's approved close-up beside it, unless it is that close-up", async () => {
+    const face = resolve("series/vikram-betaal/samudradatta-face.png"), mine = join(dir, "copy.png");
+    copyFileSync(face, mine);
+    const refs = async (picture: string) => { const r = await run(sceneBrief(episode, 7, { ...pictures, "samudradatta-face": picture })); if (!r.ok) throw new Error(r.error); return BeatsOut.parse(r.out).beats.map((b) => b.shot!.refs.length); };
+    expect(await refs(pictures["samudradatta-face"]!)).toEqual([1, 2, 2, 1]);
+    expect(await refs(mine)).toEqual([1, 1, 2, 1]);
   });
   test("the brief changes with a picture's bytes, and not with where the picture is kept", () => {
     const one = sceneBrief(episode, 7, pictures);

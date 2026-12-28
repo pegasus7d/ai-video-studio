@@ -214,17 +214,22 @@ A longer film of a series, planned as scenes. Each scene is made and checked on 
 
 ```bash
 avs episode import episode-2 ~/plans/episode-2 --series vikram-betaal   # PLAN.md and SCENE-<n>.md become episodes/episode-2/episode.yaml
-avs episode check episode-2                # what is wrong with the plan, before anything is made
+avs episode new episode-3 --series vikram-betaal                        # or begin an empty one
+avs episode plan episode-2 ~/plans/episode-2/SCENE-3.md                 # a table changed since: PLAN.md, or one scene's
+avs episode check episode-2                # what is wrong with the plan, and with the scenes that are made
+avs episode say episode-2 "scene 7 shot 2 feeling sad 2"                # anything the chat understands, below
 avs episode approve episode-2 betaal-face  # you looked at this picture beside the approved close-ups; or --all
 avs episode make episode-2 --scene 3       # one scene; without --scene, every scene that is not made, one after another
-avs episode show episode-2                 # which scenes are made
+avs episode show episode-2                 # which scenes are made; --json for a script
+avs episode show episode-2 --scene 3       # its shots, and how much of its last run was used again
 avs episode join episode-2                 # the film, with its chapters; --anyway joins a scene that has a fault
 ```
 
 1. **The plan.** `PLAN.md` has a table with a row a scene (`#`, Time, Scene, Place, Who, What happens, Mood). `SCENE-<n>.md` has a
    `**Bed:**` line and a row a shot: `#`, Kind (TALK, ACT or STILL), Picture → what moves, Voice (`Asha sad 2`), Line, Secs, Sound
    effects. A word in bold in a line is a key word: a take in which it is not heard is not used.
-2. **The pictures** go into `episodes/<id>/pictures/`, named as in the table. The series' own pictures are found too.
+2. **The pictures** go into `episodes/<id>/pictures/`, named as in the table. The series' own pictures are found too:
+   its places, its characters and their `pictures:` (`madansena-face`). A talking shot is painted with the speaker's `face` beside it.
 3. **Sounds** are names of the library (`owl-hoot @1.5` is 1.5 s into the shot) or words to make one from (`a rope snapping ×2`).
 4. **Making** asks first when it may cost more than 3 Colab units (`--yes`). A made scene is used as it is until its plan changes, and
    then only what changed is made. `take: 2` on a shot paints that one again.
