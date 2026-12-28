@@ -208,6 +208,55 @@ avs recipe edit two-pass "remove-node finish-2"
 avs recipe edit two-pass "add-workflow workflows/comfy/imported/my-upscale.json after=video"   # a ComfyUI workflow as a step, or why it cannot be one
 ```
 
+### Shorts, and the YouTube channel (ADR 0057)
+
+`channel.yaml` names the channel, its two playlists, and the folder its episodes are in. An episode there is a folder:
+
+```
+final/<name>.mp4       the film
+final/youtube.md       ## Title, ## Description, ## Chapters, ## Tags
+final/thumbnail.jpg    optional
+PLAN.md, SCENE-<n>.md  its scenes and lines (or episode.yaml): how the three moments are found
+```
+
+`AVS_CHANNEL=<file>` uses another `channel.yaml`.
+
+**Shorts.** On the page: Channel, then "Shorts of …". Or:
+
+```bash
+avs shorts plan episode-1                               # listens to the film once (Whisper), then proposes three
+avs shorts edit episode-1 riddle --parts 7:10-7:33,8:16-8:28 --title "Who is the greatest?"
+avs shorts edit episode-1 hook --at 4:50 --x 960        # frame the shot on screen at 4:50 by hand
+avs shorts make episode-1                               # or one: avs shorts make episode-1 hook
+```
+
+They land in the episode's `shorts/`: the three videos, `shorts.md` with the title, description and comment for each, and a
+`.contact.jpg` with a picture of every second. Look at that one: the check counts seconds with a face, and cannot tell a good
+picture from a poor one. Making one takes one to two minutes. It needs Xcode's command line tools, for the face finder.
+
+**The channel.** Every change is a dry run that prints each call, until you add `--confirm`. `--mock` (or `AVS_YOUTUBE=mock`
+for the page) uses a made-up channel. Signing in, once, is yours to do:
+
+1. On console.cloud.google.com make a project, and turn on "YouTube Data API v3" and "YouTube Analytics API".
+2. In Google Auth Platform fill in the app's name, add yourself as a user, and publish it. Left as "Testing", it signs you out after 7 days.
+3. Make a client of the kind "Desktop app", download its JSON, and put it at `~/.config/avs/youtube-client.json`.
+4. `avs youtube signin`, and say yes on Google's page. `avs youtube signout` ends it and deletes the key.
+
+```bash
+avs youtube upload episode-1 --altered yes              # Private; --public is for everyone
+avs youtube upload episode-1/hook                       # a Short, into the Shorts playlist
+avs youtube tidy --keep-top 25 --keep <id>              # which would become Unlisted; then --confirm, or --undo
+avs youtube playlists order "<name>" --videos <id>,<id>
+avs youtube stats <id>
+avs youtube by-hand                                     # what YouTube gives apps no way to do
+```
+
+- **`--altered`** answers YouTube's question about realistic AI content. Without it the question is left for you in Studio.
+- **Google keeps uploads Private** from a project it has not checked, whatever you ask for. Make the video Public in Studio, or ask Google to check the project.
+- **An upload that broke off**: run it again. `published.json` in the episode's folder remembers what is up, and only the rest is done.
+- **"used up its calls for today"**: YouTube gives 10,000 units a day and a change costs 50. The rest can go tomorrow.
+- Watch time and average view are two to three days behind. Click-through rate is only in Studio.
+
 ### Other GPUs (off)
 
 `scripts/gpu.sh` asks only Colab, then the Mac. Two more are written. Modal has painted one shot; **Kaggle has painted none** (no T4 came in 15 minutes, 2026-12-27):

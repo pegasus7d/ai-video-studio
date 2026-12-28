@@ -54,3 +54,4 @@ One file a decision, with its reasoning. To change one, write a new ADR that sup
 | [0048](0048-a-redo-uses-its-runs-own-upstream.md) | A redo uses its run's own upstream, and pays for nothing it was not asked for | in force |
 | [0050](0050-old-local-animation-styles-removed.md) | The old local animation styles are removed; H3 is the animator | in force |
 | [0055](0055-sound-effects.md) | Sound effects: real recordings first, a Mac model for the rest, and nothing made twice | in force |
+| [0057](0057-shorts-and-the-channel.md) | Shorts from a finished episode, and the channel through YouTube's own API | in force |

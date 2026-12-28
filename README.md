@@ -64,6 +64,24 @@ while a film is being made. Only what the rules cannot read goes to the language
 - **`save this as my-style`** keeps the changed workflow as a recipe for later films.
 - Every chat has its own address, and films keep rendering if the page or the server restarts.
 
+## Shorts and the channel
+
+Open **Channel** in the side bar.
+
+![An episode's three Shorts, ready to watch](docs/images/ui-shorts.jpg)
+
+A finished episode gives three upright Shorts: the hook, the riddle without its answer, and the funniest scene. They are cut
+from the film, so nothing is generated. Change a time or a title, and make that one again.
+
+![The Channel page: which Shorts stay Public](docs/images/ui-channel.jpg)
+
+*A made-up channel.*
+
+**Channel** uploads an episode or a Short with its words and thumbnail, sorts playlists, makes weak Shorts Unlisted (with undo)
+and shows YouTube's numbers. Every change is shown first and waits for your yes; uploads are Private unless you say Public.
+You sign in once, in your own browser: [how](docs/08-running.md#shorts-and-the-youtube-channel-adr-0057). Some things YouTube
+only allows by hand, and the page lists them.
+
 ## Editing
 
 An edit changes only what it names and makes only what changed. `undo` steps back, and nothing is ever deleted.
@@ -141,6 +159,8 @@ avs run <dir> --profile hybrid-fast --format short        # a film from a folder
 avs timeline                                              # the last run step by step: start here when something is wrong
 avs chat "http://127.0.0.1:4321/#/t/thr_…"                # everything that happened in a chat, problems last
 avs redo image --from-run <id> --set providers.mlx/flux2-klein.steps=6      # one step again, the rest kept
+avs shorts plan <episode>                                 # three Shorts of a finished episode; then: edit, make
+avs youtube upload <episode>                              # what would go to YouTube; --confirm sends it
 avs recipe list                                           # also: show, check, estimate, edit, run
 avs recipe estimate animated-3d --minutes 0.5             # what a film would cost in Colab units
 ```

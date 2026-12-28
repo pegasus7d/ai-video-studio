@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PanelLeft, Plus, Search } from "lucide-react";
+import { PanelLeft, Plus, Search, Tv } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/logo";
 import { ThreadRow } from "@/components/thread-row";
@@ -130,6 +130,9 @@ export function Sidebar({
         >
           <Plus className="h-3.5 w-3.5" /> New video
         </button>
+        <a href="#/channel" className="mt-1 flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground">
+          <Tv className="h-3.5 w-3.5" /> Channel
+        </a>
       </div>
 
       {threads.length > 6 && (

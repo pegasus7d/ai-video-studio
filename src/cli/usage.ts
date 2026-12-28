@@ -16,6 +16,8 @@ avs recipe list | show <id> [--json] | check <id> | estimate <id> [--minutes <n>
 avs recipe edit <id> [--as <name>] <op> ...      set <tool> <key>=<value> | tool <node> <a,b> | off|on <node> | wire|unwire <from> <to>
 avs recipe run <id> <fixture-dir>                the same as avs run, with that recipe
 avs cast list | set <who> [<voice>] [--style <words>] | sample <who> | check --run <id>   who speaks as whom, and whether a film kept to it
+avs shorts plan | edit | make <episode>          three Shorts cut from a finished episode; \`avs shorts --help\`
+avs youtube upload | playlists | tidy | stats    the channel; a dry run until --confirm; \`avs youtube --help\`
 avs chat <link | thr_id> [--json]   one chat debugged: every turn, every run it started, then problems
            (refused turns, failed runs, stage errors, foreign attachments, missing files)
 avs check-film [--run <id>] [--json]   what is weak about a film, as numbers
