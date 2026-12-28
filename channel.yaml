@@ -1,0 +1,12 @@
+# The channel this studio publishes to: words and places, never a key or a token (ADR 0057).
+name: The Biswas Diaries
+# Where the episodes are, one folder each. A path outside this repo works too.
+episodes: episodes
+language: hi
+# YouTube's number for Film & Animation.
+category: "1"
+logo: series/vikram-betaal/logo.jpg
+font: Tiro Devanagari Hindi
+playlists:
+  episodes: विक्रम और बेताल | Vikram aur Betaal
+  shorts: Vikram aur Betaal Shorts

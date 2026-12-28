@@ -18,6 +18,8 @@ avs recipe run <id> <fixture-dir>                the same as avs run, with that 
 avs cast list | set <who> [<voice>] [--style <words>] | sample <who> | check --run <id>   who speaks as whom, and whether a film kept to it
 avs episode new | import | plan | show | check | say | edit | approve | make | join <id>   a film made scene by scene (docs/08-running.md);
            "avs episode" alone explains each, "avs episode show" lists the episodes
+avs shorts plan | edit | make <episode>          three Shorts cut from a finished episode; \`avs shorts --help\`
+avs youtube upload | playlists | tidy | stats    the channel; a dry run until --confirm; \`avs youtube --help\`
 avs chat <link | thr_id> [--json]   one chat debugged: every turn, every run it started, then problems
            (refused turns, failed runs, stage errors, foreign attachments, missing files)
 avs check-film [--run <id>] [--json]   what is weak about a film, as numbers

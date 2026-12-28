@@ -345,6 +345,26 @@ here so the next person finds the owner instead of writing a second one.
 | `CastLine` | interface | `src/cli/cast-check.ts` | one line of a film: the voice from `BeatsOut` against the one in `TtsOut` | defined |
 | `CastOptions` | interface | `src/api/cast.ts` | where the cast routes read and keep: temp folders in tests | defined |
 | `CastView` / `CastVoice` / `Language` | interface + type | `ui/src/lib/cast-types.ts` | mirrors `CastRow` and `VoiceInfo` as `GET /api/cast` answers them | defined |
+| `Channel` | type | `src/shared/channel/channel.ts` | zod: the YouTube channel, from `channel.yaml` (ADR 0057) | defined |
+| `EpisodeFolder` | interface | `src/shared/channel/episode-folder.ts` | a finished episode on disk: its film, words, thumbnail and plan | defined |
+| `PublishText` / `Chapter` | interface | `src/shared/channel/publish-text.ts` | the words of an episode's `youtube.md` | defined |
+| `PlanScene` / `PlanLine` | interface | `src/shared/channel/plan-tables.ts` | the tables of an episode's plan | defined |
+| `Short` / `ShortsFile` / `ShortChange` / `ShortEdit` | type | `src/shared/shorts/shorts-file.ts` | zod: one Short and the `shorts.yaml` that holds three; a change is part of a `Short` | defined |
+| `Heard` / `Gap` | interface | `src/shared/shorts/moments.ts` | a word Whisper heard in the film, and the quiet between two | defined |
+| `Window` / `Piece` / `Framed` | interface | `src/shared/shorts/reframe.ts`, `src/shared/shorts/cut-args.ts` | the upright window of a shot, a stretch of the film in frames, and both together | defined |
+| `FindFaces` | type | `src/shared/shorts/faces.ts` | where the faces and people are at some seconds of a film; a stand-in in tests | defined |
+| `Made` / `MakeDeps` | interface | `src/shared/shorts/make-short.ts` | what was measured on a finished Short, and what making one needs | defined |
+| `ShortsDeps` / `ShortsOptions` | interface | `src/cli/shorts-command.ts`, `src/api/shorts.ts` | where the command and the routes read, and stand-ins for tests | defined |
+| `YouTube` / `Write` / `Query` / `Fetch` | interface + type | `src/shared/youtube/api.ts` | the three things done with YouTube (read, report, send), and one change with its plain words | defined |
+| `Door` / `Ran` | interface | `src/shared/youtube/door.ts` | signed in, signed out or made up; and what one confirmed or dry run gave | defined |
+| `SignInState` | type | `src/shared/youtube/sign-in.ts` | whether there is a client file and a key; never the key | defined |
+| `Video` | interface | `src/shared/youtube/videos.ts` | a video as YouTube lists it, with whether it is a Short | defined |
+| `Pack` / `What` / `Published` / `PublishOptions` | interface + type | `src/shared/youtube/publish.ts` | what goes up, from `EpisodeFolder` or `Short`; `published.json`; and who may see it | defined |
+| `Playlist` / `PlaylistOp` | interface + type | `src/shared/youtube/playlists.ts` | a playlist, and zod: one change to it | defined |
+| `TidyPlan` / `Saved` / `Changed` | interface + type | `src/shared/youtube/tidy.ts` | which Shorts stay and go, the list saved first, and how far it came | defined |
+| `Stats` | interface | `src/shared/youtube/stats.ts` | YouTube's numbers for one video | defined |
+| `YouTubeDeps` / `YouTubeOptions` | interface | `src/cli/youtube-command.ts`, `src/api/youtube.ts` | which channel and which `Door` the command and the routes use | defined |
+| `ChannelView` / `PackView` / `PlaylistView` / `VideoRow` / `TidyView` / `StatsView` / `ShortView` / `ShortsView` | interface | `ui/src/lib/channel-types.ts` | mirrors what `src/api/youtube.ts` and `src/api/shorts.ts` answer | defined |
 | `PaintedRun` | type | `src/api/painted-run.ts` | a chat request for a painted film, ready to start, or why not | defined |
 | `PlannedShot` | interface | `src/shared/h3-prompt.ts` | one shot as the brain plans it, before it is an H3 prompt (ADR 0043) | defined |
 | `Spoken` | interface | `src/shared/h3-prompt.ts` | what an H3 shot says and where its speaker looks, in a film whose characters talk (ADR 0044) | defined |
