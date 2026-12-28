@@ -1,6 +1,7 @@
 # Vikram aur Betaal, the channel's first series (ADR 0043). The pictures here are the ones the owner approved on
 # 27 Dec 2026; a new one is added only after the owner has seen it. Vikram's and Betaal's voices were picked from the
 # emotion test of 27 Dec 2026 (ADR 0053); the Yogi has none yet, and a line of his is spoken by the default narrator.
+# Episode 2's six people were approved on 28 Dec 2026; their voices are set here before a line of theirs is recorded.
 # `intro:` is the clip every film of the series opens with, after its hook (ADR 0052). It was made once with
 # scripts/intro/ (painted backgrounds, theme A) and no run makes it again. logo.jpg is the channel's, kept beside it.
 id: vikram-betaal
@@ -37,6 +38,68 @@ characters:
       one thin old ascetic with grey-blue skin, a long grey beard, grey hair tied in a high knot and a stern face, a long
       dark worn robe tied at the waist, strings of brown prayer beads round his neck and in his left hand, a tall wooden
       staff in his right hand, barefoot
+    ignore: the plain grey-teal background of the picture
+  Dhavala:
+    picture: dhavala.png
+    voice: Jon
+    kind: man
+    role: >-
+      Episode 2: the husband; good-hearted, dreamy and very forgetful. After the mix-up his face is on Madhav's
+      body, and the voice stays with the face
+    look: >-
+      one slim tall man of 26 with a neat black moustache and dreamy brown eyes, a small orange turban, a white
+      kurta with a blue sash, white trousers, brown sandals and a thin red thread on his left wrist
+    ignore: the plain grey-teal background of the picture
+  Madhav:
+    picture: madhav.png
+    voice: Sam
+    kind: man
+    role: >-
+      Episode 2: Sundari's younger brother; cheerful, hungry, loves laddoos. After the mix-up his face is on
+      Dhavala's body, and the voice stays with the face
+    look: >-
+      one big round cheerful man of 22 with curly black hair, dimples and no moustache, a long green kurta, a
+      yellow scarf round his neck, cream trousers and brown sandals
+    ignore: the plain grey-teal background of the picture
+  Sundari:
+    picture: sundari.png
+    voice: Ananya
+    kind: woman
+    role: >-
+      Episode 2: Dhavala's wife; quick, warm and brave, and she makes the mix-up
+    look: >-
+      one woman of 24 with bright quick eyes, a long black braid with orange marigolds over her shoulder, a
+      yellow sari with a pink border, a pink blouse and green glass bangles
+    ignore: the plain grey-teal background of the picture
+  Devi:
+    picture: devi.png
+    voice: Vaidehi
+    kind: goddess
+    role: >-
+      Episode 2: the kind goddess of the temple; calm and motherly, never the joke
+    look: >-
+      one kind motherly woman glowing softly gold, with long wavy black hair, a simple gold crown, a red and
+      gold sari, gold necklaces and a pink lotus in her right hand, two arms and no weapon
+    ignore: the plain grey-teal background of the picture
+  Maa:
+    picture: maa.png
+    voice: Malini
+    kind: older woman
+    role: >-
+      Episode 2: Sundari's mother; warm and busy with sweets
+    look: >-
+      one plump warm woman of 50 with a grey streak in her black bun, a maroon sari with a gold border, gold
+      bangles and flour on her hands
+    ignore: the plain grey-teal background of the picture
+  Baba:
+    picture: baba.png
+    voice: Anirban
+    kind: old man
+    role: >-
+      Episode 2: Sundari's father; gentle and always a little confused
+    look: >-
+      one thin man of 55 with worried eyes and a grey moustache, a very big white turban, a cream kurta, a white
+      dhoti, a brown shawl on his left shoulder and brown sandals
     ignore: the plain grey-teal background of the picture
 places:
   forest:
