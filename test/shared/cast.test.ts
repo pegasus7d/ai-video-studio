@@ -41,7 +41,8 @@ describe("setCast", () => {
   });
   test("Vikram and Betaal have the voices that were picked for them", () => {
     const cast = castOf(loadSeries("vikram-betaal"));
-    expect(cast.map((r) => [r.who, r.voices.hi])).toEqual([["Vikram", "Arjun"], ["Betaal", "Bob"], ["Yogi", undefined], ["Narrator", undefined]]);
+    expect(cast.map((r) => [r.who, r.voices.hi])).toEqual([["Vikram", "Arjun"], ["Betaal", "Bob"], ["Yogi", undefined],
+      ["Dhavala", "Jon"], ["Madhav", "Sam"], ["Sundari", "Ananya"], ["Devi", "Vaidehi"], ["Maa", "Malini"], ["Baba", "Anirban"], ["Narrator", undefined]]);
   });
   test("the narrator has a row, and a voice of their own", () => {
     fresh();
