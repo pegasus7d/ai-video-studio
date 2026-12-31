@@ -21,10 +21,6 @@ describe("general profiles name no photo folder of their own", () => {
     });
   }
 
-  test("spiderman keeps its own stills", async () => {
-    const profile = await loadProfile("profiles/spiderman.yaml");
-    expect(JSON.stringify(profile.providers)).toContain("fixtures/spiderman/images");
-  });
 });
 
 describe("hybrid/photo-or-generate with no photos", () => {

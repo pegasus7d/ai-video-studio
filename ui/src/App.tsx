@@ -81,7 +81,7 @@ export default function App() {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          profile, format, project: "ui", fixtures: "fixtures/spiderman", minutes: 4,
+          profile, format, project: "ui", fixtures: "fixtures/demo", minutes: 4,
         }),
       });
       const { runId } = await res.json() as { runId: string };

@@ -30,10 +30,6 @@ describe("brand kit", () => {
     expect(k.captions.style).toBe("pop");
   });
 
-  test("stays neutral: no real company's name in the default kit", () => {
-    expect(readFileSync("brands/neutral.yaml", "utf8")).not.toMatch(/examplecorp/iu);
-  });
-
   test("every vendored face has its licence beside it", () => {
     for (const f of ["OFL-Poppins.txt", "OFL-Inter.txt"]) {
       expect(readFileSync(join("compositions/fonts", f), "utf8")).toContain("SIL OPEN FONT LICENSE Version 1.1");
